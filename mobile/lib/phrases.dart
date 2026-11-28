@@ -1006,4 +1006,24 @@ const _phrases = <String, List<String>>{
   'Tourist places': ['पर्यटन स्थल', 'పర్యాటక ప్రదేశాలు'],
   'Emergency': ['आपातकाल', 'అత్యవసరం'],
   'Support': ['सहायता', 'సహాయం'],
+  'Privacy policy': ['गोपनीयता नीति', 'గోప్యతా విధానం'],
+  'Terms of use': ['उपयोग की शर्तें', 'వినియోగ నిబంధనలు'],
+  'Delete my account': ['मेरा खाता हटाएँ', 'నా ఖాతాను తొలగించండి'],
+  'This deletes your profile, photo, posts, comments, chats, help requests, delegate forms and location history for good. It cannot be undone.':
+      [
+        'इससे आपकी प्रोफ़ाइल, फ़ोटो, पोस्ट, टिप्पणियाँ, चैट, सहायता अनुरोध, प्रतिनिधि फ़ॉर्म और लोकेशन इतिहास हमेशा के लिए हट जाएँगे। इसे वापस नहीं किया जा सकता।',
+        'ఇది మీ ప్రొఫైల్, ఫోటో, పోస్టులు, వ్యాఖ్యలు, చాట్‌లు, సహాయ అభ్యర్థనలు, ప్రతినిధి ఫారాలు, లొకేషన్ చరిత్రను శాశ్వతంగా తొలగిస్తుంది. దీన్ని తిరిగి పొందలేరు.',
+      ],
+  'Your password': ['आपका पासवर्ड', 'మీ పాస్‌వర్డ్'],
+  'Type DELETE to confirm': [
+    'पुष्टि के लिए DELETE लिखें',
+    'నిర్ధారించడానికి DELETE అని టైప్ చేయండి',
+  ],
+  'Deleting…': ['हटाया जा रहा है…', 'తొలగిస్తోంది…'],
+  'Delete for good': ['हमेशा के लिए हटाएँ', 'శాశ్వతంగా తొలగించండి'],
+  'By creating an account you agree to the Terms of use and Privacy policy (abvpconnect.org/terms, /privacy).':
+      [
+        'खाता बनाकर आप उपयोग की शर्तों और गोपनीयता नीति (abvpconnect.org/terms, /privacy) से सहमत होते हैं।',
+        'ఖాతా సృష్టించడం ద్వారా మీరు వినియోగ నిబంధనలు, గోప్యతా విధానానికి (abvpconnect.org/terms, /privacy) అంగీకరిస్తున్నారు.',
+      ],
 };

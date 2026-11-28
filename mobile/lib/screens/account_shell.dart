@@ -12,6 +12,7 @@ import 'edit_profile_screen.dart';
 import 'events_screen.dart';
 import 'feed_screen.dart';
 import '../analytics.dart';
+import '../widgets/account_legal.dart';
 import 'guide/guide_hub.dart';
 
 /// Everyone signed in who is not (yet) an approved member: conference delegates, guests,
@@ -233,6 +234,7 @@ class AccountMeScreen extends StatelessWidget {
                             save: (c) => session.api.writeCache('lang', c),
                           ),
                         ),
+                        AccountLegal(session: session),
                         ListTile(
                           leading: const Icon(
                             Icons.logout,

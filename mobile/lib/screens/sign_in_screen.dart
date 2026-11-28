@@ -458,6 +458,17 @@ class _SignInScreenState extends State<SignInScreen> {
                 : tr('signin.signIn'),
           ),
         ),
+        if (creating)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              t(
+                'By creating an account you agree to the Terms of use and Privacy policy (abvpconnect.org/terms, /privacy).',
+              ),
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ),
         if (!widget.session.otpEnabled)
           TextButton(
             onPressed: () => setState(() {

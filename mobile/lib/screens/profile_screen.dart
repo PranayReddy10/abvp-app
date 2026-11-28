@@ -11,6 +11,7 @@ import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
 import 'feed_screen.dart' show openPhoto;
 import 'events_screen.dart';
+import '../widgets/account_legal.dart';
 import 'guide/support_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
@@ -356,6 +357,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 12),
+          Card(child: AccountLegal(session: widget.session)),
           const SizedBox(height: 24),
           OutlinedButton(
             onPressed: widget.session.signOut,

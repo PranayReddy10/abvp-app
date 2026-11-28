@@ -205,6 +205,16 @@ class Session extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Delete my account for good (password, or the word DELETE when there is none), then sign out here.
+  Future<void> deleteAccount({String? password, String? confirm}) async {
+    await api.delete('/me', {'password': ?password, 'confirm': ?confirm});
+    await location.stop();
+    await api.clearToken();
+    me = null;
+    editingApplication = false;
+    notifyListeners();
+  }
+
   Future<void> signOut() async {
     try {
       await api.post('/auth/logout');

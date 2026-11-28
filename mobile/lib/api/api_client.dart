@@ -130,8 +130,15 @@ class ApiClient {
     return http.Response.fromStream(await _http.send(req));
   });
 
-  Future<dynamic> delete(String path) =>
-      _send(() => _http.delete(_uri(path), headers: _headers));
+  Future<dynamic> delete(String path, [Map<String, dynamic>? body]) => _send(
+    () => _http.delete(
+      _uri(path),
+      headers: body == null
+          ? _headers
+          : {..._headers, 'Content-Type': 'application/json'},
+      body: body == null ? null : jsonEncode(body),
+    ),
+  );
 
   /// Full envelope (data + meta) for list screens that need counts.
   Future<Map<String, dynamic>> getWithMeta(String path) async {
