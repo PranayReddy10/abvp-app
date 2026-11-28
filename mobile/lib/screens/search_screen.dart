@@ -68,7 +68,7 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
       ) as Json;
       if (!mounted || mine != _seq) return;
       setState(() => _data = d);
-      Analytics.search(q);
+      Analytics.event('search');
     } on ApiException catch (e) {
       if (mounted && mine == _seq) setState(() => _error = e.message);
     } finally {

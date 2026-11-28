@@ -70,10 +70,8 @@ class Analytics {
       _fa?.logLogin(loginMethod: method).catchError((_) {});
   static void signUp(String method) =>
       _fa?.logSignUp(signUpMethod: method).catchError((_) {});
-  static void search(String term) =>
-      _fa?.logSearch(searchTerm: term).catchError((_) {});
 
-  /// Other actions: delegate_register, post_create, help_request.
+  /// Other actions: delegate_register, post_create, help_request, search (never the words typed).
   static void event(String name, [Map<String, Object>? params]) {
     _fa?.logEvent(name: name, parameters: params).catchError((_) {});
   }
