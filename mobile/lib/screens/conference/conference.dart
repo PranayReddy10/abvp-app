@@ -435,14 +435,18 @@ class _HomeHeaderState extends State<_HomeHeader>
                             const _Wave(),
                           ],
                         ),
+                        // The full name, always: long names wrap and get a little smaller.
                         Text(
                           name.isEmpty ? t('Welcome') : name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          softWrap: true,
+                          style: TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: 23,
+                            fontSize: name.length > 28
+                                ? 18
+                                : name.length > 18
+                                ? 20
+                                : 23,
                             fontWeight: FontWeight.w800,
                             height: 1.15,
                           ),
@@ -1104,8 +1108,7 @@ class _CommunityStrip extends StatelessWidget {
                           Expanded(
                             child: Text(
                               a['name'] as String? ?? '',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                              maxLines: 2,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                               ),
@@ -1500,9 +1503,10 @@ class _GhatGrid extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
+                      if (heads.isNotEmpty) _AvatarStack(heads),
+                      const SizedBox(height: 4),
                       Row(
                         children: [
-                          if (heads.isNotEmpty) _AvatarStack(heads),
                           Expanded(
                             child: Text(
                               pramukh.isEmpty
@@ -1512,11 +1516,10 @@ class _GhatGrid extends StatelessWidget {
                                           RegExp(r'^(Shri|Kum|Dr|Smt)\.? '),
                                           '',
                                         ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              textAlign: TextAlign.right,
+                              maxLines: 2,
                               style: const TextStyle(
                                 fontSize: 11.5,
+                                height: 1.2,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.inkSoft,
                               ),
@@ -1631,8 +1634,7 @@ class PersonTile extends StatelessWidget {
                         Flexible(
                           child: Text(
                             p['name'] as String,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+                            maxLines: 2,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: 15,
@@ -2575,7 +2577,7 @@ class _DeptCard extends StatelessWidget {
                           ),
                           Text(
                             leads.isEmpty ? ghatName : leads.join(', '),
-                            maxLines: 1,
+                            maxLines: 3,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.muted,
