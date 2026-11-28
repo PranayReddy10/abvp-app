@@ -34,7 +34,7 @@ export default function Search() {
     let live = true
     setBusy(true); setErr(null)
     api.get<Results>(`/search?q=${encodeURIComponent(q.trim())}`)
-      .then((r) => { if (live) { setData(r.data); track('search', { search_term: q.trim() }) } })
+      .then((r) => { if (live) { setData(r.data); track('search') } })
       .catch((x) => { if (live) setErr(x) })
       .finally(() => { if (live) setBusy(false) })
     return () => { live = false }

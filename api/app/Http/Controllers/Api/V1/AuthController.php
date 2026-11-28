@@ -257,6 +257,33 @@ class AuthController extends Controller
         return $this->ok(['has_password' => true]);
     }
 
+    /**
+     * Delete my own account (Google Play requires this in the app and on the web).
+     * With a password set it must be typed; without one the person types DELETE.
+     */
+    public function deleteMe(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate([
+            'password' => ['nullable', 'string', 'max:200'],
+            'confirm' => ['nullable', 'string', 'max:20'],
+        ]);
+        if ($user->password) {
+            if (empty($data['password']) || ! Hash::check($data['password'], $user->password)) {
+                throw ValidationException::withMessages(['password' => 'The password is not right.']);
+            }
+        } elseif (strtoupper(trim($data['confirm'] ?? '')) !== 'DELETE') {
+            throw ValidationException::withMessages(['confirm' => 'Type DELETE to confirm.']);
+        }
+        if ($user->roleAssignments()->exists()) {
+            throw new ApiException('HAS_ADMIN_ROLE', 'You have an admin role. Ask a super admin to remove it first, then delete your account.', 403);
+        }
+
+        \App\Services\AccountEraser::erase($user);
+
+        return $this->ok(['deleted' => true]);
+    }
+
     public function me(Request $request)
     {
         return $this->ok(new MeResource($request->user()->load('profile.orgUnit', 'vibhags', 'responsibilities', 'application.events', 'application.orgUnit')));

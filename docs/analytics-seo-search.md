@@ -15,7 +15,7 @@ That is all. The website loads Google Analytics on the next page view. You will 
 
 What is sent:
 - a page view for every page (the website is a single-page app, so each page change is counted correctly);
-- these actions: `sign_up`, `login` (password, SMS code or Google), `delegate_register`, `post_create`, `help_request` (chat or ticket), `search`.
+- these actions: `sign_up`, `login` (password, SMS code or Google), `delegate_register`, `post_create`, `help_request` (chat or ticket), `search` (only that a search happened – never the words typed).
 
 No names, mobile numbers, emails or messages are ever sent. To switch analytics off, clear the ID and save.
 

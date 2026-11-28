@@ -10,7 +10,6 @@ use App\Models\EventTeamMember;
 use App\Models\MemberProfile;
 use App\Models\OrgUnit;
 use App\Models\Post;
-use App\Models\PostComment;
 use App\Models\User;
 use App\Services\AccessControl;
 use App\Services\AccountIds;
@@ -276,37 +275,7 @@ class AccountController extends Controller
     {
         $this->guardManage($request, $user);
 
-        DB::transaction(function () use ($user) {
-            if ($photo = $user->profile?->photo_path) {
-                rescue(fn () => Storage::disk(config('abvp.media_disk'))->delete($photo), null, false);
-            }
-            Post::where('user_id', $user->id)->get()->each(fn (Post $p) => $p->delete());
-            PostComment::where('user_id', $user->id)->delete();
-            DB::table('post_likes')->where('user_id', $user->id)->delete();
-            DB::table('follows')->where('follower_id', $user->id)->orWhere('followee_id', $user->id)->delete();
-            AppNotification::where('user_id', $user->id)->delete();
-            $user->vibhags()->detach();
-            $user->roleAssignments()->delete();
-            $user->responsibilities()->delete();
-            $user->tokens()->delete();
-            \App\Models\EventTeamMember::where('user_id', $user->id)->update(['user_id' => null, 'mobile' => null]);
-            $user->profile?->delete();
-            $user->forceFill([
-                'name' => 'Deleted account',
-                'mobile' => 'deleted:'.$user->id,
-                'email' => null,
-                'password' => null,
-                'password_set_at' => null,
-                'google_id' => null,
-                'google_email' => null,
-                'prant' => null,
-                'institution' => null,
-                'occupation' => null,
-                'gender' => null,
-                'mobile_verified_at' => null,
-                'status' => 'deleted',
-            ])->save();
-        });
+        \App\Services\AccountEraser::erase($user);
 
         return $this->ok(['deleted' => true]);
     }

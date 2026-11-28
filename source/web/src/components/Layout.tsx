@@ -99,6 +99,13 @@ function Footer() {
           <Link to="/me">My space</Link>
           <Link to="/events">Events</Link>
         </div>
+        <div style={{ display: 'grid', gap: 8, fontSize: 15 }}>
+          <b style={{ color: '#fff' }}>Legal</b>
+          <Link to="/privacy">Privacy Policy</Link>
+          <Link to="/terms">Terms of Use</Link>
+          <Link to="/delete-account">Delete account</Link>
+          <Link to="/child-safety">Child safety</Link>
+        </div>
       </div>
       <div className="wrap" style={{ marginTop: 30, fontSize: 13, opacity: .6 }}>© {new Date().getFullYear()} Akhil Bharatiya Vidyarthi Parishad</div>
     </footer>

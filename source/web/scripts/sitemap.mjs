@@ -10,6 +10,10 @@ const urls = [
   { loc: '/', freq: 'daily', pri: '1.0' },
   { loc: '/events', freq: 'daily', pri: '0.8' },
   { loc: '/community', freq: 'hourly', pri: '0.6' },
+  { loc: '/privacy', freq: 'monthly', pri: '0.3' },
+  { loc: '/terms', freq: 'monthly', pri: '0.3' },
+  { loc: '/delete-account', freq: 'monthly', pri: '0.3' },
+  { loc: '/child-safety', freq: 'monthly', pri: '0.3' },
 ]
 
 async function events() {

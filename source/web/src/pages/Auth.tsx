@@ -241,6 +241,7 @@ export function Signup() {
               </div>
               <div className="field"><label htmlFor="inst">{f.occupation === 'Student' || f.occupation === 'Teacher' ? 'College / university' : 'Organisation'}</label><input id="inst" className="input" value={f.institution} onChange={(e) => set({ institution: e.target.value })} /></div>
               <button className="btn primary block" disabled={!f.gender}>Continue <Icon name="arrow" size={18} /></button>
+              <p className="muted" style={{ fontSize: 13, textAlign: 'center' }}>By continuing you agree to the <Link to="/terms" style={{ color: 'var(--deep)' }}>Terms of Use</Link> and <Link to="/privacy" style={{ color: 'var(--deep)' }}>Privacy Policy</Link>.</p>
             </motion.form>
           ) : (
             <motion.div key="v" {...slide} style={{ display: 'grid', gap: 14 }}>
