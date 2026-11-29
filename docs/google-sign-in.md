@@ -3,7 +3,8 @@
 ## How it works
 
 1. **First time.** The person taps **Continue with Google** (website, admin panel or app). Google confirms who they are and sends a signed *ID token* to our server, which checks it with Google (`/auth/google`).
-2. **Link a mobile number once.** A Google account is not enough on its own: the person enters their mobile number and confirms it (SMS code, or a password when codes are off). This links the Google account to that mobile number, so every account always has a verified phone.
+2. **Link a mobile number once – no password.** The person enters their mobile number. With SMS codes on, they confirm it with the code. With codes off, the number alone is enough for a new account. **No password is ever asked** – they always sign in with Google.
+   - If the number **already has an account**, that account's password is asked once, only to link Google to it (so nobody can take over someone else's account by typing their number). An existing account without a password signs in with an SMS code once instead.
 3. **Complete the profile.** The account starts with the name and email from Google. Anything still missing – **name, gender, area (state → district)** – is asked once on a *Complete your profile* screen before the app or website opens. (The same screen appears for any account that is missing these, however it signed up.)
 4. **Every later time.** Continue with Google signs straight in – no code, no form.
 

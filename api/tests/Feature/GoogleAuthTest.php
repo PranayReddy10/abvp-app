@@ -116,4 +116,35 @@ class GoogleAuthTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/me/profile', ['full_name' => 'Sita Rao', 'gender' => 'female', 'org_unit_id' => $district])->assertOk();
         $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.missing', []);
     }
+
+    public function test_with_codes_off_google_sign_up_needs_no_password(): void
+    {
+        \App\Models\Setting::putMany(['auth.otp_enabled' => '0']);
+        $this->googleSays(['sub' => '5551', 'email' => 'kiran@example.com', 'name' => 'Kiran']);
+        $link = fn () => $this->postJson('/api/v1/auth/google', ['id_token' => 't'])->assertOk()->json('data.link_token');
+
+        // New number: no password asked.
+        $r = $this->postJson('/api/v1/auth/register', ['mobile' => '9876522211', 'name' => 'Kiran', 'gender' => 'male', 'google_link_token' => $link()])->assertOk();
+        $u = User::where('mobile', '+919876522211')->first();
+        $this->assertNull($u->password);
+        $this->assertSame('5551', $u->google_id);
+        $this->postJson('/api/v1/auth/google', ['id_token' => 'again'])->assertOk()->assertJsonPath('data.linked', true);
+    }
+
+    public function test_with_codes_off_google_links_an_existing_account_only_with_its_password(): void
+    {
+        \App\Models\Setting::putMany(['auth.otp_enabled' => '0']);
+        $this->googleSays(['sub' => '5552', 'email' => 'old@example.com', 'name' => 'Old']);
+        $link = fn () => $this->postJson('/api/v1/auth/google', ['id_token' => 't'])->assertOk()->json('data.link_token');
+        $old = User::create(['mobile' => '+919876533322']);
+        $old->forceFill(['password' => 'OldPass123'])->save();
+        $this->postJson('/api/v1/auth/register', ['mobile' => '9876533322', 'name' => 'Old Name', 'google_link_token' => $link()])
+            ->assertStatus(409)->assertJsonPath('error.code', 'ACCOUNT_EXISTS_LINK');
+        $this->postJson('/api/v1/auth/register', ['mobile' => '9876533322', 'name' => 'Old Name', 'password' => 'WrongPass1', 'password_confirmation' => 'WrongPass1', 'google_link_token' => $link()])
+            ->assertStatus(422);
+        $this->postJson('/api/v1/auth/register', ['mobile' => '9876533322', 'name' => 'Old Name', 'password' => 'OldPass123', 'password_confirmation' => 'OldPass123', 'google_link_token' => $link()])
+            ->assertOk();
+        $this->assertSame('5552', $old->fresh()->google_id);
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('OldPass123', $old->fresh()->password));
+    }
 }

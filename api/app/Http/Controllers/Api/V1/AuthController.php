@@ -102,7 +102,8 @@ class AuthController extends Controller
             'mobile' => ['required', 'string', 'max:20'],
             // With codes switched off (Settings → Sign-in) the account is protected by a password instead.
             'code' => [$otpOn ? 'required' : 'nullable', 'digits:'.config('abvp.otp.length')],
-            'password' => [$otpOn ? 'nullable' : 'required', 'string', 'min:8', 'max:200', 'confirmed'],
+            // Google sign-up needs no password: they sign in with Google every time.
+            'password' => [$otpOn || $request->filled('google_link_token') ? 'nullable' : 'required', 'string', 'min:8', 'max:200', 'confirmed'],
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['nullable', 'email', 'max:190'],
             'gender' => ['nullable', 'in:male,female,other'],
@@ -125,14 +126,30 @@ class AuthController extends Controller
             $this->otp->verify($mobile, $request->string('code'));
             $user = User::firstOrCreate(['mobile' => $mobile]);
         } else {
-            // Without a code nobody has proved they own this number, so never touch an existing account.
-            if (User::where('mobile', $mobile)->exists()) {
-                throw new ApiException('ACCOUNT_EXISTS', 'This mobile number already has an account. Sign in with your password.', 409);
+            // Without a code nobody has proved they own this number, so never take over an existing
+            // account – except to link Google to it with that account's own password.
+            $existing = User::where('mobile', $mobile)->first();
+            if ($existing) {
+                $linking = $google && $existing->password !== null && ! empty($data['password'])
+                    && Hash::check($data['password'], $existing->password);
+                if (! $linking) {
+                    throw new ApiException(
+                        $google ? 'ACCOUNT_EXISTS_LINK' : 'ACCOUNT_EXISTS',
+                        $google
+                            ? ($existing->password === null
+                                ? 'This mobile number already has an account. Sign in with it once (mobile code or ask the help desk for a password), then use Google.'
+                                : (empty($data['password']) ? 'This mobile number already has an account. Enter its password once to link Google.' : 'That password is not right.'))
+                            : 'This mobile number already has an account. Sign in with your password.',
+                        $google && ! empty($data['password']) && $existing->password !== null ? 422 : 409,
+                    );
+                }
+                $user = $existing;
+            } else {
+                $user = User::create(['mobile' => $mobile]);
             }
-            $user = User::create(['mobile' => $mobile]);
         }
         $isNew = $user->wasRecentlyCreated;
-        if (! empty($data['password']) && ($isNew || $user->password === null)) {
+        if (! empty($data['password']) && ($isNew || ($otpOn && $user->password === null))) {
             $user->forceFill(['password' => $data['password'], 'password_set_at' => now()]);
         }
         if ($user->status !== 'active') {

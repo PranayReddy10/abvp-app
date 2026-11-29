@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { api } from '../api'
+import { api, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Brand, GoogleButton } from '../components/Layout'
 import { ErrorBox, Icon, Orbs } from '../components/ui'
@@ -200,7 +200,7 @@ export function Signup() {
       <h2>Create your account in a minute.</h2>
       <p style={{ opacity: .9, fontSize: 17 }}>Everyone who signs up is a member straight away, with a member ID. Fill the delegate form for the national conference and the guide opens for you.</p>
       <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
-        {['Your details', otpOff ? 'Mobile and password' : 'Verify your mobile', 'You are in'].map((t, i) => (
+        {['Your details', link && otpOff ? 'Your mobile number' : otpOff ? 'Mobile and password' : 'Verify your mobile', 'You are in'].map((t, i) => (
           <motion.div key={t} animate={{ opacity: step >= i ? 1 : .55, x: step === i ? 8 : 0 }} style={{ display: 'flex', gap: 12, alignItems: 'center', fontWeight: 700 }}>
             <span style={{ width: 32, height: 32, borderRadius: 16, display: 'grid', placeItems: 'center', background: step > i ? '#fff' : 'rgba(255,255,255,.2)', color: step > i ? 'var(--deep)' : '#fff' }}>{step > i ? <Icon name="check" size={16} /> : i + 1}</span>{t}
           </motion.div>
@@ -214,7 +214,7 @@ export function Signup() {
           {step === 0 ? (
             <motion.form key="d" {...slide} style={{ display: 'grid', gap: 14 }} onSubmit={(e) => { e.preventDefault(); setStep(1) }}>
               <div><h1>{params.get('complete') ? 'A few details' : 'Sign up'}</h1><p className="muted">Already have an account? <Link to={`/login?next=${encodeURIComponent(next)}`} style={{ color: 'var(--deep)', fontWeight: 700 }}>Sign in</Link></p></div>
-              {link ? <div className="notice">Google account {link.email} connected. Add your details{otpOff ? ' and choose a password' : ' and verify your mobile once'}.</div> : (
+              {link ? <div className="notice">Google account {link.email} connected. Add your details{otpOff ? ' and your mobile number – no password needed' : ' and verify your mobile once'}.</div> : (
                 <><GoogleButton onNew={(d) => { setLink(d); set({ name: f.name || d.name || '', email: f.email || d.email }) }} /><div className="or">or fill in the form</div></>
               )}
               <div className="field"><label htmlFor="name">Full name *</label><input id="name" className="input" required minLength={2} autoComplete="name" value={f.name} onChange={(e) => set({ name: e.target.value })} /></div>
@@ -245,10 +245,14 @@ export function Signup() {
             </motion.form>
           ) : (
             <motion.div key="v" {...slide} style={{ display: 'grid', gap: 14 }}>
-              <div><h1>{otpOff ? 'Your mobile and a password' : 'Verify your mobile'}</h1><p className="muted">Hi {f.name.split(' ')[0]}, one last step.</p></div>
-              <OtpStep mobile={mobile} setMobile={setMobile} busy={busy} cta="Create my account" newPassword
-                onVerified={(code) => create({ code })}
-                onPassword={(password, confirm) => create({ password, password_confirmation: confirm })} />
+              <div><h1>{link && otpOff ? 'Your mobile number' : otpOff ? 'Your mobile and a password' : 'Verify your mobile'}</h1><p className="muted">Hi {f.name.split(' ')[0]}, one last step.</p></div>
+              {link && otpOff ? (
+                <GoogleMobile mobile={mobile} setMobile={setMobile} busy={busy} onCreate={create} />
+              ) : (
+                <OtpStep mobile={mobile} setMobile={setMobile} busy={busy} cta="Create my account" newPassword
+                  onVerified={(code) => create({ code })}
+                  onPassword={(password, confirm) => create({ password, password_confirmation: confirm })} />
+              )}
               <button className="btn ghost" onClick={() => setStep(0)}><Icon name="back" size={16} /> Edit details</button>
             </motion.div>
           )}
@@ -256,6 +260,44 @@ export function Signup() {
         {step === 2 && <Celebrate text={`Welcome, ${f.name.split(' ')[0]}!`} />}
       </div>
     </Shell>
+  )
+}
+
+/**
+ * Google sign-up while SMS codes are off: only the mobile number – no password, they sign in with
+ * Google. If the number already has an account, that account's password links Google to it once.
+ */
+function GoogleMobile({ mobile, setMobile, busy, onCreate }: { mobile: string; setMobile: (m: string) => void; busy: boolean; onCreate: (extra: Record<string, string>) => Promise<void> }) {
+  const [err, setErr] = useState<unknown>(null)
+  const [needPw, setNeedPw] = useState(false)
+  const [pw, setPw] = useState('')
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setErr(null)
+    try {
+      await onCreate(needPw ? { password: pw, password_confirmation: pw } : {})
+    } catch (x) {
+      if (x instanceof ApiError && x.code === 'ACCOUNT_EXISTS_LINK') setNeedPw(true)
+      setErr(x)
+    }
+  }
+  return (
+    <form onSubmit={submit} style={{ display: 'grid', gap: 14 }}>
+      <ErrorBox error={err} />
+      <div className="field">
+        <label htmlFor="gm">Mobile number</label>
+        <input id="gm" className="input" inputMode="tel" autoComplete="tel" placeholder="98480 12345" value={mobile} onChange={(e) => { setMobile(e.target.value); setNeedPw(false) }} required />
+        <small>No password needed – next time just tap Continue with Google.</small>
+      </div>
+      {needPw && (
+        <div className="field">
+          <label htmlFor="gp">Password of this account</label>
+          <input id="gp" className="input" type="password" autoComplete="current-password" value={pw} onChange={(e) => setPw(e.target.value)} required />
+          <small>Only this once, to link your Google account to it.</small>
+        </div>
+      )}
+      <button className="btn primary block" disabled={busy}>{busy ? 'Please wait…' : needPw ? 'Link Google and sign in' : 'Create my account'}</button>
+    </form>
   )
 }
 
