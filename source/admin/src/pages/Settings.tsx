@@ -6,6 +6,7 @@ import { useFetch } from '../useFetch'
 import SignInSettings from '../components/SignInSettings'
 import MembershipSetting from '../components/MembershipSetting'
 import WebsiteSettings from '../components/WebsiteSettings'
+import GoogleSettings from '../components/GoogleSettings'
 
 interface StorageSettings {
   driver: 'local' | 'spaces'
@@ -194,6 +195,7 @@ export default function Settings() {
       </div>
       <div className="grid2" style={{ marginTop: 18 }}>
         <WebsiteSettings />
+        <GoogleSettings />
       </div>
     </main>
   )

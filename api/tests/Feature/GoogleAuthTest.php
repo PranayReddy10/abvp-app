@@ -87,4 +87,33 @@ class GoogleAuthTest extends TestCase
         $this->googleSays([]);
         $this->postJson('/api/v1/auth/google', ['id_token' => 'x'])->assertStatus(403)->assertJsonPath('error.code', 'ACCOUNT_SUSPENDED');
     }
+
+    public function test_admin_sets_client_ids_and_a_new_google_user_completes_the_profile(): void
+    {
+        config(['services.google.client_ids' => null]);
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.google', false);
+
+        $super = User::create(['mobile' => '+919700000001']);
+        \App\Models\RoleAssignment::create(['user_id' => $super->id, 'role' => 'super_admin', 'org_unit_id' => \App\Models\OrgUnit::where('name', 'Bharat')->value('id')]);
+        \Laravel\Sanctum\Sanctum::actingAs($super);
+        $this->putJson('/api/v1/admin/settings/sign-in', ['google_web_client_id' => 'not-an-id'])->assertStatus(422);
+        $this->putJson('/api/v1/admin/settings/sign-in', ['google_web_client_id' => '123456789-abcdef.apps.googleusercontent.com'])
+            ->assertOk()->assertJsonPath('data.google_enabled', true);
+        $this->app['auth']->forgetGuards();
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.google', true)
+            ->assertJsonPath('data.google_web_client_id', '123456789-abcdef.apps.googleusercontent.com');
+
+        // Android and web tokens are issued to the web client ID.
+        $this->googleSays(['aud' => '123456789-abcdef.apps.googleusercontent.com', 'sub' => '998877', 'email' => 'sita@example.com', 'name' => 'Sita Rao']);
+        $link = $this->postJson('/api/v1/auth/google', ['id_token' => 't'])->assertOk()->json('data.link_token');
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876511122'])->assertOk();
+        $r = $this->postJson('/api/v1/auth/verify-otp', ['mobile' => '9876511122', 'code' => '123456', 'google_link_token' => $link])->assertOk();
+        $r->assertJsonPath('data.user.email', 'sita@example.com')->assertJsonPath('data.user.name', 'Sita Rao');
+        $this->assertEqualsCanonicalizing(['gender', 'area'], $r->json('data.user.missing'));
+
+        $token = $r->json('data.token');
+        $district = \App\Models\OrgUnit::where('type', 'district')->value('id');
+        $this->withToken($token)->patchJson('/api/v1/me/profile', ['full_name' => 'Sita Rao', 'gender' => 'female', 'org_unit_id' => $district])->assertOk();
+        $this->withToken($token)->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.missing', []);
+    }
 }

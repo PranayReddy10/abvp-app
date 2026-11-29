@@ -27,6 +27,9 @@ class AuthController extends Controller
             'otp' => SignInSettings::otpEnabled(),
             'password' => true,
             'google' => SignInSettings::googleEnabled(),
+            // Public OAuth client IDs, so the website and app need no rebuild when they change.
+            'google_web_client_id' => SignInSettings::googleWebClientId(),
+            'google_ios_client_id' => SignInSettings::googleIosClientId(),
         ]);
     }
 
@@ -76,6 +79,13 @@ class AuthController extends Controller
                 throw new ApiException('GOOGLE_ALREADY_LINKED', 'This Google account is already linked to another mobile number.', 409);
             }
             $user->forceFill(['google_id' => $google['sub'], 'google_email' => $google['email']]);
+            // A new account starts with the name and email Google gave; the person checks them next.
+            if (empty($user->email) && $google['email'] && ! User::where('email', $google['email'])->whereKeyNot($user->id)->exists()) {
+                $user->email = $google['email'];
+            }
+            if (empty($user->name) && $google['name']) {
+                $user->name = $google['name'];
+            }
         }
 
         return $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], method: 'sms_code');
@@ -186,7 +196,7 @@ class AuthController extends Controller
             'linked' => false,
             'email' => $g['email'],
             'name' => $g['name'],
-            'link_token' => Crypt::encryptString(json_encode(['sub' => $g['sub'], 'email' => $g['email'], 'exp' => now()->addMinutes(15)->timestamp])),
+            'link_token' => Crypt::encryptString(json_encode(['sub' => $g['sub'], 'email' => $g['email'], 'name' => $g['name'] ?? null, 'exp' => now()->addMinutes(15)->timestamp])),
             'message' => 'Verify your mobile number once to link this Google account.',
         ]);
     }
@@ -210,7 +220,7 @@ class AuthController extends Controller
         ] + $extra);
     }
 
-    /** @return array{sub: string, email: string} */
+    /** @return array{sub: string, email: string, name: ?string} */
     private function readLinkToken(string $token): array
     {
         try {
@@ -222,7 +232,7 @@ class AuthController extends Controller
             throw new ApiException('GOOGLE_LINK_INVALID', 'The Google link has expired. Sign in with Google again.', 422);
         }
 
-        return ['sub' => (string) $data['sub'], 'email' => (string) ($data['email'] ?? '')];
+        return ['sub' => (string) $data['sub'], 'email' => (string) ($data['email'] ?? ''), 'name' => $data['name'] ?? null];
     }
 
     /** Mobile (or email) and password. Only accounts that have set a password; mainly admins in the admin panel. */

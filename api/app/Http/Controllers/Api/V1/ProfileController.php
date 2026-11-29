@@ -66,7 +66,8 @@ class ProfileController extends Controller
             if (! in_array($unit->type, ['district', 'unit'], true)) {
                 throw new ApiException('UNIT_TOO_BROAD', 'Choose your district or unit, not a state.');
             }
-            if ($profile && $profile->membership_status === MemberProfile::STATUS_APPROVED && $profile->org_unit_id !== $unit->id) {
+            // The first choice is always allowed; after that approved members move through their office.
+            if ($profile && $profile->membership_status === MemberProfile::STATUS_APPROVED && $profile->org_unit_id && $profile->org_unit_id !== $unit->id) {
                 throw new ApiException('UNIT_LOCKED', 'Approved members change their unit through their district office.');
             }
         }

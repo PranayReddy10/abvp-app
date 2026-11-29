@@ -18,9 +18,13 @@ export default function Login() {
   const gBox = useRef<HTMLDivElement>(null)
   const [otpOn, setOtpOn] = useState(true)
   useEffect(() => {
-    api.get<{ otp: boolean }>('/auth/options').then((r) => { setOtpOn(r.data.otp); if (!r.data.otp) setMode('password') }).catch(() => null)
+    api.get<{ otp: boolean; google_web_client_id?: string | null }>('/auth/options').then((r) => {
+      setOtpOn(r.data.otp); if (!r.data.otp) setMode('password')
+      if (r.data.google_web_client_id) setClientId(r.data.google_web_client_id)
+    }).catch(() => null)
   }, [])
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  // Google client ID: Settings → Google sign-in (read from the server); the build value is the fallback.
+  const [clientId, setClientId] = useState<string | undefined>(import.meta.env.VITE_GOOGLE_CLIENT_ID)
 
   async function finish(t: string, user: Me) {
     if (!user.permissions.includes('admin.access')) {

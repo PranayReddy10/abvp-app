@@ -41,8 +41,35 @@ class SignInSettings
         return rescue(fn () => Setting::value('membership.needs_approval', '0') === '1', false, false);
     }
 
+    /** Settings → Sign-in → Google: the Web client ID (website, admin panel and Android app). */
+    public static function googleWebClientId(): ?string
+    {
+        $saved = rescue(fn () => Setting::value('google.web_client_id'), null, false);
+        if ($saved) {
+            return $saved;
+        }
+        // .env fallback: the first ID in GOOGLE_CLIENT_IDS is the web client.
+        $env = array_values(array_filter(array_map('trim', explode(',', (string) config('services.google.client_ids')))));
+
+        return $env[0] ?? null;
+    }
+
+    /** The iOS client ID (only for the iPhone app). */
+    public static function googleIosClientId(): ?string
+    {
+        return rescue(fn () => Setting::value('google.ios_client_id'), null, false) ?: null;
+    }
+
+    /** Every OAuth client ID a Google ID token may be issued to. */
+    public static function googleClientIds(): array
+    {
+        $env = array_filter(array_map('trim', explode(',', (string) config('services.google.client_ids'))));
+
+        return array_values(array_unique(array_filter([...$env, self::googleWebClientId(), self::googleIosClientId()])));
+    }
+
     public static function googleEnabled(): bool
     {
-        return trim((string) config('services.google.client_ids')) !== '';
+        return self::googleClientIds() !== [];
     }
 }

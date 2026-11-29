@@ -14,6 +14,7 @@ import { EventPage, Events } from './pages/Events'
 import Team from './pages/Team'
 import Support from './pages/Support'
 import Search from './pages/Search'
+import Complete from './pages/Complete'
 import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
 import './styles.css'
@@ -38,6 +39,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="me" element={<Me />} />
             <Route path="me/edit" element={<Profile />} />
             <Route path="search" element={<Search />} />
+            <Route path="welcome" element={<Complete />} />
             <Route path="privacy" element={<Privacy />} />
             <Route path="terms" element={<Terms />} />
             <Route path="delete-account" element={<DeleteAccount />} />

@@ -9,6 +9,7 @@ export interface Me {
   gender: string | null
   is_member: boolean
   has_password?: boolean
+  missing?: string[]
   profile: Profile | null
   application: { status: string; submitted_at: string | null; decision_note: string | null; reviewing_office: string | null } | null
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { nameOf, useAuth } from '../auth'
 import type { GuideSummary, Me } from '../types'
@@ -117,6 +117,10 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0) }, [location.pathname])
   useEffect(() => { pageView() }, [location.pathname, location.search])
   const bare = location.pathname === '/login' || location.pathname === '/signup'
+  // Missing name, gender or area (for example after Google sign-up)? Ask once, before anything else.
+  const { me } = useAuth()
+  const free = ['/welcome', '/login', '/signup', '/privacy', '/terms', '/delete-account', '/child-safety'].includes(location.pathname)
+  if (me?.missing?.length && !free) return <Navigate to={`/welcome?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
     <>
       <Nav />
@@ -137,7 +141,11 @@ export function GoogleButton({ onNew }: { onNew: (d: { link_token: string; email
   const navigate = useNavigate()
   const [err, setErr] = useState<string | null>(null)
   const [note, setNote] = useState(false)
-  const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  // Google client ID: admin panel → Settings → Google sign-in (read from the server); the build value is the fallback.
+  const [clientId, setClientId] = useState<string | undefined>(import.meta.env.VITE_GOOGLE_CLIENT_ID)
+  useEffect(() => {
+    api.get<{ google_web_client_id?: string | null }>('/auth/options').then((r) => { if (r.data.google_web_client_id) setClientId(r.data.google_web_client_id) }).catch(() => null)
+  }, [])
 
   useEffect(() => {
     if (!clientId) return
@@ -171,7 +179,7 @@ export function GoogleButton({ onNew }: { onNew: (d: { link_token: string; email
           Continue with Google
         </button>
       )}
-      {note && <div className="hint">Google sign-in will be switched on once the website's Google client ID is set (VITE_GOOGLE_CLIENT_ID). Use your mobile number for now.</div>}
+      {note && <div className="hint">Google sign-in is not switched on yet. Use your mobile number for now.</div>}
       {err && <div className="error">{err}</div>}
     </div>
   )

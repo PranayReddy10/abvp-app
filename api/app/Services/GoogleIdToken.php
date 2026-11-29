@@ -15,7 +15,7 @@ class GoogleIdToken
     /** @return array{sub: string, email: string, name: ?string, picture: ?string} */
     public function verify(string $idToken): array
     {
-        $clients = array_filter(array_map('trim', explode(',', (string) config('services.google.client_ids'))));
+        $clients = SignInSettings::googleClientIds();
         if (! $clients) {
             throw new ApiException('GOOGLE_NOT_CONFIGURED', 'Google sign-in is not set up on the server yet. Use your mobile number.', 503);
         }

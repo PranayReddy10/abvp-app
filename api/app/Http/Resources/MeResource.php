@@ -26,6 +26,13 @@ class MeResource extends JsonResource
             'gender' => $this->gender,
             'is_member' => $this->isApprovedMember(),
             'has_password' => $this->password !== null,
+            // Details still to fill after signing up (Google sign-up gives only name and email):
+            // the app and website ask for them before anything else.
+            'missing' => array_values(array_filter([
+                mb_strlen(trim((string) ($this->profile?->full_name ?: $this->name))) < 2 ? 'name' : null,
+                ! ($this->profile?->gender ?: $this->gender) ? 'gender' : null,
+                ! $this->profile?->org_unit_id ? 'area' : null,
+            ])),
             'locale' => $this->locale,
             'profile' => $this->profile ? new ProfileResource($this->profile) : null,
             'application' => $application ? [

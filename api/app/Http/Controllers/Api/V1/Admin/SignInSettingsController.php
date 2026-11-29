@@ -28,6 +28,8 @@ class SignInSettingsController extends Controller
                 'has_key' => (bool) $key,
             ],
             'google_enabled' => SignInSettings::googleEnabled(),
+            'google_web_client_id' => SignInSettings::googleWebClientId(),
+            'google_ios_client_id' => SignInSettings::googleIosClientId(),
             'membership_needs_approval' => SignInSettings::membershipNeedsApproval(),
             'admins_with_password' => \App\Models\User::whereNotNull('password')
                 ->whereHas('roleAssignments')->count(),
@@ -43,6 +45,11 @@ class SignInSettingsController extends Controller
             'msg91_key' => ['nullable', 'string', 'max:120'],
             'msg91_template' => ['nullable', 'string', 'max:60'],
             'membership_needs_approval' => ['sometimes', 'boolean'],
+            'google_web_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
+            'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
+        ], [
+            'google_web_client_id.regex' => 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.',
+            'google_ios_client_id.regex' => 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.',
         ]);
         $user = $request->user();
         $values = [];
@@ -69,6 +76,11 @@ class SignInSettingsController extends Controller
         }
         if (! empty($data['msg91_template'])) {
             $values['sms.msg91_template'] = trim($data['msg91_template']);
+        }
+        foreach (['google_web_client_id' => 'google.web_client_id', 'google_ios_client_id' => 'google.ios_client_id'] as $f => $k) {
+            if (array_key_exists($f, $data)) {
+                $values[$k] = trim((string) $data[$f]) ?: null;
+            }
         }
         if (array_key_exists('membership_needs_approval', $data)) {
             $values['membership.needs_approval'] = $data['membership_needs_approval'] ? '1' : '0';
