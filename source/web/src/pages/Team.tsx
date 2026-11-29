@@ -41,6 +41,14 @@ export default function Team() {
       || g.departments.some((d) => d.name.toLowerCase().includes(term) || d.people.some((p) => p.name.toLowerCase().includes(term) || (p.mobile ?? '').includes(term)))
   }), [tree.data, term])
   const selected = tree.data?.ghats.find((g) => g.id === open) ?? null
+  // Keep the page still behind the popup; Escape closes it.
+  useEffect(() => {
+    if (!selected) return
+    document.body.style.overflow = 'hidden'
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(null) }
+    window.addEventListener('keydown', k)
+    return () => { document.body.style.overflow = ''; window.removeEventListener('keydown', k) }
+  }, [selected])
   // Volunteer details are for signed-in people only.
   if (!loading && !me) return <Navigate to="/login?next=/conference/team" replace />
 
