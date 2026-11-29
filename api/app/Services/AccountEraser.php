@@ -59,6 +59,11 @@ class AccountEraser
                 $a->delete();
             });
 
+            // Sign-in security log stays (up to 180 days) but without the mobile number.
+            if (\Illuminate\Support\Facades\Schema::hasTable('login_events')) {
+                DB::table('login_events')->where('user_id', $user->id)->update(['login' => null]);
+            }
+
             $user->vibhags()->detach();
             $user->roleAssignments()->delete();
             $user->responsibilities()->delete();

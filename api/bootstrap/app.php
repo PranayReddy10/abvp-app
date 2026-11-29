@@ -22,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->api(prepend: [AssignRequestId::class]);
+        $middleware->api(prepend: [AssignRequestId::class, \App\Http\Middleware\SecurityGate::class]);
         // Behind Hostinger's proxy layer.
         $middleware->trustProxies(at: '*');
     })

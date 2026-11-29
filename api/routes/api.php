@@ -71,6 +71,8 @@ Route::prefix('v1')->group(function () {
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
         Route::delete('me', [AuthController::class, 'deleteMe'])->middleware('throttle:5,1');
+        Route::get('me/sessions', [AuthController::class, 'sessions']);
+        Route::post('me/sessions/sign-out-others', [AuthController::class, 'signOutOthers']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
         Route::put('me/password', [AuthController::class, 'setPassword']);
 
@@ -278,6 +280,13 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('security/overview', [Admin\SecurityController::class, 'overview']);
+            Route::get('security/logins', [Admin\SecurityController::class, 'logins']);
+            Route::get('security/blocked', [Admin\SecurityController::class, 'blocked']);
+            Route::post('security/blocked', [Admin\SecurityController::class, 'block']);
+            Route::delete('security/blocked/{id}', [Admin\SecurityController::class, 'unblock'])->whereNumber('id');
+            Route::get('security/accounts/{user}/sessions', [Admin\SecurityController::class, 'sessions']);
+            Route::post('security/accounts/{user}/sign-out', [Admin\SecurityController::class, 'signOutEverywhere']);
             Route::get('settings/website', [Admin\SiteSettingsController::class, 'show']);
             Route::put('settings/website', [Admin\SiteSettingsController::class, 'update']);
             Route::get('settings/storage', [Admin\SettingsController::class, 'storage']);

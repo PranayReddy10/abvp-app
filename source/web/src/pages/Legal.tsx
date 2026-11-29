@@ -50,7 +50,7 @@ export function Privacy() {
         <li><b>Location – only when you turn it on.</b> During an event you can choose to share your live location with the event team (for example for pickup) or to find the nearest help desk. It is used only for that, stops when you stop sharing or when the time you chose ends, and is never collected in the background.</li>
         <li><b>Camera and photos – only when you choose a photo</b> for your profile or a post.</li>
         <li><b>Usage analytics:</b> pages and screens opened and the kind of action taken (for example “signed up” or “sent a help request”), with device type and approximate region, through Google Analytics / Firebase. No names, mobile numbers, emails or messages are sent to Google.</li>
-        <li><b>Security logs:</b> sign-in times and the device name, to keep your account safe.</li>
+        <li><b>Security logs:</b> each sign-in or failed attempt with its time, method, device, IP address and the approximate place worked out from that address (city and network). Admins use it to spot misuse and block addresses that attack accounts; you get an alert when your account is used from a new place. Kept for 180 days.</li>
       </ul>
 
       <h2>2. Why we use it</h2>
@@ -67,7 +67,7 @@ export function Privacy() {
       <ul>
         <li><b>Other signed-in users</b> see your name, photo, member ID, area, blue tick and your posts. Volunteers on the conference team show their mobile number to signed-in users so delegates can call them.</li>
         <li><b>ABVP office-bearers and admins</b> for your area see your account details and delegate form to organise events and verify members.</li>
-        <li><b>Service providers</b> who work for us: our web hosting and file storage, the SMS company that sends sign-in codes, and Google (sign-in and analytics). They may use the data only to provide their service to us.</li>
+        <li><b>Service providers</b> who work for us: our web hosting and file storage, the SMS company that sends sign-in codes, Google (sign-in and analytics) and an IP-location service that turns a sign-in IP address into an approximate city (only the IP address is sent). They may use the data only to provide their service to us.</li>
         <li><b>The law:</b> if a valid legal request requires it.</li>
       </ul>
 
@@ -197,7 +197,7 @@ export function DeleteAccount() {
         <li>Your posts, photos, comments, likes, reposts and follows.</li>
         <li>Your team chat messages, help-desk chats and tickets, and notifications.</li>
         <li>Your delegate forms, travel details and location-sharing history.</li>
-        <li>Your Google sign-in link and all signed-in devices.</li>
+        <li>Your Google sign-in link and all signed-in devices. Sign-in security logs are kept for up to 180 days without your name and then deleted.</li>
       </ul>
       <h2>What is kept</h2>
       <p>Only an anonymous “Deleted account” entry in past event attendance lists, so that totals stay correct. It contains no name, number or other details. Copies in server backups are overwritten in the normal backup cycle. Your mobile number is freed and can be used to sign up again.</p>

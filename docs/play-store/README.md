@@ -171,11 +171,11 @@ Expected rating: **Teen / 12+** (because of user interaction).
 | Personal info → Phone number | Yes | Required | App functionality, Account management, Fraud prevention/security |
 | Personal info → User IDs (member ID) | Yes | Required | App functionality, Account management |
 | Personal info → Other info (gender, date of birth, area, college, responsibility) | Yes | Gender & area required, rest optional | App functionality |
-| Location → Approximate location | Yes | Optional | App functionality |
+| Location → Approximate location | Yes | Required (from the sign-in IP address) | App functionality, Fraud prevention/security |
 | Location → Precise location | Yes | Optional | App functionality |
 | Messages → Other in-app messages (team chat, help desk) | Yes | Optional | App functionality |
 | Photos and videos → Photos | Yes | Optional | App functionality |
-| App activity → App interactions | Yes | Required | Analytics |
+| App activity → App interactions | Yes | Required | Analytics, Fraud prevention/security (sign-in history) |
 | App activity → Other user-generated content (posts, comments) | Yes | Optional | App functionality |
 | Device or other IDs | Yes *(only if Firebase analytics is switched on)* | Required | Analytics |
 

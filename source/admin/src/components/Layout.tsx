@@ -56,6 +56,7 @@ export default function Layout() {
         <h6>Main</h6>
         <Item to="/" end icon="dashboard" label="Dashboard" />
         {can('analytics.view') && <Item to="/analytics" icon="chart" label="Analysis" />}
+        {can('security.view') && <Item to="/security" icon="shield" label="Activity & security" />}
         <h6>Membership</h6>
         {can('members.view') && <Item to="/approvals" icon="approvals" label="Approvals" count={dash?.pending_applications} />}
         {can('members.view') && <Item to="/members" icon="members" label="Members" />}

@@ -7,6 +7,7 @@ use App\Http\Resources\MeResource;
 use App\Models\User;
 use App\Services\GoogleIdToken;
 use App\Services\OtpService;
+use App\Services\Security;
 use App\Services\SignInSettings;
 use App\Support\ApiException;
 use App\Support\Mobile;
@@ -54,12 +55,18 @@ class AuthController extends Controller
         $mobile = $this->mobile($request);
         $google = $request->filled('google_link_token') ? $this->readLinkToken($request->string('google_link_token')) : null;
 
-        $this->otp->verify($mobile, $request->string('code'));
+        try {
+            $this->otp->verify($mobile, $request->string('code'));
+        } catch (ApiException $e) {
+            Security::recordLogin($request, User::where('mobile', $mobile)->first(), 'sms_code', false, strtolower($e->errorCode), $mobile);
+            throw $e;
+        }
 
         $user = User::firstOrCreate(['mobile' => $mobile]);
         $isNew = $user->wasRecentlyCreated;
 
         if ($user->status !== 'active') {
+            Security::recordLogin($request, $user, 'sign_in', false, 'suspended');
             throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
         }
 
@@ -71,7 +78,7 @@ class AuthController extends Controller
             $user->forceFill(['google_id' => $google['sub'], 'google_email' => $google['email']]);
         }
 
-        return $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google]);
+        return $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], method: 'sms_code');
     }
 
     /**
@@ -119,6 +126,7 @@ class AuthController extends Controller
             $user->forceFill(['password' => $data['password'], 'password_set_at' => now()]);
         }
         if ($user->status !== 'active') {
+            Security::recordLogin($request, $user, 'sign_in', false, 'suspended');
             throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
         }
         // Someone who already had an account keeps their details; only empty fields are filled.
@@ -147,7 +155,7 @@ class AuthController extends Controller
             }
         }
 
-        $response = $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], verified: $otpOn);
+        $response = $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], verified: $otpOn, method: 'signup');
         if ($isNew) {
         }
 
@@ -167,10 +175,11 @@ class AuthController extends Controller
         $user = User::where('google_id', $g['sub'])->first();
         if ($user) {
             if ($user->status !== 'active') {
-                throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
+                Security::recordLogin($request, $user, 'sign_in', false, 'suspended');
+            throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
             }
 
-            return $this->issue($request, $user, false, ['linked' => true]);
+            return $this->issue($request, $user, false, ['linked' => true], method: 'google');
         }
 
         return $this->ok([
@@ -182,8 +191,9 @@ class AuthController extends Controller
         ]);
     }
 
-    private function issue(Request $request, User $user, bool $isNew, array $extra = [], bool $verified = true)
+    private function issue(Request $request, User $user, bool $isNew, array $extra = [], bool $verified = true, string $method = 'sms_code')
     {
+        Security::recordLogin($request, $user, $isNew ? 'signup' : $method);
         $user->forceFill([
             'mobile_verified_at' => $user->mobile_verified_at ?? ($verified ? now() : null),
             'last_login_at' => now(),
@@ -230,13 +240,15 @@ class AuthController extends Controller
             : User::whereNotNull('password')->where('email', strtolower($login))->first();
 
         if (! $user || $user->password === null || ! Hash::check($request->string('password'), $user->password)) {
+            Security::recordLogin($request, $user, 'password', false, $user ? 'wrong_password' : 'unknown_account', $login);
             throw new ApiException('WRONG_PASSWORD', 'Mobile number or password is wrong. You can also sign in with a code on your mobile.', 422);
         }
         if ($user->status !== 'active') {
+            Security::recordLogin($request, $user, 'sign_in', false, 'suspended');
             throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
         }
 
-        return $this->issue($request, $user, false, verified: false);
+        return $this->issue($request, $user, false, verified: false, method: 'password');
     }
 
     /** Set or change your password. Changing needs the current one; other signed-in devices are signed out. */
@@ -282,6 +294,26 @@ class AuthController extends Controller
         \App\Services\AccountEraser::erase($user);
 
         return $this->ok(['deleted' => true]);
+    }
+
+    /** My signed-in devices. */
+    public function sessions(Request $request)
+    {
+        $current = $request->user()->currentAccessToken()?->id;
+
+        return $this->ok($request->user()->tokens()->orderByDesc('last_used_at')->get()->map(fn ($t) => [
+            'id' => $t->id, 'device' => $t->name, 'this_device' => $t->id === $current,
+            'created_at' => $t->created_at?->toIso8601String(), 'last_used_at' => $t->last_used_at?->toIso8601String(),
+        ]));
+    }
+
+    /** Sign out every other device (keeps this one). */
+    public function signOutOthers(Request $request)
+    {
+        $current = $request->user()->currentAccessToken()?->id;
+        $n = $request->user()->tokens()->where('id', '!=', $current)->delete();
+
+        return $this->ok(['signed_out' => $n]);
     }
 
     public function me(Request $request)

@@ -184,6 +184,7 @@ function AccountCard({ id, onClose, onChanged }: { id: number; onClose: () => vo
       <div className="dl"><span>Community posts</span><b>{data.posts}</b></div>
       {data.delegate && <DelegateBox id={id} d={data.delegate} canEdit={!!data.can_edit} onSaved={() => { reload(); onChanged() }} />}
 
+      <SignIns id={id} />
       <ErrorBox error={err} />
       {data.can_manage ? (
         <div className="verify-box">
@@ -408,5 +409,47 @@ function AddAccount({ onClose, onAdded, onCreated }: { onClose: () => void; onAd
       <ErrorBox error={err} />
       <div><button className="btn primary" disabled={busy}>{busy ? 'Adding…' : 'Add member'}</button></div>
     </form>
+  )
+}
+
+interface SignIn { id: number; success: boolean; reason: string | null; method: string; platform: string | null; ip: string | null; place: string | null; at: string }
+interface Sessions { last_seen_at: string | null; last_ip: string | null; sessions: { id: number; device: string; last_used_at: string | null; created_at: string | null }[] }
+
+/** Recent sign-ins (with IP and place) and signed-in devices, for admins who can see security. */
+function SignIns({ id }: { id: number }) {
+  const { can } = useAuth()
+  const allowed = can('security.view')
+  const logins = useFetch<SignIn[]>(allowed ? `/admin/security/logins?user_id=${id}` : null)
+  const sess = useFetch<Sessions>(allowed ? `/admin/security/accounts/${id}/sessions` : null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  if (!allowed) return null
+  const fmt = (iso: string | null) => (iso ? new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)) : '–')
+  async function signOut() {
+    setBusy(true); setMsg('')
+    try {
+      const r = await api.post<{ signed_out: number }>(`/admin/security/accounts/${id}/sign-out`)
+      setMsg(`Signed out on ${r.data.signed_out} device${r.data.signed_out === 1 ? '' : 's'}.`); sess.reload()
+    } catch { setMsg('Could not sign out. Try again.') } finally { setBusy(false) }
+  }
+  return (
+    <div className="verify-box" style={{ display: 'grid', gap: 8 }}>
+      <b>Sign-ins and devices</b>
+      <span className="muted" style={{ fontSize: 13 }}>Last seen {fmt(sess.data?.last_seen_at ?? null)}{sess.data?.last_ip ? ` from ${sess.data.last_ip}` : ''} · {sess.data?.sessions.length ?? 0} signed-in device{sess.data?.sessions.length === 1 ? '' : 's'}</span>
+      {logins.data && logins.data.length > 0 ? (
+        <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
+          {logins.data.slice(0, 6).map((l) => (
+            <div key={l.id} style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
+              <span>{fmt(l.at)} · {l.success ? l.method.replace('_', ' ') : <span className="bad-text">{l.reason?.replace(/_/g, ' ') ?? 'failed'}</span>} · {l.platform}</span>
+              <span className="muted mono" title={l.place ?? ''}>{l.ip}{l.place ? ` · ${l.place.split(',')[0]}` : ''}</span>
+            </div>
+          ))}
+        </div>
+      ) : <span className="muted" style={{ fontSize: 13 }}>No sign-ins recorded yet.</span>}
+      {can('security.manage') && (sess.data?.sessions.length ?? 0) > 0 && (
+        <div><button className="btn small" disabled={busy} onClick={signOut}>Sign out on all devices</button></div>
+      )}
+      {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+    </div>
   )
 }

@@ -63,7 +63,13 @@ return [
         // Phase 3
         'events.manage' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
         'analytics.view' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
+        // Sign-in history, IP addresses and blocking: the whole country, so top roles only.
+        'security.view' => ['super_admin', 'national_admin'],
+        'security.manage' => ['super_admin', 'national_admin'],
     ],
+
+    // Look up the city of sign-in IP addresses (ip-api.com) when admins view them.
+    'ip_lookup' => env('IP_LOOKUP', true),
 
     'unit_types' => ['national', 'state', 'district', 'unit'],
 
