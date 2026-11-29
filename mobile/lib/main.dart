@@ -33,7 +33,7 @@ Future<void> main() async {
   } catch (_) {}
   Intl.defaultLocale = appLang.value;
   appLang.addListener(() => Intl.defaultLocale = appLang.value);
-  await Analytics.init();
+  await Analytics.init(api);
   final session = Session(api)..start();
   runApp(AbvpConnectApp(session: session));
 }
