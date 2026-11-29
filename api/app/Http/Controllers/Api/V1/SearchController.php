@@ -104,6 +104,15 @@ class SearchController extends Controller
             'ga_id' => $s['analytics.ga_id'] ?? null,
             'google_verification' => $s['seo.google_verification'] ?? null,
             'bing_verification' => $s['seo.bing_verification'] ?? null,
+            // The app switches Firebase Analytics on from these (no rebuild needed).
+            'firebase' => empty($s['firebase.api_key']) || empty($s['firebase.project_id']) || empty($s['firebase.sender_id']) ? null : [
+                'api_key' => $s['firebase.api_key'],
+                'project_id' => $s['firebase.project_id'],
+                'sender_id' => $s['firebase.sender_id'],
+                'android_app_id' => $s['firebase.android_app_id'] ?? null,
+                'ios_app_id' => $s['firebase.ios_app_id'] ?? null,
+                'measurement_id' => $s['analytics.ga_id'] ?? null,
+            ],
         ]);
     }
 }

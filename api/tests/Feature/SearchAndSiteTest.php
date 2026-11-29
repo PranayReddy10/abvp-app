@@ -108,5 +108,18 @@ class SearchAndSiteTest extends TestCase
         ])->assertOk()->assertJsonPath('data.google_verification', 'abcDEF123_-x');
         $this->getJson('/api/v1/site')->assertJsonPath('data.ga_id', 'G-ABC123XYZ')
             ->assertJsonPath('data.google_verification', 'abcDEF123_-x');
+        $this->getJson('/api/v1/site')->assertJsonPath('data.firebase', null);
+
+        $this->putJson('/api/v1/admin/settings/website', ['firebase_android_app_id' => '1:123:ios:ab'])->assertStatus(422);
+        $this->putJson('/api/v1/admin/settings/website', [
+            'ga_id' => 'G-ABC123XYZ',
+            'firebase_api_key' => 'AIzaSyA1b2C3d4E5f6G7h8I9j0KlMnOpQrStUv',
+            'firebase_project_id' => 'abvp-connect',
+            'firebase_sender_id' => '123456789012',
+            'firebase_android_app_id' => '1:123456789012:android:abc123def456',
+        ])->assertOk();
+        $this->getJson('/api/v1/site')->assertJsonPath('data.firebase.project_id', 'abvp-connect')
+            ->assertJsonPath('data.firebase.android_app_id', '1:123456789012:android:abc123def456')
+            ->assertJsonPath('data.firebase.measurement_id', 'G-ABC123XYZ');
     }
 }

@@ -30,38 +30,22 @@ No names, mobile numbers, emails or messages are ever sent. To switch analytics 
 
 Google usually starts showing the site within a few days. Search for `site:abvpconnect.org` to check.
 
-## 3. Google Analytics for the app (through Firebase)
+## 3. Firebase – real analytics for the app and the website (15 minutes, no new app build)
 
-App analytics in Google go through Firebase, which reports into the same Google Analytics.
+1. <https://console.firebase.google.com> → **Add project** → name `ABVP Connect` → **enable Google Analytics** → choose or create the Analytics account.
+2. **Add app → Android**: package name `com.abvp.connect`, nickname `ABVP Connect` → **Register** → **Download google-services.json**. (Skip the "add SDK" steps – the app already has it.)
+3. *(iPhone, optional)* **Add app → iOS**: bundle ID `com.abvp.connect` → download **GoogleService-Info.plist**.
+4. **Add app → Web**: nickname `abvpconnect.org` → Register. In the config shown, copy **measurementId** (`G-…`).
+5. Admin panel → **Settings → Website – analytics and Google**:
+   - paste the `G-…` into **Google Analytics Measurement ID** (website);
+   - open `google-services.json` in Notepad, copy everything, paste it into the **App analytics (Firebase)** box – the fields fill in by themselves (do the same with the `.plist` for iPhone);
+   - **Save**. Both pills turn green: *Website analytics on* · *App analytics on*.
+6. Done. The website sends data from the next page view; the app from its next start (it reads the values from the server and remembers them). See them in Firebase → **Analytics → Dashboard / Realtime**, or in Google Analytics.
 
-1. Open <https://console.firebase.google.com> → **Add project** → choose the existing Google Analytics account (and the `ABVP Connect` property from step 1 if offered).
-2. **Add app → Android**: package name `com.abvp.connect`. Download `google-services.json` (keep it private; you do not need to add it to the code).
-3. For iPhone: **Add app → iOS**: bundle ID `com.abvp.connect`.
-4. From `google-services.json` (or Project settings → Your apps) take these values:
+The values are public client settings (they are inside every copy of an app anyway); keep the Firebase account itself secure.
+You can also bake the values into a build with `--dart-define=FIREBASE_API_KEY=… FIREBASE_PROJECT_ID=… FIREBASE_SENDER_ID=… FIREBASE_ANDROID_APP_ID=… FIREBASE_IOS_APP_ID=…`; build values win over the admin panel.
 
-| Build value | Where to find it |
-|---|---|
-| `FIREBASE_API_KEY` | `client[0].api_key[0].current_key` |
-| `FIREBASE_PROJECT_ID` | `project_info.project_id` |
-| `FIREBASE_SENDER_ID` | `project_info.project_number` |
-| `FIREBASE_ANDROID_APP_ID` | `client[0].client_info.mobilesdk_app_id` (starts `1:…:android:…`) |
-| `FIREBASE_IOS_APP_ID` | the iOS app's App ID (starts `1:…:ios:…`) |
-
-5. Build the app with them (from the `mobile` branch):
-
-```
-flutter build appbundle --release \
-  --dart-define=API_URL=https://api.abvpconnect.org/api/v1 \
-  --dart-define=FIREBASE_API_KEY=... \
-  --dart-define=FIREBASE_PROJECT_ID=... \
-  --dart-define=FIREBASE_SENDER_ID=... \
-  --dart-define=FIREBASE_ANDROID_APP_ID=... \
-  --dart-define=FIREBASE_IOS_APP_ID=...
-```
-
-Without these values the app works exactly as before and sends nothing.
-
-The app sends screen views (Home, Community, Me, Guide and each guide section, Delegate form, Volunteer, Help, Edit profile, Search) and the same actions as the website: `login`, `sign_up`, `delegate_register`, `post_create`, `help_request`, `search`. No personal details.
+What the app sends: screen views (Home, Community, Me, Guide and each section, Delegate form, Volunteer, Help, Edit profile, Search), app opens, and the actions `login`, `sign_up`, `delegate_register`, `post_create`, `help_request`, `search` – never names, numbers, messages or search words.
 
 Play Store: in *App content → Data safety* declare **App activity – App interactions** and **Device or other IDs**, collected for **Analytics**, not shared.
 
