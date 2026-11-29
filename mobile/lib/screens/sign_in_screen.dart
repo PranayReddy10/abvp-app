@@ -277,7 +277,7 @@ class _SignInScreenState extends State<SignInScreen> {
               }),
         child: Text(_busy ? tr('signin.sending') : tr('signin.send')),
       ),
-      if (_googleLink == null) ...[
+      if (_googleLink == null && widget.session.googleEnabled) ...[
         const SizedBox(height: 18),
         Row(
           children: [
@@ -479,7 +479,7 @@ class _SignInScreenState extends State<SignInScreen> {
               creating ? tr('signin.haveAccount') : tr('signin.newHere'),
             ),
           ),
-        if (_googleLink == null) ...[
+        if (_googleLink == null && widget.session.googleEnabled) ...[
           const SizedBox(height: 10),
           OutlinedButton.icon(
             onPressed: _busy ? null : _google,

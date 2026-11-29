@@ -125,6 +125,10 @@ class Me {
       ? null
       : Application(json['application'] as Map<String, dynamic>);
   bool get isMember => profile?.status == 'approved';
+
+  /// Details still to fill (name, gender, area) – for example after signing up with Google.
+  List<String> get missing =>
+      ((json['missing'] as List?) ?? const []).cast<String>();
   bool get isGuest => json['is_guest'] == true;
   bool get hasPassword => json['has_password'] == true;
   String? get email => json['email'] as String?;

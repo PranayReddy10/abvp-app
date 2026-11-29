@@ -13,6 +13,7 @@ import 'location_sharer.dart';
 enum SessionStage {
   loading,
   signedOut,
+  completing,
   applying,
   waiting,
   member,
@@ -37,6 +38,8 @@ class Session extends ChangeNotifier {
     if (_loading) return SessionStage.loading;
     final m = me;
     if (m == null) return SessionStage.signedOut;
+    // Name, gender or area missing (for example after Google sign-up): ask once, first.
+    if (m.missing.isNotEmpty) return SessionStage.completing;
     if (m.isMember) return SessionStage.member;
     if (editingApplication) return SessionStage.applying;
     // Everyone else uses the app straight away: community, events, the guide and passes.
@@ -46,11 +49,17 @@ class Session extends ChangeNotifier {
 
   /// Sign-in methods switched on by the super admin (Settings → Sign-in).
   bool otpEnabled = true;
+  bool googleEnabled = false;
+  String? googleWebClientId;
+  String? googleIosClientId;
 
   Future<void> loadOptions() async {
     try {
       final o = await api.get('/auth/options') as Map<String, dynamic>;
       otpEnabled = o['otp'] != false;
+      googleEnabled = o['google'] == true;
+      googleWebClientId = o['google_web_client_id'] as String?;
+      googleIosClientId = o['google_ios_client_id'] as String?;
       notifyListeners();
     } catch (_) {
       // Offline or older server: keep codes on.
@@ -153,10 +162,15 @@ class Session extends ChangeNotifier {
   Future<({String linkToken, String email})?> signInWithGoogle() async {
     final g = GoogleSignIn.instance;
     if (!_googleReady) {
+      // Client IDs come from the admin panel (Settings → Google sign-in); a build value wins.
+      final server = googleServerClientId.isNotEmpty
+          ? googleServerClientId
+          : googleWebClientId;
       await g.initialize(
-        serverClientId: googleServerClientId.isEmpty
-            ? null
-            : googleServerClientId,
+        clientId: defaultTargetPlatform == TargetPlatform.iOS
+            ? googleIosClientId
+            : null,
+        serverClientId: server == null || server.isEmpty ? null : server,
       );
       _googleReady = true;
     }

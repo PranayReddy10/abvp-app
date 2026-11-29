@@ -14,6 +14,7 @@ import 'screens/splash_screen.dart';
 import 'screens/status_screen.dart';
 import 'analytics.dart';
 import 'state/session.dart';
+import 'screens/complete_profile_screen.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -67,6 +68,9 @@ class AbvpConnectApp extends StatelessWidget {
                 body: Center(child: CircularProgressIndicator()),
               ),
               SessionStage.signedOut => SignInScreen(session: session),
+              SessionStage.completing => CompleteProfileScreen(
+                session: session,
+              ),
               SessionStage.applying => ApplyScreen(session: session),
               SessionStage.waiting => StatusScreen(session: session),
               SessionStage.member => MemberShell(session: session),
