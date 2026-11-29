@@ -6,13 +6,15 @@ import { track } from '../analytics'
 import { useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, KIND, Skeleton, Tick, ago, fmtDate, grad, telHref } from '../components/ui'
 import { useSeo } from '../seo'
+import PersonPopup, { type PersonBasics } from '../components/PersonPopup'
+import { AnimatePresence } from 'framer-motion'
 
 interface Results {
   q: string
   signed_in: boolean
   events: { id: number; title: string; venue: string; starts_at: string; ends_at: string }[]
   guide: { id: number; event_id: number; kind: string; kind_label: string; title: string; subtitle: string | null; region: string | null }[]
-  people: { id: number; name: string; role: string; team: string | null; ghat: string | null; mobile: string | null; member_id: string | null; verified: boolean }[]
+  people: { id: number; name: string; role: string; team: string | null; ghat: string | null; mobile: string | null; member_id: string | null; verified: boolean; photo_url?: string | null }[]
   members: { member_id: string; name: string; verified: boolean; place: string | null; photo_url: string | null }[]
   posts: { id: number; body: string; author: string | null; verified: boolean; at: string }[]
 }
@@ -26,6 +28,7 @@ export default function Search() {
   const [data, setData] = useState<Results | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
+  const [person, setPerson] = useState<PersonBasics | null>(null)
   useSeo({ title: q ? `Search: ${q}` : 'Search', description: 'Search ABVP Connect for events, conference guide places, volunteers, members and posts.', noindex: true })
 
   useEffect(() => {
@@ -74,10 +77,10 @@ export default function Search() {
 
           {data.people.length > 0 && <Group title="Volunteers">
             {data.people.map((p) => (
-              <div key={p.id} className="card s-row">
-                <Avatar name={p.name} size={42} />
+              <div key={p.id} className="card s-row clickable" role="button" tabIndex={0} onClick={() => setPerson(p)} onKeyDown={(e) => { if (e.key === 'Enter') setPerson(p) }}>
+                <Avatar name={p.name} src={p.photo_url} size={42} />
                 <span className="s-body"><b>{p.name}{p.verified && <Tick size={16} />}</b><span className="muted">{[p.role, p.team, p.ghat].filter(Boolean).join(' · ')}</span></span>
-                {p.mobile && <a className="call" href={telHref(p.mobile)} aria-label={`Call ${p.name}`}><Icon name="phone" size={17} /></a>}
+                {p.mobile && <a className="call" href={telHref(p.mobile)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${p.name}`}><Icon name="phone" size={17} /></a>}
               </div>
             ))}
           </Group>}
@@ -94,9 +97,10 @@ export default function Search() {
 
           {data.members.length > 0 && <Group title="Members">
             {data.members.map((m) => (
-              <div key={m.member_id} className="card s-row">
+              <div key={m.member_id} className="card s-row clickable" role="button" tabIndex={0} onClick={() => setPerson(m)} onKeyDown={(e) => { if (e.key === 'Enter') setPerson(m) }}>
                 <Avatar name={m.name} src={m.photo_url} size={42} />
                 <span className="s-body"><b>{m.name}{m.verified && <Tick size={16} />}</b><span className="muted">{[m.member_id, m.place].filter(Boolean).join(' · ')}</span></span>
+                <Icon name="arrow" />
               </div>
             ))}
           </Group>}
@@ -110,6 +114,7 @@ export default function Search() {
           </Group>}
         </div>
       )}
+      <AnimatePresence>{person && <PersonPopup person={person} onClose={() => setPerson(null)} />}</AnimatePresence>
     </div>
   )
 }

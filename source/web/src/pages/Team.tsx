@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import { createPortal } from 'react-dom'
+import PersonPopup from '../components/PersonPopup'
 import { Navigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
@@ -12,15 +14,17 @@ interface Dept { id: number; name: string; people: Person[] }
 interface Ghat { id: number; name: string; color: string | null; heads: Person[]; departments: Dept[]; counts: { departments: number; people: number } }
 interface Tree { event: { id: number; title: string; starts_at: string; ends_at: string; venue: string }; ghats: Ghat[]; signed_in: boolean }
 
-function PersonRow({ p }: { p: Person }) {
+function PersonRow({ p, team, ghat }: { p: Person; team?: string; ghat?: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <div className="tm-person">
+    <div className="tm-person clickable" role="button" tabIndex={0} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(true) }}>
       <Avatar name={p.name} src={p.photo_url} size={38} />
       <div style={{ flex: 1, minWidth: 0 }}><b>{p.name}{p.verified && <Tick size={16} />}</b><div className="muted" style={{ fontSize: 13 }}>{p.role_label}</div></div>
       {p.mobile && <>
-        <a className="tm-act call" href={telHref(p.mobile)} aria-label={`Call ${p.name}`}><Icon name="phone" size={16} /></a>
-        <a className="tm-act wa" href={waHref(p.mobile)} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${p.name}`}>WA</a>
+        <a className="tm-act call" href={telHref(p.mobile)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${p.name}`}><Icon name="phone" size={16} /></a>
+        <a className="tm-act wa" href={waHref(p.mobile)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`WhatsApp ${p.name}`}>WA</a>
       </>}
+      {createPortal(<AnimatePresence>{open && <PersonPopup person={{ name: p.name, member_id: p.member_id, verified: p.verified, photo_url: p.photo_url, role: p.role_label, team, ghat, mobile: p.mobile }} onClose={() => setOpen(false)} />}</AnimatePresence>, document.body)}
     </div>
   )
 }
@@ -83,12 +87,12 @@ export default function Team() {
               <button className="icon-btn sm" style={{ position: 'absolute', right: 14, top: 14 }} onClick={() => setOpen(null)} aria-label="Close"><Icon name="close" size={18} /></button>
               <h2 style={{ fontSize: 26, fontWeight: 800 }}><span className="tm-dot" />{selected.name}</h2>
               <h3 className="tm-sub">Ghat heads</h3>
-              {selected.heads.map((p) => <PersonRow key={p.id} p={p} />)}
+              {selected.heads.map((p) => <PersonRow key={p.id} p={p} ghat={selected.name} />)}
               <h3 className="tm-sub">Departments</h3>
               {selected.departments.map((d) => (
                 <div key={d.id} className="tm-dept">
                   <b>{d.name}</b>
-                  {d.people.length ? d.people.map((p) => <PersonRow key={p.id} p={p} />) : <span className="muted" style={{ fontSize: 14 }}>To be announced</span>}
+                  {d.people.length ? d.people.map((p) => <PersonRow key={p.id} p={p} team={d.name} ghat={selected.name} />) : <span className="muted" style={{ fontSize: 14 }}>To be announced</span>}
                 </div>
               ))}
             </motion.div>

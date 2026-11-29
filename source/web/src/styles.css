@@ -488,3 +488,21 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .legal a.btn { color: #fff }
 .legal hr { border: 0; border-top: 1px solid var(--line); margin: 36px 0 18px }
 .btn.danger { background: var(--bad); color: #fff; border-color: var(--bad) }
+
+/* Person popup */
+.clickable { cursor: pointer }
+.s-row.clickable:hover, .tm-person.clickable:hover { box-shadow: 0 1px 2px rgba(20,22,31,.05), 0 20px 40px -24px rgba(20,22,31,.45) }
+.tm-person.clickable:hover { background: var(--soft); border-radius: 14px }
+.pp { display: grid; gap: 14px; width: min(480px, 100%) }
+.pp-head { display: grid; justify-items: center; gap: 6px; text-align: center; padding-top: 8px }
+.pp-head .avatar { box-shadow: 0 0 0 4px #fff, 0 0 0 7px var(--saffron) }
+.pp-head h2 { font-size: 24px; font-weight: 800; margin-top: 8px; display: flex; align-items: center; gap: 4px; justify-content: center; flex-wrap: wrap }
+.pp-chip { background: var(--soft); color: var(--deep); font-weight: 700; font-size: 13.5px; padding: 5px 12px; border-radius: 99px }
+.pp-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center }
+.pp-stats div { background: var(--bg); border-radius: 16px; padding: 10px 4px }
+.pp-stats b { display: block; font-size: 20px; font-weight: 800 }
+.pp-stats span { font-size: 12.5px; color: var(--muted) }
+.pp-details:empty { display: none }
+.pp-bio { color: var(--ink-2); line-height: 1.6; margin: 0 }
+.pp-actions { display: flex; gap: 8px; flex-wrap: wrap }
+.pp-actions > * { flex: 1; justify-content: center; min-width: 120px }

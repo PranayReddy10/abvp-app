@@ -86,7 +86,12 @@ class SearchAndSiteTest extends TestCase
         EventRegistration::create(['event_id' => $e->id, 'user_id' => $me->id, 'kind' => 'delegate', 'status' => 'registered']);
         $this->getJson('/api/v1/search?q=annapurna')->assertOk()
             ->assertJsonPath('data.guide.0.title', 'Annapurna Hall')->assertJsonPath('data.guide.0.kind_label', 'Food');
-        // Wildcards are searched as plain text.
+        // A volunteer with an account shows once, under Volunteers.
+        $team = \App\Models\EventTeam::where('name', 'Annapurna kitchen')->first();
+        \App\Models\EventTeamMember::create(['team_id' => $team->id, 'user_id' => $this->member('Annapurna Devi')->id, 'name' => 'Annapurna Devi', 'role' => 'member']);
+        $r2 = $this->getJson('/api/v1/search?q=Annapurna%20Devi')->assertOk();
+        $r2->assertJsonCount(1, 'data.people')->assertJsonCount(0, 'data.members');
+                // Wildcards are searched as plain text.
         $this->getJson('/api/v1/search?q=%25%25')->assertOk()->assertJsonCount(0, 'data.members');
     }
 

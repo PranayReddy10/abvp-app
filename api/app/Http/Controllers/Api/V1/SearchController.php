@@ -71,7 +71,8 @@ class SearchController extends Controller
                 'team' => $m->team?->name, 'ghat' => $m->team?->parent?->name, 'event_id' => $m->team?->event_id,
                 'mobile' => $m->mobile, 'member_id' => $m->user?->profile?->member_id, 'linked' => $m->user_id !== null,
                 'verified' => (bool) $m->user?->profile?->isVerified(),
-            ])->values();
+                'photo_url' => ($pp = $m->user?->profile) && $pp->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $pp->id]) : null,
+            ])->unique(fn ($p) => $p['member_id'] ?? 'tm'.$p['id'])->values();
 
         // Members by name, member ID or college – everyone who signed up is a member.
         $out['members'] = MemberProfile::where('membership_status', MemberProfile::STATUS_APPROVED)
@@ -81,6 +82,10 @@ class SearchController extends Controller
                 'member_id' => $p->member_id, 'name' => $p->full_name, 'verified' => $p->isVerified(), 'place' => $p->orgUnit?->name,
                 'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $p->id]) : null,
             ])->values();
+
+        // Someone on the conference team shows once – under Volunteers – not again under Members.
+        $onTeam = collect($out['people'])->pluck('member_id')->filter()->all();
+        $out['members'] = collect($out['members'])->reject(fn ($m) => in_array($m['member_id'], $onTeam, true))->values();
 
         // Community posts this person can already see in their feed.
         $out['posts'] = Post::visibleTo($viewer)->whereNull('hidden_at')->whereNull('repost_of_id')
