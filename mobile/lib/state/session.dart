@@ -88,7 +88,7 @@ class Session extends ChangeNotifier {
   Future<void> registerWithPassword({
     required String name,
     required String mobile,
-    required String password,
+    String? password,
     String? googleLinkToken,
     String? email,
     String? gender,
@@ -98,8 +98,8 @@ class Session extends ChangeNotifier {
       await api.post('/auth/register', {
         'name': name,
         'mobile': mobile,
-        'password': password,
-        'password_confirmation': password,
+        'password': ?password,
+        'password_confirmation': ?password,
         'email': ?email,
         'gender': ?gender,
         'org_unit_id': ?orgUnitId,
@@ -159,7 +159,8 @@ class Session extends ChangeNotifier {
 
   /// Google sign-in. Returns null when signed in; otherwise the link token and email to
   /// carry into the one-time mobile verification that links this Google account.
-  Future<({String linkToken, String email})?> signInWithGoogle() async {
+  Future<({String linkToken, String email, String? name})?>
+  signInWithGoogle() async {
     final g = GoogleSignIn.instance;
     if (!_googleReady) {
       // Client IDs come from the admin panel (Settings → Google sign-in); a build value wins.
@@ -206,6 +207,7 @@ class Session extends ChangeNotifier {
     return (
       linkToken: data['link_token'] as String,
       email: (data['email'] as String?) ?? account.email,
+      name: (data['name'] as String?) ?? account.displayName,
     );
   }
 

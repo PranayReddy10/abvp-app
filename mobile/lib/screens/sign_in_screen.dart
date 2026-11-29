@@ -34,7 +34,10 @@ class _SignInScreenState extends State<SignInScreen> {
   String? _sentTo;
   String? _error;
   bool _busy = false;
-  ({String linkToken, String email})? _googleLink;
+  ({String linkToken, String email, String? name})? _googleLink;
+
+  /// Google sign-up onto a number that already has an account: its password, once.
+  bool _needAccountPassword = false;
 
   @override
   void initState() {
@@ -62,7 +65,17 @@ class _SignInScreenState extends State<SignInScreen> {
     });
     try {
       final link = await widget.session.signInWithGoogle();
-      if (link != null && mounted) setState(() => _googleLink = link);
+      if (link != null && mounted) {
+        setState(() {
+          _googleLink = link;
+          // With codes off a Google sign-up is just the details and the mobile – no password.
+          if (!widget.session.otpEnabled) {
+            _mode = 'create';
+            if (_name.text.isEmpty) _name.text = link.name ?? '';
+            if (_email.text.isEmpty) _email.text = link.email;
+          }
+        });
+      }
     } on GoogleSignInException catch (e) {
       if (e.code != GoogleSignInExceptionCode.canceled && mounted) {
         setState(
@@ -94,7 +107,10 @@ class _SignInScreenState extends State<SignInScreen> {
     try {
       await action();
     } on ApiException catch (e) {
-      setState(() => _error = e.message);
+      setState(() {
+        _error = e.message;
+        if (e.code == 'ACCOUNT_EXISTS_LINK') _needAccountPassword = true;
+      });
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -410,31 +426,35 @@ class _SignInScreenState extends State<SignInScreen> {
             prefixText: '+91  ',
           ),
         ),
-        const SizedBox(height: 14),
-        TextField(
-          controller: _password,
-          obscureText: !_showPassword,
-          autofillHints: [
-            creating ? AutofillHints.newPassword : AutofillHints.password,
-          ],
-          decoration: InputDecoration(
-            labelText: creating
-                ? tr('signin.newPassword')
-                : tr('signin.password'),
-            prefixIcon: const Icon(Icons.lock_outline),
-            suffixIcon: IconButton(
-              tooltip: _showPassword ? t('Hide') : t('Show'),
-              icon: Icon(
-                _showPassword
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
+        if (!(creating && _googleLink != null) || _needAccountPassword) ...[
+          const SizedBox(height: 14),
+          TextField(
+            controller: _password,
+            obscureText: !_showPassword,
+            autofillHints: [
+              creating ? AutofillHints.newPassword : AutofillHints.password,
+            ],
+            decoration: InputDecoration(
+              labelText: _needAccountPassword
+                  ? t('Password of this account')
+                  : creating
+                  ? tr('signin.newPassword')
+                  : tr('signin.password'),
+              prefixIcon: const Icon(Icons.lock_outline),
+              suffixIcon: IconButton(
+                tooltip: _showPassword ? t('Hide') : t('Show'),
+                icon: Icon(
+                  _showPassword
+                      ? Icons.visibility_off_outlined
+                      : Icons.visibility_outlined,
+                ),
+                onPressed: () => setState(() => _showPassword = !_showPassword),
               ),
-              onPressed: () => setState(() => _showPassword = !_showPassword),
             ),
+            onSubmitted: (_) => _passwordAction(),
           ),
-          onSubmitted: (_) => _passwordAction(),
-        ),
-        if (creating) ...[
+        ],
+        if (creating && _googleLink == null) ...[
           const SizedBox(height: 14),
           TextField(
             controller: _confirm,
@@ -509,12 +529,17 @@ class _SignInScreenState extends State<SignInScreen> {
         );
         return;
       }
-      if (_password.text.length < 8) {
-        setState(() => _error = tr('signin.short'));
-        return;
-      }
-      if (_password.text != _confirm.text) {
-        setState(() => _error = t('The two passwords do not match.'));
+      if (_googleLink == null) {
+        if (_password.text.length < 8) {
+          setState(() => _error = tr('signin.short'));
+          return;
+        }
+        if (_password.text != _confirm.text) {
+          setState(() => _error = t('The two passwords do not match.'));
+          return;
+        }
+      } else if (_needAccountPassword && _password.text.isEmpty) {
+        setState(() => _error = t('Enter the password of this account.'));
         return;
       }
     }
@@ -523,7 +548,10 @@ class _SignInScreenState extends State<SignInScreen> {
           ? widget.session.registerWithPassword(
               name: _name.text.trim(),
               mobile: _mobile.text,
-              password: _password.text,
+              // Google sign-up: no password (only an existing account's, to link it once).
+              password: _googleLink == null || _needAccountPassword
+                  ? _password.text
+                  : null,
               email: _email.text.trim().isEmpty ? null : _email.text.trim(),
               gender: _gender,
               orgUnitId: _unitId,
