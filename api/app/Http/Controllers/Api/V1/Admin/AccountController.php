@@ -113,12 +113,62 @@ class AccountController extends Controller
                 'status' => $r->status,
             ]),
             'posts' => Post::where('user_id', $user->id)->count(),
+            'followers' => \Illuminate\Support\Facades\DB::table('follows')->where('followee_id', $user->id)->count(),
+            'following' => \Illuminate\Support\Facades\DB::table('follows')->where('follower_id', $user->id)->count(),
+            'likes_received' => (int) Post::where('user_id', $user->id)->sum('likes_count'),
             'can_manage' => $this->canManage($request->user(), $user),
             'can_edit' => $this->canEdit($request->user(), $user),
             'verified' => (bool) $user->profile?->isVerified(),
             'verified_at' => $user->profile?->verified_at?->toIso8601String(),
             'delegate' => $this->delegateOf($request, $user),
         ]);
+    }
+
+    /**
+     * The person's community side for the admin profile page: every post they made (hidden and
+     * not-approved ones too, with their status), and who follows them and whom they follow.
+     */
+    public function social(Request $request, User $user)
+    {
+        $this->guard($request, $user, 'members.view');
+        $tab = $request->validate(['tab' => ['nullable', 'in:posts,followers,following']])['tab'] ?? 'posts';
+        $photo = fn ($p) => $p && $p->photo_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null;
+
+        if ($tab === 'posts') {
+            $posts = Post::where('user_id', $user->id)->latest('id')->limit(60)->get();
+
+            return $this->ok($posts->map(fn (Post $p) => [
+                'id' => $p->id,
+                'body' => $p->body,
+                'is_repost' => $p->repost_of_id !== null && ! $p->body,
+                'audience' => $p->audience,
+                'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => \Illuminate\Support\Facades\URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
+                'videos' => $p->videoList(),
+                'likes' => $p->likes_count, 'comments' => $p->comments_count, 'reposts' => $p->reposts_count, 'reports' => $p->reports_count,
+                'status' => $p->status(),
+                'hidden_reason' => $p->hidden_reason,
+                'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,
+                'at' => $p->created_at->toIso8601String(),
+            ]));
+        }
+
+        [$mine, $other] = $tab === 'followers' ? ['followee_id', 'follower_id'] : ['follower_id', 'followee_id'];
+        $rows = \Illuminate\Support\Facades\DB::table('follows')->where($mine, $user->id)->latest('created_at')->limit(200)->get();
+        $people = User::with('profile.orgUnit')->whereIn('id', $rows->pluck($other))->get()->keyBy('id');
+
+        return $this->ok($rows->map(function ($r) use ($people, $other, $photo) {
+            $u = $people[$r->{$other}] ?? null;
+
+            return $u ? [
+                'user_id' => $u->id,
+                'name' => $u->profile?->full_name ?: $u->name,
+                'member_id' => $u->profile?->member_id,
+                'place' => $u->profile?->orgUnit?->name,
+                'verified' => (bool) $u->profile?->isVerified(),
+                'photo_url' => $photo($u->profile),
+                'since' => $r->created_at ? \Illuminate\Support\Carbon::parse($r->created_at)->toIso8601String() : null,
+            ] : null;
+        })->filter()->values());
     }
 
     /** The delegate form for the current conference, as the person filled it (or null). */

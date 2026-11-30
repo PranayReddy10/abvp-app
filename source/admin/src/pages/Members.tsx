@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { VerifiedBadge } from '../components/icons'
@@ -23,7 +24,8 @@ function Accounts() {
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
-  const [open, setOpen] = useState<number | null>(null)
+  const [params] = useSearchParams()
+  const [open, setOpen] = useState<number | null>(Number(params.get('open')) || null)
   const [adding, setAdding] = useState(false)
   const { data, meta, error, loading, reload } = useFetch<Account[]>(`/admin/accounts${qs({ q: search, status: filter, page })}`)
   const lastPage = Number(meta.last_page ?? 1)
@@ -52,7 +54,7 @@ function Accounts() {
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
-                        <div><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b>{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
+                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
                       </div>
                     </td>
                     <td className="mono"><a href={`tel:${a.mobile}`} onClick={(e) => e.stopPropagation()}>{a.mobile}</a></td>
@@ -146,7 +148,7 @@ function AccountCard({ id, onClose, onChanged }: { id: number; onClose: () => vo
             <span className="mono muted">{p?.member_id ?? 'No ID'}</span>
           </div>
         </div>
-        <button className="btn small" onClick={onClose}>Close</button>
+        <div className="toolbar"><Link className="btn small primary" to={`/people/${id}`}>Full profile →</Link><button className="btn small" onClick={onClose}>Close</button></div>
       </div>
       <div className="toolbar">
         {blocked ? <span className="pill bad">Blocked</span> : <span className="pill ok">Active</span>}

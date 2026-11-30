@@ -1,0 +1,45 @@
+import { useRef, useState } from 'react'
+import { Icon } from './ui'
+
+export interface Video { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }
+
+/** A post's photos (whole, never cropped; several swipe). */
+export function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) => void }) {
+  const [at, setAt] = useState(0)
+  const strip = useRef<HTMLDivElement>(null)
+  if (!urls.length) return null
+  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' })
+  // The whole photo, never cropped: a soft blurred copy fills the space around it.
+  const slide = (u: string, i: number) => (
+    <button key={u} className="pg-slide" onClick={(e) => { e.stopPropagation(); onOpen(u) }} aria-label={`Open photo ${i + 1}`}>
+      <span className="pg-blur" style={{ backgroundImage: `url("${u}")` }} />
+      <img src={u} alt="" loading="lazy" />
+    </button>
+  )
+  if (urls.length === 1) return <div className="pg one">{slide(urls[0], 0)}</div>
+  return (
+    <div className="pg many" onClick={(e) => e.stopPropagation()}>
+      <div className="pg-strip" ref={strip} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {urls.map(slide)}
+      </div>
+      <span className="pg-count">{at + 1}/{urls.length}</span>
+      {at > 0 && <button className="pg-arrow l" aria-label="Previous photo" onClick={() => go(at - 1)}>‹</button>}
+      {at < urls.length - 1 && <button className="pg-arrow r" aria-label="Next photo" onClick={() => go(at + 1)}>›</button>}
+      <div className="pg-dots">{urls.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}</div>
+    </div>
+  )
+}
+
+/** A post's video: the clip itself, YouTube (plays here on tap), or a link card. */
+export function Videos({ videos }: { videos?: Video[] }) {
+  const [play, setPlay] = useState(false)
+  const v = videos?.[0]
+  if (!v) return null
+  if (v.kind === 'file') return <video className="post-video" src={v.url} controls preload="metadata" playsInline onClick={(e) => e.stopPropagation()} />
+  if (v.kind === 'youtube' && v.youtube_id) {
+    return play
+      ? <iframe className="post-video" src={`https://www.youtube-nocookie.com/embed/${v.youtube_id}?autoplay=1`} title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen onClick={(e) => e.stopPropagation()} />
+      : <button className="post-video yt" style={{ backgroundImage: `url(${v.thumb_url})` }} onClick={(e) => { e.stopPropagation(); setPlay(true) }} aria-label="Play video"><span className="play">▶</span><span className="yt-badge">YouTube</span></button>
+  }
+  return <a className="link-card" href={v.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="ne" size={16} /> {v.url.replace(/^https?:\/\//, '').slice(0, 60)}</a>
+}

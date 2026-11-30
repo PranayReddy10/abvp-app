@@ -14,6 +14,7 @@ import VibhagUpdates from './pages/VibhagUpdates'
 import Dashboard from './pages/Dashboard'
 import Login from './pages/Login'
 import Members from './pages/Members'
+import Person from './pages/Person'
 import Moderation from './pages/Moderation'
 import Roles from './pages/Roles'
 import Settings from './pages/Settings'
@@ -35,6 +36,7 @@ function App() {
         <Route index element={<Dashboard />} />
         <Route path="approvals" element={<Approvals />} />
         <Route path="members" element={<Members />} />
+        <Route path="people/:id" element={<Person />} />
         <Route path="vibhags" element={<Vibhags />} />
         <Route path="roles" element={<Roles />} />
         <Route path="analytics" element={<Analytics />} />

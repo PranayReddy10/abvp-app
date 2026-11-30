@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useFetch } from '../useFetch'
@@ -93,6 +94,7 @@ export default function PersonPopup({ person, onClose }: { person: PersonBasics;
           {mobile && <a className="btn" href={telHref(mobile)} style={{ background: 'var(--ok)', color: '#fff' }}><Icon name="phone" size={16} /> Call</a>}
           {mobile && <a className="btn" href={waHref(mobile)} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff' }}><Icon name="chat" size={16} /> WhatsApp</a>}
           {p && !isMe && <button className={`btn ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}
+          {person.member_id && <Link className="btn" to={`/people/${encodeURIComponent(person.member_id)}`} onClick={onClose}>View profile</Link>}
         </div>
       </motion.div>
     </motion.div>

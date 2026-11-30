@@ -44,7 +44,7 @@ class ModerationController extends Controller
             'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
             'videos' => $p->videoList(),
             'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,
-            'author' => ['name' => $p->author->profile?->full_name ?: $p->author->name, 'member_id' => $p->author->profile?->member_id, 'place' => $p->author->profile?->orgUnit?->name ?? $p->author->prant, 'verified' => (bool) $p->author->profile?->isVerified(), 'mobile' => \App\Support\Mobile::mask($p->author->mobile)],
+            'author' => ['user_id' => $p->user_id, 'name' => $p->author->profile?->full_name ?: $p->author->name, 'member_id' => $p->author->profile?->member_id, 'place' => $p->author->profile?->orgUnit?->name ?? $p->author->prant, 'verified' => (bool) $p->author->profile?->isVerified(), 'mobile' => \App\Support\Mobile::mask($p->author->mobile)],
             'is_repost' => $p->repost_of_id !== null && ! $p->body,
             'reposts' => $p->reposts_count,
             'audience' => $p->audience,

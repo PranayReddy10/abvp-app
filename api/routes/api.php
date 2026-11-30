@@ -195,6 +195,7 @@ Route::prefix('v1')->group(function () {
             Route::get('accounts', [Admin\MemberController::class, 'accounts']);
             Route::post('accounts', [Admin\AccountController::class, 'store']);
             Route::get('accounts/{user}', [Admin\AccountController::class, 'show']);
+            Route::get('accounts/{user}/social', [Admin\AccountController::class, 'social']);
             Route::patch('accounts/{user}', [Admin\AccountController::class, 'update']);
             Route::post('accounts/{user}/photo', [Admin\AccountController::class, 'photo']);
             Route::delete('accounts/{user}/photo', [Admin\AccountController::class, 'removePhoto']);

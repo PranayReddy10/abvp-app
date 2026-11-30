@@ -158,4 +158,26 @@ class AccountAdminTest extends TestCase
             'departing_at' => now()->addDays(13)->toIso8601String(),
         ])->assertOk()->assertJsonPath('data.delegate.registration.details.responsibility', 'Karyakarta');
     }
+
+    public function test_admin_profile_page_shows_posts_with_status_followers_and_following(): void
+    {
+        $u = $this->person();
+        $fan = $this->admin('member', 'Hyderabad');
+        \Illuminate\Support\Facades\DB::table('follows')->insert(['follower_id' => $fan->id, 'followee_id' => $u->id, 'created_at' => now()]);
+        Post::create(['user_id' => $u->id, 'body' => 'live post', 'audience' => 'members']);
+        $hidden = Post::create(['user_id' => $u->id, 'body' => 'turned down', 'audience' => 'members']);
+        $hidden->forceFill(['hidden_at' => now(), 'hidden_reason' => 'Off topic', 'rejected_at' => now(), 'hidden_by' => $fan->id])->save();
+
+        Sanctum::actingAs($this->admin('super_admin', 'Bharat'));
+        $this->getJson("/api/v1/admin/accounts/{$u->id}")->assertJsonPath('data.followers', 1)->assertJsonPath('data.following', 0);
+        $posts = $this->getJson("/api/v1/admin/accounts/{$u->id}/social")->assertOk()->json('data');
+        $this->assertSame(['rejected', 'live'], array_column($posts, 'status'));
+        $this->assertSame('Off topic', $posts[0]['hidden_reason']);
+        $this->getJson("/api/v1/admin/accounts/{$u->id}/social?tab=followers")->assertJsonCount(1, 'data')->assertJsonPath('data.0.user_id', $fan->id);
+        $this->getJson("/api/v1/admin/accounts/{$fan->id}/social?tab=following")->assertJsonPath('data.0.user_id', $u->id);
+
+        // Outside the admin's area: refused.
+        Sanctum::actingAs($this->admin('district_admin', 'Warangal'));
+        $this->getJson("/api/v1/admin/accounts/{$fan->id}/social")->assertStatus(403);
+    }
 }

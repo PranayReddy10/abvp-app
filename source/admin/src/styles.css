@@ -717,3 +717,43 @@ tr.click.on td { background: var(--surface-2) }
 .link-card small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 /* Moderation: show whole photos, not cropped squares */
 .mod-card .photos img { width: 180px; height: 180px; object-fit: contain; background: var(--bg-soft, #f4f4f6) }
+
+/* Phones: 16px inputs so the phone never zooms in on tap; compact login like the website */
+@media (max-width: 860px), (pointer: coarse) {
+  input, select, textarea, .input { font-size: 16px !important }
+}
+@media (max-width: 860px) {
+  .login { min-height: 100dvh; align-content: start; overflow-x: hidden }
+  .login .brand-panel { min-height: 0 !important; padding: 22px 20px 26px; gap: 6px; align-content: center }
+  .login .brand-panel h2 { font-size: 24px }
+  .login .brand-panel p { display: none }
+  .login .brand-panel::after { width: 200px; height: 200px; right: -80px; top: -80px; border-width: 28px }
+  .login .brand-panel-logo { width: 44px !important; height: 44px !important }
+  .login .form-side { place-items: start center; padding: 18px 16px 32px }
+  .login .box { padding: 22px 18px; max-width: 420px }
+  .login .box .input { height: 50px }
+}
+@media (max-width: 860px) {
+  .login .brand-panel { display: none }
+  .login .form-side { padding-top: max(24px, env(safe-area-inset-top)) }
+}
+
+/* Person profile page */
+.name-link { color: inherit; text-decoration: none } .name-link:hover b { text-decoration: underline; color: var(--saffron) }
+.person-head { display: flex; gap: 18px; align-items: center; flex-wrap: wrap }
+.person-head h1 { font-size: 26px }
+.person-actions { display: flex; gap: 8px; flex-wrap: wrap }
+.person-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 14px 0 }
+.person-stats > * { display: grid; gap: 2px; text-align: center; padding: 14px 8px; font: inherit; cursor: pointer; border: 1px solid var(--line) }
+.person-stats > div { cursor: default }
+.person-stats b { font-size: 22px } .person-stats span { color: var(--muted); font-size: 13px }
+.person-stats .on { border-color: var(--saffron); box-shadow: var(--ring) }
+.person-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); align-items: start }
+.person-details { display: grid; gap: 8px } .person-details div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 10px; font-size: 14px }
+.person-details span { color: var(--muted) } .person-details b { font-weight: 600; overflow-wrap: anywhere }
+.person-events { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14px }
+.person-post { border-top: 1px solid var(--line); padding: 12px 0 }
+.person-post:first-of-type { border-top: 0 }
+.person-row { display: flex; gap: 10px; align-items: center; padding: 10px 6px; border-radius: 12px; color: inherit; text-decoration: none }
+.person-row:hover { background: var(--surface-2) }
+@media (max-width: 860px) { .person-grid { grid-template-columns: 1fr } .person-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .person-details div { grid-template-columns: 110px minmax(0, 1fr) } }

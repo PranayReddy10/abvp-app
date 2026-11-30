@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { Photos, Videos, type Video } from '../components/PostMedia'
 import { nameOf, useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Reveal, Skeleton, ago, Tick } from '../components/ui'
 import { useSeo } from '../seo'
@@ -17,7 +18,6 @@ interface Post {
   videos?: Video[]
   share_url?: string
 }
-interface Video { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }
 interface Reply { id: number; body: string; author: Author; is_mine: boolean; at: string }
 
 const REASONS: [string, string][] = [['abuse', 'Abusive or hateful'], ['false_info', 'False information'], ['spam', 'Spam'], ['private_info', "Shares someone's private details"], ['other', 'Something else']]
@@ -29,30 +29,10 @@ function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
   ))}</p>
 }
 
-function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) => void }) {
-  const [at, setAt] = useState(0)
-  const strip = useRef<HTMLDivElement>(null)
-  if (!urls.length) return null
-  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' })
-  // The whole photo, never cropped: a soft blurred copy fills the space around it.
-  const slide = (u: string, i: number) => (
-    <button key={u} className="pg-slide" onClick={(e) => { e.stopPropagation(); onOpen(u) }} aria-label={`Open photo ${i + 1}`}>
-      <span className="pg-blur" style={{ backgroundImage: `url("${u}")` }} />
-      <img src={u} alt="" loading="lazy" />
-    </button>
-  )
-  if (urls.length === 1) return <div className="pg one">{slide(urls[0], 0)}</div>
-  return (
-    <div className="pg many" onClick={(e) => e.stopPropagation()}>
-      <div className="pg-strip" ref={strip} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
-        {urls.map(slide)}
-      </div>
-      <span className="pg-count">{at + 1}/{urls.length}</span>
-      {at > 0 && <button className="pg-arrow l" aria-label="Previous photo" onClick={() => go(at - 1)}>‹</button>}
-      {at < urls.length - 1 && <button className="pg-arrow r" aria-label="Next photo" onClick={() => go(at + 1)}>›</button>}
-      <div className="pg-dots">{urls.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}</div>
-    </div>
-  )
+/** The author's name or photo: opens their profile page. */
+function ProfileLink({ a, children }: { a: Author; children: React.ReactNode }) {
+  if (!a.member_id) return <>{children}</>
+  return <Link to={`/people/${encodeURIComponent(a.member_id)}`} className="profile-link" onClick={(e) => e.stopPropagation()}>{children}</Link>
 }
 
 /** What the author sees on their own post that is not public: waiting, not approved (with the admin's reason), or hidden. */
@@ -65,20 +45,6 @@ function PostStatus({ p }: { p: Post }) {
       {p.status_reason && st !== 'pending' && <span>Reason: {p.status_reason}</span>}
     </div>
   )
-}
-
-/** A post's video: the clip itself, YouTube (plays here on tap), or a link card. */
-function Videos({ videos }: { videos?: Video[] }) {
-  const [play, setPlay] = useState(false)
-  const v = videos?.[0]
-  if (!v) return null
-  if (v.kind === 'file') return <video className="post-video" src={v.url} controls preload="metadata" playsInline onClick={(e) => e.stopPropagation()} />
-  if (v.kind === 'youtube' && v.youtube_id) {
-    return play
-      ? <iframe className="post-video" src={`https://www.youtube-nocookie.com/embed/${v.youtube_id}?autoplay=1`} title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen onClick={(e) => e.stopPropagation()} />
-      : <button className="post-video yt" style={{ backgroundImage: `url(${v.thumb_url})` }} onClick={(e) => { e.stopPropagation(); setPlay(true) }} aria-label="Play video"><span className="play">▶</span><span className="yt-badge">YouTube</span></button>
-  }
-  return <a className="link-card" href={v.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="ne" size={16} /> {v.url.replace(/^https?:\/\//, '').slice(0, 60)}</a>
 }
 
 /** Share a post: the phone's share sheet (WhatsApp, Telegram…) or copy the link on a computer. */
@@ -116,9 +82,9 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
       {s !== p && <span className="muted" style={{ fontSize: 13, fontWeight: 700, display: 'flex', gap: 6 }}><Icon name="repeat" size={14} /> {p.is_mine ? 'You' : p.author.name} reposted</span>}
       {p.hidden && <PostStatus p={p} />}
       <div className="who">
-        <Avatar name={s.author.name} src={s.author.photo_url} size={44} />
+        <ProfileLink a={s.author}><Avatar name={s.author.name} src={s.author.photo_url} size={44} /></ProfileLink>
         <div style={{ minWidth: 0 }}>
-          <b>{s.author.name}{s.author.verified && <Tick size={16} />}</b>
+          <ProfileLink a={s.author}><b>{s.author.name}{s.author.verified && <Tick size={16} />}</b></ProfileLink>
           <div className="muted" style={{ fontSize: 13.5 }}>{[s.author.place, ago(s.at), s.audience !== 'members' ? s.audience_label : null].filter(Boolean).join(' · ')}</div>
         </div>
         <Menu p={p} onDelete={onDelete} onReport={onReport} />
@@ -262,7 +228,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: numbe
     <Drawer onClose={onClose}>
       {!d.data ? <><ErrorBox error={d.error} />{!d.error && <Skeleton h={120} n={2} />}</> : (
         <div style={{ display: 'grid', gap: 14 }}>
-          <div className="who"><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /><div><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at)].filter(Boolean).join(' · ')}</div></div></div>
+          <div className="who"><ProfileLink a={d.data.author}><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /></ProfileLink><div><ProfileLink a={d.data.author}><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b></ProfileLink><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at)].filter(Boolean).join(' · ')}</div></div></div>
           {d.data.body && <Body text={d.data.body} onTag={(t) => { onClose(); onTag(t) }} />}
           <Photos urls={d.data.photo_urls} onOpen={onPhoto} />
           <Videos videos={d.data.videos} />
@@ -271,8 +237,8 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: numbe
           {replies?.length === 0 && <p className="muted">No replies yet. Be the first.</p>}
           <AnimatePresence>{replies?.map((c) => (
             <motion.div key={c.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="reply">
-              <Avatar name={c.author.name} src={c.author.photo_url} size={34} />
-              <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14.5 }}>{c.author.name}</b> <span className="muted" style={{ fontSize: 12.5 }}>{ago(c.at)}</span><p style={{ overflowWrap: 'anywhere' }}>{c.body}</p></div>
+              <ProfileLink a={c.author}><Avatar name={c.author.name} src={c.author.photo_url} size={34} /></ProfileLink>
+              <div style={{ flex: 1, minWidth: 0 }}><ProfileLink a={c.author}><b style={{ fontSize: 14.5 }}>{c.author.name}</b></ProfileLink> <span className="muted" style={{ fontSize: 12.5 }}>{ago(c.at)}</span><p style={{ overflowWrap: 'anywhere' }}>{c.body}</p></div>
               {(c.is_mine || d.data!.is_mine) && <button className="icon-btn sm" aria-label="Remove reply" onClick={() => remove(c)}><Icon name="trash" size={15} /></button>}
             </motion.div>
           ))}</AnimatePresence>

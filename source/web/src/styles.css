@@ -540,3 +540,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .post-status.pending { background: #FFF4E5; color: #8A4B00 }
 .post-status.rejected, .post-status.hidden, .post-status.review { background: #FDECEC; color: #A32020 }
 .post-status span { font-size: 13.5px; opacity: .9 }
+
+/* Member profile page */
+.profile-link { color: inherit; text-decoration: none; display: inline-flex }
+.profile-link:hover b { text-decoration: underline }
+.person-card { display: grid; gap: 16px; padding: 26px }
+.person-top { display: flex; gap: 18px; align-items: center }
+.person-top h1 { font-size: clamp(24px, 4vw, 32px); font-weight: 800; margin: 0; display: flex; align-items: center; gap: 6px; flex-wrap: wrap }
+.person-chips { display: flex; gap: 8px; flex-wrap: wrap }
+@media (max-width: 520px) { .person-card { padding: 18px } .person-top { gap: 14px } }

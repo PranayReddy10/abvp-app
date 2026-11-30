@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { Icon, VerifiedBadge } from '../components/icons'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
@@ -12,7 +12,7 @@ interface Flagged {
   photo_urls: string[]
   videos?: { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }[]
   share_url?: string
-  author: { name: string | null; member_id: string | null; place: string | null; verified: boolean; mobile?: string }
+  author: { user_id?: number; name: string | null; member_id: string | null; place: string | null; verified: boolean; mobile?: string }
   is_repost?: boolean
   reposts?: number
   audience: string
@@ -124,7 +124,7 @@ export default function Moderation() {
             <header className="mod-head">
               <Avatar name={p.author.name} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <b>{p.author.name}</b> {p.author.verified && <VerifiedBadge />}
+                {p.author.user_id ? <Link to={`/people/${p.author.user_id}`} className="name-link"><b>{p.author.name}</b></Link> : <b>{p.author.name}</b>} {p.author.verified && <VerifiedBadge />}
                 <div className="muted" style={{ fontSize: 12.5 }}>{[p.author.member_id ?? 'Not a member', p.author.place, p.author.mobile, fmtTime(p.at), AUDIENCE[p.audience] ?? p.audience].filter(Boolean).join(' · ')}</div>
               </div>
               {p.pending ? <span className="pill warn">Waiting approval</span> : p.status === 'rejected' ? <span className="pill bad">Not approved</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.is_repost ? <span className="pill mute">Repost</span> : null}
