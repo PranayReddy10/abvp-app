@@ -109,12 +109,15 @@ class ApiClient {
   });
 
   /// Multipart form from picked files (bytes), so it works on phones and the web build alike.
+  /// Photos (and optionally other files, such as one video) in one request. Big uploads get
+  /// five minutes instead of the usual 20 seconds.
   Future<dynamic> uploadPicked(
     String path,
     Map<String, String> fields,
     String fileField,
-    List<XFile> files,
-  ) => _send(() async {
+    List<XFile> files, {
+    Map<String, XFile> extra = const {},
+  }) => _send(() async {
     final req = http.MultipartRequest('POST', _uri(path))
       ..headers.addAll(_headers)
       ..fields.addAll(fields);
@@ -127,8 +130,17 @@ class ApiClient {
         ),
       );
     }
+    for (final e in extra.entries) {
+      req.files.add(
+        await http.MultipartFile.fromPath(
+          e.key,
+          e.value.path,
+          filename: e.value.name,
+        ),
+      );
+    }
     return http.Response.fromStream(await _http.send(req));
-  });
+  }, timeout: const Duration(minutes: 5));
 
   Future<dynamic> delete(String path, [Map<String, dynamic>? body]) => _send(
     () => _http.delete(
@@ -159,10 +171,13 @@ class ApiClient {
 
   Uri _uri(String path) => Uri.parse('$apiBaseUrl$path');
 
-  Future<dynamic> _send(Future<http.Response> Function() call) async {
+  Future<dynamic> _send(
+    Future<http.Response> Function() call, {
+    Duration timeout = const Duration(seconds: 20),
+  }) async {
     http.Response res;
     try {
-      res = await call().timeout(const Duration(seconds: 20));
+      res = await call().timeout(timeout);
     } on SocketException {
       throw ApiException(
         'NETWORK',

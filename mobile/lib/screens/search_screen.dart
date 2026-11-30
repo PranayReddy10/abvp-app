@@ -100,7 +100,7 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
           onChanged: _changed,
           onSubmitted: _run,
           decoration: InputDecoration(
-            hintText: t('Search places, people, posts…'),
+            hintText: t('Name, mobile number, place or post…'),
             border: InputBorder.none,
             enabledBorder: InputBorder.none,
             focusedBorder: InputBorder.none,

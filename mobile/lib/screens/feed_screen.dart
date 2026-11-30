@@ -3,6 +3,7 @@ import 'package:flutter/gestures.dart';
 import '../l10n.dart';
 
 import 'package:flutter/material.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -335,7 +336,8 @@ class _PostCardState extends State<PostCard> {
   bool get _plainRepost =>
       p['repost_of'] != null &&
       (p['body'] == null || (p['body'] as String).isEmpty) &&
-      (p['photo_urls'] as List).isEmpty;
+      (p['photo_urls'] as List).isEmpty &&
+      ((p['videos'] as List?) ?? const []).isEmpty;
   Post get _main => _plainRepost ? p['repost_of'] as Post : p;
 
   void _snack(String m) =>
@@ -659,6 +661,12 @@ class _PostCardState extends State<PostCard> {
                   const SizedBox(height: 10),
                   PhotoGrid((m['photo_urls'] as List).cast<String>()),
                 ],
+                if (((m['videos'] as List?) ?? const []).isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  PostVideo(
+                    (m['videos'] as List).first as Map<String, dynamic>,
+                  ),
+                ],
                 if (quote != null) ...[
                   const SizedBox(height: 10),
                   _Quoted(post: quote, session: widget.session),
@@ -692,6 +700,12 @@ class _PostCardState extends State<PostCard> {
                 color: AppColors.bad,
                 tooltip: m['liked'] == true ? 'Unlike' : t('Like'),
                 onTap: _like,
+              ),
+              _Act(
+                icon: Icons.share_outlined,
+                count: 0,
+                tooltip: t('Share'),
+                onTap: () => sharePost(m),
               ),
             ],
           ),
@@ -824,6 +838,13 @@ class _Quoted extends StatelessWidget {
             const SizedBox(height: 8),
             PhotoGrid((post['photo_urls'] as List).cast<String>(), height: 140),
           ],
+          if (((post['videos'] as List?) ?? const []).isNotEmpty) ...[
+            const SizedBox(height: 8),
+            PostVideo(
+              (post['videos'] as List).first as Map<String, dynamic>,
+              height: 140,
+            ),
+          ],
         ],
       ),
     ),
@@ -900,6 +921,136 @@ class _PostTextState extends State<PostText> {
         fontSize: widget.size,
         height: 1.45,
         color: AppColors.ink,
+      ),
+    );
+  }
+}
+
+/// Shares a post through the phone's share sheet (WhatsApp, Telegram, …).
+Future<void> sharePost(Post m) async {
+  final name = (m['author'] as Map?)?['name'] as String? ?? '';
+  final body = (m['body'] as String?) ?? '';
+  final url =
+      m['share_url'] as String? ??
+      'https://abvpconnect.org/community/post/${m['id']}';
+  final short = body.length > 120 ? '${body.substring(0, 120)}…' : body;
+  Analytics.event('share', {'content_type': 'post'});
+  await SharePlus.instance.share(
+    ShareParams(
+      text: [
+        if (name.isNotEmpty) t('{x} on ABVP Connect', {'x': name}),
+        if (short.isNotEmpty) short,
+        url,
+      ].join('\n'),
+      subject: 'ABVP Connect',
+    ),
+  );
+}
+
+/// A post's video: a YouTube thumbnail, a video file or a link. Tap to play it in YouTube or the
+/// phone's video player.
+class PostVideo extends StatelessWidget {
+  const PostVideo(this.v, {super.key, this.height = 200});
+  final Map<String, dynamic> v;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = v['kind'] as String? ?? 'link';
+    final thumb = v['thumb_url'] as String?;
+    final url = v['url'] as String? ?? '';
+    if (kind == 'link') {
+      return InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () =>
+            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.ground,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.link_rounded, color: AppColors.saffronDeep),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  url.replaceFirst(RegExp(r'^https?://'), ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.saffronDeep,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: () =>
+          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: height,
+          width: double.infinity,
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [Color(0xFF2A2D3A), Color(0xFF14161F)],
+            ),
+            image: thumb != null
+                ? DecorationImage(image: NetworkImage(thumb), fit: BoxFit.cover)
+                : null,
+          ),
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                width: 58,
+                height: 58,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  Icons.play_arrow_rounded,
+                  size: 36,
+                  color: kind == 'youtube'
+                      ? const Color(0xFFE62117)
+                      : AppColors.saffronDeep,
+                ),
+              ),
+              Positioned(
+                left: 10,
+                top: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: kind == 'youtube'
+                        ? const Color(0xFFE62117)
+                        : Colors.black54,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Text(
+                    kind == 'youtube' ? 'YouTube' : t('Video'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -1390,6 +1541,10 @@ class ComposeScreen extends StatefulWidget {
 class _ComposeScreenState extends State<ComposeScreen> {
   late final _text = TextEditingController(text: widget.initialText);
   final List<XFile> _photos = [];
+  XFile? _video;
+  final _link = TextEditingController();
+  bool _showLink = false;
+  static const _maxPhotos = 10;
   String _audience = 'members';
   int? _vibhagId;
   bool _busy = false;
@@ -1399,15 +1554,80 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final picked = await ImagePicker().pickMultiImage(
       imageQuality: 82,
       maxWidth: 2000,
-      limit: 4 - _photos.length,
+      limit: _maxPhotos - _photos.length,
     );
     if (picked.isEmpty) return;
-    setState(() => _photos.addAll(picked.take(4 - _photos.length)));
+    setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
   }
 
+  /// One video from the gallery or camera, up to 50 MB (longer videos: YouTube link).
+  Future<void> _pickVideo(ImageSource source) async {
+    final v = await ImagePicker().pickVideo(
+      source: source,
+      maxDuration: const Duration(minutes: 10),
+    );
+    if (v == null) return;
+    if (await v.length() > 50 * 1024 * 1024) {
+      setState(
+        () => _error = t(
+          'Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.',
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _video = v;
+      _showLink = false;
+      _link.clear();
+      _error = null;
+    });
+  }
+
+  void _videoSheet() => showModalBottomSheet<void>(
+    context: context,
+    builder: (ctx) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.video_library_outlined),
+            title: Text(t('Choose a video')),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pickVideo(ImageSource.gallery);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.videocam_outlined),
+            title: Text(t('Record a video')),
+            onTap: () {
+              Navigator.pop(ctx);
+              _pickVideo(ImageSource.camera);
+            },
+          ),
+          ListTile(
+            leading: const Icon(Icons.link_rounded),
+            title: Text(t('Add a YouTube link')),
+            onTap: () {
+              Navigator.pop(ctx);
+              setState(() {
+                _showLink = true;
+                _video = null;
+              });
+            },
+          ),
+        ],
+      ),
+    ),
+  );
+
   Future<void> _post() async {
-    if (_text.text.trim().isEmpty && _photos.isEmpty && widget.quote == null) {
-      setState(() => _error = t('Write something or add a photo.'));
+    if (_text.text.trim().isEmpty &&
+        _photos.isEmpty &&
+        _video == null &&
+        _link.text.trim().isEmpty &&
+        widget.quote == null) {
+      setState(() => _error = t('Write something or add a photo or video.'));
       return;
     }
     setState(() {
@@ -1421,12 +1641,15 @@ class _ComposeScreenState extends State<ComposeScreen> {
         if (_audience == 'vibhag' && _vibhagId != null)
           'vibhag_id': '$_vibhagId',
         if (widget.quote != null) 'repost_of_id': '${widget.quote!['id']}',
+        if (_video == null && _link.text.trim().isNotEmpty)
+          'video_url': _link.text.trim(),
       };
       final created = await widget.session.api.uploadPicked(
         '/posts',
         fields,
         'photos[]',
         _photos,
+        extra: {'video': ?_video},
       ) as Post;
       Analytics.event('post_create', {'photos': _photos.length});
       if (created['pending'] == true && mounted) {
@@ -1453,7 +1676,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final me = widget.session.me!;
     final p = me.profile;
     final vibhags = p?.vibhags ?? const [];
-    final left = 500 - _text.text.characters.length;
+    final left = 2000 - _text.text.characters.length;
 
     return Scaffold(
       body: SafeArea(
@@ -1596,6 +1819,53 @@ class _ComposeScreenState extends State<ComposeScreen> {
                             ),
                           ),
                         ],
+                        if (_video != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.ground,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.movie_outlined,
+                                  color: AppColors.saffronDeep,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    _video!.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                IconButton(
+                                  tooltip: t('Remove'),
+                                  icon: const Icon(Icons.close_rounded),
+                                  onPressed: () =>
+                                      setState(() => _video = null),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        if (_showLink) ...[
+                          const SizedBox(height: 12),
+                          TextField(
+                            controller: _link,
+                            keyboardType: TextInputType.url,
+                            decoration: InputDecoration(
+                              labelText: t('YouTube or video link'),
+                              hintText: 'https://youtu.be/…',
+                              prefixIcon: const Icon(Icons.link_rounded),
+                            ),
+                          ),
+                        ],
                         if (widget.quote != null) ...[
                           const SizedBox(height: 12),
                           _Quoted(post: widget.quote!, session: widget.session),
@@ -1604,15 +1874,22 @@ class _ComposeScreenState extends State<ComposeScreen> {
                         Row(
                           children: [
                             TextButton.icon(
-                              onPressed: _photos.length >= 4 ? null : _pick,
+                              onPressed: _photos.length >= _maxPhotos
+                                  ? null
+                                  : _pick,
                               icon: const Icon(
                                 Icons.add_photo_alternate_outlined,
                               ),
                               label: Text(
                                 _photos.isEmpty
-                                    ? t('Add photos')
-                                    : '${_photos.length}/4 photos',
+                                    ? t('Photos')
+                                    : '${_photos.length}/$_maxPhotos',
                               ),
+                            ),
+                            TextButton.icon(
+                              onPressed: _video != null ? null : _videoSheet,
+                              icon: const Icon(Icons.videocam_outlined),
+                              label: Text(t('Video')),
                             ),
                             const Spacer(),
                             Text(

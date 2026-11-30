@@ -1036,5 +1036,33 @@ const _phrases = <String, List<String>>{
   ],
   'Continue': ['आगे बढ़ें', 'కొనసాగించండి'],
   'Password of this account': ['इस खाते का पासवर्ड', 'ఈ ఖాతా పాస్‌వర్డ్'],
-  'Enter the password of this account.': ['इस खाते का पासवर्ड दर्ज करें।', 'ఈ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.'],
+  'Enter the password of this account.': [
+    'इस खाते का पासवर्ड दर्ज करें।',
+    'ఈ ఖాతా పాస్‌వర్డ్ నమోదు చేయండి.',
+  ],
+  'Share': ['शेयर करें', 'షేర్ చేయండి'],
+  '{x} on ABVP Connect': ['ABVP Connect पर {x}', 'ABVP Connect లో {x}'],
+  'Photos': ['फ़ोटो', 'ఫోటోలు'],
+  'Choose a video': ['वीडियो चुनें', 'వీడియో ఎంచుకోండి'],
+  'Record a video': ['वीडियो रिकॉर्ड करें', 'వీడియో రికార్డ్ చేయండి'],
+  'Add a YouTube link': ['YouTube लिंक जोड़ें', 'YouTube లింక్ జోడించండి'],
+  'YouTube or video link': [
+    'YouTube या वीडियो लिंक',
+    'YouTube లేదా వీడియో లింక్',
+  ],
+  'Watch video': ['वीडियो देखें', 'వీడియో చూడండి'],
+  'Remove': ['हटाएँ', 'తీసివేయండి'],
+  'Write something or add a photo or video.': [
+    'कुछ लिखें या फ़ोटो या वीडियो जोड़ें।',
+    'ఏదైనా రాయండి లేదా ఫోటో లేదా వీడియో జోడించండి.',
+  ],
+  'Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.':
+      [
+        'वीडियो 50 MB तक हो सकता है। लंबे वीडियो YouTube पर डालें और लिंक जोड़ें।',
+        'వీడియో 50 MB వరకు ఉండవచ్చు. పెద్ద వీడియోలను YouTube లో పెట్టి లింక్ జోడించండి.',
+      ],
+  'Name, mobile number, place or post…': [
+    'नाम, मोबाइल नंबर, जगह या पोस्ट…',
+    'పేరు, మొబైల్ నంబర్, స్థలం లేదా పోస్ట్…',
+  ],
 };
