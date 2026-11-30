@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:abvp_connect/screens/feed_screen.dart' show MemberProfileScreen;
 import 'package:abvp_connect/api/api_client.dart';
 import 'package:abvp_connect/l10n.dart';
 import 'package:abvp_connect/main.dart';
@@ -86,6 +87,27 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
           ? {..._delegate, 'open': _delegateOpen}
           : path.contains('/teams/') && path.endsWith('/messages')
           ? _chat
+          : path.endsWith('/members/ABVP-TS-HYD-000009')
+          ? {
+              'member_id': 'ABVP-TS-HYD-000009',
+              'full_name': 'Gowtham',
+              'verified': true,
+              'photo_url': null,
+              'org_unit': 'Hyderabad',
+              'bio': null,
+              'institution': null,
+              'course': null,
+              'mobile': null,
+              'email': null,
+              'vibhags': <String>[],
+              'responsibilities': <dynamic>[],
+              'social': {
+                'posts': 0,
+                'followers': 3,
+                'following': 1,
+                'is_following': false,
+              },
+            }
           : path.endsWith('/me/qr')
           ? {
               'token': 'T',
@@ -112,11 +134,7 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
 
   await settle();
   expect(tester.takeException(), isNull);
-  final tabs = [
-    Icons.forum_rounded,
-    Icons.person_rounded,
-    Icons.home_rounded,
-  ];
+  final tabs = [Icons.forum_rounded, Icons.person_rounded, Icons.home_rounded];
   for (final icon in tabs) {
     await tester.tap(find.byIcon(icon).last);
     await settle();
@@ -328,16 +346,14 @@ void main() {
     expect(find.text('KARYALAYA'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Tapping a person opens their details as a popup.
+    // Tapping someone with an account opens their profile page, with the
+    // team's work number still there to call.
     await tester.tap(find.text('Gowtham'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('Using ABVP Connect'), findsOneWidget);
-    expect(find.text('Adhiveshan office · Karyalaya'), findsOneWidget);
-    expect(find.text('WhatsApp'), findsOneWidget);
-    expect(find.text('View profile'), findsOneWidget);
-    expect(find.byIcon(Icons.verified), findsWidgets); // blue tick in the popup
+    expect(find.byType(MemberProfileScreen), findsOneWidget);
+    expect(find.text('+919800000001'), findsOneWidget);
     expect(find.text('Follow'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

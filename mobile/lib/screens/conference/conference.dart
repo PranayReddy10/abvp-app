@@ -1706,6 +1706,19 @@ Future<void> showPersonSheet(
   String? team,
   Session? session,
 }) {
+  // Someone with an ABVP Connect account: open their full profile page.
+  if (session != null && p['member_id'] is String) {
+    return Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MemberProfileScreen(
+          session: session,
+          memberId: p['member_id'] as String,
+          mobile: p['mobile'] as String?,
+        ),
+      ),
+    );
+  }
   final m = p['mobile'] as String?;
   final rc = _roleColor(p['role'] as String?);
   return showModalBottomSheet<void>(

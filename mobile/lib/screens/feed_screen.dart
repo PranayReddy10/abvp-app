@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
+import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
 import '../api/api_client.dart';
 import '../state/session.dart';
@@ -512,6 +513,12 @@ class _PostCardState extends State<PostCard> {
     );
   }
 
+  /// The author's profile page (people without a member ID yet have none).
+  void _openAuthor(Map<String, dynamic> post) {
+    final id = post['author']?['member_id'] as String?;
+    if (id != null) openMember(context, widget.session, id);
+  }
+
   @override
   Widget build(BuildContext context) {
     final m = _main;
@@ -532,12 +539,15 @@ class _PostCardState extends State<PostCard> {
                 children: [
                   const Icon(Icons.repeat, size: 15, color: AppColors.muted),
                   const SizedBox(width: 6),
-                  Text(
-                    '${p['is_mine'] == true ? t('You') : p['author']['name']} reposted',
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
+                  GestureDetector(
+                    onTap: () => _openAuthor(p),
+                    child: Text(
+                      '${p['is_mine'] == true ? t('You') : p['author']['name']} reposted',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ],
@@ -547,11 +557,7 @@ class _PostCardState extends State<PostCard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               GestureDetector(
-                onTap: () => openMember(
-                  context,
-                  widget.session,
-                  m['author']['member_id'] as String,
-                ),
+                onTap: () => _openAuthor(m),
                 child: Initials(
                   m['author']['name'] as String,
                   photoUrl: m['author']['photo_url'] as String?,
@@ -563,13 +569,16 @@ class _PostCardState extends State<PostCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    NameWithBadge(
-                      m['author']['name'] as String,
-                      verified: m['author']['verified'] == true,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 15.5,
-                        color: AppColors.ink,
+                    GestureDetector(
+                      onTap: () => _openAuthor(m),
+                      child: NameWithBadge(
+                        m['author']['name'] as String,
+                        verified: m['author']['verified'] == true,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15.5,
+                          color: AppColors.ink,
+                        ),
                       ),
                     ),
                     Row(
@@ -777,10 +786,19 @@ class _Quoted extends StatelessWidget {
         children: [
           Row(
             children: [
-              Initials(
-                post['author']['name'] as String,
-                photoUrl: post['author']['photo_url'] as String?,
-                size: 24,
+              GestureDetector(
+                onTap: post['author']['member_id'] == null
+                    ? null
+                    : () => openMember(
+                        context,
+                        session,
+                        post['author']['member_id'] as String,
+                      ),
+                child: Initials(
+                  post['author']['name'] as String,
+                  photoUrl: post['author']['photo_url'] as String?,
+                  size: 24,
+                ),
               ),
               const SizedBox(width: 8),
               Flexible(
@@ -965,16 +983,16 @@ class PostVideo extends StatelessWidget {
       );
     }
     return GestureDetector(
-      // Uploaded clips play here in the app; YouTube opens the YouTube app.
-      onTap: () => kind == 'file'
-          ? Navigator.push(
-              context,
-              MaterialPageRoute(
-                fullscreenDialog: true,
-                builder: (_) => VideoPlayerScreen(url: url),
-              ),
-            )
-          : launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      // Uploaded clips and YouTube videos both play here, inside the app.
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => kind == 'youtube' && v['youtube_id'] != null
+              ? YouTubeScreen(id: v['youtube_id'] as String, url: url)
+              : VideoPlayerScreen(url: url),
+        ),
+      ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Container(
@@ -1036,6 +1054,67 @@ class PostVideo extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Plays a YouTube video inside the app (no jump to the YouTube app or browser).
+class YouTubeScreen extends StatefulWidget {
+  const YouTubeScreen({super.key, required this.id, required this.url});
+  final String id;
+  final String url;
+
+  @override
+  State<YouTubeScreen> createState() => _YouTubeScreenState();
+}
+
+class _YouTubeScreenState extends State<YouTubeScreen> {
+  late final YoutubePlayerController _c = YoutubePlayerController.fromVideoId(
+    videoId: widget.id,
+    autoPlay: true,
+    params: const YoutubePlayerParams(
+      showFullscreenButton: true,
+      strictRelatedVideos: true,
+    ),
+  );
+
+  @override
+  void dispose() {
+    _c.close();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: Colors.black,
+    body: SafeArea(
+      child: Stack(
+        children: [
+          Center(child: YoutubePlayer(controller: _c)),
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: CircleIconButton(
+              icon: Icons.close,
+              tooltip: t('Close'),
+              dark: true,
+              onTap: () => Navigator.pop(context),
+            ),
+          ),
+          Positioned(
+            right: 12,
+            top: 12,
+            child: TextButton.icon(
+              style: TextButton.styleFrom(foregroundColor: Colors.white70),
+              onPressed: () => launchUrl(
+                Uri.parse(widget.url),
+                mode: LaunchMode.externalApplication,
+              ),
+              icon: const Icon(Icons.open_in_new_rounded, size: 18),
+              label: const Text('YouTube'),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 /// Plays an uploaded post video inside the app: tap to pause, drag the bar to seek.
@@ -1666,15 +1745,23 @@ class _PostScreenState extends State<PostScreen> {
                                         Row(
                                           children: [
                                             Flexible(
-                                              child: NameWithBadge(
-                                                r['author']['name'] as String,
-                                                verified:
-                                                    r['author']['verified'] ==
-                                                    true,
-                                                badgeSize: 14,
-                                                style: const TextStyle(
-                                                  fontWeight: FontWeight.w700,
-                                                  fontSize: 14,
+                                              child: GestureDetector(
+                                                onTap: () => openMember(
+                                                  context,
+                                                  widget.session,
+                                                  r['author']['member_id']
+                                                      as String,
+                                                ),
+                                                child: NameWithBadge(
+                                                  r['author']['name'] as String,
+                                                  verified:
+                                                      r['author']['verified'] ==
+                                                      true,
+                                                  badgeSize: 14,
+                                                  style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 14,
+                                                  ),
                                                 ),
                                               ),
                                             ),
@@ -2242,9 +2329,13 @@ class MemberProfileScreen extends StatefulWidget {
     super.key,
     required this.session,
     required this.memberId,
+    this.mobile,
   });
   final Session session;
   final String memberId;
+
+  /// A work number already known (e.g. from the conference team), used when the profile hides it.
+  final String? mobile;
 
   @override
   State<MemberProfileScreen> createState() => _MemberProfileScreenState();
@@ -2442,14 +2533,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 ),
                               ),
                             ),
-                            if (p['mobile'] != null) ...[
+                            if ((p['mobile'] ?? widget.mobile) != null) ...[
                               const SizedBox(width: 10),
                               CircleIconButton(
                                 icon: Icons.call,
-                                tooltip: t('Call {x}', {'x': p['mobile']}),
+                                tooltip: t('Call {x}', {
+                                  'x': (p['mobile'] ?? widget.mobile),
+                                }),
                                 dark: true,
-                                onTap: () =>
-                                    launchUrl(Uri.parse('tel:${p['mobile']}')),
+                                onTap: () => launchUrl(
+                                  Uri.parse(
+                                    'tel:${(p['mobile'] ?? widget.mobile)}',
+                                  ),
+                                ),
                               ),
                             ],
                           ],
@@ -2476,8 +2572,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               ),
                             if (p['institution'] != null)
                               Fact(t('College'), p['institution'] as String),
-                            if (p['mobile'] != null)
-                              Fact(t('Mobile'), p['mobile'] as String),
+                            if ((p['mobile'] ?? widget.mobile) != null)
+                              Fact(
+                                t('Mobile'),
+                                (p['mobile'] ?? widget.mobile) as String,
+                              ),
                             if (p['email'] != null)
                               Fact(t('Email'), p['email'] as String),
                           ],
