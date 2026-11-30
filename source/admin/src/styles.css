@@ -636,8 +636,9 @@ tr.click.on td { background: var(--surface-2) }
 @media (max-width: 900px) {
   .shell { grid-template-columns: minmax(0, 1fr) }
   .main { min-width: 0 }
-  /* One tidy row: menu, brand, bell, sign out; search below. */
-  .topbar .me-chip, .topbar .icon-btn[title="Light mode"], .topbar .icon-btn[title="Dark mode"] { display: none }
+  /* One tidy row: menu, brand, theme, bell, sign out; search below. */
+  .topbar .me-chip { display: none }
+  .topbar .icon-btn { width: 42px; height: 42px; border-radius: 14px }
   .topbar { flex-wrap: wrap }
   .top-brand { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
   .topbar .grow { display: none }
