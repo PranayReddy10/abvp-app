@@ -334,16 +334,7 @@ class FeedController extends Controller
                 'audience' => $p->audience,
                 'audience_label' => match ($p->audience) { 'area' => 'Only my district', 'vibhag' => $p->vibhag?->name ?? 'Vibhag', default => 'All members' },
                 'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
-                'videos' => collect($p->videos ?? [])->map(function ($v, $i) use ($p) {
-                    $yt = Post::youtubeId($v['url'] ?? null);
-
-                    return [
-                        'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
-                        'url' => ! empty($v['path']) ? URL::temporarySignedRoute('media.postVideo', now()->addHours(3), ['post' => $p->id, 'index' => $i]) : $v['url'],
-                        'youtube_id' => $yt,
-                        'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
-                    ];
-                })->values(),
+                'videos' => $p->videoList(),
                 // A link anyone can share; it opens the post on the website (after sign-in).
                 'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,
                 'likes' => $p->likes_count,

@@ -10,6 +10,8 @@ interface Flagged {
   id: number
   body: string | null
   photo_urls: string[]
+  videos?: { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }[]
+  share_url?: string
   author: { name: string | null; member_id: string | null; place: string | null; verified: boolean; mobile?: string }
   is_repost?: boolean
   reposts?: number
@@ -128,9 +130,16 @@ export default function Moderation() {
             {p.photo_urls.length > 0 && (
               <div className="photos">{p.photo_urls.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Photo ${i + 1}`} /></a>)}</div>
             )}
+            {p.videos?.map((v, i) => v.kind === 'file'
+              ? <video key={i} className="mod-video" src={v.url} controls preload="metadata" />
+              : <a key={i} className="link-card" href={v.url} target="_blank" rel="noreferrer">
+                  {v.thumb_url ? <img src={v.thumb_url} alt="" /> : <span className="link-ic">🔗</span>}
+                  <span><b>{v.kind === 'youtube' ? 'YouTube video' : 'Video link'}</b><small>{v.url}</small></span>
+                </a>)}
             <div className="mod-meta">
               {p.reasons.map((r) => <span key={r.reason} className="pill mute">{r.reason} · {r.count}</span>)}
               <span className="muted" style={{ fontSize: 12.5 }}>♥ {fmtNum(p.likes)} · 💬 {fmtNum(p.comments)}</span>
+              {p.share_url && !p.hidden && <button type="button" className="btn small" style={{ marginLeft: 'auto' }} onClick={() => copyLink(p.share_url!, setFlash)}>🔗 Copy link</button>}
             </div>
             {p.notes.length > 0 && <ul className="mod-notes">{p.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
             {p.hidden && !p.pending && p.hidden_reason && <p className="muted" style={{ fontSize: 13 }}><Icon name="clock" size={14} /> {p.hidden_reason}</p>}
@@ -160,41 +169,89 @@ export default function Moderation() {
   )
 }
 
-/** Admins post to the community from here – text and up to 4 photos, live straight away. */
+async function copyLink(url: string, flash: (m: string) => void) {
+  try { await navigator.clipboard.writeText(url); flash('Link copied. Paste it in WhatsApp or anywhere to share the post.') } catch { window.prompt('Copy this link', url) }
+}
+
+const MAX_PHOTOS = 10
+const MAX_TEXT = 2000
+
+/** Admins post to the community from here – text, up to 10 photos and a video or YouTube link, live straight away. */
 function Composer({ onPosted }: { onPosted: () => void }) {
   const [body, setBody] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const [video, setVideo] = useState<File | null>(null)
+  const [link, setLink] = useState('')
+  const [showLink, setShowLink] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [done, setDone] = useState(false)
-  const input = useRef<HTMLInputElement>(null)
+  const [drag, setDrag] = useState(false)
+  const photoInput = useRef<HTMLInputElement>(null)
+  const videoInput = useRef<HTMLInputElement>(null)
+  const empty = !body.trim() && files.length === 0 && !video && !link.trim()
+
+  function addFiles(list: File[]) {
+    setErr(null)
+    const imgs = list.filter((f) => f.type.startsWith('image/'))
+    const vid = list.find((f) => f.type.startsWith('video/'))
+    if (imgs.some((f) => f.size > 5 * 1024 * 1024)) setErr(new Error('Each photo can be up to 5 MB.'))
+    const ok = imgs.filter((f) => f.size <= 5 * 1024 * 1024)
+    if (ok.length) setFiles((cur) => [...cur, ...ok].slice(0, MAX_PHOTOS))
+    if (vid) pickVideo(vid)
+  }
+  function pickVideo(f: File) {
+    if (f.size > 50 * 1024 * 1024) { setErr(new Error('Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.')); return }
+    setVideo(f); setLink(''); setShowLink(false)
+  }
+
   async function post(e: FormEvent) {
     e.preventDefault()
-    if (!body.trim() && files.length === 0) return
+    if (empty) return
     setBusy(true); setErr(null); setDone(false)
     try {
       const fd = new FormData()
       if (body.trim()) fd.append('body', body.trim())
       fd.append('audience', 'members')
       files.forEach((f) => fd.append('photos[]', f))
+      if (video) fd.append('video', video)
+      else if (link.trim()) fd.append('video_url', link.trim())
       await api.post('/posts', fd)
-      setBody(''); setFiles([]); setDone(true); onPosted()
+      setBody(''); setFiles([]); setVideo(null); setLink(''); setShowLink(false); setDone(true); onPosted()
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
   return (
-    <form className="card composer" onSubmit={post}>
+    <form className={`card composer ${drag ? 'drag' : ''}`} onSubmit={post}
+      onDragOver={(e) => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)}
+      onDrop={(e) => { e.preventDefault(); setDrag(false); addFiles(Array.from(e.dataTransfer.files)) }}>
       <b>Post to the community</b>
-      <textarea className="input" rows={3} maxLength={500} placeholder="Share an update, an announcement or photos with everyone…" value={body} onChange={(e) => setBody(e.target.value)} aria-label="Post text" />
+      <textarea className="input" rows={3} maxLength={MAX_TEXT} placeholder="Share an update, an announcement, photos or a video with everyone… (you can also drop files here)" value={body} onChange={(e) => setBody(e.target.value)} aria-label="Post text" />
       {files.length > 0 && (
-        <div className="photos">{files.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt={f.name} />)}</div>
+        <div className="photos">{files.map((f, i) => (
+          <span key={i} className="ph">
+            <img src={URL.createObjectURL(f)} alt={f.name} />
+            <button type="button" aria-label={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+          </span>
+        ))}</div>
       )}
+      {video && (
+        <div className="picked-video">
+          <video src={URL.createObjectURL(video)} controls preload="metadata" />
+          <span className="muted" style={{ flex: 1, fontSize: 13 }}>{video.name} · {(video.size / 1024 / 1024).toFixed(1)} MB</span>
+          <button type="button" className="btn small" onClick={() => setVideo(null)}>Remove</button>
+        </div>
+      )}
+      {showLink && <input className="input" type="url" placeholder="YouTube or video link – https://youtu.be/…" value={link} onChange={(e) => setLink(e.target.value)} aria-label="Video link" />}
       <ErrorBox error={err} />
       {done && <div className="notice" role="status">Posted. Everyone can see it now.</div>}
-      <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 4))} />
-        <button type="button" className="btn" onClick={() => input.current?.click()}>📷 Photos{files.length ? ` · ${files.length}` : ''}</button>
-        <span className="muted" style={{ fontSize: 12.5, flex: 1 }}>{body.length}/500 · everyone sees it</span>
-        <button className="btn primary" disabled={busy || (!body.trim() && files.length === 0)}>{busy ? 'Posting…' : 'Post'}</button>
+      <div className="composer-bar">
+        <input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { addFiles(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+        <input ref={videoInput} type="file" accept="video/mp4,video/quicktime,video/webm,video/3gpp" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) pickVideo(f); e.target.value = '' }} />
+        <button type="button" className="btn" disabled={files.length >= MAX_PHOTOS} onClick={() => photoInput.current?.click()}>📷 Photos{files.length ? ` · ${files.length}/${MAX_PHOTOS}` : ''}</button>
+        <button type="button" className="btn" disabled={!!video} onClick={() => videoInput.current?.click()}>🎬 Video</button>
+        <button type="button" className={`btn ${showLink ? "primary" : ""}`} disabled={!!video} onClick={() => setShowLink(!showLink)}>🔗 YouTube link</button>
+        <span className="muted" style={{ fontSize: 12.5, flex: 1, textAlign: 'right' }}>{body.length}/{MAX_TEXT} · everyone sees it</span>
+        <button className="btn primary" disabled={busy || empty}>{busy ? (video ? 'Uploading video…' : 'Posting…') : 'Post'}</button>
       </div>
     </form>
   )

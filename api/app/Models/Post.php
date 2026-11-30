@@ -26,6 +26,21 @@ class Post extends Model
     }
 
     /** YouTube video ID from a link, if it is one. */
+    /** Videos as the website, app and admin show them: a playable file, a YouTube video or a plain link. */
+    public function videoList(): array
+    {
+        return collect($this->videos ?? [])->map(function ($v, $i) {
+            $yt = self::youtubeId($v['url'] ?? null);
+
+            return [
+                'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
+                'url' => ! empty($v['path']) ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.postVideo', now()->addHours(3), ['post' => $this->id, 'index' => $i]) : $v['url'],
+                'youtube_id' => $yt,
+                'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
+            ];
+        })->values()->all();
+    }
+
     public static function youtubeId(?string $url): ?string
     {
         return $url && preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})~', $url, $m) ? $m[1] : null;

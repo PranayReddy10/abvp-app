@@ -80,6 +80,15 @@ class FeedTest extends TestCase
         $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'], ['video' => UploadedFile::fake()->create('x.mp4', 10, 'video/mp4')])->assertStatus(422);
         $this->createPost($a, ['body' => 'too big'], ['video' => UploadedFile::fake()->create('big.mp4', 60000, 'video/mp4')])->assertStatus(422);
 
+        // Admins see the video and the share link in Community (admin panel), and can post one too.
+        $admin = $this->member('Admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('name', 'Bharat')->value('id')]);
+        $this->createPost($admin, ['body' => 'Watch the rally'], ['video' => UploadedFile::fake()->create('r.mp4', 100, 'video/mp4')])->assertCreated();
+        Sanctum::actingAs($admin);
+        $list = collect($this->getJson('/api/v1/admin/moderation?status=all')->assertOk()->json('data'))->keyBy('id');
+        $this->assertSame('file', $list[$post->id]['videos'][0]['kind']);
+        $this->assertSame('https://abvpconnect.org/community/post/'.$post->id, $list[$post->id]['share_url']);
+
         Sanctum::actingAs($a);
         $this->deleteJson('/api/v1/posts/'.$post->id)->assertOk();
         Storage::disk('local')->assertMissing($path);
