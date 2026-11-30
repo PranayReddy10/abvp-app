@@ -41,6 +41,8 @@ class PublicCommunityTest extends TestCase
         $u = $this->member('Anusha', '+919811100001');
         $fan = $this->member('Ravi', '+919811100002');
         DB::table('follows')->insert(['follower_id' => $fan->id, 'followee_id' => $u->id, 'created_at' => now()]);
+        \App\Models\Responsibility::create(['user_id' => $u->id, 'title' => 'Nagar Mantri', 'starts_on' => now()->subYear()->toDateString()]);
+        \App\Models\Responsibility::create(['user_id' => $u->id, 'title' => 'Old role', 'starts_on' => now()->subYears(3)->toDateString(), 'ends_on' => now()->subYear()->toDateString()]);
         $live = Post::create(['user_id' => $u->id, 'body' => 'Rally today', 'audience' => 'members']);
         Post::create(['user_id' => $u->id, 'body' => 'District plan', 'audience' => 'area']);
         Post::create(['user_id' => $u->id, 'body' => 'Waiting post', 'audience' => 'members'])->forceFill(['hidden_at' => now()])->save();
@@ -49,7 +51,8 @@ class PublicCommunityTest extends TestCase
             ->assertJsonPath('data.full_name', 'Anusha')
             ->assertJsonPath('data.place', 'Hyderabad')
             ->assertJsonPath('data.social.posts', 1)
-            ->assertJsonPath('data.social.followers', 1);
+            ->assertJsonPath('data.social.followers', 1)
+            ->assertJsonPath('data.roles', ['Nagar Mantri']);
         foreach (['+919811100001', 'anusha@example.com', '2004-05-06', 'Osmania University', 'mobile', 'email', 'is_following'] as $secret) {
             $this->assertStringNotContainsString($secret, $r->getContent());
         }

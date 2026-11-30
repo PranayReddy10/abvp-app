@@ -99,9 +99,9 @@ export default function Person() {
   }
   async function shareProfile() {
     const url = `https://abvpconnect.org/people/${p!.member_id}`
-    track('share', { kind: 'profile' })
+    track('share', { content_type: 'profile' })
     try {
-      if (navigator.share) { await navigator.share({ title: `${p!.full_name} on ABVP Connect`, url }); return }
+      if (navigator.share) { await navigator.share({ url }); return }
       await navigator.clipboard.writeText(url); setToast('Profile link copied')
     } catch { /* cancelled */ }
   }

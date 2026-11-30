@@ -32,7 +32,6 @@ class PublicCommunityController extends Controller
     public static function publicProfiles(): Builder
     {
         return MemberProfile::query()->whereNotNull('member_id')->whereNotNull('full_name')
-            ->where('membership_status', MemberProfile::STATUS_APPROVED)
             ->when(\Illuminate\Support\Facades\Schema::hasColumn('member_profiles', 'public_profile'), fn ($q) => $q->where('public_profile', true))
             ->whereHas('user', fn ($u) => $u->where('status', 'active'));
     }
@@ -58,7 +57,7 @@ class PublicCommunityController extends Controller
             // District, not the exact unit or college.
             'place' => ($profile->orgUnit?->ancestorOfType('district') ?? $profile->orgUnit)?->name,
             'bio' => $profile->bio,
-            'roles' => $u->responsibilities()->where('is_current', true)->with('orgUnit')->get()
+            'roles' => $u->responsibilities()->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))->with('orgUnit')->get()
                 ->map(fn ($r) => trim($r->title.($r->orgUnit ? ', '.$r->orgUnit->name : '')))->values(),
             'social' => [
                 'posts' => self::publicPosts()->where('user_id', $u->id)->where(fn ($q) => $q->whereNull('repost_of_id')->orWhereNotNull('body'))->count(),

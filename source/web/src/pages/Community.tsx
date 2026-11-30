@@ -50,10 +50,10 @@ function PostStatus({ p }: { p: Post }) {
 /** Share a post: the phone's share sheet (WhatsApp, Telegram…) or copy the link on a computer. */
 async function sharePost(p: Post, toast: (m: string) => void) {
   const url = p.share_url ?? `${window.location.origin}/community/post/${p.id}`
-  const text = `${p.author.name} on ABVP Connect${p.body ? `: ${p.body.slice(0, 120)}${p.body.length > 120 ? '…' : ''}` : ''}`
+  // Only the link: WhatsApp and others build the card (author, text, photo) from the page itself.
   track('share', { content_type: 'post' })
   try {
-    if (navigator.share) { await navigator.share({ title: 'ABVP Connect', text, url }); return }
+    if (navigator.share) { await navigator.share({ url }); return }
   } catch { return /* cancelled */ }
   try { await navigator.clipboard.writeText(url); toast('Link copied – paste it anywhere.') } catch { toast(url) }
 }
