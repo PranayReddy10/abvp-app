@@ -152,4 +152,47 @@ class StorageSettingsTest extends TestCase
         Sanctum::actingAs($this->admin('super_admin', 'Bharat'));
         $this->postJson('/api/v1/admin/settings/storage/copy')->assertStatus(409)->assertJsonPath('error.code', 'NOT_ON_SPACES');
     }
+
+    public function test_files_in_the_space_load_straight_from_digitalocean_and_server_copies_can_be_freed(): void
+    {
+        Sanctum::actingAs($this->admin('super_admin', 'Bharat'));
+        $this->spacesAnswers(null);
+        $this->putJson('/api/v1/admin/settings/storage', $this->spaces)->assertOk();
+        Storage::fake('spaces');
+        Storage::disk('spaces')->buildTemporaryUrlsUsing(fn ($path) => "https://abvp-photos.blr1.digitaloceanspaces.com/$path?X-Amz-Signature=x");
+
+        // A photo in the Space: the API only hands out a short-lived DigitalOcean link.
+        Storage::disk('spaces')->put('photos/1/me.jpg', 'face');
+        $profile = MemberProfile::first();
+        $profile->forceFill(['photo_path' => 'photos/1/me.jpg'])->save();
+        $url = \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addMinute(), ['profile' => $profile->id]);
+        $this->get($url)->assertRedirect('https://abvp-photos.blr1.digitaloceanspaces.com/photos/1/me.jpg?X-Amz-Signature=x');
+
+        // Server copies already in the Space are removed; ones not copied yet stay.
+        $local = Storage::disk('local');
+        $local->put('posts/a.jpg', 'A');
+        $local->put('posts/b.jpg', 'B');
+        Storage::disk('spaces')->put('posts/a.jpg', 'A');
+        $r = $this->postJson('/api/v1/admin/settings/storage/free-local')->assertOk()->json('data');
+        $this->assertSame(1, $r['removed']);
+        $this->assertSame(1, $r['left']);
+        $local->assertMissing('posts/a.jpg');
+        $local->assertExists('posts/b.jpg');
+        $this->get(\Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addMinute(), ['profile' => $profile->id]))->assertRedirect();
+    }
+
+    public function test_admins_are_told_when_spaces_is_chosen_but_not_in_use(): void
+    {
+        Sanctum::actingAs($this->admin('super_admin', 'Bharat'));
+        // Saved under an old APP_KEY: the secret no longer decrypts.
+        Setting::putMany(['storage.driver' => 'spaces', 'storage.spaces_bucket' => 'abvp-photos', 'storage.spaces_key' => 'DO00X']);
+        DB::table('settings')->updateOrInsert(['key' => 'storage.spaces_secret'], ['value' => 'not-decryptable']);
+        \Illuminate\Support\Facades\Cache::flush();
+        MediaStorage::apply();
+
+        $this->getJson('/api/v1/admin/settings/storage')->assertOk()
+            ->assertJsonPath('data.driver', 'local')
+            ->assertJsonPath('data.saved_driver', 'spaces');
+        $this->assertStringContainsString('secret cannot be read', $this->getJson('/api/v1/admin/settings/storage')->json('data.problem'));
+    }
 }

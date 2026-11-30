@@ -44,11 +44,8 @@ class MediaController extends Controller
         $path = $item->videos[$index]['path'] ?? null;
         $disk = $path ? MediaStorage::read($path) : null;
         abort_unless($disk !== null, 404);
-        try {
-            return response()->file($disk->path($path), ['Cache-Control' => 'private, max-age=1800']);
-        } catch (\Throwable) {
-            return redirect()->away($disk->temporaryUrl($path, now()->addHours(2)));
-        }
+
+        return $this->serve($disk, $path, 120);
     }
 
     public function postVideo(\App\Models\Post $post, int $index)
@@ -56,11 +53,8 @@ class MediaController extends Controller
         $path = $post->videos[$index]['path'] ?? null;
         $disk = $path ? MediaStorage::read($path) : null;
         abort_unless($disk !== null, 404);
-        try {
-            return response()->file($disk->path($path), ['Cache-Control' => 'private, max-age=1800']);
-        } catch (\Throwable) {
-            return redirect()->away($disk->temporaryUrl($path, now()->addHours(2)));
-        }
+
+        return $this->serve($disk, $path, 120);
     }
 
     public function report(ActivityReport $report, int $index)
@@ -74,6 +68,20 @@ class MediaController extends Controller
         $disk = $path ? MediaStorage::read($path) : null;
         abort_unless($disk !== null, 404);
 
-        return $disk->response($path, null, ['Cache-Control' => 'private, max-age=1800']);
+        return $this->serve($disk, $path, 60);
+    }
+
+    /**
+     * Files in DigitalOcean Spaces go straight from DigitalOcean to the phone or browser through a
+     * short-lived private link – the server never downloads them. Files still on the server are sent
+     * from here (with byte ranges, so videos can seek).
+     */
+    private function serve(\Illuminate\Contracts\Filesystem\Filesystem $disk, string $path, int $minutes)
+    {
+        if (! MediaStorage::isLocal($disk)) {
+            return redirect()->away($disk->temporaryUrl($path, now()->addMinutes($minutes)), 302, ['Cache-Control' => 'private, max-age='.(($minutes - 5) * 60)]);
+        }
+
+        return response()->file($disk->path($path), ['Cache-Control' => 'private, max-age=1800']);
     }
 }

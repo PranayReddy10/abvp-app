@@ -15,6 +15,7 @@ interface StorageSettings {
   regions: { code: string; name: string }[]
   s3_driver_installed: boolean
   local_files: number
+  problem: string | null
 }
 interface CopyResult { total: number; done: number; copied: number; skipped: number; failed: string[]; finished: boolean }
 
@@ -28,6 +29,22 @@ export default function Settings() {
   const [err, setErr] = useState<unknown>(null)
   const [copy, setCopy] = useState<CopyResult | null>(null)
   const [copying, setCopying] = useState(false)
+  const [freeing, setFreeing] = useState(false)
+  const [freed, setFreed] = useState<string>('')
+  async function freeServer() {
+    if (!window.confirm('Delete the server copies of files that are already in the Space? Each file is checked in the Space first; files not copied yet are kept.')) return
+    setFreeing(true); setErr(null); setFreed('')
+    let removed = 0
+    try {
+      for (;;) {
+        const r = await api.post<{ removed: number; left: number; not_in_space: number; finished: boolean }>('/admin/settings/storage/free-local')
+        removed += r.data.removed
+        setFreed(`${fmtNum(removed)} removed from the server · ${fmtNum(r.data.left)} left${r.data.finished && r.data.left > 0 ? ' (not in the Space yet – press Copy to Spaces first)' : ''}`)
+        if (r.data.finished) break
+      }
+      reload()
+    } catch (e) { setErr(e) } finally { setFreeing(false) }
+  }
 
   useEffect(() => {
     if (!data) return
@@ -96,10 +113,12 @@ export default function Settings() {
           <div className="settings-head">
             <div>
               <h3 style={{ margin: 0 }}>Photo storage</h3>
-              <p className="muted" style={{ margin: '4px 0 0' }}>Member photos, post photos, event covers, report photos and circular PDFs.</p>
+              <p className="muted" style={{ margin: '4px 0 0' }}>Member photos, post photos and videos, event covers, report photos and circular PDFs.</p>
             </div>
             <span className={`pill ${onSpaces ? 'info' : 'mute'}`}>{onSpaces ? `Spaces · ${data.spaces.bucket}` : 'This server'}</span>
           </div>
+          {data.problem && <div className="error" role="alert">{data.problem}</div>}
+          {onSpaces && <div className="notice">In use: new uploads go to DigitalOcean, and photos and videos load straight from DigitalOcean.</div>}
 
           <div className="choice-grid" role="radiogroup" aria-label="Where to store photos">
             <label className={`choice ${driver === 'local' ? 'on' : ''}`}>
@@ -185,8 +204,12 @@ export default function Settings() {
               </p>
             </div>
           )}
-          <div><button className="btn" disabled={!onSpaces || copying || data.local_files === 0} onClick={copyAll}>{copying ? 'Copying…' : 'Copy to Spaces'}</button></div>
-          <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copies 25 files at a time, so it is safe on shared hosting. Files already in the Space are skipped. Nothing is deleted from the server.</p>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button className="btn" disabled={!onSpaces || copying || freeing || data.local_files === 0} onClick={copyAll}>{copying ? 'Copying…' : '1. Copy to Spaces'}</button>
+            <button className="btn" disabled={!onSpaces || copying || freeing || data.local_files === 0} onClick={freeServer}>{freeing ? 'Removing…' : '2. Free up server space'}</button>
+          </div>
+          {freed && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{freed}</p>}
+          <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copy moves 25 files at a time, so it is safe on shared hosting; files already in the Space are skipped. “Free up server space” deletes a server file only after finding the same file in the Space.</p>
         </section>
       </div>
       <div className="grid2" style={{ marginTop: 18 }}>

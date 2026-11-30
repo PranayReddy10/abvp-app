@@ -30,6 +30,7 @@ class SettingsController extends Controller
             'regions' => collect(MediaStorage::REGIONS)->map(fn ($name, $code) => ['code' => $code, 'name' => $name])->values(),
             's3_driver_installed' => class_exists(\League\Flysystem\AwsS3V3\AwsS3V3Adapter::class),
             'local_files' => count(MediaStorage::localFiles()),
+            'problem' => MediaStorage::problem(),
         ]);
     }
 
@@ -99,10 +100,41 @@ class SettingsController extends Controller
             }
         }
         $next = min($offset + 25, count($files));
-        if ($next >= count($files)) {
-        }
 
         return $this->ok(['total' => count($files), 'done' => $next, 'copied' => $copied, 'skipped' => $skipped, 'failed' => $failed, 'finished' => $next >= count($files)]);
+    }
+
+    /**
+     * Delete server copies of files that are safely in the Space (checked one by one), a batch at a
+     * time. Files not in the Space are left alone.
+     */
+    public function freeLocal(Request $request)
+    {
+        $this->authorizeIn('settings.manage');
+        if (config('abvp.media_disk') !== 'spaces') {
+            throw new ApiException('NOT_ON_SPACES', 'Switch photo storage to DigitalOcean Spaces first.', 409);
+        }
+        $local = Storage::disk('local');
+        $spaces = Storage::disk('spaces');
+        $files = MediaStorage::localFiles();
+        $removed = 0;
+        $kept = [];
+        foreach (array_slice($files, 0, 50) as $path) {
+            try {
+                if ($spaces->exists($path) && $spaces->size($path) === $local->size($path)) {
+                    $local->delete($path);
+                    $removed++;
+                } else {
+                    $kept[] = $path;
+                }
+            } catch (\Throwable) {
+                $kept[] = $path;
+            }
+        }
+        $left = count(MediaStorage::localFiles());
+
+        // Stop when nothing more can be removed (the rest are not in the Space yet).
+        return $this->ok(['removed' => $removed, 'left' => $left, 'not_in_space' => count($kept), 'finished' => $removed === 0 || $left === 0]);
     }
 
     /** @return array{0: string, 1: string, 2: string, 3: string} */

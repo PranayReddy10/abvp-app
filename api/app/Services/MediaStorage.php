@@ -96,6 +96,28 @@ class MediaStorage
         return null;
     }
 
+    public static function isLocal(Filesystem $disk): bool
+    {
+        return $disk === Storage::disk('local');
+    }
+
+    /**
+     * Why Spaces was chosen but is not being used, or null when all is well. The usual cause: the
+     * secret was saved under an old APP_KEY and can no longer be decrypted.
+     */
+    public static function problem(): ?string
+    {
+        $s = Setting::allValues();
+        if (($s['storage.driver'] ?? null) !== 'spaces' || config('abvp.media_disk') === 'spaces') {
+            return null;
+        }
+        if (empty($s['storage.spaces_secret'])) {
+            return 'DigitalOcean Spaces is chosen, but the saved secret cannot be read (the server’s APP_KEY probably changed). Uploads are going to this server. Enter the access key and secret again and press Save.';
+        }
+
+        return 'DigitalOcean Spaces is chosen but not in use. Press Save again.';
+    }
+
     /** @return list<string> files on the server disk that belong to the app, in a stable order */
     public static function localFiles(): array
     {
