@@ -1,2 +1,8 @@
+# api.abvpconnect.org – only the public community data the website needs to render public
+# profiles and posts for search engines. Everything else (sign-in, members, admin) stays out.
 User-agent: *
+Allow: /api/v1/public/
+Allow: /api/v1/share/
+Allow: /api/v1/site
+Allow: /api/v1/media/
 Disallow: /

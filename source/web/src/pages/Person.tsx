@@ -51,7 +51,8 @@ export default function Person() {
     title: p ? `${p.full_name}${p.place || p.org_unit ? ` · ${p.place ?? p.org_unit}` : ''}` : 'Member',
     description: p ? (p.bio?.slice(0, 200) || `${p.full_name} on ABVP Connect – ${p.social.posts} posts.`) : 'Member profile on ABVP Connect.',
     path: `/people/${memberId}`,
-    noindex: signedIn ? false : !p,
+    // Only a profile that turned out not to be public is kept out of search – never while loading.
+    noindex: !p && !!err,
   })
 
   const loadPosts = useCallback(async (before?: number) => {

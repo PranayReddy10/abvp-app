@@ -397,7 +397,7 @@ function PublicPost({ id }: { id: number }) {
     title: p ? (text ? `${p.author.name}: ${text.slice(0, 60)}${text.length > 60 ? '…' : ''}` : `${p.author.name} on ABVP Connect`) : 'Post',
     description: text.slice(0, 200) || 'A post on ABVP Connect.',
     path: `/community/post/${id}`,
-    noindex: !p,
+    noindex: !!d.error,
   })
   return (
     <div className="page wrap" style={{ maxWidth: 680 }}>
