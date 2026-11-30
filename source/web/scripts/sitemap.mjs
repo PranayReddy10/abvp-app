@@ -44,4 +44,13 @@ const xml = `<?xml version="1.0" encoding="UTF-8"?>
 ${urls.map((u) => `  <url><loc>${SITE}${u.loc}</loc><lastmod>${today}</lastmod><changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join('\n')}
 </urlset>
 `
-writeFileSync(new URL('../dist/sitemap.xml', import.meta.url), xml)
+// sitemap.xml is the index Google reads: the site's pages, plus every public profile and post
+// (sitemap-community.xml, built live by sitemap-community.php on each request).
+writeFileSync(new URL('../dist/sitemap-pages.xml', import.meta.url), xml)
+const index = `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap><loc>${SITE}/sitemap-pages.xml</loc><lastmod>${today}</lastmod></sitemap>
+  <sitemap><loc>${SITE}/sitemap-community.xml</loc><lastmod>${today}</lastmod></sitemap>
+</sitemapindex>
+`
+writeFileSync(new URL('../dist/sitemap.xml', import.meta.url), index)

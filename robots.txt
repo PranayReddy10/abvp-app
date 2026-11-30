@@ -8,5 +8,5 @@ Disallow: /login
 Disallow: /signup
 Disallow: /search
 
+# One index for everything: site pages + public profiles and posts.
 Sitemap: https://abvpconnect.org/sitemap.xml
-Sitemap: https://abvpconnect.org/sitemap-community.xml
