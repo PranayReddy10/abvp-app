@@ -65,6 +65,26 @@ class FeedTest extends TestCase
         $this->getJson('/api/v1/feed/trending')->assertJsonPath('data.0.posts', 1);
     }
 
+    public function test_posts_carry_a_video_or_a_link_and_a_share_link_and_files_go_with_the_post(): void
+    {
+        $a = $this->member('Anusha');
+        $r = $this->createPost($a, ['body' => 'Rally highlights'], ['video' => UploadedFile::fake()->create('rally.mp4', 2048, 'video/mp4')])->assertCreated();
+        $r->assertJsonPath('data.videos.0.kind', 'file')->assertJsonPath('data.share_url', 'https://abvpconnect.org/community/post/'.$r->json('data.id'));
+        $post = \App\Models\Post::find($r->json('data.id'));
+        $path = $post->videos[0]['path'];
+        Storage::disk('local')->assertExists($path);
+
+        // Only a video, no text: fine. A YouTube link shows as YouTube with a thumbnail.
+        $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertCreated()
+            ->assertJsonPath('data.videos.0.kind', 'youtube')->assertJsonPath('data.videos.0.youtube_id', 'dQw4w9WgXcQ');
+        $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'], ['video' => UploadedFile::fake()->create('x.mp4', 10, 'video/mp4')])->assertStatus(422);
+        $this->createPost($a, ['body' => 'too big'], ['video' => UploadedFile::fake()->create('big.mp4', 60000, 'video/mp4')])->assertStatus(422);
+
+        Sanctum::actingAs($a);
+        $this->deleteJson('/api/v1/posts/'.$post->id)->assertOk();
+        Storage::disk('local')->assertMissing($path);
+    }
+
     public function test_audience_limits_who_sees_a_post(): void
     {
         $hyd = $this->member('Anusha');

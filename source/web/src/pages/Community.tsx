@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { nameOf, useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Reveal, Skeleton, ago, Tick } from '../components/ui'
@@ -14,11 +14,14 @@ interface Post {
   id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]
   likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; at: string
   repost_of: Post | null
+  videos?: Video[]
+  share_url?: string
 }
+interface Video { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }
 interface Reply { id: number; body: string; author: Author; is_mine: boolean; at: string }
 
 const REASONS: [string, string][] = [['abuse', 'Abusive or hateful'], ['false_info', 'False information'], ['spam', 'Spam'], ['private_info', "Shares someone's private details"], ['other', 'Something else']]
-const shown = (p: Post) => (!p.body && !p.photo_urls.length && p.repost_of ? p.repost_of : p)
+const shown = (p: Post) => (!p.body && !p.photo_urls.length && !p.videos?.length && p.repost_of ? p.repost_of : p)
 
 function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
   return <p style={{ fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{text.split(/(#[\p{L}\p{M}\p{N}_]{2,40})/u).map((part, i) => (
@@ -28,7 +31,37 @@ function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
 
 function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) => void }) {
   if (!urls.length) return null
-  return <div className={`photos ${urls.length === 1 ? 'one' : ''}`}>{urls.slice(0, 4).map((u) => <button key={u} className="photo-btn" onClick={(e) => { e.stopPropagation(); onOpen(u) }}><img src={u} alt="" loading="lazy" /></button>)}</div>
+  return <div className={`photos ${urls.length === 1 ? 'one' : ''}`}>{urls.slice(0, 4).map((u, i) => (
+    <button key={u} className="photo-btn" onClick={(e) => { e.stopPropagation(); onOpen(u) }} style={{ position: 'relative' }}>
+      <img src={u} alt="" loading="lazy" />
+      {i === 3 && urls.length > 4 && <span className="more-photos">+{urls.length - 4}</span>}
+    </button>
+  ))}</div>
+}
+
+/** A post's video: the clip itself, YouTube (plays here on tap), or a link card. */
+function Videos({ videos }: { videos?: Video[] }) {
+  const [play, setPlay] = useState(false)
+  const v = videos?.[0]
+  if (!v) return null
+  if (v.kind === 'file') return <video className="post-video" src={v.url} controls preload="metadata" playsInline onClick={(e) => e.stopPropagation()} />
+  if (v.kind === 'youtube' && v.youtube_id) {
+    return play
+      ? <iframe className="post-video" src={`https://www.youtube-nocookie.com/embed/${v.youtube_id}?autoplay=1`} title="YouTube video" allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen onClick={(e) => e.stopPropagation()} />
+      : <button className="post-video yt" style={{ backgroundImage: `url(${v.thumb_url})` }} onClick={(e) => { e.stopPropagation(); setPlay(true) }} aria-label="Play video"><span className="play">▶</span><span className="yt-badge">YouTube</span></button>
+  }
+  return <a className="link-card" href={v.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="ne" size={16} /> {v.url.replace(/^https?:\/\//, '').slice(0, 60)}</a>
+}
+
+/** Share a post: the phone's share sheet (WhatsApp, Telegram…) or copy the link on a computer. */
+async function sharePost(p: Post, toast: (m: string) => void) {
+  const url = p.share_url ?? `${window.location.origin}/community/post/${p.id}`
+  const text = `${p.author.name} on ABVP Connect${p.body ? `: ${p.body.slice(0, 120)}${p.body.length > 120 ? '…' : ''}` : ''}`
+  track('share', { content_type: 'post' })
+  try {
+    if (navigator.share) { await navigator.share({ title: 'ABVP Connect', text, url }); return }
+  } catch { return /* cancelled */ }
+  try { await navigator.clipboard.writeText(url); toast('Link copied – paste it anywhere.') } catch { toast(url) }
 }
 
 function Menu({ p, onDelete, onReport }: { p: Post; onDelete: () => void; onReport: () => void }) {
@@ -46,8 +79,8 @@ function Menu({ p, onDelete, onReport }: { p: Post; onDelete: () => void; onRepo
   )
 }
 
-function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, onReport }: {
-  p: Post; i: number; onLike: () => void; onRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void
+function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare }: {
+  p: Post; i: number; onLike: () => void; onRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void; onShare: () => void
 }) {
   const s = shown(p)
   return (
@@ -65,29 +98,56 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
       {p !== s && p.body && <Body text={p.body} onTag={onTag} />}
       {s.body && <Body text={s.body} onTag={onTag} />}
       <Photos urls={s.photo_urls} onOpen={onPhoto} />
+      <Videos videos={s.videos} />
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpen} aria-label="Replies"><Icon name="reply" size={18} /> {s.comments || ''}</button>
         <button className={s.reposted ? 'on-green' : ''} onClick={onRepost} aria-label="Repost"><Icon name="repeat" size={18} /> {s.reposts || ''}</button>
         <motion.button className={s.liked ? 'on' : ''} onClick={onLike} whileTap={{ scale: 1.35 }} aria-label={s.liked ? 'Unlike' : 'Like'}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill={s.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg> {s.likes || ''}
         </motion.button>
+        <button onClick={onShare} aria-label="Share"><Icon name="send" size={18} /> Share</button>
       </div>
     </motion.article>
   )
 }
 
+const MAX_PHOTOS = 10
+const MAX_VIDEO_MB = 50
+
 function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
   const { me } = useAuth()
   const [text, setText] = useState('')
   const [files, setFiles] = useState<File[]>([])
+  const [video, setVideo] = useState<File | null>(null)
+  const [link, setLink] = useState('')
+  const [showLink, setShowLink] = useState(false)
   const [audience, setAudience] = useState('members')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
+  const [note, setNote] = useState('')
   const input = useRef<HTMLInputElement>(null)
+  const vinput = useRef<HTMLInputElement>(null)
   const previews = files.map((f) => URL.createObjectURL(f))
-  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)))
+  const vpreview = video ? URL.createObjectURL(video) : null
+  useEffect(() => () => { previews.forEach((u) => URL.revokeObjectURL(u)); if (vpreview) URL.revokeObjectURL(vpreview) })
   if (!me) return null
   const vibhags = me.profile?.vibhags ?? []
+  const hasVideo = !!video || !!link.trim()
+  const ready = !!text.trim() || files.length > 0 || hasVideo
+
+  function addPhotos(list: File[]) {
+    const imgs = list.filter((f) => f.type.startsWith('image/'))
+    const big = imgs.filter((f) => f.size > 5 * 1024 * 1024)
+    const ok = imgs.filter((f) => f.size <= 5 * 1024 * 1024)
+    const next = [...files, ...ok].slice(0, MAX_PHOTOS)
+    setFiles(next)
+    setNote(big.length ? `${big.length} photo${big.length === 1 ? ' is' : 's are'} over 5 MB and was left out.` : imgs.length + files.length > MAX_PHOTOS ? `Up to ${MAX_PHOTOS} photos in one post.` : '')
+  }
+  function addVideo(f?: File) {
+    if (!f) return
+    if (f.size > MAX_VIDEO_MB * 1024 * 1024) { setNote(`Videos can be up to ${MAX_VIDEO_MB} MB. For longer videos, put them on YouTube and add the link.`); return }
+    setVideo(f); setLink(''); setShowLink(false); setNote('')
+  }
 
   async function post(e: FormEvent) {
     e.preventDefault()
@@ -99,33 +159,43 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
       fd.append('audience', aud)
       if (vid) fd.append('vibhag_id', vid)
       files.forEach((f) => fd.append('photos[]', f))
+      if (video) fd.append('video', video)
+      else if (link.trim()) fd.append('video_url', link.trim())
       const r = await api.post<Post>('/posts', fd)
-      onPosted(r.data); setText(''); setFiles([])
-      track('post_create', { photos: files.length })
+      onPosted(r.data); setText(''); setFiles([]); setVideo(null); setLink(''); setShowLink(false); setNote('')
+      track('post_create', { photos: files.length, video: hasVideo ? 1 : 0 })
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
   return (
-    <form className="post" onSubmit={post}>
+    <form className="post composer" onSubmit={post}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); const list = Array.from(e.dataTransfer.files); const v = list.find((f) => f.type.startsWith('video/')); if (v) addVideo(v); addPhotos(list) }}>
       <div className="who" style={{ alignItems: 'flex-start' }}>
         <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} />
-        <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} placeholder="Share work from your unit… add #hashtags" maxLength={500} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
+        <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} placeholder="Share news, photos or a video from your unit… add #hashtags" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
       </div>
       {previews.length > 0 && (
         <div className="photos">{previews.map((u, i) => (
           <div key={u} style={{ position: 'relative' }}><img src={u} alt="" /><button type="button" className="x-btn" aria-label="Remove photo" onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button></div>
         ))}</div>
       )}
+      {vpreview && <div style={{ position: 'relative' }}><video className="post-video" src={vpreview} controls preload="metadata" /><button type="button" className="x-btn" aria-label="Remove video" onClick={() => setVideo(null)}>×</button></div>}
+      {showLink && <input className="input" type="url" placeholder="Paste a YouTube or video link (https://…)" value={link} onChange={(e) => setLink(e.target.value)} aria-label="Video link" autoFocus />}
+      {note && <div className="hint">{note}</div>}
       <ErrorBox error={err} />
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <button type="button" className="icon-btn" aria-label="Add photos" disabled={files.length >= 4} onClick={() => input.current?.click()}><Icon name="image" size={20} /></button>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])].slice(0, 4)); e.target.value = '' }} />
-        <select className="input" style={{ height: 40, width: 'auto', borderRadius: 999, fontSize: 14 }} value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Who can see this">
+      <div className="composer-bar">
+        <button type="button" className="tool" disabled={files.length >= MAX_PHOTOS} onClick={() => input.current?.click()}><Icon name="image" size={18} /> Photos{files.length ? ` ${files.length}/${MAX_PHOTOS}` : ''}</button>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { addPhotos(Array.from(e.target.files ?? [])); e.target.value = '' }} />
+        <button type="button" className="tool" disabled={hasVideo} onClick={() => vinput.current?.click()}><Icon name="camera" size={18} /> Video</button>
+        <input ref={vinput} type="file" accept="video/mp4,video/quicktime,video/webm,video/3gpp" hidden onChange={(e) => { addVideo(e.target.files?.[0]); e.target.value = '' }} />
+        <button type="button" className="tool" disabled={!!video} onClick={() => setShowLink(!showLink)}><Icon name="globe" size={18} /> Link</button>
+        <select className="input" style={{ height: 38, width: 'auto', borderRadius: 999, fontSize: 14 }} value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Who can see this">
           <option value="members">Everyone</option>
           {me.profile?.org_unit && <option value="area">Only my district</option>}
           {vibhags.map((v) => <option key={v.id} value={`vibhag:${v.id}`}>{v.name}</option>)}
         </select>
-        <span className="muted" style={{ fontSize: 13, marginLeft: 'auto' }}>{500 - text.length}</span>
-        <button className="btn primary sm" disabled={busy || (!text.trim() && !files.length)}>{busy ? 'Posting…' : 'Post'}</button>
+        <span className="muted" style={{ fontSize: 13, marginLeft: 'auto' }}>{2000 - text.length}</span>
+        <button className="btn primary sm" disabled={busy || !ready}>{busy ? (video ? 'Uploading video…' : 'Posting…') : 'Post'}</button>
       </div>
     </form>
   )
@@ -146,7 +216,7 @@ function Drawer({ children, onClose }: { children: React.ReactNode; onClose: () 
     </motion.div>, document.body)
 }
 
-function Thread({ id, onClose, onChanged, onTag, onPhoto }: { id: number; onClose: () => void; onChanged: (postId: number, delta: number) => void; onTag: (t: string) => void; onPhoto: (u: string) => void }) {
+function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: number; onClose: () => void; onChanged: (postId: number, delta: number) => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onToast: (m: string) => void }) {
   const d = useFetch<Post & { replies: Reply[] }>(`/posts/${id}`)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
@@ -167,6 +237,8 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto }: { id: number; onClos
           <div className="who"><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /><div><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at)].filter(Boolean).join(' · ')}</div></div></div>
           {d.data.body && <Body text={d.data.body} onTag={(t) => { onClose(); onTag(t) }} />}
           <Photos urls={d.data.photo_urls} onOpen={onPhoto} />
+          <Videos videos={d.data.videos} />
+          <div><button className="btn sm" onClick={() => sharePost(d.data!, onToast)}><Icon name="send" size={16} /> Share</button></div>
           <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 6 }}>Replies</h3>
           {replies?.length === 0 && <p className="muted">No replies yet. Be the first.</p>}
           <AnimatePresence>{replies?.map((c) => (
@@ -217,7 +289,10 @@ export default function Community() {
   const [tab, setTab] = useState<'for_you' | 'following'>('for_you')
   const [tag, setTag] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
-  const [open, setOpen] = useState<number | null>(null)
+  const params = useParams()
+  const nav = useNavigate()
+  // A shared link (/community/post/123) opens that post.
+  const [open, setOpen] = useState<number | null>(params.id ? Number(params.id) : null)
   const [photo, setPhoto] = useState<string | null>(null)
   const [reporting, setReporting] = useState<Post | null>(null)
   const [toast, setToast] = useState('')
@@ -262,7 +337,7 @@ export default function Community() {
         <div style={{ position: 'relative', zIndex: 2 }}><span style={{ opacity: .85, fontWeight: 700 }}>Community</span><h1>What’s happening</h1><p style={{ opacity: .9 }}>Work from units across the country – one community for everyone in ABVP Connect.</p></div>
       </div>
       {!me ? (
-        <Reveal><div className="card" style={{ display: 'grid', gap: 12 }}><h2 style={{ fontSize: 24, fontWeight: 800 }}>Sign in to join the community</h2><p className="muted">Share photos and updates, reply, like and repost.</p><div style={{ display: 'flex', gap: 10 }}><Link to="/login?next=/community" className="btn dark">Sign in</Link><Link to="/signup?next=/community" className="btn primary">Sign up</Link></div></div></Reveal>
+        <Reveal><div className="card" style={{ display: 'grid', gap: 12 }}><h2 style={{ fontSize: 24, fontWeight: 800 }}>Sign in to join the community</h2><p className="muted">Share photos and updates, reply, like and repost.</p><div style={{ display: 'flex', gap: 10 }}><Link to={`/login?next=${encodeURIComponent(window.location.pathname)}`} className="btn dark">Sign in</Link><Link to={`/signup?next=${encodeURIComponent(window.location.pathname)}`} className="btn primary">Sign up</Link></div></div></Reveal>
       ) : (
         <div className="feed-layout">
           <div style={{ display: 'grid', gap: 14, alignContent: 'start', minWidth: 0 }}>
@@ -275,7 +350,7 @@ export default function Community() {
             {!posts ? <Skeleton h={160} /> : posts.length === 0 ? <div className="card"><p className="muted">{tag ? `No posts with #${tag} yet.` : tab === 'following' ? 'Follow people to see their posts here.' : 'No posts yet. Share the first one!'}</p></div> : (
               <AnimatePresence initial={false}>{posts.map((p, i) => (
                 <PostCard key={p.id} p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
-                  onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting(p)} />
+                  onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting(p)} onShare={() => sharePost(shown(p), setToast)} />
               ))}</AnimatePresence>
             )}
             {next && <button className="btn" onClick={() => load(next)}>Show more</button>}
@@ -289,7 +364,7 @@ export default function Community() {
         </div>
       )}
       <AnimatePresence>
-        {open && <Thread key="t" id={open} onClose={() => setOpen(null)} onTag={setTag} onPhoto={setPhoto} onChanged={(id, d) => patch(id, (x) => ({ ...x, comments: Math.max(0, x.comments + d) }))} />}
+        {open && <Thread key="t" id={open} onClose={() => { setOpen(null); if (params.id) nav('/community', { replace: true }) }} onTag={setTag} onPhoto={setPhoto} onToast={setToast} onChanged={(id, d) => patch(id, (x) => ({ ...x, comments: Math.max(0, x.comments + d) }))} />}
         {reporting && <ReportBox key="r" post={reporting} onClose={() => setReporting(null)} onDone={() => { setReporting(null); setToast('Thanks. An admin will look at it.') }} />}
         {photo && createPortal(<motion.div key="p" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)}><motion.img src={photo} alt="" className="lightbox" initial={{ scale: .92 }} animate={{ scale: 1 }} /></motion.div>, document.body)}
         {toast && <motion.div key="toast" className="toast" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>{toast}</motion.div>}

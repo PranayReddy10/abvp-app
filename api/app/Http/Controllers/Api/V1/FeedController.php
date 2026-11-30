@@ -60,13 +60,24 @@ class FeedController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'body' => ['nullable', 'required_without_all:photos,repost_of_id', 'string', 'max:500'],
+            'body' => ['nullable', 'required_without_all:photos,repost_of_id,video,video_url', 'string', 'max:2000'],
             'audience' => ['required', 'in:members,area,vibhag'],
             'vibhag_id' => ['nullable', 'required_if:audience,vibhag', 'integer', 'exists:vibhags,id'],
             'repost_of_id' => ['nullable', 'integer', 'exists:posts,id'],
-            'photos' => ['nullable', 'array', 'max:4'],
-            'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:3072'],
+            'photos' => ['nullable', 'array', 'max:10'],
+            'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
+            // One video: a clip from the phone (up to 50 MB) or a YouTube / web link.
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm,video/3gpp,video/x-matroska', 'max:51200'],
+            'video_url' => ['nullable', 'url:https', 'max:300'],
+        ], [
+            'video.max' => 'Videos can be up to 50 MB. For longer videos, put them on YouTube and paste the link.',
+            'video.mimetypes' => 'Use an MP4, MOV or WebM video.',
+            'photos.max' => 'Up to 10 photos in one post.',
+            'photos.*.max' => 'Each photo can be up to 5 MB.',
         ]);
+        if ($request->hasFile('video') && $request->filled('video_url')) {
+            throw new ApiException('ONE_VIDEO', 'Add either a video file or a link, not both.', 422);
+        }
         $viewer = $this->member($request);
 
         if ($data['audience'] === 'area' && ! $viewer->profile?->orgUnit) {
@@ -86,11 +97,17 @@ class FeedController extends Controller
 
         $disk = config('abvp.media_disk');
         $photos = collect($request->file('photos', []))->map(fn ($f) => $f->storeAs('posts/'.now()->format('Y/m'), Str::uuid().'.'.$f->extension(), ['disk' => $disk, 'visibility' => 'private']))->all();
+        $videos = [];
+        if ($v = $request->file('video')) {
+            $videos[] = ['path' => $v->storeAs('posts/videos/'.now()->format('Y/m'), Str::uuid().'.'.($v->extension() ?: 'mp4'), ['disk' => $disk, 'visibility' => 'private'])];
+        } elseif (! empty($data['video_url'])) {
+            $videos[] = ['url' => $data['video_url']];
+        }
 
         $needsApproval = Post::approvalRequired() && Post::canHoldForApproval()
             && ! app(\App\Services\AccessControl::class)->can($viewer, 'feed.moderate');
 
-        $post = DB::transaction(function () use ($data, $viewer, $photos, $original, $needsApproval) {
+        $post = DB::transaction(function () use ($data, $viewer, $photos, $videos, $original, $needsApproval) {
             $post = Post::create([
                 'user_id' => $viewer->id,
                 'body' => $data['body'] ?? null,
@@ -99,6 +116,7 @@ class FeedController extends Controller
                 'vibhag_id' => $data['audience'] === 'vibhag' ? $data['vibhag_id'] : null,
                 'repost_of_id' => $original?->id,
                 'photos' => $photos ?: null,
+                'videos' => $videos ?: null,
             ]);
             if ($needsApproval) {
                 $post->forceFill(['hidden_at' => now(), 'pending_at' => now(), 'hidden_reason' => 'Waiting for approval'])->save();
@@ -316,6 +334,18 @@ class FeedController extends Controller
                 'audience' => $p->audience,
                 'audience_label' => match ($p->audience) { 'area' => 'Only my district', 'vibhag' => $p->vibhag?->name ?? 'Vibhag', default => 'All members' },
                 'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
+                'videos' => collect($p->videos ?? [])->map(function ($v, $i) use ($p) {
+                    $yt = Post::youtubeId($v['url'] ?? null);
+
+                    return [
+                        'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
+                        'url' => ! empty($v['path']) ? URL::temporarySignedRoute('media.postVideo', now()->addHours(3), ['post' => $p->id, 'index' => $i]) : $v['url'],
+                        'youtube_id' => $yt,
+                        'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
+                    ];
+                })->values(),
+                // A link anyone can share; it opens the post on the website (after sign-in).
+                'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,
                 'likes' => $p->likes_count,
                 'comments' => $p->comments_count,
                 'reposts' => $p->reposts_count,

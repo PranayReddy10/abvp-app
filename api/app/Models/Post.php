@@ -12,11 +12,28 @@ class Post extends Model
     /** Five reports hide a post until an admin reviews it. */
     public const AUTO_HIDE_REPORTS = 5;
 
-    protected $fillable = ['user_id', 'body', 'audience', 'org_unit_id', 'vibhag_id', 'repost_of_id', 'photos'];
+    protected $fillable = ['user_id', 'body', 'audience', 'org_unit_id', 'vibhag_id', 'repost_of_id', 'photos', 'videos'];
+
+    protected static function booted(): void
+    {
+        // A deleted post takes its photos and video files with it.
+        static::deleted(function (Post $post) {
+            $files = [...($post->photos ?? []), ...collect($post->videos ?? [])->pluck('path')->filter()->all()];
+            foreach ($files as $path) {
+                rescue(fn () => \App\Services\MediaStorage::read($path)?->delete($path), null, false);
+            }
+        });
+    }
+
+    /** YouTube video ID from a link, if it is one. */
+    public static function youtubeId(?string $url): ?string
+    {
+        return $url && preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})~', $url, $m) ? $m[1] : null;
+    }
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime'];
+        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime'];
     }
 
     public function author(): BelongsTo

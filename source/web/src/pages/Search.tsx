@@ -55,7 +55,7 @@ export default function Search() {
       <h1 style={{ fontSize: 'clamp(30px, 4vw, 44px)', fontWeight: 800, marginBottom: 16 }}>Search</h1>
       <form className="search-box" onSubmit={submit} role="search">
         <Icon name="search" />
-        <input autoFocus className="input" placeholder="Events, places, people, posts…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search" maxLength={60} />
+        <input autoFocus className="input" placeholder="Name, mobile number, place, event or post…" value={text} onChange={(e) => setText(e.target.value)} aria-label="Search" maxLength={60} />
         <button className="btn primary" disabled={text.trim().length < 2}>Search</button>
       </form>
       <ErrorBox error={err} />

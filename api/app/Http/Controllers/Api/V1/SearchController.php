@@ -31,6 +31,11 @@ class SearchController extends Controller
         $q = trim((string) $request->input('q'));
         $like = '%'.addcslashes($q, '%_\\').'%';
         $viewer = $request->user('sanctum');
+        // A whole mobile number (10 digits, with or without +91) finds that person – only an exact
+        // number, so search cannot be used to list people's numbers.
+        $digits = preg_replace('/\D/', '', $q);
+        $mobile = preg_match('/^(?:91)?[6-9]\d{9}$/', $digits) && strlen(preg_replace('/[\d\s+\-]/', '', $q)) === 0
+            ? '+91'.substr($digits, -10) : null;
 
         $events = Event::where('status', 'published')->where('ends_at', '>=', now())
             ->where(fn ($w) => $w->where('title', 'like', $like)->orWhere('venue', 'like', $like)->orWhere('description', 'like', $like))
@@ -64,7 +69,9 @@ class SearchController extends Controller
         // Conference volunteers, the same people the Volunteer page shows to signed-in users.
         $out['people'] = EventTeamMember::with('team.parent', 'user.profile')
             ->whereHas('team.event', fn ($e) => $e->where('status', 'published')->where('ends_at', '>=', now()->subDays(7)))
-            ->where(fn ($w) => $w->where('name', 'like', $like)->orWhereHas('team', fn ($t) => $t->where('name', 'like', $like)))
+            ->where(fn ($w) => $mobile
+                ? $w->where('mobile', $mobile)->orWhereHas('user', fn ($u) => $u->where('mobile', $mobile))
+                : $w->where('name', 'like', $like)->orWhereHas('team', fn ($t) => $t->where('name', 'like', $like)))
             ->orderBy('name')->limit(self::LIMIT)->get()
             ->map(fn (EventTeamMember $m) => [
                 'id' => $m->id, 'name' => $m->name, 'role' => Str::headline(str_replace('_', ' ', (string) $m->role)),
@@ -76,7 +83,9 @@ class SearchController extends Controller
 
         // Members by name, member ID or college – everyone who signed up is a member.
         $out['members'] = MemberProfile::where('membership_status', MemberProfile::STATUS_APPROVED)
-            ->where(fn ($w) => $w->where('full_name', 'like', $like)->orWhere('member_id', $q)->orWhere('institution', 'like', $like))
+            ->where(fn ($w) => $mobile
+                ? $w->whereHas('user', fn ($u) => $u->where('mobile', $mobile)->where('status', 'active'))
+                : $w->where('full_name', 'like', $like)->orWhere('member_id', $q)->orWhere('institution', 'like', $like))
             ->with('orgUnit')->orderBy('full_name')->limit(self::LIMIT)->get()
             ->map(fn (MemberProfile $p) => [
                 'member_id' => $p->member_id, 'name' => $p->full_name, 'verified' => $p->isVerified(), 'place' => $p->orgUnit?->name,

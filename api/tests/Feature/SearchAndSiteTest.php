@@ -91,6 +91,13 @@ class SearchAndSiteTest extends TestCase
         \App\Models\EventTeamMember::create(['team_id' => $team->id, 'user_id' => $this->member('Annapurna Devi')->id, 'name' => 'Annapurna Devi', 'role' => 'member']);
         $r2 = $this->getJson('/api/v1/search?q=Annapurna%20Devi')->assertOk();
         $r2->assertJsonCount(1, 'data.people')->assertJsonCount(0, 'data.members');
+                // A whole mobile number finds the person; part of a number does not.
+        $who = User::where('mobile', 'like', '+91961%')->whereHas('profile', fn ($q) => $q->where('full_name', 'Annapurna Sharma'))->first();
+        $num = substr($who->mobile, 3);
+        $this->getJson('/api/v1/search?q='.$num)->assertOk()->assertJsonPath('data.members.0.name', 'Annapurna Sharma');
+        $this->getJson('/api/v1/search?q=%2B91'.$num)->assertOk()->assertJsonPath('data.members.0.name', 'Annapurna Sharma');
+        $this->getJson('/api/v1/search?q='.substr($num, 0, 6))->assertOk()->assertJsonCount(0, 'data.members');
+        $this->getJson('/api/v1/search?q=9800011111')->assertOk()->assertJsonPath('data.people.0.name', 'Nandu Rao');
                 // Wildcards are searched as plain text.
         $this->getJson('/api/v1/search?q=%25%25')->assertOk()->assertJsonCount(0, 'data.members');
     }

@@ -51,6 +51,18 @@ class MediaController extends Controller
         }
     }
 
+    public function postVideo(\App\Models\Post $post, int $index)
+    {
+        $path = $post->videos[$index]['path'] ?? null;
+        $disk = $path ? MediaStorage::read($path) : null;
+        abort_unless($disk !== null, 404);
+        try {
+            return response()->file($disk->path($path), ['Cache-Control' => 'private, max-age=1800']);
+        } catch (\Throwable) {
+            return redirect()->away($disk->temporaryUrl($path, now()->addHours(2)));
+        }
+    }
+
     public function report(ActivityReport $report, int $index)
     {
         return $this->stream($report->photos[$index] ?? null);

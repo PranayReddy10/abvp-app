@@ -33,6 +33,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="conference/:id/register" element={<Delegate />} />
             <Route path="support/:id" element={<Support />} />
             <Route path="community" element={<Community />} />
+            <Route path="community/post/:id" element={<Community />} />
             <Route path="events" element={<Events />} />
             <Route path="conference/team" element={<Team />} />
             <Route path="events/:id" element={<EventPage />} />
