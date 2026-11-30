@@ -24,6 +24,7 @@ class NotificationsScreen extends StatelessWidget {
     'post_comment' => Icons.chat_bubble_outline,
     'post_repost' => Icons.repeat,
     'post_hidden' => Icons.visibility_off_outlined,
+    'post_approved' => Icons.check_circle_outline,
     'new_follower' => Icons.person_add_alt,
     'help_reply' || 'help_request' => Icons.support_agent_rounded,
     'event_registration_decided' ||

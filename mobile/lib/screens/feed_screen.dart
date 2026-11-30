@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:video_player/video_player.dart';
 
 import '../api/api_client.dart';
 import '../state/session.dart';
@@ -964,8 +965,16 @@ class PostVideo extends StatelessWidget {
       );
     }
     return GestureDetector(
-      onTap: () =>
-          launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      // Uploaded clips play here in the app; YouTube opens the YouTube app.
+      onTap: () => kind == 'file'
+          ? Navigator.push(
+              context,
+              MaterialPageRoute(
+                fullscreenDialog: true,
+                builder: (_) => VideoPlayerScreen(url: url),
+              ),
+            )
+          : launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: Container(
@@ -1029,7 +1038,153 @@ class PostVideo extends StatelessWidget {
   }
 }
 
-/// One to four photos in rounded tiles; tap for full screen.
+/// Plays an uploaded post video inside the app: tap to pause, drag the bar to seek.
+class VideoPlayerScreen extends StatefulWidget {
+  const VideoPlayerScreen({super.key, required this.url});
+  final String url;
+
+  @override
+  State<VideoPlayerScreen> createState() => _VideoPlayerScreenState();
+}
+
+class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
+  late final VideoPlayerController _c;
+  bool _failed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = VideoPlayerController.networkUrl(Uri.parse(widget.url))
+      ..initialize()
+          .then((_) {
+            if (!mounted) return;
+            setState(() {});
+            _c.play();
+          })
+          .catchError((_) {
+            if (mounted) setState(() => _failed = true);
+          });
+    _c.addListener(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  String _time(Duration d) =>
+      '${d.inMinutes}:${(d.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final v = _c.value;
+    return Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(
+              child: _failed
+                  ? Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            t('This video could not be played here.'),
+                            style: const TextStyle(color: Colors.white),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () => launchUrl(
+                              Uri.parse(widget.url),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                            child: Text(t('Open in browser')),
+                          ),
+                        ],
+                      ),
+                    )
+                  : !v.isInitialized
+                  ? const CircularProgressIndicator(color: Colors.white)
+                  : GestureDetector(
+                      onTap: () => v.isPlaying ? _c.pause() : _c.play(),
+                      child: AspectRatio(
+                        aspectRatio: v.aspectRatio,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            VideoPlayer(_c),
+                            if (!v.isPlaying)
+                              Container(
+                                width: 64,
+                                height: 64,
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 40,
+                                  color: Colors.black,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: CircleIconButton(
+                icon: Icons.close,
+                tooltip: t('Close'),
+                dark: true,
+                onTap: () => Navigator.pop(context),
+              ),
+            ),
+            if (v.isInitialized)
+              Positioned(
+                left: 16,
+                right: 16,
+                bottom: 16,
+                child: Row(
+                  children: [
+                    Text(
+                      _time(v.position),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: VideoProgressIndicator(
+                        _c,
+                        allowScrubbing: true,
+                        colors: const VideoProgressColors(
+                          playedColor: AppColors.saffron,
+                          bufferedColor: Colors.white38,
+                          backgroundColor: Colors.white12,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      _time(v.duration),
+                      style: const TextStyle(color: Colors.white),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A post's photos, always whole (never cropped): one photo at its own shape, several as a
 /// swipeable strip with a counter and dots. A soft blurred copy fills any space around a photo.
 class PhotoGrid extends StatefulWidget {

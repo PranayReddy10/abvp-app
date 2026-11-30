@@ -9,7 +9,7 @@ import '../widgets/motion.dart';
 import '../widgets/password_sheet.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
-import 'feed_screen.dart' show openPhoto;
+import 'feed_screen.dart' show openMember, openPhoto;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
 import 'guide/support_screen.dart';
@@ -299,6 +299,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   .toList(),
             ),
           ),
+          if (me.profile?.memberId != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.dynamic_feed_rounded,
+                  color: AppColors.saffron,
+                ),
+                title: Text(
+                  t('My profile and posts'),
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text(
+                  t('How others see you, your posts and followers'),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () =>
+                    openMember(context, widget.session, me.profile!.memberId!),
+              ),
+            ),
+          ],
           const SizedBox(height: 16),
           Card(
             child: ListTile(

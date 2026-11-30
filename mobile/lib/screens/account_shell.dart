@@ -203,6 +203,19 @@ class AccountMeScreen extends StatelessWidget {
                             ),
                           ),
                         ),
+                        if (me.profile?.memberId != null)
+                          ListTile(
+                            leading: const Icon(Icons.dynamic_feed_rounded),
+                            title: Text(t('My profile and posts')),
+                            subtitle: Text(
+                              t('How others see you, your posts and followers'),
+                            ),
+                            onTap: () => openMember(
+                              context,
+                              session,
+                              me.profile!.memberId!,
+                            ),
+                          ),
                         ListTile(
                           leading: const Icon(Icons.lock_outline),
                           title: Text(
