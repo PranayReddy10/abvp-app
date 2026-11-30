@@ -5,6 +5,7 @@ import { Columns } from '../components/charts'
 import { Icon, type IconName } from '../components/icons'
 import { ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum } from '../format'
+import { createPortal } from 'react-dom'
 import { useFetch } from '../useFetch'
 
 interface Overview {
@@ -189,8 +190,8 @@ export default function Security() {
         <p className="muted" style={{ fontSize: 12.5, margin: '10px 0 0' }}>A blocked address cannot use the app, website or admin panel. Many people can share one mobile-network address, so prefer a time limit and block an account (Members) when it is one person.</p>
       </section>
 
-      {blockIp && (
-        <div className="side-backdrop" style={{ display: 'grid', placeItems: 'center', zIndex: 80 }} onMouseDown={(e) => { if (e.target === e.currentTarget) setBlockIp(null) }}>
+      {blockIp && createPortal(
+        <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) setBlockIp(null) }}>
           <form className="card" style={{ width: 'min(440px, 92vw)', display: 'grid', gap: 12 }} onSubmit={block}>
             <h3 style={{ margin: 0 }}>Block an IP address</h3>
             <div className="field"><label htmlFor="bip">IP address</label><input id="bip" className="input mono" required value={blockIp.ip} onChange={(e) => setBlockIp({ ...blockIp, ip: e.target.value.trim() })} /></div>
@@ -203,7 +204,8 @@ export default function Security() {
             <ErrorBox error={err} />
             <div className="toolbar"><button className="btn danger" disabled={busy}>{busy ? 'Blocking…' : 'Block'}</button><button type="button" className="btn ghost" onClick={() => setBlockIp(null)}>Cancel</button></div>
           </form>
-        </div>
+        </div>,
+        document.body,
       )}
     </main>
   )

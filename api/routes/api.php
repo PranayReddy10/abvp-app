@@ -280,6 +280,10 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('access/roles', [Admin\AccessRolesController::class, 'index']);
+            Route::post('access/roles', [Admin\AccessRolesController::class, 'store']);
+            Route::patch('access/roles/{key}', [Admin\AccessRolesController::class, 'update']);
+            Route::delete('access/roles/{key}', [Admin\AccessRolesController::class, 'destroy']);
             Route::get('security/overview', [Admin\SecurityController::class, 'overview']);
             Route::get('security/logins', [Admin\SecurityController::class, 'logins']);
             Route::get('security/blocked', [Admin\SecurityController::class, 'blocked']);

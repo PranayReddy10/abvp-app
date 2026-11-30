@@ -3,22 +3,22 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { Empty, ErrorBox } from '../components/ui'
 import { useFetch } from '../useFetch'
+import RolesAccess, { type Catalog } from '../components/RolesAccess'
 
 interface Row { id: number; role: string; label: string; member: { name: string; member_id: string | null }; org_unit: string; vibhag: string | null; ends_on: string | null }
 interface Unit { id: number; name: string; type: string; children_count?: number }
 
-const ROLE_OPTIONS = [
-  ['state_admin', 'State Admin'],
-  ['district_admin', 'District Admin'],
-  ['vibhag_admin', 'Vibhag Admin'],
-  ['verification_officer', 'Verification Officer'],
-]
 
 export default function Roles() {
   const { me } = useAuth()
   const { data, error, reload } = useFetch<Row[]>('/admin/role-assignments')
+  const catalog = useFetch<Catalog>('/admin/access/roles')
+  const [tab, setTab] = useState<'people' | 'access'>('people')
+  // Roles this admin may give: ranked below their own highest role (the server checks the area too).
+  const myRank = Math.max(0, ...(me?.roles ?? []).map((r) => catalog.data?.roles.find((x) => x.key === r.role)?.rank ?? 0))
+  const options = (catalog.data?.roles ?? []).filter((r) => r.rank < myRank)
   const { data: units } = useFetch<Unit[]>(scopeUnitsPath(me?.roles[0]?.org_unit.id))
-  const [form, setForm] = useState({ member_id: '', role: 'verification_officer', org_unit_id: '' })
+  const [form, setForm] = useState({ member_id: '', role: '', org_unit_id: '' })
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState<unknown>(null)
   const [done, setDone] = useState('')
@@ -43,6 +43,11 @@ export default function Roles() {
   return (
     <main className="content">
       <div className="page-head"><h1>Admins and roles</h1></div>
+      <div className="chips" role="tablist" style={{ marginBottom: 14 }}>
+        <button role="tab" aria-selected={tab === 'people'} className={`chip ${tab === 'people' ? 'on' : ''}`} onClick={() => setTab('people')}>People with roles</button>
+        <button role="tab" aria-selected={tab === 'access'} className={`chip ${tab === 'access' ? 'on' : ''}`} onClick={() => setTab('access')}>Roles &amp; access</button>
+      </div>
+      {tab === 'access' ? <RolesAccess /> : <>
       <ErrorBox error={error} />
       <div className="grid2">
         <section className="card">
@@ -70,8 +75,9 @@ export default function Roles() {
           {done && <div className="notice">{done}</div>}
           <div className="field"><label htmlFor="mid">Member ID</label><input id="mid" className="input mono" placeholder="ABVP-TS-HYD-000123" required value={form.member_id} onChange={(e) => setForm({ ...form, member_id: e.target.value.trim().toUpperCase() })} /></div>
           <div className="field"><label htmlFor="role">Role</label>
-            <select id="role" className="input" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
-              {ROLE_OPTIONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+            <select id="role" className="input" required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+              <option value="">Choose…</option>
+              {options.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}
             </select>
           </div>
           <div className="field"><label htmlFor="unit">Area</label>
@@ -84,6 +90,7 @@ export default function Roles() {
           <button className="btn primary" disabled={busy}>Assign role</button>
         </form>
       </div>
+      </>}
     </main>
   )
 }

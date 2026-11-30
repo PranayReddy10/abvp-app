@@ -28,6 +28,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Photo storage chosen in the admin panel (server disk or DigitalOcean Spaces).
         \App\Services\MediaStorage::apply();
+        // Roles and what they can do, as edited in Admins and roles → Roles & access.
+        \App\Services\RoleCatalog::apply();
 
         // OTP: 3 per mobile per 10 minutes, 30 per IP per hour.
         RateLimiter::for('otp', function (Request $request) {

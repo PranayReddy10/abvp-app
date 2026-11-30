@@ -698,3 +698,6 @@ tr.click.on td { background: var(--surface-2) }
   .btn { white-space: normal }
 }
 @keyframes slideUp { from { transform: translateY(24px); opacity: 0 } to { transform: none; opacity: 1 } }
+
+/* Centred popup over the page (dialogs such as Block IP and Edit role) */
+.modal-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(13,15,23,.5); backdrop-filter: blur(3px); display: grid; place-items: center; padding: 12px }

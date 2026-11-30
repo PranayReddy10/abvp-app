@@ -66,6 +66,35 @@ return [
         // Sign-in history, IP addresses and blocking: the whole country, so top roles only.
         'security.view' => ['super_admin', 'national_admin'],
         'security.manage' => ['super_admin', 'national_admin'],
+        // Create roles and choose what each can do (Admins and roles → Roles & access).
+        'roles.manage' => ['super_admin'],
+    ],
+
+    /*
+    | What each permission means, for the Roles & access screen. These are the defaults: super admins
+    | can change which roles have each permission, and add their own roles, in the admin panel.
+    */
+    'permission_info' => [
+        'admin.access' => ['Admin panel', 'Open the admin panel', 'Sign in to the admin panel and see the dashboard.'],
+        'analytics.view' => ['Admin panel', 'Analysis', 'Reports and charts for their area.'],
+        'members.view' => ['Members', 'See members', 'Members list, profiles and approvals in their area.'],
+        'members.review' => ['Members', 'Review applications', 'Approve, return or reject membership applications.'],
+        'members.verify' => ['Members', 'Give the blue tick', 'Verify members.'],
+        'accounts.manage' => ['Members', 'Manage accounts', 'Add members, edit details and photos, block and delete accounts.'],
+        'feed.moderate' => ['Community', 'Moderate the community', 'Hide, restore and approve posts; post as admin.'],
+        'events.manage' => ['Events', 'Manage events', 'Events, conference guide, conference team, duties, logistics and help desk.'],
+        'meetings.schedule' => ['Organisation work', 'Schedule meetings', 'Create meetings and invite members.'],
+        'circulars.issue' => ['Organisation work', 'Send circulars', 'Send circulars to members.'],
+        'reports.view' => ['Organisation work', 'See activity reports', 'Read activity reports from units.'],
+        'vibhag.post' => ['Organisation work', 'Vibhag updates', 'Post updates to Vibhag spaces.'],
+        'org.manage' => ['Setup', 'Manage areas', 'Add and edit states, districts and units.'],
+        'vibhags.manage' => ['Setup', 'Manage Vibhags', 'Add and edit the Vibhag list.'],
+        'roles.assign' => ['Setup', 'Give roles to people', 'Make someone an admin in their area (only roles below their own).'],
+        'responsibilities.manage' => ['Setup', 'Responsibilities', 'Record dayitva (responsibilities) of members.'],
+        'security.view' => ['Security', 'Activity & security', 'Sign-in history, IP addresses, active users.'],
+        'security.manage' => ['Security', 'Block IPs and sign people out', 'Block or unblock IP addresses, sign accounts out everywhere.'],
+        'roles.manage' => ['Security', 'Edit roles and access', 'Create roles and change what each role can do.'],
+        'settings.manage' => ['Security', 'Platform settings', 'Sign-in, Google, SMS, storage, website and analytics settings.'],
     ],
 
     // Look up the city of sign-in IP addresses (ip-api.com) when admins view them.
