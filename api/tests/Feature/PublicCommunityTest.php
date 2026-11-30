@@ -1,0 +1,94 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\MemberProfile;
+use App\Models\OrgUnit;
+use App\Models\Post;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class PublicCommunityTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        Storage::fake('local');
+    }
+
+    private function member(string $name, string $mobile, bool $public = true): User
+    {
+        $u = User::create(['mobile' => $mobile, 'status' => 'active', 'email' => strtolower($name).'@example.com']);
+        $p = new MemberProfile(['full_name' => $name, 'org_unit_id' => OrgUnit::where('name', 'Osmania University')->value('id'),
+            'bio' => 'Karyakarta from Osmania', 'institution' => 'Osmania University', 'date_of_birth' => '2004-05-06', 'public_profile' => $public]);
+        $p->user_id = $u->id;
+        $p->member_id = 'ABVP-P-'.substr($mobile, -4);
+        $p->membership_status = 'approved';
+        $p->save();
+
+        return $u;
+    }
+
+    public function test_anyone_sees_a_public_profile_and_its_posts_but_no_personal_details(): void
+    {
+        $u = $this->member('Anusha', '+919811100001');
+        $fan = $this->member('Ravi', '+919811100002');
+        DB::table('follows')->insert(['follower_id' => $fan->id, 'followee_id' => $u->id, 'created_at' => now()]);
+        $live = Post::create(['user_id' => $u->id, 'body' => 'Rally today', 'audience' => 'members']);
+        Post::create(['user_id' => $u->id, 'body' => 'District plan', 'audience' => 'area']);
+        Post::create(['user_id' => $u->id, 'body' => 'Waiting post', 'audience' => 'members'])->forceFill(['hidden_at' => now()])->save();
+
+        $r = $this->getJson('/api/v1/public/members/ABVP-P-0001')->assertOk()
+            ->assertJsonPath('data.full_name', 'Anusha')
+            ->assertJsonPath('data.place', 'Hyderabad')
+            ->assertJsonPath('data.social.posts', 1)
+            ->assertJsonPath('data.social.followers', 1);
+        foreach (['+919811100001', 'anusha@example.com', '2004-05-06', 'Osmania University', 'mobile', 'email', 'is_following'] as $secret) {
+            $this->assertStringNotContainsString($secret, $r->getContent());
+        }
+
+        $posts = $this->getJson('/api/v1/public/members/ABVP-P-0001/posts')->assertOk()->json('data');
+        $this->assertSame(['Rally today'], array_column($posts, 'body'));
+        $this->assertArrayNotHasKey('replies', $posts[0]);
+
+        // One post by its link: content and counts, never the replies.
+        $this->getJson("/api/v1/public/posts/{$live->id}")->assertOk()
+            ->assertJsonPath('data.body', 'Rally today')
+            ->assertJsonPath('data.author.member_id', 'ABVP-P-0001')
+            ->assertJsonMissingPath('data.replies');
+
+        // In the sitemap.
+        $map = $this->getJson('/api/v1/public/sitemap')->assertOk()->json('data');
+        $this->assertSame([$live->id], array_column($map['posts'], 'id'));
+        $this->assertSame(['ABVP-P-0001'], array_column($map['members'], 'member_id'));
+    }
+
+    public function test_private_profiles_and_non_public_posts_stay_hidden(): void
+    {
+        $u = $this->member('Sita', '+919811100003', public: false);
+        $area = Post::create(['user_id' => $u->id, 'body' => 'District only', 'audience' => 'area']);
+        $open = Post::create(['user_id' => $u->id, 'body' => 'For everyone', 'audience' => 'members']);
+
+        $this->getJson('/api/v1/public/members/ABVP-P-0003')->assertNotFound()->assertJsonPath('error.code', 'NOT_PUBLIC');
+        $this->getJson('/api/v1/public/members/ABVP-P-0003/posts')->assertNotFound();
+        $this->getJson("/api/v1/public/posts/{$area->id}")->assertNotFound();
+        // A post for all members is still public, but its private author has no link or photo.
+        $this->getJson("/api/v1/public/posts/{$open->id}")->assertOk()
+            ->assertJsonPath('data.author.name', 'Sita')->assertJsonPath('data.author.member_id', null);
+        $this->getJson('/api/v1/share/members/ABVP-P-0003')->assertJsonPath('data.public', false);
+        $this->assertSame([], $this->getJson('/api/v1/public/sitemap')->json('data.members'));
+
+        // The member switches the public profile on from their own profile.
+        \Laravel\Sanctum\Sanctum::actingAs($u);
+        $this->patchJson('/api/v1/me/profile', ['public_profile' => true])->assertOk();
+        $this->getJson('/api/v1/public/members/ABVP-P-0003')->assertOk();
+        $this->getJson('/api/v1/share/members/ABVP-P-0003')->assertJsonPath('data.public', true)->assertJsonPath('data.title', 'Sita · Hyderabad');
+    }
+}

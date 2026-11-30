@@ -10,6 +10,8 @@ declare(strict_types=1);
 
 $api = getenv('ABVP_API_URL') ?: 'https://api.abvpconnect.org/api/v1';
 $id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
+// Member IDs look like ABVP-TS-HYD-000123: letters, digits and dashes only.
+$member = isset($_GET['member']) && preg_match('/^[A-Za-z0-9-]{3,40}$/', (string) $_GET['member']) ? (string) $_GET['member'] : '';
 $html = (string) @file_get_contents(__DIR__ . '/index.html');
 
 function fetch_json(string $url): ?array
@@ -49,14 +51,14 @@ function set_meta(string $html, string $attr, string $key, string $value): strin
     return $n ? $out : str_replace('</head>', "    $tag\n  </head>", $html);
 }
 
-$d = $id > 0 ? fetch_json("$api/share/posts/$id") : null;
+$d = $id > 0 ? fetch_json("$api/share/posts/$id") : ($member !== '' ? fetch_json("$api/share/members/" . rawurlencode($member)) : null);
 if ($d && $html !== '') {
     $title = $d['title'] . ' · ABVP Connect';
     $html = preg_replace('/<title>.*?<\/title>/s', '<title>' . e($title) . '</title>', $html, 1);
     $html = set_meta($html, 'name', 'description', $d['description']);
     $html = preg_replace('/<link rel="canonical" href="[^"]*"\s*\/?>/', '<link rel="canonical" href="' . e($d['url']) . '" />', $html, 1);
     foreach ([
-        'og:type' => $d['public'] ? 'article' : 'website',
+        'og:type' => ! $d['public'] ? 'website' : (($d['kind'] ?? '') === 'profile' ? 'profile' : 'article'),
         'og:url' => $d['url'],
         'og:title' => $d['title'],
         'og:description' => $d['description'],
@@ -75,6 +77,18 @@ if ($d && $html !== '') {
     if (! $d['public']) {
         $html = set_meta($html, 'name', 'robots', 'noindex, follow');
     } else {
+        if (($d['kind'] ?? '') === 'profile') {
+            $ld = [
+                '@context' => 'https://schema.org',
+                '@type' => 'ProfilePage',
+                'url' => $d['url'],
+                'name' => $d['title'],
+                'mainEntity' => ['@type' => 'Person', 'name' => $d['author'], 'identifier' => $d['member_id'], 'description' => $d['description'], 'image' => $d['image'],
+                    'memberOf' => ['@type' => 'Organization', 'name' => 'Akhil Bharatiya Vidyarthi Parishad']],
+            ];
+            $html = str_replace('</head>', '    <script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . "</script>\n  </head>", $html);
+            goto send;
+        }
         $html = set_meta($html, 'property', 'article:published_time', (string) $d['published_at']);
         $ld = [
             '@context' => 'https://schema.org',
@@ -91,6 +105,7 @@ if ($d && $html !== '') {
     }
 }
 
+send:
 header('Content-Type: text/html; charset=utf-8');
 header('Cache-Control: public, max-age=300');
 header('X-Content-Type-Options: nosniff');

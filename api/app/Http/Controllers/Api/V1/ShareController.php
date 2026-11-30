@@ -65,6 +65,46 @@ class ShareController extends Controller
         return response()->file($disk->path($path), ['Cache-Control' => 'public, max-age=86400']);
     }
 
+    /** Link preview for a member's public profile page. Private profiles get a plain card. */
+    public function member(string $memberId)
+    {
+        $p = PublicCommunityController::publicProfiles()->where('member_id', $memberId)->with('orgUnit')->first();
+        $url = self::SITE.'/people/'.rawurlencode($memberId);
+        if (! $p) {
+            return $this->ok(['public' => false, 'url' => $url, 'title' => 'A member of ABVP Connect',
+                'description' => 'Sign in to ABVP Connect to see this profile.', 'image' => self::SITE.'/og-image.jpg', 'image_alt' => 'ABVP Connect']);
+        }
+        $place = ($p->orgUnit?->ancestorOfType('district') ?? $p->orgUnit)?->name;
+        $posts = PublicCommunityController::publicPosts()->where('user_id', $p->user_id)->count();
+        $bio = trim(preg_replace('/\s+/u', ' ', (string) $p->bio));
+
+        return $this->ok([
+            'public' => true,
+            'kind' => 'profile',
+            'url' => $url,
+            'title' => $p->full_name.($place ? " · $place" : ''),
+            'description' => $bio !== '' ? Str::limit($bio, 200, '…') : "{$p->full_name} on ABVP Connect".($place ? " – $place" : '').". $posts posts.",
+            'image' => $p->photo_path ? route('share.memberPhoto', ['memberId' => $p->member_id]) : self::SITE.'/og-image.jpg',
+            'image_alt' => $p->full_name,
+            'author' => $p->full_name,
+            'member_id' => $p->member_id,
+            'published_at' => ($p->updated_at ?? now())->toIso8601String(),
+        ]);
+    }
+
+    /** A public profile's photo, for link previews. */
+    public function memberPhoto(string $memberId)
+    {
+        $p = PublicCommunityController::publicProfiles()->where('member_id', $memberId)->first();
+        $disk = $p?->photo_path ? MediaStorage::read($p->photo_path) : null;
+        abort_unless($disk !== null, 404);
+        if (! MediaStorage::isLocal($disk)) {
+            return redirect()->away($disk->temporaryUrl($p->photo_path, now()->addHours(6)), 302, ['Cache-Control' => 'public, max-age=3600']);
+        }
+
+        return response()->file($disk->path($p->photo_path), ['Cache-Control' => 'public, max-age=86400']);
+    }
+
     private function shareable(int $id): ?Post
     {
         $p = Post::with('author.profile', 'original.author.profile')->find($id);

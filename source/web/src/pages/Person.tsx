@@ -1,117 +1,216 @@
-import { motion } from 'framer-motion'
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { api } from '../api'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCallback, useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { api, ApiError } from '../api'
+import { track } from '../analytics'
 import { useAuth } from '../auth'
 import { Photos, Videos, type Video } from '../components/PostMedia'
-import { Avatar, ErrorBox, Icon, Skeleton, Tick, ago, telHref, waHref } from '../components/ui'
+import { Avatar, Icon, Skeleton, Tick, ago, telHref, waHref } from '../components/ui'
 import { useSeo } from '../seo'
-import { useFetch } from '../useFetch'
 
+/** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
-  member_id: string; full_name: string; verified: boolean; photo_url: string | null; org_unit: string | null
-  bio: string | null; institution: string | null; course: string | null; mobile: string | null; email: string | null
-  vibhags: string[]
-  responsibilities: { id: number; title: string; is_current: boolean; org_unit: { name: string } | null }[]
-  social: { posts: number; followers: number; following: number; is_following: boolean }
+  member_id: string; full_name: string; verified: boolean; photo_url: string | null
+  org_unit?: string | null; place?: string | null; bio: string | null
+  institution?: string | null; course?: string | null; mobile?: string | null; email?: string | null
+  vibhags?: string[]
+  responsibilities?: { id: number; title: string; is_current: boolean; org_unit: { name: string } | null }[]
+  roles?: string[]
+  social: { posts: number; followers: number; following: number; is_following?: boolean }
 }
-interface Post {
-  id: number; body: string | null; photo_urls: string[]; videos?: Video[]; likes: number; comments: number; reposts: number
-  at: string; repost_of?: { id: number; body: string | null; photo_urls: string[]; videos?: Video[]; author: { name: string } } | null
+interface PostLite { id: number; body: string | null; photo_urls: string[]; videos?: Video[] }
+interface Post extends PostLite {
+  likes: number; comments: number; reposts: number; at: string
+  repost_of?: (PostLite & { author: { name: string } }) | null
 }
 
-/** A member's profile page: who they are, their role, Follow / Call / WhatsApp, and their posts. */
+/**
+ * A member's profile, laid out like Instagram: photo, counts and bio on top, posts as a grid of
+ * squares (or as a list). Anyone with the link can see a public profile; signing in adds Follow,
+ * Call / WhatsApp and replies. Phone, email and other personal details never show signed out.
+ */
 export default function Person() {
   const { memberId = '' } = useParams()
   const { me, loading } = useAuth()
   const nav = useNavigate()
-  const { data: p, error } = useFetch<Profile>(me ? `/members/${encodeURIComponent(memberId)}` : null)
+  const loc = useLocation()
+  const signedIn = !!me
+  const base = signedIn ? `/members/${encodeURIComponent(memberId)}` : `/public/members/${encodeURIComponent(memberId)}`
+  const [p, setP] = useState<Profile | null>(null)
+  const [err, setErr] = useState<unknown>(null)
   const [posts, setPosts] = useState<Post[] | null>(null)
+  const [next, setNext] = useState<number | null>(null)
+  const [view, setView] = useState<'grid' | 'list'>('grid')
   const [follow, setFollow] = useState<{ following: boolean; followers: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
-  useSeo({ title: p?.full_name ?? 'Member', description: 'Member profile on ABVP Connect.', noindex: true })
+  const [toast, setToast] = useState('')
+
+  useSeo({
+    title: p ? `${p.full_name}${p.place || p.org_unit ? ` · ${p.place ?? p.org_unit}` : ''}` : 'Member',
+    description: p ? (p.bio?.slice(0, 200) || `${p.full_name} on ABVP Connect – ${p.social.posts} posts.`) : 'Member profile on ABVP Connect.',
+    path: `/people/${memberId}`,
+    noindex: signedIn ? false : !p,
+  })
+
+  const loadPosts = useCallback(async (before?: number) => {
+    const r = await api.get<Post[]>(`${base}/posts${before ? `?before=${before}` : ''}`)
+    setPosts((cur) => (before && cur ? [...cur, ...r.data] : r.data))
+    setNext((r.meta.next_before as number | null) ?? null)
+  }, [base])
 
   useEffect(() => {
-    if (!me) return
+    if (loading) return
     let live = true
-    api.get<Post[]>(`/members/${encodeURIComponent(memberId)}/posts`).then((r) => { if (live) setPosts(r.data) }).catch(() => { if (live) setPosts([]) })
+    setP(null); setErr(null); setPosts(null); setFollow(null)
+    api.get<Profile>(base).then((r) => { if (live) setP(r.data) }).catch((x) => { if (live) setErr(x) })
+    loadPosts().catch(() => { if (live) setPosts([]) })
     return () => { live = false }
-  }, [memberId, me])
+  }, [base, loading, loadPosts])
 
-  if (!loading && !me) return <Navigate to={`/login?next=${encodeURIComponent(`/people/${memberId}`)}`} replace />
-  if (error) return <div className="page wrap" style={{ maxWidth: 820 }}><ErrorBox error={error} /></div>
-  if (!p) return <div className="page wrap" style={{ maxWidth: 820 }}><Skeleton h={220} n={2} /></div>
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t) }, [toast])
+
+  if (loading || (!p && !err)) return <div className="page wrap ig" style={{ maxWidth: 940 }}><Skeleton h={180} n={1} /><div className="ig-grid" style={{ marginTop: 18 }}>{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div></div>
+  if (!p) {
+    const notPublic = err instanceof ApiError && (err.code === 'NOT_PUBLIC' || err.status === 404)
+    return (
+      <div className="page wrap" style={{ maxWidth: 620, textAlign: 'center' }}>
+        <div className="card" style={{ padding: 32, display: 'grid', gap: 14, justifyItems: 'center' }}>
+          <Icon name="user" size={40} />
+          <h1 style={{ fontSize: 24, margin: 0 }}>{notPublic && !signedIn ? 'This profile is for members' : 'Profile not found'}</h1>
+          <p className="muted" style={{ margin: 0 }}>{notPublic && !signedIn ? 'Sign in to ABVP Connect to see this member and their posts.' : 'This member may have deleted their account.'}</p>
+          {!signedIn && <Link className="btn primary" to={`/login?next=${encodeURIComponent(loc.pathname)}`}>Sign in</Link>}
+        </div>
+      </div>
+    )
+  }
 
   const isMe = me?.profile?.member_id === p.member_id
-  const following = follow?.following ?? p.social.is_following
+  const following = follow?.following ?? p.social.is_following ?? false
   const followers = follow?.followers ?? p.social.followers
-  const roles = p.responsibilities.filter((r) => r.is_current).map((r) => [r.title, r.org_unit?.name].filter(Boolean).join(' · '))
+  const roles = p.roles ?? (p.responsibilities ?? []).filter((r) => r.is_current).map((r) => [r.title, r.org_unit?.name].filter(Boolean).join(', '))
+  const place = p.place ?? p.org_unit
+  const loginLink = `/login?next=${encodeURIComponent(loc.pathname)}`
 
   async function toggleFollow() {
     setBusy(true)
     try { setFollow((await api.post<{ following: boolean; followers: number }>(`/members/${encodeURIComponent(p!.member_id)}/follow`)).data) } catch { /* ignore */ } finally { setBusy(false) }
   }
+  async function shareProfile() {
+    const url = `https://abvpconnect.org/people/${p!.member_id}`
+    track('share', { kind: 'profile' })
+    try {
+      if (navigator.share) { await navigator.share({ title: `${p!.full_name} on ABVP Connect`, url }); return }
+      await navigator.clipboard.writeText(url); setToast('Profile link copied')
+    } catch { /* cancelled */ }
+  }
 
   return (
-    <div className="page wrap person" style={{ maxWidth: 820 }}>
-      <button className="btn ghost sm" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/community'))} style={{ marginBottom: 12 }}><Icon name="back" size={16} /> Back</button>
-      <motion.section className="card person-card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
-        <div className="person-top">
-          <button className="photo-btn" onClick={() => p.photo_url && setPhoto(p.photo_url)} aria-label="Open photo" style={{ borderRadius: '50%' }}>
-            <Avatar name={p.full_name} src={p.photo_url} size={104} />
-          </button>
-          <div style={{ minWidth: 0 }}>
-            <h1>{p.full_name}{p.verified && <Tick size={24} />}</h1>
-            <div className="mono muted">{p.member_id}</div>
-            {p.org_unit && <div className="muted">{p.org_unit}</div>}
+    <div className="page wrap ig" style={{ maxWidth: 940 }}>
+      <motion.header className="ig-head" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
+        <button className="ig-avatar" onClick={() => p.photo_url && setPhoto(p.photo_url)} aria-label="Open profile photo">
+          <Avatar name={p.full_name} src={p.photo_url} size={150} />
+        </button>
+        <div className="ig-info">
+          <div className="ig-name">
+            <h1>{p.full_name}{p.verified && <Tick size={22} />}</h1>
+            <div className="ig-actions">
+              {isMe && <Link className="btn sm" to="/me/edit">Edit profile</Link>}
+              {signedIn && !isMe && <button className={`btn sm ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}
+              {!signedIn && <Link className="btn sm primary" to={loginLink}>Follow</Link>}
+              {signedIn && !isMe && p.mobile && <a className="btn sm" href={telHref(p.mobile)} aria-label={`Call ${p.full_name}`}><Icon name="phone" size={16} /></a>}
+              {signedIn && !isMe && p.mobile && <a className="btn sm" href={waHref(p.mobile)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Icon name="chat" size={16} /></a>}
+              <button className="btn sm" onClick={shareProfile} aria-label="Share profile"><Icon name="send" size={16} /></button>
+            </div>
+          </div>
+          <ul className="ig-stats">
+            <li><b>{p.social.posts}</b> posts</li>
+            <li><b>{followers}</b> followers</li>
+            <li><b>{p.social.following}</b> following</li>
+          </ul>
+          <div className="ig-bio">
+            <span className="mono muted">{p.member_id}</span>
+            {place && <span className="muted"><Icon name="pin" size={14} /> {place}</span>}
+            {roles.length > 0 && <div className="ig-roles">{roles.map((r) => <span key={r}>{r}</span>)}</div>}
+            {p.bio && <p>{p.bio}</p>}
+            {signedIn && (p.institution || (p.vibhags?.length ?? 0) > 0 || p.email) && (
+              <div className="ig-more muted">
+                {p.institution && <span>🎓 {[p.institution, p.course].filter(Boolean).join(' · ')}</span>}
+                {p.vibhags && p.vibhags.length > 0 && <span>✦ {p.vibhags.join(', ')}</span>}
+                {p.email && <span>✉ {p.email}</span>}
+              </div>
+            )}
           </div>
         </div>
-        {roles.length > 0 && <div className="person-chips">{roles.map((r) => <span key={r} className="pp-chip">{r}</span>)}</div>}
-        {p.bio && <p className="pp-bio">{p.bio}</p>}
-        <div className="pp-stats">
-          <div><b>{p.social.posts}</b><span>Posts</span></div>
-          <div><b>{followers}</b><span>Followers</span></div>
-          <div><b>{p.social.following}</b><span>Following</span></div>
-        </div>
-        <div className="review pp-details">
-          {p.institution && <div><span>College</span><b>{[p.institution, p.course].filter(Boolean).join(' · ')}</b></div>}
-          {p.vibhags.length > 0 && <div><span>Vibhags</span><b>{p.vibhags.join(', ')}</b></div>}
-          {p.mobile && <div><span>Mobile</span><b>{p.mobile}</b></div>}
-          {p.email && <div><span>Email</span><b>{p.email}</b></div>}
-        </div>
-        <div className="pp-actions">
-          {isMe ? <Link className="btn primary" to="/me/edit">Edit my profile</Link>
-            : <button className={`btn ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}
-          {p.mobile && !isMe && <a className="btn" href={telHref(p.mobile)} style={{ background: 'var(--ok)', color: '#fff' }}><Icon name="phone" size={16} /> Call</a>}
-          {p.mobile && !isMe && <a className="btn" href={waHref(p.mobile)} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff' }}><Icon name="chat" size={16} /> WhatsApp</a>}
-        </div>
-      </motion.section>
+      </motion.header>
 
-      <h2 style={{ fontSize: 22, fontWeight: 800, margin: '26px 0 12px' }}>Posts</h2>
-      {!posts && <Skeleton h={120} n={2} />}
-      {posts?.length === 0 && <p className="muted">No posts yet.</p>}
-      <div style={{ display: 'grid', gap: 14 }}>
-        {posts?.map((x, i) => {
-          const s = x.repost_of ?? x
-          return (
-            <motion.article key={x.id} className="post clickable" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 6) * .04 }}
-              onClick={() => nav(`/community/post/${s.id}`)}>
-              <span className="muted" style={{ fontSize: 13 }}>{x.repost_of ? `Reposted ${x.repost_of.author.name} · ` : ''}{ago(x.at)}</span>
-              {x.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.body}</p>}
-              {x.repost_of?.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.repost_of.body}</p>}
-              <Photos urls={s.photo_urls} onOpen={setPhoto} />
-              <Videos videos={s.videos} />
-              <span className="muted" style={{ fontSize: 13.5, fontWeight: 700 }}>♥ {x.likes} · 💬 {x.comments} · 🔁 {x.reposts}</span>
-            </motion.article>
-          )
-        })}
-      </div>
-      {photo && (
-        <div className="scrim" onClick={() => setPhoto(null)} role="dialog" aria-label="Photo">
-          <img src={photo} alt="" style={{ maxWidth: '94vw', maxHeight: '90vh', borderRadius: 14, margin: 'auto' }} />
+      {!signedIn && (
+        <div className="ig-join">
+          <span>You’re seeing the public profile. <b>Sign in</b> to follow {p.full_name.split(' ')[0]}, reply to posts and join the ABVP community.</span>
+          <Link className="btn primary sm" to={loginLink}>Sign in</Link>
         </div>
       )}
+
+      <div className="ig-tabs" role="tablist">
+        <button role="tab" aria-selected={view === 'grid'} className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}><Icon name="image" size={16} /> Posts</button>
+        <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><Icon name="menu" size={16} /> List</button>
+      </div>
+
+      {!posts && <div className="ig-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
+      {posts?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No posts yet.</p>}
+
+      {posts && view === 'grid' && (
+        <div className="ig-grid">
+          {posts.map((x, i) => <Tile key={x.id} x={x} i={i} onOpen={() => nav(`/community/post/${(x.repost_of && !x.body ? x.repost_of.id : x.id)}`)} />)}
+        </div>
+      )}
+      {posts && view === 'list' && (
+        <div style={{ display: 'grid', gap: 14, maxWidth: 640, margin: '0 auto' }}>
+          {posts.map((x) => {
+            const s = x.repost_of && !x.body ? x.repost_of : x
+            return (
+              <article key={x.id} className="post clickable" onClick={() => nav(`/community/post/${s.id}`)}>
+                <span className="muted" style={{ fontSize: 13 }}>{x.repost_of && !x.body ? `Reposted ${x.repost_of.author.name} · ` : ''}{ago(x.at)}</span>
+                {s.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
+                <Photos urls={s.photo_urls} onOpen={setPhoto} />
+                <Videos videos={s.videos} />
+                <span className="muted" style={{ fontSize: 13.5, fontWeight: 700 }}>♥ {x.likes} · 💬 {x.comments}</span>
+              </article>
+            )
+          })}
+        </div>
+      )}
+      {next && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
+
+      {createPortal(
+        <AnimatePresence>
+          {photo && (
+            <motion.div className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)} role="dialog" aria-label="Photo">
+              <img src={photo} alt="" style={{ maxWidth: '94vw', maxHeight: '90vh', borderRadius: 16 }} />
+            </motion.div>
+          )}
+        </AnimatePresence>, document.body)}
+      {toast && <div className="toast" role="status">{toast}</div>}
     </div>
+  )
+}
+
+/** One square in the grid: the first photo, the video thumbnail, or the text itself. */
+function Tile({ x, i, onOpen }: { x: Post; i: number; onOpen: () => void }) {
+  const s = x.repost_of && !x.body ? x.repost_of : x
+  const img = s.photo_urls[0] ?? s.videos?.find((v) => v.thumb_url)?.thumb_url ?? null
+  const isVideo = (s.videos?.length ?? 0) > 0
+  return (
+    <motion.button className="ig-tile" onClick={onOpen} initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * .03 }}
+      aria-label={s.body ? s.body.slice(0, 80) : 'Open post'}>
+      {img ? <img src={img} alt="" loading="lazy" />
+        : isVideo ? <span className="ig-text vid">▶</span>
+          : <span className="ig-text">{(s.body ?? '').slice(0, 140)}</span>}
+      {s.photo_urls.length > 1 && <span className="ig-badge" aria-hidden>⧉</span>}
+      {isVideo && img && <span className="ig-badge" aria-hidden>▶</span>}
+      {x.repost_of && !x.body && <span className="ig-badge l" aria-hidden><Icon name="repeat" size={14} /></span>}
+      <span className="ig-hover"><span>♥ {x.likes}</span><span>💬 {x.comments}</span></span>
+    </motion.button>
   )
 }

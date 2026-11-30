@@ -71,6 +71,13 @@ Route::prefix('v1')->group(function () {
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
         Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
         Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');
+        Route::get('share/members/{memberId}', [\App\Http\Controllers\Api\V1\ShareController::class, 'member']);
+        Route::get('share/members/{memberId}/photo', [\App\Http\Controllers\Api\V1\ShareController::class, 'memberPhoto'])->name('share.memberPhoto');
+        // The community without signing in: public posts and public profiles (no replies, no contact details).
+        Route::get('public/posts/{id}', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'post'])->whereNumber('id');
+        Route::get('public/members/{memberId}', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'member']);
+        Route::get('public/members/{memberId}/posts', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'memberPosts']);
+        Route::get('public/sitemap', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'sitemap']);
     });
 
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {

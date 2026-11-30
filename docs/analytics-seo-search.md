@@ -83,3 +83,12 @@ When someone shares a post (`https://abvpconnect.org/community/post/123`) in Wha
 - Only **live posts meant for all members** show their content. District or Vibhag posts, hidden, not-approved or waiting posts, and deleted posts show a plain "A post on ABVP Connect" card marked `noindex`.
 - To test a link: paste it into https://developers.facebook.com/tools/debug/ (press "Scrape again" after changes). WhatsApp caches previews for a while, so a link shared before an update can keep its old card.
 - If PHP cannot reach the API (both on the same server), the normal page is served, with the default card.
+
+## Public profiles and posts (Instagram-style)
+
+- **Profile page** `abvpconnect.org/people/<member ID>`: photo, name, blue tick, member ID, district, current responsibilities, bio, counts, and posts as a 3-column grid (or a list). Same layout in the app.
+- **Without signing in** anyone with the link sees the public profile and public posts. Signing in adds Follow, Call / WhatsApp, college, Vibhags, email and replies.
+- **Never shown publicly:** phone number, email, date of birth, college, replies, who liked, district-only / Vibhag / hidden / waiting posts.
+- **Members choose:** Edit profile → "Public profile" (on by default). Off = the profile and its link card are only for signed-in people; their posts for all members still show their name but no photo or profile link.
+- **API (no sign-in):** `GET /public/members/<id>`, `/public/members/<id>/posts`, `/public/posts/<id>`, `/public/sitemap`; previews `GET /share/members/<id>` (+ `/photo`).
+- **SEO:** `/people/<id>` links get their own title, description, photo and `ProfilePage` structured data through `share.php`. `sitemap-community.xml` (from `sitemap-community.php`) lists every public profile and public post and is always current; `robots.txt` points to it. Add it once in Google Search Console → Sitemaps.

@@ -34,6 +34,7 @@ class ProfileResource extends JsonResource
             'course' => $this->course,
             'study_year' => $this->study_year,
             'bio' => $this->bio,
+            'public_profile' => (bool) ($this->public_profile ?? true),
             'languages' => $this->languages ?? [],
             'skills' => $this->skills ?? [],
             'links' => $this->links ?? [],

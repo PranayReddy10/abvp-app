@@ -9,3 +9,4 @@ Disallow: /signup
 Disallow: /search
 
 Sitemap: https://abvpconnect.org/sitemap.xml
+Sitemap: https://abvpconnect.org/sitemap-community.xml

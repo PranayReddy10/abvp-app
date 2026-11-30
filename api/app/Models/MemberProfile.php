@@ -15,6 +15,7 @@ class MemberProfile extends Model
     public const STATUS_SUSPENDED = 'suspended';
 
     protected $fillable = [
+        'public_profile',
         'full_name', 'gender', 'date_of_birth', 'org_unit_id', 'institution', 'course',
         'study_year', 'bio', 'languages', 'skills', 'links', 'privacy',
     ];
@@ -23,6 +24,7 @@ class MemberProfile extends Model
     {
         return [
             'date_of_birth' => 'date',
+            'public_profile' => 'boolean',
             'approved_at' => 'datetime',
             'verified_at' => 'datetime',
             'languages' => 'array',

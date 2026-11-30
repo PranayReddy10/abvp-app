@@ -26,7 +26,7 @@ export default function Profile() {
   const { me, loading, refresh } = useAuth()
   const states = useFetch<OrgUnit[]>('/org/units')
   const vibhags = useFetch<Vibhag[]>('/vibhags')
-  const [f, setF] = useState({ full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '' })
+  const [f, setF] = useState({ full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true })
   const [stateId, setStateId] = useState<number | ''>('')
   const [districtId, setDistrictId] = useState<number | ''>('')
   const [districts, setDistricts] = useState<OrgUnit[] | null>(null)
@@ -45,7 +45,7 @@ export default function Profile() {
     setF({
       full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '',
       occupation: me.occupation ?? 'Student', institution: p?.institution ?? me.institution ?? '', course: p?.course ?? '', study_year: p?.study_year ?? '',
-      prant: me.prant ?? '', bio: p?.bio ?? '',
+      prant: me.prant ?? '', bio: p?.bio ?? '', public_profile: (p as { public_profile?: boolean } | null)?.public_profile ?? true,
     })
     setVibs(p?.vibhags?.map((v) => v.id) ?? [])
     if (p?.org_unit) {
@@ -79,7 +79,7 @@ export default function Profile() {
       await api.patch('/me/profile', {
         full_name: f.full_name, email: f.email || null, gender: f.gender || null, date_of_birth: f.date_of_birth || null,
         occupation: f.occupation, institution: f.institution || null, course: f.course || null, study_year: f.study_year || null,
-        prant: f.prant || chosenState?.name || null, bio: f.bio || null, vibhag_ids: vibs,
+        prant: f.prant || chosenState?.name || null, bio: f.bio || null, public_profile: f.public_profile, vibhag_ids: vibs,
         ...(districtId && !areaLocked ? { org_unit_id: districtId } : {}),
       })
       await refresh()
@@ -143,6 +143,10 @@ export default function Profile() {
               </>}
             </div>
             <div className="field"><label htmlFor="bio">About you</label><textarea id="bio" className="input" style={{ minHeight: 90, paddingTop: 12 }} maxLength={500} value={f.bio} onChange={(e) => set({ bio: e.target.value })} /></div>
+            <label className="public-switch">
+              <input type="checkbox" checked={f.public_profile} onChange={(e) => set({ public_profile: e.target.checked })} />
+              <span><b>Public profile</b><small className="muted">Anyone with the link can see your name, photo, district, bio and posts meant for all members – like Instagram. Your phone, email, college and date of birth are never shown. Turn off to show your profile only to people signed in.</small></span>
+            </label>
           </Section>
 
           <Section id="area" title="Your area" sub={areaLocked ? 'Your area is set. To move to another area, your district office changes it.' : 'Choose your state and district so you see posts and events from your area.'}>

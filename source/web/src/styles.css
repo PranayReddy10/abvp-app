@@ -557,3 +557,54 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .pp-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
   .pp-actions > :first-child:nth-last-child(odd) { grid-column: 1 / -1 }
 }
+
+/* Instagram-style profile */
+.ig-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(18px, 6vw, 64px); align-items: center; padding: 8px clamp(0px, 3vw, 32px) 26px }
+.ig-avatar { border: 0; padding: 4px; border-radius: 50%; background: conic-gradient(from 200deg, #F7B23B, #E3620C, #C2185B, #F7B23B); cursor: zoom-in }
+.ig-avatar .avatar { border: 4px solid var(--bg) }
+.ig-info { display: grid; gap: 14px; min-width: 0 }
+.ig-name { display: flex; align-items: center; gap: 14px; flex-wrap: wrap }
+.ig-name h1 { font-size: clamp(22px, 3.4vw, 28px); font-weight: 800; margin: 0; display: flex; align-items: center; gap: 6px; overflow-wrap: anywhere }
+.ig-actions { display: flex; gap: 8px; flex-wrap: wrap }
+.ig-stats { list-style: none; display: flex; gap: clamp(18px, 4vw, 40px); margin: 0; padding: 0; font-size: 16px }
+.ig-stats b { font-weight: 800 }
+.ig-bio { display: grid; gap: 4px; font-size: 15px }
+.ig-bio p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere }
+.ig-bio .muted { display: inline-flex; gap: 4px; align-items: center }
+.ig-roles { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px }
+.ig-roles span { background: var(--saffron-soft, #FFF1E6); color: var(--deep, #B4470A); font-weight: 700; font-size: 13px; padding: 4px 10px; border-radius: 999px }
+.ig-more { display: grid; gap: 2px; font-size: 14px; margin-top: 4px; overflow-wrap: anywhere }
+.ig-join { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 18px; margin-bottom: 14px; font-size: 14.5px }
+.ig-tabs { display: flex; justify-content: center; gap: 40px; border-top: 1px solid var(--line); margin-bottom: 4px }
+.ig-tabs button { background: none; border: 0; border-top: 2px solid transparent; margin-top: -1px; padding: 14px 4px; font: inherit; font-weight: 700; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); display: inline-flex; gap: 6px; align-items: center; cursor: pointer }
+.ig-tabs button.on { color: var(--ink); border-top-color: var(--ink) }
+.ig-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px }
+.ig-tile { position: relative; aspect-ratio: 1; border: 0; padding: 0; overflow: hidden; background: var(--surface-2, #f1ede8); cursor: pointer; border-radius: 4px }
+.ig-tile img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .3s }
+.ig-tile:hover img { transform: scale(1.03) }
+.ig-text { position: absolute; inset: 0; display: grid; place-items: center; padding: 12%; font-weight: 700; font-size: clamp(11px, 1.6vw, 15px); line-height: 1.35; color: #fff; text-align: center; background: linear-gradient(135deg, #F08A3C, #C2185B); overflow: hidden; overflow-wrap: anywhere }
+.ig-text.vid { font-size: 34px; background: linear-gradient(135deg, #2A2D3A, #14161F) }
+.ig-badge { position: absolute; top: 8px; right: 8px; color: #fff; font-size: 16px; text-shadow: 0 1px 3px rgba(0,0,0,.6) }
+.ig-badge.l { right: auto; left: 8px }
+.ig-hover { position: absolute; inset: 0; display: flex; gap: 18px; align-items: center; justify-content: center; background: rgba(0,0,0,.35); color: #fff; font-weight: 800; opacity: 0; transition: opacity .2s }
+.ig-tile:hover .ig-hover, .ig-tile:focus-visible .ig-hover { opacity: 1 }
+@media (max-width: 640px) {
+  .ig-head { grid-template-columns: auto minmax(0, 1fr); gap: 18px; padding: 4px 0 18px }
+  .ig-avatar .avatar { width: 86px !important; height: 86px !important; font-size: 30px !important }
+  .ig-stats { font-size: 14px; gap: 16px }
+  .ig-stats li { display: grid; text-align: center; line-height: 1.2 } .ig-stats b { font-size: 17px }
+  .ig-bio { grid-column: 1 / -1 }
+  .ig-info { display: contents }
+  .ig-name { grid-column: 2; align-self: center }
+  .ig-stats { grid-column: 1 / -1; justify-content: space-around; border-top: 1px solid var(--line); padding-top: 12px }
+  .ig-grid { gap: 2px } .ig-tile { border-radius: 0 }
+  .ig-hover { display: none }
+}
+
+/* A post opened by its link, without signing in */
+.public-post { display: grid; gap: 14px }
+.public-post .cta { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--surface-2, #f4efe9); border-radius: 16px; padding: 14px 16px }
+
+.public-switch { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; cursor: pointer }
+.public-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--saffron) }
+.public-switch span { display: grid; gap: 4px } .public-switch small { font-size: 13px; line-height: 1.45 }

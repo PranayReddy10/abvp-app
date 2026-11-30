@@ -35,6 +35,8 @@ class ProfileController extends Controller
             'course' => ['nullable', 'string', 'max:120'],
             'study_year' => ['nullable', 'string', 'max:16'],
             'bio' => ['nullable', 'string', 'max:500'],
+            // Shown to people who are not signed in (name, photo, area, bio and public posts only).
+            'public_profile' => ['sometimes', 'boolean'],
             'languages' => ['nullable', 'array', 'max:8'],
             'languages.*' => ['string', 'max:30'],
             'skills' => ['nullable', 'array', 'max:12'],

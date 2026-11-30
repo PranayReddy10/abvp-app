@@ -332,6 +332,9 @@ export default function Community() {
     await api.del(`/posts/${p.id}`); setPosts((ps) => ps?.filter((x) => x.id !== p.id) ?? null); setToast('Post deleted.')
   }
 
+  // A shared post opened by someone who is not signed in: the post itself, without replies.
+  if (!me && params.id) return <PublicPost id={Number(params.id)} />
+
   return (
     <div className="page wrap" style={{ maxWidth: 1080 }}>
       <div className="banner" style={{ background: 'linear-gradient(135deg, #F06AAE, #B72F72 45%, #14161F)' }}>
@@ -371,6 +374,67 @@ export default function Community() {
         {photo && createPortal(<motion.div key="p" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)}><motion.img src={photo} alt="" className="lightbox" initial={{ scale: .92 }} animate={{ scale: 1 }} /></motion.div>, document.body)}
         {toast && <motion.div key="toast" className="toast" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>{toast}</motion.div>}
       </AnimatePresence>
+    </div>
+  )
+}
+
+interface PublicPostData {
+  id: number; body: string | null; photo_urls: string[]; videos?: Video[]
+  author: { name: string; member_id: string | null; verified: boolean; photo_url: string | null; place: string | null }
+  likes: number; comments: number; reposts: number; at: string
+  repost_of: { id: number; body: string | null; photo_urls: string[]; videos?: Video[]; author: { name: string } } | null
+}
+
+/** A post anyone can open by its link: author, text, photos, video and counts. Replies, likes and follow need sign-in. */
+function PublicPost({ id }: { id: number }) {
+  const d = useFetch<PublicPostData>(`/public/posts/${id}`)
+  const [photo, setPhoto] = useState<string | null>(null)
+  const next = encodeURIComponent(`/community/post/${id}`)
+  const p = d.data
+  const s = p?.repost_of && !p.body ? p.repost_of : p
+  const text = (s?.body ?? '').replace(/\s+/g, ' ').trim()
+  useSeo({
+    title: p ? (text ? `${p.author.name}: ${text.slice(0, 60)}${text.length > 60 ? '…' : ''}` : `${p.author.name} on ABVP Connect`) : 'Post',
+    description: text.slice(0, 200) || 'A post on ABVP Connect.',
+    path: `/community/post/${id}`,
+    noindex: !p,
+  })
+  return (
+    <div className="page wrap" style={{ maxWidth: 680 }}>
+      {d.error ? (
+        <div className="card" style={{ padding: 30, display: 'grid', gap: 12, textAlign: 'center', justifyItems: 'center' }}>
+          <h1 style={{ fontSize: 24, margin: 0 }}>This post is for members</h1>
+          <p className="muted" style={{ margin: 0 }}>Sign in to ABVP Connect to see it.</p>
+          <div style={{ display: 'flex', gap: 10 }}><Link className="btn dark" to={`/login?next=${next}`}>Sign in</Link><Link className="btn primary" to={`/signup?next=${next}`}>Sign up</Link></div>
+        </div>
+      ) : !p || !s ? <Skeleton h={320} n={1} /> : (
+        <motion.article className="post public-post" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="who">
+            {p.author.member_id
+              ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="profile-link"><Avatar name={p.author.name} src={p.author.photo_url} size={46} /></Link>
+              : <Avatar name={p.author.name} size={46} />}
+            <div style={{ minWidth: 0 }}>
+              {p.author.member_id
+                ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="profile-link"><b>{p.author.name}{p.author.verified && <Tick size={16} />}</b></Link>
+                : <b>{p.author.name}{p.author.verified && <Tick size={16} />}</b>}
+              <div className="muted" style={{ fontSize: 13.5 }}>{[p.author.place, ago(p.at)].filter(Boolean).join(' · ')}</div>
+            </div>
+          </div>
+          {p.repost_of && !p.body && <span className="muted" style={{ fontSize: 13 }}>Reposted from {p.repost_of.author.name}</span>}
+          {p.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p>}
+          {p.repost_of && p.body && <div className="card" style={{ padding: 12, boxShadow: 'none', border: '1px solid var(--line)' }}><b style={{ fontSize: 14 }}>{p.repost_of.author.name}</b>{p.repost_of.body && <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{p.repost_of.body}</p>}</div>}
+          {!(p.repost_of && p.body) && s !== p && s.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
+          <Photos urls={s.photo_urls} onOpen={setPhoto} />
+          <Videos videos={s.videos} />
+          <div className="muted" style={{ display: 'flex', gap: 18, fontWeight: 700, fontSize: 14 }}><span>♥ {p.likes}</span><span>💬 {p.comments}</span><span>🔁 {p.reposts}</span></div>
+          <div className="cta">
+            <span>Sign in to like, reply and follow{p.author.member_id ? ` ${p.author.name.split(' ')[0]}` : ''}.</span>
+            <div style={{ display: 'flex', gap: 8 }}><Link className="btn dark sm" to={`/login?next=${next}`}>Sign in</Link><Link className="btn primary sm" to={`/signup?next=${next}`}>Join</Link></div>
+          </div>
+        </motion.article>
+      )}
+      <p style={{ textAlign: 'center', marginTop: 16 }}><Link to="/" className="muted">About ABVP Connect →</Link></p>
+      {photo && createPortal(<div className="scrim" onClick={() => setPhoto(null)} role="dialog" aria-label="Photo"><img src={photo} alt="" style={{ maxWidth: '94vw', maxHeight: '90vh', borderRadius: 16 }} /></div>, document.body)}
     </div>
   )
 }
