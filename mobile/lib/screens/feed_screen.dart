@@ -919,24 +919,14 @@ class _PostTextState extends State<PostText> {
 }
 
 /// Shares a post through the phone's share sheet (WhatsApp, Telegram, …).
+/// Shares only the post's link: WhatsApp and others build the preview (author, text, photo)
+/// from the page itself.
 Future<void> sharePost(Post m) async {
-  final name = (m['author'] as Map?)?['name'] as String? ?? '';
-  final body = (m['body'] as String?) ?? '';
   final url =
       m['share_url'] as String? ??
       'https://abvpconnect.org/community/post/${m['id']}';
-  final short = body.length > 120 ? '${body.substring(0, 120)}…' : body;
   Analytics.event('share', {'content_type': 'post'});
-  await SharePlus.instance.share(
-    ShareParams(
-      text: [
-        if (name.isNotEmpty) t('{x} on ABVP Connect', {'x': name}),
-        if (short.isNotEmpty) short,
-        url,
-      ].join('\n'),
-      subject: 'ABVP Connect',
-    ),
-  );
+  await SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
 }
 
 /// A post's video: a YouTube thumbnail, a video file or a link. Tap to play it in YouTube or the
@@ -2378,11 +2368,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
   void _share(String name) {
     Analytics.event('share', {'content_type': 'profile'});
-    final line = t('{x} on ABVP Connect', {'x': name});
     SharePlus.instance.share(
       ShareParams(
-        text: '$line\nhttps://abvpconnect.org/people/${widget.memberId}',
-        subject: 'ABVP Connect',
+        uri: Uri.parse('https://abvpconnect.org/people/${widget.memberId}'),
       ),
     );
   }
