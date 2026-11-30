@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:flutter/gestures.dart';
 
 import '../l10n.dart';
@@ -622,37 +624,7 @@ class _PostCardState extends State<PostCard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (m['pending'] == true)
-                  Container(
-                    margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.saffronSoft,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          Icons.hourglass_top_rounded,
-                          size: 15,
-                          color: AppColors.saffronInk,
-                        ),
-                        SizedBox(width: 6),
-                        Text(
-                          t('Waiting for approval · only you can see it'),
-                          style: TextStyle(
-                            color: AppColors.saffronInk,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 12.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                if (m['hidden'] == true) PostStatusBanner(m),
                 if ((m['body'] as String?)?.isNotEmpty == true) ...[
                   const SizedBox(height: 10),
                   PostText(m['body'] as String, session: widget.session),
@@ -701,12 +673,13 @@ class _PostCardState extends State<PostCard> {
                 tooltip: m['liked'] == true ? 'Unlike' : t('Like'),
                 onTap: _like,
               ),
-              _Act(
-                icon: Icons.share_outlined,
-                count: 0,
-                tooltip: t('Share'),
-                onTap: () => sharePost(m),
-              ),
+              if (m['hidden'] != true)
+                _Act(
+                  icon: Icons.share_outlined,
+                  count: 0,
+                  tooltip: t('Share'),
+                  onTap: () => sharePost(m),
+                ),
             ],
           ),
         ],
@@ -1057,89 +1030,211 @@ class PostVideo extends StatelessWidget {
 }
 
 /// One to four photos in rounded tiles; tap for full screen.
-class PhotoGrid extends StatelessWidget {
+/// A post's photos, always whole (never cropped): one photo at its own shape, several as a
+/// swipeable strip with a counter and dots. A soft blurred copy fills any space around a photo.
+class PhotoGrid extends StatefulWidget {
   const PhotoGrid(this.urls, {super.key, this.height = 220});
   final List<String> urls;
   final double height;
 
-  Widget _tile(BuildContext context, int i) => SizedBox.expand(
-    child: GestureDetector(
-      onTap: () => Navigator.push(
-        context,
-        PageRouteBuilder(
-          opaque: false,
-          pageBuilder: (_, _, _) => _PhotoViewer(urls: urls, index: i),
-        ),
-      ),
-      child: Image.network(
-        urls[i],
-        fit: BoxFit.cover,
-        errorBuilder: (_, _, _) => Container(
-          color: AppColors.line,
-          child: const Icon(
-            Icons.broken_image_outlined,
-            color: AppColors.muted,
-          ),
-        ),
-        loadingBuilder: (_, child, progress) =>
-            progress == null ? child : Container(color: AppColors.ground),
-      ),
+  @override
+  State<PhotoGrid> createState() => _PhotoGridState();
+}
+
+class _PhotoGridState extends State<PhotoGrid> {
+  int _at = 0;
+
+  void _open(int i) => Navigator.push(
+    context,
+    PageRouteBuilder(
+      opaque: false,
+      pageBuilder: (_, _, _) => _PhotoViewer(urls: widget.urls, index: i),
+      transitionsBuilder: (_, a, _, child) =>
+          FadeTransition(opacity: a, child: child),
     ),
   );
 
+  Widget _photo(int i, {bool fill = false}) {
+    final url = widget.urls[i];
+    Widget broken() => Container(
+      height: widget.height,
+      color: AppColors.line,
+      alignment: Alignment.center,
+      child: const Icon(Icons.broken_image_outlined, color: AppColors.muted),
+    );
+    return GestureDetector(
+      onTap: () => _open(i),
+      child: Stack(
+        fit: fill ? StackFit.expand : StackFit.loose,
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: Opacity(
+              opacity: 0.45,
+              child: ImageFiltered(
+                imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+                child: Image.network(
+                  url,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ),
+          Image.network(
+            url,
+            width: fill ? null : double.infinity,
+            fit: BoxFit.contain,
+            errorBuilder: (_, _, _) => broken(),
+            loadingBuilder: (_, child, progress) => progress == null
+                ? child
+                : Container(height: widget.height, color: AppColors.ground),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    const gap = 4.0;
-    final n = urls.length;
-    Widget grid;
+    final n = widget.urls.length;
+    if (n == 0) return const SizedBox.shrink();
+    final Widget body;
     if (n == 1) {
-      grid = SizedBox(
-        height: height,
-        width: double.infinity,
-        child: _tile(context, 0),
-      );
-    } else if (n == 2) {
-      grid = SizedBox(
-        height: height * 0.8,
-        child: Row(
-          children: [
-            Expanded(child: _tile(context, 0)),
-            const SizedBox(width: gap),
-            Expanded(child: _tile(context, 1)),
-          ],
-        ),
+      body = ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: widget.height * 2),
+        child: _photo(0),
       );
     } else {
-      grid = SizedBox(
-        height: height,
-        child: Row(
+      body = SizedBox(
+        height: widget.height * 1.45,
+        child: Stack(
           children: [
-            Expanded(child: _tile(context, 0)),
-            const SizedBox(width: gap),
-            Expanded(
-              child: Column(
-                children: [
-                  Expanded(child: _tile(context, 1)),
-                  const SizedBox(height: gap),
-                  Expanded(
-                    child: n == 3
-                        ? _tile(context, 2)
-                        : Row(
-                            children: [
-                              Expanded(child: _tile(context, 2)),
-                              const SizedBox(width: gap),
-                              Expanded(child: _tile(context, 3)),
-                            ],
-                          ),
+            PageView.builder(
+              itemCount: n,
+              onPageChanged: (i) => setState(() => _at = i),
+              itemBuilder: (_, i) => _photo(i, fill: true),
+            ),
+            Positioned(
+              top: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: 0.6),
+                  borderRadius: BorderRadius.circular(99),
+                ),
+                child: Text(
+                  '${_at + 1}/$n',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
                   ),
-                ],
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 10,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var i = 0; i < n; i++)
+                      AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                        width: i == _at ? 16 : 6,
+                        height: 6,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(
+                            alpha: i == _at ? 1 : 0.6,
+                          ),
+                          borderRadius: BorderRadius.circular(6),
+                          boxShadow: const [
+                            BoxShadow(color: Colors.black38, blurRadius: 2),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           ],
         ),
       );
     }
-    return ClipRRect(borderRadius: BorderRadius.circular(20), child: grid);
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: ColoredBox(color: const Color(0xFFF3EEE8), child: body),
+    );
+  }
+}
+
+/// On the author's own post that others cannot see: waiting for approval, not approved (with the
+/// admin's reason), hidden by an admin, or hidden after reports.
+class PostStatusBanner extends StatelessWidget {
+  const PostStatusBanner(this.m, {super.key});
+  final Map<String, dynamic> m;
+
+  @override
+  Widget build(BuildContext context) {
+    final st =
+        (m['status'] as String?) ??
+        (m['pending'] == true ? 'pending' : 'review');
+    final waiting = st == 'pending';
+    final label = switch (st) {
+      'pending' => t('Waiting for approval · only you can see it'),
+      'rejected' => t('Not approved by an admin · only you can see it'),
+      'hidden' => t('Hidden by an admin · only you can see it'),
+      _ => t('Hidden after reports · waiting for review'),
+    };
+    final reason = waiting ? null : m['status_reason'] as String?;
+    final ink = waiting ? AppColors.saffronInk : const Color(0xFFA32020);
+    return Container(
+      margin: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: waiting ? AppColors.saffronSoft : const Color(0xFFFDECEC),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                waiting ? Icons.hourglass_top_rounded : Icons.block_rounded,
+                size: 15,
+                color: ink,
+              ),
+              const SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (reason != null && reason.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 4, left: 21),
+              child: Text(
+                '${t('Reason')}: $reason',
+                style: TextStyle(color: ink, fontSize: 12.5),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 
