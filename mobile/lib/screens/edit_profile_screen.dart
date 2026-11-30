@@ -35,6 +35,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   late final TextEditingController _course;
   late final TextEditingController _occupation;
   late final TextEditingController _bio;
+  bool _public = true;
   String? _gender;
   DateTime? _dob;
   int? _unitId;
@@ -68,6 +69,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       text: _json['occupation'] as String? ?? '',
     );
     _bio = TextEditingController(text: p?['bio'] as String? ?? '');
+    _public = p?['public_profile'] != false;
     _gender = (p?['gender'] as String?) ?? (_json['gender'] as String?);
     final d = p?['date_of_birth'] as String?;
     _dob = d == null ? null : DateTime.tryParse(d);
@@ -140,6 +142,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             ? null
             : _occupation.text.trim(),
         'bio': _bio.text.trim().isEmpty ? null : _bio.text.trim(),
+        'public_profile': _public,
         if (_unitId != null && _unitId != _unit?['id']) 'org_unit_id': _unitId,
         'prant': ?_stateName,
       });
@@ -353,6 +356,20 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               decoration: InputDecoration(
                 labelText: t('Short bio'),
                 alignLabelWithHint: true,
+              ),
+            ),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: _public,
+              onChanged: (v) => setState(() => _public = v),
+              title: Text(
+                t('Public profile'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(
+                t(
+                  'Anyone with the link can see your name, photo, district, bio and posts for all members. Phone, email, college and date of birth are never shown.',
+                ),
               ),
             ),
             const SizedBox(height: 10),

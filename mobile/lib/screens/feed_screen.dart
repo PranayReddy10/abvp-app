@@ -2345,6 +2345,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   bool? _following;
   int? _followers;
   bool _busy = false;
+  bool _grid = true;
 
   Future<(Map<String, dynamic>, List<Post>)> _load() async {
     final api = widget.session.api;
@@ -2375,6 +2376,29 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
+  void _share(String name) {
+    Analytics.event('share', {'content_type': 'profile'});
+    final line = t('{x} on ABVP Connect', {'x': name});
+    SharePlus.instance.share(
+      ShareParams(
+        text: '$line\nhttps://abvpconnect.org/people/${widget.memberId}',
+        subject: 'ABVP Connect',
+      ),
+    );
+  }
+
+  void _openPost(Post m) {
+    final plain =
+        m['repost_of'] != null && ((m['body'] as String?) ?? '').isEmpty;
+    final id = plain ? (m['repost_of'] as Post)['id'] as int : m['id'] as int;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostScreen(session: widget.session, id: id),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final self = widget.session.me?.profile?.memberId == widget.memberId;
@@ -2387,226 +2411,387 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           final following = _following ?? social['is_following'] == true;
           final followers = _followers ?? (social['followers'] as int? ?? 0);
           final resp = (p['responsibilities'] as List? ?? [])
-              .cast<Map<String, dynamic>>();
-          final top = MediaQuery.paddingOf(context).top;
+              .cast<Map<String, dynamic>>()
+              .where((r) => r['is_current'] != false)
+              .toList();
+          final mobile = (p['mobile'] ?? widget.mobile) as String?;
+          final name = p['full_name'] as String;
+          final place = p['org_unit'] is Map
+              ? (p['org_unit'] as Map)['name'] as String?
+              : p['org_unit'] as String?;
 
-          return RefreshIndicator(
-            onRefresh: reload,
-            child: ListView(
-              padding: EdgeInsets.zero,
+          Widget stat(Object n, String label) => Expanded(
+            child: Column(
               children: [
-                // Cover band with the avatar overlapping it.
-                SizedBox(
-                  height: 190 + top,
-                  child: Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      Container(
-                        height: 150 + top,
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppColors.saffron,
-                              AppColors.saffronDeep,
-                              AppColors.ink,
-                            ],
-                            stops: [0, 0.4, 1],
-                          ),
-                          borderRadius: BorderRadius.vertical(
-                            bottom: Radius.circular(32),
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        left: 16,
-                        top: top + 12,
-                        child: CircleIconButton(
-                          icon: Icons.arrow_back,
-                          tooltip: t('Back'),
-                          onTap: () => Navigator.pop(context),
-                        ),
-                      ),
-                      Positioned(
-                        left: 20,
-                        bottom: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(4),
-                          decoration: const BoxDecoration(
-                            color: AppColors.ground,
-                            shape: BoxShape.circle,
-                          ),
-                          child: GestureDetector(
-                            onTap: p['photo_url'] == null
-                                ? null
-                                : () => openPhoto(
-                                    context,
-                                    p['photo_url'] as String,
-                                  ),
-                            child: Initials(
-                              p['full_name'] as String,
-                              photoUrl: p['photo_url'] as String?,
-                              size: 88,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                Text(
+                  '$n',
+                  style: const TextStyle(
+                    fontFamily: 'Anek',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      NameWithBadge(
-                        p['full_name'] as String,
-                        verified: p['verified'] == true,
-                        badgeSize: 22,
-                        style: const TextStyle(
-                          fontFamily: 'Anek',
-                          fontSize: 26,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        [
-                          p['member_id'],
-                          p['org_unit'],
-                        ].whereType<String>().join(' · '),
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                      if (p['works_with_you'] == true)
-                        Padding(
-                          padding: EdgeInsets.only(top: 8),
-                          child: StatusPill(
-                            t('Works with you at an event'),
-                            color: AppColors.info,
-                            background: AppColors.infoSoft,
-                          ),
-                        ),
-                      if (p['bio'] != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          p['bio'] as String,
-                          style: const TextStyle(fontSize: 15, height: 1.4),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      Row(
+                Text(
+                  label,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              ],
+            ),
+          );
+
+          return SafeArea(
+            bottom: false,
+            child: RefreshIndicator(
+              onRefresh: reload,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Row(
                         children: [
-                          _Stat('${social['posts'] ?? posts.length}', 'Posts'),
-                          _Stat('$followers', t('Followers')),
-                          _Stat('${social['following'] ?? 0}', 'Following'),
-                        ],
-                      ),
-                      const SizedBox(height: 16),
-                      if (!self)
-                        Row(
-                          children: [
-                            Expanded(
-                              child: following
-                                  ? OutlinedButton(
-                                      onPressed: _busy ? null : _follow,
-                                      child: Text(t('Following')),
-                                    )
-                                  : FilledButton(
-                                      onPressed: _busy ? null : _follow,
-                                      child: Text(t('Follow')),
-                                    ),
+                          CircleIconButton(
+                            icon: Icons.arrow_back,
+                            tooltip: t('Back'),
+                            onTap: () => Navigator.pop(context),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              widget.memberId,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16,
+                              ),
                             ),
-                            const SizedBox(width: 10),
-                            CircleIconButton(
-                              icon: Icons.videocam_outlined,
+                          ),
+                          if (!self)
+                            IconButton(
                               tooltip: t('Schedule a call'),
-                              onTap: () => Navigator.push(
+                              icon: const Icon(Icons.videocam_outlined),
+                              onPressed: () => Navigator.push(
                                 context,
                                 MaterialPageRoute(
                                   builder: (_) => ScheduleCallScreen(
                                     session: widget.session,
                                     memberId: widget.memberId,
-                                    name: p['full_name'] as String,
+                                    name: name,
                                   ),
                                 ),
                               ),
                             ),
-                            if ((p['mobile'] ?? widget.mobile) != null) ...[
-                              const SizedBox(width: 10),
-                              CircleIconButton(
-                                icon: Icons.call,
-                                tooltip: t('Call {x}', {
-                                  'x': (p['mobile'] ?? widget.mobile),
-                                }),
-                                dark: true,
-                                onTap: () => launchUrl(
-                                  Uri.parse(
-                                    'tel:${(p['mobile'] ?? widget.mobile)}',
+                          IconButton(
+                            tooltip: t('Share'),
+                            icon: const Icon(Icons.share_outlined),
+                            onPressed: () => _share(name),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              // Instagram-style ring around the photo.
+                              GestureDetector(
+                                onTap: p['photo_url'] == null
+                                    ? null
+                                    : () => openPhoto(
+                                        context,
+                                        p['photo_url'] as String,
+                                      ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: SweepGradient(
+                                      colors: [
+                                        Color(0xFFF7B23B),
+                                        AppColors.saffronDeep,
+                                        Color(0xFFC2185B),
+                                        Color(0xFFF7B23B),
+                                      ],
+                                    ),
+                                  ),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(3),
+                                    decoration: const BoxDecoration(
+                                      color: AppColors.ground,
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: Initials(
+                                      name,
+                                      photoUrl: p['photo_url'] as String?,
+                                      size: 84,
+                                    ),
                                   ),
                                 ),
                               ),
+                              const SizedBox(width: 12),
+                              stat(social['posts'] ?? posts.length, t('Posts')),
+                              stat(followers, t('Followers')),
+                              stat(social['following'] ?? 0, t('Following')),
                             ],
+                          ),
+                          const SizedBox(height: 12),
+                          NameWithBadge(
+                            name,
+                            verified: p['verified'] == true,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 17,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          if (place != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 2),
+                              child: Row(
+                                children: [
+                                  const Icon(
+                                    Icons.place_outlined,
+                                    size: 14,
+                                    color: AppColors.muted,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Flexible(
+                                    child: Text(
+                                      place,
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (p['works_with_you'] == true)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: StatusPill(
+                                t('Works with you at an event'),
+                                color: AppColors.info,
+                                background: AppColors.infoSoft,
+                              ),
+                            ),
+                          if (resp.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final r in resp)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.saffronSoft,
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Text(
+                                      '${r['title']}${r['org_unit'] != null ? ', ${r['org_unit']['name']}' : ''}',
+                                      style: const TextStyle(
+                                        color: AppColors.saffronInk,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
-                        ),
-                      const SizedBox(height: 16),
-                      Panel(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (resp.isNotEmpty)
-                              Fact(
-                                t('Dayitva'),
-                                resp
-                                    .map(
-                                      (r) =>
-                                          '${r['title']}${r['org_unit'] != null ? ', ${r['org_unit']['name']}' : ''}',
-                                    )
-                                    .join('\n'),
+                          if ((p['bio'] as String?)?.isNotEmpty == true) ...[
+                            const SizedBox(height: 8),
+                            Text(p['bio'] as String),
+                          ],
+                          if (p['institution'] != null ||
+                              (p['vibhags'] as List? ?? []).isNotEmpty ||
+                              mobile != null ||
+                              p['email'] != null) ...[
+                            const SizedBox(height: 8),
+                            if (p['institution'] != null)
+                              _Line(
+                                Icons.school_outlined,
+                                [
+                                  p['institution'],
+                                  p['course'],
+                                ].whereType<String>().join(' · '),
                               ),
                             if ((p['vibhags'] as List? ?? []).isNotEmpty)
-                              Fact(
-                                t('Vibhags'),
+                              _Line(
+                                Icons.grid_view_rounded,
                                 (p['vibhags'] as List).join(', '),
                               ),
-                            if (p['institution'] != null)
-                              Fact(t('College'), p['institution'] as String),
-                            if ((p['mobile'] ?? widget.mobile) != null)
-                              Fact(
-                                t('Mobile'),
-                                (p['mobile'] ?? widget.mobile) as String,
-                              ),
+                            if (mobile != null)
+                              _Line(Icons.phone_outlined, mobile),
                             if (p['email'] != null)
-                              Fact(t('Email'), p['email'] as String),
+                              _Line(Icons.mail_outline, p['email'] as String),
                           ],
-                        ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              if (!self)
+                                Expanded(
+                                  child: FilledButton(
+                                    style: FilledButton.styleFrom(
+                                      backgroundColor: following
+                                          ? AppColors.surface
+                                          : AppColors.saffron,
+                                      foregroundColor: following
+                                          ? AppColors.ink
+                                          : Colors.white,
+                                      minimumSize: const Size.fromHeight(42),
+                                    ),
+                                    onPressed: _busy ? null : _follow,
+                                    child: Text(
+                                      following
+                                          ? t('Following ✓')
+                                          : t('Follow'),
+                                    ),
+                                  ),
+                                ),
+                              if (self)
+                                Expanded(
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(42),
+                                    ),
+                                    onPressed: () => _share(name),
+                                    child: Text(t('Share profile')),
+                                  ),
+                                ),
+                              if (!self && mobile != null) ...[
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(42),
+                                    ),
+                                    onPressed: () =>
+                                        launchUrl(Uri.parse('tel:$mobile')),
+                                    icon: const Icon(Icons.call, size: 18),
+                                    label: Text(t('Call')),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton(
+                                    style: OutlinedButton.styleFrom(
+                                      minimumSize: const Size.fromHeight(42),
+                                    ),
+                                    onPressed: () => launchUrl(
+                                      Uri.parse(
+                                        'https://wa.me/${mobile.replaceAll(RegExp(r'\D'), '').replaceFirst(RegExp(r'^(?=\d{10}$)'), '91')}',
+                                      ),
+                                      mode: LaunchMode.externalApplication,
+                                    ),
+                                    child: const Text('WhatsApp'),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      Text(
-                        posts.isEmpty ? 'No posts yet' : t('Posts'),
-                        style: const TextStyle(
-                          fontFamily: 'Anek',
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                  ),
-                ),
-                for (var i = 0; i < posts.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                    child: PostCard(
-                      key: ValueKey(posts[i]['id']),
-                      session: widget.session,
-                      post: posts[i],
-                      onRemoved: reload,
                     ),
                   ),
-                const SizedBox(height: 24),
-              ],
+                  // Grid / list switch, like Instagram's tabs.
+                  SliverToBoxAdapter(
+                    child: Container(
+                      decoration: const BoxDecoration(
+                        border: Border(top: BorderSide(color: AppColors.line)),
+                      ),
+                      child: Row(
+                        children: [
+                          for (final g in [true, false])
+                            Expanded(
+                              child: InkWell(
+                                onTap: () => setState(() => _grid = g),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 12,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    border: Border(
+                                      top: BorderSide(
+                                        width: 2,
+                                        color: _grid == g
+                                            ? AppColors.ink
+                                            : Colors.transparent,
+                                      ),
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    g
+                                        ? Icons.grid_on_rounded
+                                        : Icons.view_agenda_outlined,
+                                    color: _grid == g
+                                        ? AppColors.ink
+                                        : AppColors.muted,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  if (posts.isEmpty)
+                    SliverToBoxAdapter(
+                      child: Padding(
+                        padding: const EdgeInsets.all(40),
+                        child: Center(
+                          child: Text(
+                            t('No posts yet'),
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        ),
+                      ),
+                    )
+                  else if (_grid)
+                    SliverPadding(
+                      padding: const EdgeInsets.only(bottom: 30),
+                      sliver: SliverGrid(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: 3,
+                              mainAxisSpacing: 2,
+                              crossAxisSpacing: 2,
+                            ),
+                        delegate: SliverChildBuilderDelegate(
+                          (_, i) => _GridTile(
+                            post: posts[i],
+                            onTap: () => _openPost(posts[i]),
+                          ),
+                          childCount: posts.length,
+                        ),
+                      ),
+                    )
+                  else
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+                      sliver: SliverList.separated(
+                        itemCount: posts.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (_, i) => PostCard(
+                          key: ValueKey(posts[i]['id']),
+                          session: widget.session,
+                          post: posts[i],
+                          onRemoved: reload,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           );
         },
@@ -2615,36 +2800,119 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat(this.value, this.label);
-  final String value, label;
+/// One small line of profile detail (college, Vibhags, phone, email).
+class _Line extends StatelessWidget {
+  const _Line(this.icon, this.text);
+  final IconData icon;
+  final String text;
 
   @override
-  Widget build(BuildContext context) => Expanded(
-    child: Container(
-      margin: const EdgeInsets.only(right: 8),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Column(
-        children: [
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: 'Anek',
-              fontSize: 22,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 3),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, size: 15, color: AppColors.muted),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: AppColors.inkSoft, fontSize: 13.5),
           ),
-          Text(
-            label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
-          ),
-        ],
-      ),
+        ),
+      ],
     ),
   );
+}
+
+/// One square of the profile grid: first photo, video thumbnail, or the text itself.
+class _GridTile extends StatelessWidget {
+  const _GridTile({required this.post, required this.onTap});
+  final Post post;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final plain =
+        post['repost_of'] != null && ((post['body'] as String?) ?? '').isEmpty;
+    final s = plain ? post['repost_of'] as Post : post;
+    final photos = (s['photo_urls'] as List? ?? []).cast<String>();
+    final videos = (s['videos'] as List? ?? []).cast<Map<String, dynamic>>();
+    final thumb = photos.isNotEmpty
+        ? photos.first
+        : videos
+              .map((v) => v['thumb_url'] as String?)
+              .whereType<String>()
+              .firstOrNull;
+    final body = (s['body'] as String?) ?? '';
+    Widget badge(IconData i) => Icon(
+      i,
+      color: Colors.white,
+      size: 18,
+      shadows: const [Shadow(color: Colors.black54, blurRadius: 4)],
+    );
+    return GestureDetector(
+      onTap: onTap,
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (thumb != null)
+            Image.network(
+              thumb,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => Container(color: AppColors.line),
+            )
+          else
+            Container(
+              padding: const EdgeInsets.all(10),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: videos.isNotEmpty
+                      ? const [Color(0xFF2A2D3A), Color(0xFF14161F)]
+                      : const [Color(0xFFF08A3C), Color(0xFFC2185B)],
+                ),
+              ),
+              child: videos.isNotEmpty
+                  ? const Icon(
+                      Icons.play_arrow_rounded,
+                      color: Colors.white,
+                      size: 40,
+                    )
+                  : Text(
+                      body,
+                      maxLines: 5,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 12,
+                      ),
+                    ),
+            ),
+          if (photos.length > 1)
+            Positioned(
+              top: 6,
+              right: 6,
+              child: badge(Icons.collections_rounded),
+            ),
+          if (videos.isNotEmpty && thumb != null)
+            Positioned(top: 6, right: 6, child: badge(Icons.play_circle_fill)),
+          if (plain)
+            Positioned(top: 6, left: 6, child: badge(Icons.repeat_rounded)),
+          if (post['hidden'] == true)
+            Positioned.fill(
+              child: Container(
+                color: Colors.black45,
+                alignment: Alignment.center,
+                child: badge(Icons.visibility_off_outlined),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }
