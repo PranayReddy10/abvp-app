@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { VerifiedBadge } from '../components/icons'
@@ -25,13 +25,15 @@ function Accounts() {
   const [filter, setFilter] = useState('all')
   const [page, setPage] = useState(1)
   const [params] = useSearchParams()
-  const [open, setOpen] = useState<number | null>(Number(params.get('open')) || null)
+  const nav = useNavigate()
+  const open = Number(params.get('open')) || null
   const [adding, setAdding] = useState(false)
   const { data, meta, error, loading, reload } = useFetch<Account[]>(`/admin/accounts${qs({ q: search, status: filter, page })}`)
   const lastPage = Number(meta.last_page ?? 1)
+  if (open) return <Navigate to={`/people/${open}`} replace />
   return (
     <>
-      {adding && <AddAccount onClose={() => setAdding(false)} onCreated={reload} onAdded={(id) => { setAdding(false); setFilter('all'); setSearch(''); setQ(''); setPage(1); reload(); setOpen(id) }} />}
+      {adding && <AddAccount onClose={() => setAdding(false)} onCreated={reload} onAdded={(id) => { setAdding(false); setFilter('all'); setSearch(''); setQ(''); setPage(1); nav(`/people/${id}`) }} />}
       <div className="toolbar" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
         <div className="chips" role="tablist" aria-label="Filter accounts">
           {ACCOUNT_FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setPage(1) }}>{l}</button>)}
@@ -42,7 +44,7 @@ function Accounts() {
         {!adding && <button className="btn primary" onClick={() => setAdding(true)}>+ Add member</button>}
       </div>
       <ErrorBox error={error} />
-      <div className="grid2" style={{ gridTemplateColumns: open ? 'minmax(0,1.5fr) minmax(0,1fr)' : '1fr', alignItems: 'start' }}>
+      <div>
       <section className="card">
         <div className="table-wrap">
           <table>
@@ -50,7 +52,7 @@ function Accounts() {
             <tbody>
               {data?.map((a) => {
                 return (
-                  <tr key={a.user_id} className={`click ${open === a.user_id ? 'on' : ''}`} onClick={() => setOpen(a.user_id)}>
+                  <tr key={a.user_id} className="click" onClick={() => nav(`/people/${a.user_id}`)}>
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
@@ -77,9 +79,8 @@ function Accounts() {
           <button className="btn small" disabled={page >= lastPage} onClick={() => setPage(page + 1)}>Next</button>
         </div>
       </section>
-      {open && <AccountCard key={open} id={open} onClose={() => setOpen(null)} onChanged={reload} />}
       </div>
-      <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Everyone who signs up on the website or app is a member with a member ID. Open a member to check their details and give the blue tick (verified).</p>
+      <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>Everyone who signs up on the website or app is a member with a member ID. Click a member to open their full profile: details, posts, followers, the blue tick, delegate form, sign-ins, block and delete.</p>
     </>
   )
 }
@@ -101,7 +102,7 @@ interface Delegate {
 }
 
 /** Everything about one account, with Block / Unblock and Delete. */
-function AccountCard({ id, onClose, onChanged }: { id: number; onClose: () => void; onChanged: () => void }) {
+export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: number; onClose: () => void; onChanged: () => void; embedded?: boolean }) {
   const { data, error, reload } = useFetch<AccountDetail>(`/admin/accounts/${id}`)
   const [confirmName, setConfirmName] = useState('')
   const [deleting, setDeleting] = useState(false)
@@ -139,8 +140,8 @@ function AccountCard({ id, onClose, onChanged }: { id: number; onClose: () => vo
   }
 
   return (
-    <section className="card account-card" aria-label="Account details">
-      <div className="page-head">
+    <section className={`card account-card ${embedded ? 'embedded' : ''}`} aria-label="Account details">
+      {!embedded && <div className="page-head">
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <Avatar name={data.name ?? '?'} src={p?.photo_url} size={56} />
           <div>
@@ -149,12 +150,12 @@ function AccountCard({ id, onClose, onChanged }: { id: number; onClose: () => vo
           </div>
         </div>
         <div className="toolbar"><Link className="btn small primary" to={`/people/${id}`}>Full profile →</Link><button className="btn small" onClick={onClose}>Close</button></div>
-      </div>
+      </div>}
       <div className="toolbar">
-        {blocked ? <span className="pill bad">Blocked</span> : <span className="pill ok">Active</span>}
+        {!embedded && (blocked ? <span className="pill bad">Blocked</span> : <span className="pill ok">Active</span>)}
         {data.verified ? <span className="pill info">✓ Verified</span> : <span className="pill mute">Not verified</span>}
         {data.delegate?.registration && <span className="pill warn">Delegate</span>}
-        {data.roles.map((r) => <span key={r.label + r.org_unit} className="pill info">{r.label}, {r.org_unit}</span>)}
+        {!embedded && data.roles.map((r) => <span key={r.label + r.org_unit} className="pill info">{r.label}, {r.org_unit}</span>)}
       </div>
 
       <div className="verify-box">

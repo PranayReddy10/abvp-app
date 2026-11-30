@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { AccountCard } from './Members'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { VerifiedBadge } from '../components/icons'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
@@ -30,7 +31,7 @@ export default function Person() {
   const { id } = useParams()
   const nav = useNavigate()
   const [tab, setTab] = useState<'posts' | 'followers' | 'following'>('posts')
-  const { data: d, error } = useFetch<Detail>(`/admin/accounts/${id}`)
+  const { data: d, error, reload } = useFetch<Detail>(`/admin/accounts/${id}`)
   const list = useFetch<PostRow[] | PersonRow[]>(`/admin/accounts/${id}/social?tab=${tab}`)
 
   if (error) return <main className="content"><ErrorBox error={error} /><Link to="/members" className="btn small">← Members</Link></main>
@@ -38,27 +39,11 @@ export default function Person() {
   const p = d.profile
   const name = d.name ?? 'No name yet'
   const tel = d.mobile.replace(/\s/g, '')
-  const rows: [string, React.ReactNode][] = [
-    ['Mobile', <a href={`tel:${tel}`} className="mono">{d.mobile}</a>],
-    ['Email', d.email],
-    ['Area', p?.org_unit?.label ?? d.prant],
-    ['Gender', d.gender],
-    ['Date of birth', p?.date_of_birth ? fmtDate(p.date_of_birth) : null],
-    ['College', [d.institution, p?.course, p?.study_year].filter(Boolean).join(' · ') || null],
-    ['Work', d.occupation],
-    ['Vibhags', p?.vibhags.map((v) => v.name).join(', ') || null],
-    ['Responsibilities', p?.responsibilities?.map((r) => r.title).join(', ') || null],
-    ['Languages', p?.languages.join(', ') || null],
-    ['Signed up', d.signed_up_at ? fmtDate(d.signed_up_at) : null],
-    ['Last sign-in', d.last_login_at ? fmtTime(d.last_login_at) : 'Never'],
-    ['Sign-in', [d.has_password ? 'Password' : null, d.google_linked ? 'Google' : null, 'Code on mobile'].filter(Boolean).join(' · ')],
-  ]
 
   return (
     <main className="content person-page">
       <div className="toolbar" style={{ marginBottom: 12 }}>
         <button className="btn small" onClick={() => (window.history.length > 1 ? nav(-1) : nav('/members'))}>← Back</button>
-        <Link className="btn small" to={`/members?open=${d.user_id}`}>Manage account</Link>
       </div>
 
       <section className="card person-head">
@@ -86,20 +71,7 @@ export default function Person() {
       </section>
 
       <div className="grid2 person-grid">
-        <section className="card">
-          <h3 style={{ marginTop: 0 }}>Details</h3>
-          <div className="person-details">
-            {rows.filter(([, v]) => v).map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}
-          </div>
-          {d.events.length > 0 && (
-            <>
-              <h3>Events</h3>
-              <ul className="person-events">
-                {d.events.map((e, i) => <li key={i}><b>{e.title}</b> <span className="muted">· {e.kind} · {e.status}{e.starts_at ? ` · ${fmtDate(e.starts_at)}` : ''}</span></li>)}
-              </ul>
-            </>
-          )}
-        </section>
+        <AccountCard key={d.user_id} id={d.user_id} embedded onChanged={reload} onClose={() => nav('/members')} />
 
         <section className="card">
           <div className="chips" role="tablist" style={{ marginBottom: 12 }}>
