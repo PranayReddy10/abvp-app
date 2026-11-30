@@ -23,15 +23,18 @@ interface Flagged {
   notes: string[]
   hidden: boolean
   pending?: boolean
+  status?: string
   hidden_reason: string | null
   at: string
 }
 
 const TABS = [
+  { key: 'approved', label: 'Approved' },
   { key: 'pending', label: 'Waiting approval' },
-  { key: 'all', label: 'All posts' },
   { key: 'reported', label: 'Reported' },
+  { key: 'rejected', label: 'Not approved' },
   { key: 'hidden', label: 'Hidden' },
+  { key: 'all', label: 'All posts' },
 ]
 
 const AUDIENCE: Record<string, string> = { members: 'Everyone', area: 'District only', vibhag: 'Vibhag' }
@@ -39,7 +42,7 @@ const AUDIENCE: Record<string, string> = { members: 'Everyone', area: 'District 
 /** Community posts members reported, from authors inside the admin's area. */
 export default function Moderation() {
   const [params] = useSearchParams()
-  const [status, setStatus] = useState(params.get('status') ?? 'all')
+  const [status, setStatus] = useState(params.get('status') ?? 'approved')
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const settings = useFetch<{ approval_required: boolean; pending: number; ready?: boolean }>('/admin/moderation/settings')
@@ -77,7 +80,7 @@ export default function Moderation() {
       <div className="page-head">
         <div>
           <h1>Community</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>Every post in your area – members, delegates and guests. Several reports hide a post automatically until someone reviews it.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>Every post in your area – members, delegates and guests. Posts you don’t approve or hide show the author “Not approved” or “Hidden” with your reason. Several reports hide a post automatically until someone reviews it.</p>
         </div>
         <form onSubmit={(e) => { e.preventDefault(); setSearch(q) }}>
           <input className="input" style={{ width: 260 }} placeholder="Search post text" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search posts" />
@@ -101,7 +104,7 @@ export default function Moderation() {
         <button type="button" role="switch" aria-checked={!!settings.data?.approval_required} aria-label="Posts need approval"
           className={`switch ${settings.data?.approval_required ? 'on' : ''}`} disabled={settings.loading} onClick={toggleApproval}><i /></button>
       </section>
-      <Composer onPosted={() => { setStatus('all'); list.reload() }} />
+      <Composer onPosted={() => { setStatus('approved'); list.reload() }} />
       <div className="chips" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={status === t.key} className={`chip ${status === t.key ? 'on' : ''}`} onClick={() => { setStatus(t.key); setFlash(null) }}>
@@ -113,7 +116,7 @@ export default function Moderation() {
       {flash && <div className="notice" role="status">{flash}</div>}
       {!list.data && !list.error && <section className="card"><Skeleton rows={4} /></section>}
       {list.data?.length === 0 && (
-        <section className="card"><Empty>{status === 'pending' ? 'No posts waiting for approval. 🎉' : status === 'all' ? 'No posts yet.' : status === 'reported' ? 'Nothing waiting for review. 🎉' : 'No hidden posts.'}</Empty></section>
+        <section className="card"><Empty>{status === 'pending' ? 'No posts waiting for approval. 🎉' : status === 'approved' ? 'No live posts yet.' : status === 'rejected' ? 'No posts were turned down.' : status === 'all' ? 'No posts yet.' : status === 'reported' ? 'Nothing waiting for review. 🎉' : 'No hidden posts.'}</Empty></section>
       )}
       <div className="mod-list">
         {list.data?.map((p) => (
@@ -124,7 +127,7 @@ export default function Moderation() {
                 <b>{p.author.name}</b> {p.author.verified && <VerifiedBadge />}
                 <div className="muted" style={{ fontSize: 12.5 }}>{[p.author.member_id ?? 'Not a member', p.author.place, p.author.mobile, fmtTime(p.at), AUDIENCE[p.audience] ?? p.audience].filter(Boolean).join(' · ')}</div>
               </div>
-              {p.pending ? <span className="pill warn">Waiting approval</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.is_repost ? <span className="pill mute">Repost</span> : null}
+              {p.pending ? <span className="pill warn">Waiting approval</span> : p.status === 'rejected' ? <span className="pill bad">Not approved</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.is_repost ? <span className="pill mute">Repost</span> : null}
             </header>
             {p.body && <p className="mod-body">{p.body}</p>}
             {p.photo_urls.length > 0 && (
@@ -142,7 +145,7 @@ export default function Moderation() {
               {p.share_url && !p.hidden && <button type="button" className="btn small" style={{ marginLeft: 'auto' }} onClick={() => copyLink(p.share_url!, setFlash)}>🔗 Copy link</button>}
             </div>
             {p.notes.length > 0 && <ul className="mod-notes">{p.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
-            {p.hidden && !p.pending && p.hidden_reason && <p className="muted" style={{ fontSize: 13 }}><Icon name="clock" size={14} /> {p.hidden_reason}</p>}
+            {p.hidden && !p.pending && p.hidden_reason && <p className="muted" style={{ fontSize: 13 }}><Icon name="clock" size={14} /> {p.status === 'rejected' ? 'Reason given to the author: ' : ''}{p.hidden_reason}</p>}
             <footer className="mod-actions">
               {p.pending && (
                 <>
@@ -160,7 +163,7 @@ export default function Moderation() {
                   {p.reports_count > 0 && <button className="btn" disabled={busy === p.id} onClick={() => act(p, 'dismiss')}>Keep, dismiss reports</button>}
                 </>
               )}
-              {p.hidden && !p.pending && <button className="btn good" disabled={busy === p.id} onClick={() => act(p, 'restore')}>Restore post</button>}
+              {p.hidden && !p.pending && <button className="btn good" disabled={busy === p.id} onClick={() => act(p, 'restore')}>{p.status === 'rejected' ? 'Approve after all' : 'Restore post'}</button>}
             </footer>
           </article>
         ))}

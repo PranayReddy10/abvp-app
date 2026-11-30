@@ -715,3 +715,5 @@ tr.click.on td { background: var(--surface-2) }
 .link-card .link-ic { width: 44px; height: 44px; display: grid; place-items: center; font-size: 20px }
 .link-card span { display: grid; min-width: 0 }
 .link-card small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+/* Moderation: show whole photos, not cropped squares */
+.mod-card .photos img { width: 180px; height: 180px; object-fit: contain; background: var(--bg-soft, #f4f4f6) }

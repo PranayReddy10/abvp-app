@@ -48,7 +48,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime'];
+        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime'];
     }
 
     public function author(): BelongsTo
@@ -86,6 +86,29 @@ class Post extends Model
     private static ?bool $hasPending = null;
 
     /** Whether the posts.pending_at column exists (the 2026_11_28 migration has run). */
+    /** Whether the database has the "not approved" column yet (until the server migrates). */
+    public static function canReject(): bool
+    {
+        return self::$hasRejected ??= \Illuminate\Support\Facades\Schema::hasColumn('posts', 'rejected_at');
+    }
+
+    private static ?bool $hasRejected = null;
+
+    /**
+     * Where a post stands: live, waiting for approval, not approved by an admin, hidden by an admin,
+     * or hidden after reports until someone reviews it.
+     */
+    public function status(): string
+    {
+        return match (true) {
+            $this->hidden_at === null => 'live',
+            $this->pending_at !== null => 'pending',
+            $this->rejected_at !== null => 'rejected',
+            $this->hidden_by !== null => 'hidden',
+            default => 'review',
+        };
+    }
+
     public static function canHoldForApproval(): bool
     {
         return self::$hasPending ??= \Illuminate\Support\Facades\Schema::hasColumn('posts', 'pending_at');

@@ -180,7 +180,7 @@ class FeedTest extends TestCase
         $hyd = $this->member('Hyderabad admin');
         RoleAssignment::create(['user_id' => $hyd->id, 'role' => 'district_admin', 'org_unit_id' => OrgUnit::where('name', 'Hyderabad')->value('id')]);
         Sanctum::actingAs($hyd);
-        $this->getJson('/api/v1/admin/moderation')->assertJsonPath('data.0.reports_count', 5)->assertJsonPath('data.0.reasons.0.count', 5);
+        $this->getJson('/api/v1/admin/moderation?status=reported')->assertJsonPath('data.0.reports_count', 5)->assertJsonPath('data.0.reasons.0.count', 5);
         $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'hide', 'reason' => 'Abusive language'])->assertJsonPath('data.hidden', true);
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_hidden')->count());
     }
@@ -231,6 +231,22 @@ class FeedTest extends TestCase
 
         Sanctum::actingAs($reader);
         $this->getJson('/api/v1/feed')->assertJsonCount(2, 'data');
+
+        // Not approving: the author sees "Not approved" with the reason; admins find it under Not approved.
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/moderation')->assertJsonCount(2, 'data'); // Approved tab first: both live posts
+        $no = $this->createPost($author, ['body' => 'Buy my phone'])->json('data.id');
+        Sanctum::actingAs($admin);
+        $this->postJson("/api/v1/admin/moderation/posts/$no", ['action' => 'hide', 'reason' => 'No selling, please'])->assertOk();
+        $this->getJson('/api/v1/admin/moderation?status=rejected')->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'rejected');
+        $this->getJson('/api/v1/admin/moderation?status=hidden')->assertJsonCount(0, 'data');
+        $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_hidden')->where('title', 'Your post was not approved')->count());
+        Sanctum::actingAs($author);
+        $mine = collect($this->getJson('/api/v1/feed')->json('data'))->firstWhere('id', $no);
+        $this->assertSame('rejected', $mine['status']);
+        $this->assertSame('No selling, please', $mine['status_reason']);
+        Sanctum::actingAs($reader);
+        $this->assertNull(collect($this->getJson('/api/v1/feed')->json('data'))->firstWhere('id', $no));
 
         // Switched off: posts go live again.
         Sanctum::actingAs($admin);

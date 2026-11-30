@@ -345,6 +345,9 @@ class FeedController extends Controller
                 'is_mine' => $p->user_id === $viewer->id,
                 'hidden' => $p->hidden_at !== null,
                 'pending' => $p->pending_at !== null && $p->hidden_at !== null,
+                // live | pending | rejected | hidden | review – the reason only for the author.
+                'status' => $p->status(),
+                'status_reason' => $p->user_id === $viewer->id && $p->hidden_at !== null ? $p->hidden_reason : null,
                 'at' => $p->created_at->toIso8601String(),
             ];
         };

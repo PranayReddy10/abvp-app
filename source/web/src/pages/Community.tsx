@@ -12,7 +12,7 @@ import { useFetch } from '../useFetch'
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
   id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]
-  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; at: string
+  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string
   repost_of: Post | null
   videos?: Video[]
   share_url?: string
@@ -30,13 +30,41 @@ function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
 }
 
 function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) => void }) {
+  const [at, setAt] = useState(0)
+  const strip = useRef<HTMLDivElement>(null)
   if (!urls.length) return null
-  return <div className={`photos ${urls.length === 1 ? 'one' : ''}`}>{urls.slice(0, 4).map((u, i) => (
-    <button key={u} className="photo-btn" onClick={(e) => { e.stopPropagation(); onOpen(u) }} style={{ position: 'relative' }}>
+  const go = (i: number) => strip.current?.scrollTo({ left: i * strip.current.clientWidth, behavior: 'smooth' })
+  // The whole photo, never cropped: a soft blurred copy fills the space around it.
+  const slide = (u: string, i: number) => (
+    <button key={u} className="pg-slide" onClick={(e) => { e.stopPropagation(); onOpen(u) }} aria-label={`Open photo ${i + 1}`}>
+      <span className="pg-blur" style={{ backgroundImage: `url("${u}")` }} />
       <img src={u} alt="" loading="lazy" />
-      {i === 3 && urls.length > 4 && <span className="more-photos">+{urls.length - 4}</span>}
     </button>
-  ))}</div>
+  )
+  if (urls.length === 1) return <div className="pg one">{slide(urls[0], 0)}</div>
+  return (
+    <div className="pg many" onClick={(e) => e.stopPropagation()}>
+      <div className="pg-strip" ref={strip} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}>
+        {urls.map(slide)}
+      </div>
+      <span className="pg-count">{at + 1}/{urls.length}</span>
+      {at > 0 && <button className="pg-arrow l" aria-label="Previous photo" onClick={() => go(at - 1)}>‹</button>}
+      {at < urls.length - 1 && <button className="pg-arrow r" aria-label="Next photo" onClick={() => go(at + 1)}>›</button>}
+      <div className="pg-dots">{urls.map((_, i) => <i key={i} className={i === at ? 'on' : ''} />)}</div>
+    </div>
+  )
+}
+
+/** What the author sees on their own post that is not public: waiting, not approved (with the admin's reason), or hidden. */
+function PostStatus({ p }: { p: Post }) {
+  const st = p.status ?? (p.pending ? 'pending' : 'review')
+  const label = { pending: 'Waiting for approval – only you can see it', rejected: 'Not approved by an admin – only you can see it', hidden: 'Hidden by an admin – only you can see it', review: 'Hidden after reports – waiting for review', live: '' }[st]
+  return (
+    <div className={`post-status ${st}`}>
+      <b>{st === 'pending' ? '⏳' : '⛔'} {label}</b>
+      {p.status_reason && st !== 'pending' && <span>Reason: {p.status_reason}</span>}
+    </div>
+  )
 }
 
 /** A post's video: the clip itself, YouTube (plays here on tap), or a link card. */
@@ -86,7 +114,7 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
   return (
     <motion.article className="post clickable" layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .97 }} transition={{ delay: Math.min(i, 6) * .04 }} onClick={onOpen}>
       {s !== p && <span className="muted" style={{ fontSize: 13, fontWeight: 700, display: 'flex', gap: 6 }}><Icon name="repeat" size={14} /> {p.is_mine ? 'You' : p.author.name} reposted</span>}
-      {p.hidden && <span className="status-pill bad" style={{ justifySelf: 'start' }}>{p.pending ? 'Waiting for approval – only you can see it' : 'Hidden – waiting for review'}</span>}
+      {p.hidden && <PostStatus p={p} />}
       <div className="who">
         <Avatar name={s.author.name} src={s.author.photo_url} size={44} />
         <div style={{ minWidth: 0 }}>
@@ -105,7 +133,7 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
         <motion.button className={s.liked ? 'on' : ''} onClick={onLike} whileTap={{ scale: 1.35 }} aria-label={s.liked ? 'Unlike' : 'Like'}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill={s.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg> {s.likes || ''}
         </motion.button>
-        <button onClick={onShare} aria-label="Share"><Icon name="send" size={18} /> Share</button>
+        {!p.hidden && <button onClick={onShare} aria-label="Share"><Icon name="send" size={18} /> Share</button>}
       </div>
     </motion.article>
   )

@@ -43,7 +43,7 @@ class AreasAndModerationTest extends TestCase
         $guest = User::create(['mobile' => '+919811155566', 'name' => 'Delegate Ravi']);
         Post::create(['user_id' => $guest->id, 'body' => 'Delegate post', 'audience' => 'members']);
 
-        $this->getJson('/api/v1/admin/moderation')->assertOk()->assertJsonCount(0, 'data'); // nothing reported
+        $this->getJson('/api/v1/admin/moderation?status=reported')->assertOk()->assertJsonCount(0, 'data'); // nothing reported
         $all = collect($this->getJson('/api/v1/admin/moderation?status=all')->assertOk()->json('data'));
         $this->assertSame(['Delegate post', 'From the admin'], $all->pluck('body')->all());
         $this->assertSame('Delegate Ravi', $all->first()['author']['name']);

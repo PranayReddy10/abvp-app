@@ -20,13 +20,16 @@ class ModerationController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['status' => ['nullable', 'in:all,reported,hidden,pending'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer']]);
+        $request->validate(['status' => ['nullable', 'in:approved,all,reported,hidden,pending,rejected'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer']]);
         $this->authorizeIn('feed.moderate');
-        $status = $request->input('status', 'reported');
+        $status = $request->input('status', 'approved');
+        $rej = Post::canReject();
 
         $posts = Post::query()
             ->when(! $this->national($request), fn ($q) => $q->whereIn('user_id', $this->access->scopeQuery(MemberProfile::query(), $request->user(), 'feed.moderate')->select('user_id')))
-            ->when($status === 'hidden', fn ($q) => Post::canHoldForApproval() ? $q->whereNotNull('hidden_at')->whereNull('pending_at') : $q->whereNotNull('hidden_at'))
+            ->when($status === 'approved', fn ($q) => $q->whereNull('hidden_at'))
+            ->when($status === 'hidden', fn ($q) => (Post::canHoldForApproval() ? $q->whereNotNull('hidden_at')->whereNull('pending_at') : $q->whereNotNull('hidden_at'))->when($rej, fn ($w) => $w->whereNull('rejected_at')))
+            ->when($status === 'rejected', fn ($q) => $rej ? $q->whereNotNull('rejected_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
             ->when($status === 'pending', fn ($q) => Post::canHoldForApproval() ? $q->whereNotNull('pending_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
             ->when($status === 'reported', fn ($q) => $q->where('reports_count', '>', 0)->whereNull('reviewed_at')->orderByDesc('reports_count'))
             ->when($request->input('q'), fn ($q, $t) => $q->where('body', 'like', "%$t%"))
@@ -52,6 +55,7 @@ class ModerationController extends Controller
             'hidden' => $p->hidden_at !== null,
             'pending' => $p->pending_at !== null && $p->hidden_at !== null,
             'hidden_reason' => $p->hidden_reason,
+            'status' => $p->status(),
             'at' => $p->created_at->toIso8601String(),
         ]));
     }
@@ -66,8 +70,8 @@ class ModerationController extends Controller
 
         $wasPending = Post::canHoldForApproval() && $post->pending_at !== null;
         match ($data['action']) {
-            'hide' => $post->forceFill(['hidden_at' => now(), 'hidden_by' => $request->user()->id, 'hidden_reason' => $data['reason'], 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []))->save(),
-            'restore', 'approve' => $post->forceFill(['hidden_at' => null, 'hidden_by' => null, 'hidden_reason' => null, 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []))->save(),
+            'hide' => $post->forceFill(['hidden_at' => now(), 'hidden_by' => $request->user()->id, 'hidden_reason' => $data['reason'], 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []) + ($wasPending && Post::canReject() ? ['rejected_at' => now()] : []))->save(),
+            'restore', 'approve' => $post->forceFill(['hidden_at' => null, 'hidden_by' => null, 'hidden_reason' => null, 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []) + (Post::canReject() ? ['rejected_at' => null] : []))->save(),
             'dismiss' => $post->forceFill(['reviewed_at' => now()])->save(),
         };
         if ($data['action'] === 'hide') {
