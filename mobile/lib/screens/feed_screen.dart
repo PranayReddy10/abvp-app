@@ -2323,6 +2323,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               Fact(t('College'), p['institution'] as String),
                             if (p['mobile'] != null)
                               Fact(t('Mobile'), p['mobile'] as String),
+                            if (p['email'] != null)
+                              Fact(t('Email'), p['email'] as String),
                           ],
                         ),
                       ),
