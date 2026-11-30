@@ -1,0 +1,97 @@
+<?php
+/**
+ * Shared post links (abvpconnect.org/community/post/123) for WhatsApp, Facebook, X, LinkedIn,
+ * Telegram and search engines. Those crawlers do not run JavaScript, so this fills the post's
+ * title, text and photo into the page's meta tags, then serves the normal website (people still
+ * land on the post inside the app as usual). Only posts meant for all members show their content;
+ * the API decides that. If the API cannot be reached, the plain site page is served.
+ */
+declare(strict_types=1);
+
+$api = getenv('ABVP_API_URL') ?: 'https://api.abvpconnect.org/api/v1';
+$id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
+$html = (string) @file_get_contents(__DIR__ . '/index.html');
+
+function fetch_json(string $url): ?array
+{
+    $body = false;
+    if (function_exists('curl_init')) {
+        $c = curl_init($url);
+        curl_setopt_array($c, [CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 4, CURLOPT_CONNECTTIMEOUT => 2,
+            CURLOPT_HTTPHEADER => ['Accept: application/json'], CURLOPT_FOLLOWLOCATION => false]);
+        $body = curl_exec($c);
+        $code = (int) curl_getinfo($c, CURLINFO_HTTP_CODE);
+        curl_close($c);
+        if ($code !== 200) {
+            $body = false;
+        }
+    } elseif (ini_get('allow_url_fopen')) {
+        $ctx = stream_context_create(['http' => ['timeout' => 4, 'header' => "Accept: application/json\r\n"]]);
+        $body = @file_get_contents($url, false, $ctx);
+    }
+    $json = $body ? json_decode((string) $body, true) : null;
+
+    return is_array($json) && ($json['success'] ?? false) ? ($json['data'] ?? null) : null;
+}
+
+function e(string $s): string
+{
+    return htmlspecialchars($s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+}
+
+/** Replace the content of <meta property|name="$key" ...>, or add the tag if it is missing. */
+function set_meta(string $html, string $attr, string $key, string $value): string
+{
+    $re = '/<meta\s+' . $attr . '="' . preg_quote($key, '/') . '"\s+content="[^"]*"\s*\/?>/i';
+    $tag = '<meta ' . $attr . '="' . $key . '" content="' . e($value) . '" />';
+    $out = preg_replace($re, $tag, $html, 1, $n);
+
+    return $n ? $out : str_replace('</head>', "    $tag\n  </head>", $html);
+}
+
+$d = $id > 0 ? fetch_json("$api/share/posts/$id") : null;
+if ($d && $html !== '') {
+    $title = $d['title'] . ' · ABVP Connect';
+    $html = preg_replace('/<title>.*?<\/title>/s', '<title>' . e($title) . '</title>', $html, 1);
+    $html = set_meta($html, 'name', 'description', $d['description']);
+    $html = preg_replace('/<link rel="canonical" href="[^"]*"\s*\/?>/', '<link rel="canonical" href="' . e($d['url']) . '" />', $html, 1);
+    foreach ([
+        'og:type' => $d['public'] ? 'article' : 'website',
+        'og:url' => $d['url'],
+        'og:title' => $d['title'],
+        'og:description' => $d['description'],
+        'og:image' => $d['image'],
+        'og:image:alt' => $d['image_alt'] ?? 'ABVP Connect',
+    ] as $k => $v) {
+        $html = set_meta($html, 'property', $k, (string) $v);
+    }
+    // Our own photos have no fixed size: drop the 1200x630 hints that belong to the default card.
+    if ($d['image'] !== 'https://abvpconnect.org/og-image.jpg') {
+        $html = preg_replace('/\s*<meta property="og:image:(width|height)" content="\d+"\s*\/?>/', '', $html);
+    }
+    foreach (['twitter:card' => 'summary_large_image', 'twitter:title' => $d['title'], 'twitter:description' => $d['description'], 'twitter:image' => $d['image']] as $k => $v) {
+        $html = set_meta($html, 'name', $k, (string) $v);
+    }
+    if (! $d['public']) {
+        $html = set_meta($html, 'name', 'robots', 'noindex, follow');
+    } else {
+        $html = set_meta($html, 'property', 'article:published_time', (string) $d['published_at']);
+        $ld = [
+            '@context' => 'https://schema.org',
+            '@type' => 'SocialMediaPosting',
+            'url' => $d['url'],
+            'headline' => $d['title'],
+            'articleBody' => $d['description'],
+            'image' => $d['image'],
+            'datePublished' => $d['published_at'],
+            'author' => ['@type' => 'Person', 'name' => $d['author']],
+            'publisher' => ['@type' => 'Organization', 'name' => 'ABVP Connect', 'url' => 'https://abvpconnect.org/'],
+        ];
+        $html = str_replace('</head>', '    <script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . "</script>\n  </head>", $html);
+    }
+}
+
+header('Content-Type: text/html; charset=utf-8');
+header('Cache-Control: public, max-age=300');
+header('X-Content-Type-Options: nosniff');
+echo $html;

@@ -6,7 +6,7 @@ import { api } from '../api'
 import { Photos, Videos, type Video } from '../components/PostMedia'
 import { nameOf, useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Reveal, Skeleton, ago, Tick } from '../components/ui'
-import { useSeo } from '../seo'
+import { applySeo, useSeo } from '../seo'
 import { track } from '../analytics'
 import { useFetch } from '../useFetch'
 
@@ -217,6 +217,14 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: numbe
   const [err, setErr] = useState<unknown>(null)
   const [replies, setReplies] = useState<Reply[] | null>(null)
   useEffect(() => { if (d.data) setReplies(d.data.replies) }, [d.data])
+  // The open post names the browser tab and its share preview; closing it puts the Community page back.
+  useEffect(() => {
+    const p = d.data
+    if (!p) return
+    const text = (p.body ?? '').replace(/\s+/g, ' ').trim()
+    applySeo({ title: text ? `${p.author.name}: ${text.slice(0, 60)}${text.length > 60 ? '…' : ''}` : `${p.author.name} on ABVP Connect`, description: text.slice(0, 200) || 'A post on ABVP Connect.', path: `/community/post/${p.id}`, noindex: p.audience !== 'members' })
+    return () => applySeo({ title: 'Community', description: 'Posts, photos and updates from ABVP members across Bharat – share the work of your unit.', path: '/community' })
+  }, [d.data])
   async function reply(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null)
     try { const r = await api.post<Reply>(`/posts/${id}/comments`, { body: text }); setReplies([...(replies ?? []), r.data]); setText(''); onChanged(id, 1) } catch (x) { setErr(x) } finally { setBusy(false) }

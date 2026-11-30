@@ -5,6 +5,8 @@ RewriteEngine On
 RewriteRule ^(api|admin|source|docs|web|src|public|node_modules|vendor|storage)(/|$) - [F,L]
 RewriteRule ^(README\.md|build\.sh|composer\.(json|lock)|package(-lock)?\.json|artisan|vite\.config\.ts|tsconfig.*\.json|eslint\.config\.js)$ - [F,L]
 RewriteRule (^|/)\.(?!well-known) - [F,L]
+# Shared post links get the post's title, text and photo in their preview (WhatsApp, Facebook, X…).
+RewriteRule ^community/post/([0-9]+)/?$ share.php?post=$1 [QSA,L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [QSA,L]

@@ -68,6 +68,9 @@ Route::prefix('v1')->group(function () {
         // One search box (signed-in users get more) and the website's public settings.
         Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search']);
         Route::get('site', [\App\Http\Controllers\Api\V1\SearchController::class, 'site']);
+        // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
+        Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
+        Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');
     });
 
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {

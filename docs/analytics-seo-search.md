@@ -73,3 +73,13 @@ What each person can find:
 | Delegates (form filled) | + places in the conference guide: stays, food halls, transport desks, sessions, exhibition, emergency… |
 
 Server: `GET /api/v1/search?q=…` (2–60 characters). Admin setting: `GET/PUT /api/v1/admin/settings/website` (super admins). Public: `GET /api/v1/site`.
+
+## Shared post links (link previews)
+
+When someone shares a post (`https://abvpconnect.org/community/post/123`) in WhatsApp, Facebook, X, LinkedIn or Telegram, the preview card shows the author, the post text and its first photo (or the YouTube thumbnail).
+
+- `.htaccess` sends `/community/post/<id>` to `share.php`. That page fills the post's title, description, image, canonical link and `SocialMediaPosting` structured data into the normal website page. Crawlers read those tags; people get the normal website.
+- The details come from `GET /api/v1/share/posts/<id>` and the photo from `GET /api/v1/share/posts/<id>/image`. These need no sign-in.
+- Only **live posts meant for all members** show their content. District or Vibhag posts, hidden, not-approved or waiting posts, and deleted posts show a plain "A post on ABVP Connect" card marked `noindex`.
+- To test a link: paste it into https://developers.facebook.com/tools/debug/ (press "Scrape again" after changes). WhatsApp caches previews for a while, so a link shared before an update can keep its old card.
+- If PHP cannot reach the API (both on the same server), the normal page is served, with the default card.
