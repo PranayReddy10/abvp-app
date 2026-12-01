@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/api_client.dart';
@@ -51,6 +52,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   String? _tag;
   Position? _here;
   bool _locating = false;
+  String? _day; // sessions: the day shown (YYYY-MM-DD, India time)
 
   GuideKind get k => kindOf(widget.kind);
 
@@ -641,95 +643,265 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   ];
 
   // ---- Baithak: the programme, day by day ----
+  /// Times come in UTC; the programme always reads in India time.
+  static DateTime _ist(String iso) =>
+      DateTime.parse(iso).toUtc().add(const Duration(hours: 5, minutes: 30));
+  static String _dayKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+  static String _hm(DateTime d) => DateFormat('h:mm a').format(d);
+
   List<Widget> _sessions(List<Json> items) {
-    final out = <Widget>[];
-    String? day;
-    for (final (i, it) in items.indexed) {
-      final t = (it['timings'] as String?) ?? '';
-      final parts = t.split(' · ');
-      final d = parts.length > 1 ? parts.first : null;
-      if (d != null && d != day) {
-        day = d;
-        out.add(
-          Padding(
-            padding: EdgeInsets.only(top: out.isEmpty ? 0 : 10, bottom: 10),
-            child: Text(
-              d,
-              style: const TextStyle(
-                fontFamily: 'Anek',
-                fontSize: 20,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        );
-      }
-      out.add(
-        FadeSlideIn(
-          index: i,
-          child: IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                SizedBox(
-                  width: 74,
-                  child: Text(
-                    parts.length > 1 ? parts.last.split('–').first.trim() : t,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: k.b,
-                      fontSize: 13.5,
-                    ),
+    final timed = items.where((i) => i['starts_at'] != null).toList()
+      ..sort(
+        (a, b) =>
+            (a['starts_at'] as String).compareTo(b['starts_at'] as String),
+      );
+    final untimed = items.where((i) => i['starts_at'] == null).toList();
+    final days = <String>[];
+    for (final s in timed) {
+      final d = _dayKey(_ist(s['starts_at'] as String));
+      if (!days.contains(d)) days.add(d);
+    }
+    final today = _dayKey(
+      DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)),
+    );
+    final day = days.contains(_day)
+        ? _day!
+        : (days.contains(today) ? today : days.firstOrNull);
+    final now = DateTime.now().toUtc().add(
+      const Duration(hours: 5, minutes: 30),
+    );
+    final list = timed
+        .where((s) => _dayKey(_ist(s['starts_at'] as String)) == day)
+        .toList();
+
+    return [
+      if (days.isNotEmpty)
+        SizedBox(
+          height: 84,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: days.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (_, n) {
+              final d = DateTime.parse(days[n]);
+              final on = days[n] == day;
+              return Pressable(
+                onTap: () => setState(() => _day = days[n]),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 104,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
                   ),
-                ),
-                Container(
-                  width: 3,
-                  margin: const EdgeInsets.only(right: 12),
                   decoration: BoxDecoration(
-                    gradient: k.gradient,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Panel(
-                      onTap: () => _open(it),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            it['title'] as String,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 16,
-                            ),
-                          ),
-                          if (it['subtitle'] != null)
-                            Text(
-                              it['subtitle'] as String,
-                              style: const TextStyle(color: AppColors.muted),
-                            ),
-                          if (it['location'] != null) ...[
-                            const SizedBox(height: 6),
-                            _Line(
-                              Icons.place_rounded,
-                              it['location'] as String,
-                            ),
-                          ],
-                        ],
-                      ),
+                    gradient: on ? k.gradient : null,
+                    color: on ? null : AppColors.surface,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: on ? Colors.transparent : AppColors.line,
                     ),
                   ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        t('Day {x}', {'x': '${n + 1}'}).toUpperCase(),
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .6,
+                          color: on ? Colors.white70 : AppColors.muted,
+                        ),
+                      ),
+                      Text(
+                        DateFormat('d MMM').format(d),
+                        style: TextStyle(
+                          fontFamily: 'Anek',
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                          color: on ? Colors.white : AppColors.ink,
+                        ),
+                      ),
+                      Text(
+                        days[n] == today
+                            ? t('Today')
+                            : DateFormat('EEE').format(d),
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: on ? Colors.white70 : AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
+              );
+            },
           ),
         ),
-      );
-    }
-    return out;
+      const SizedBox(height: 16),
+      for (final (i, s) in list.indexed)
+        FadeSlideIn(index: i, child: _sessionRow(s, now)),
+      if (untimed.isNotEmpty) ...[
+        if (list.isNotEmpty) const SizedBox(height: 12),
+        ..._cards(untimed),
+      ],
+      if (timed.isEmpty && untimed.isEmpty)
+        Text(
+          t('The programme will appear here.'),
+          style: const TextStyle(color: AppColors.muted),
+        ),
+    ];
+  }
+
+  Widget _sessionRow(Json s, DateTime now) {
+    final start = _ist(s['starts_at'] as String);
+    final end = s['ends_at'] != null
+        ? _ist(s['ends_at'] as String)
+        : start.add(const Duration(hours: 1));
+    final live = !now.isBefore(start) && now.isBefore(end);
+    final done = !now.isBefore(end);
+    final accent = hexColor(s['color'] as String?) ?? k.b;
+    final speakers = (s['speakers'] as List? ?? [])
+        .cast<Map<String, dynamic>>();
+    return Opacity(
+      opacity: done ? 0.6 : 1,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: 66,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      _hm(start),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                      ),
+                    ),
+                    if (s['ends_at'] != null)
+                      Text(
+                        _hm(end),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+            SizedBox(
+              width: 22,
+              child: Stack(
+                alignment: Alignment.topCenter,
+                children: [
+                  Container(width: 2, color: AppColors.line),
+                  Container(
+                    margin: const EdgeInsets.only(top: 18),
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: accent,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.ground, width: 3),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12, left: 4),
+                child: Panel(
+                  onTap: () => _open(s),
+                  padding: const EdgeInsets.all(14),
+                  child: Container(
+                    decoration: BoxDecoration(
+                      border: Border(left: BorderSide(color: accent, width: 3)),
+                    ),
+                    padding: const EdgeInsets.only(left: 10),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (live)
+                          Text(
+                            '● ${t('Now')}',
+                            style: const TextStyle(
+                              color: AppColors.bad,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12,
+                            ),
+                          ),
+                        Text(
+                          s['title'] as String,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 16,
+                          ),
+                        ),
+                        if (s['subtitle'] != null)
+                          Text(
+                            s['subtitle'] as String,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        for (final sp in speakers)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.mic_rounded,
+                                  size: 15,
+                                  color: accent,
+                                ),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: Text.rich(
+                                    TextSpan(
+                                      children: [
+                                        TextSpan(
+                                          text: sp['name'] as String,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                        if (sp['role'] != null)
+                                          TextSpan(
+                                            text: ' · ${sp['role']}',
+                                            style: const TextStyle(
+                                              color: AppColors.muted,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                    style: const TextStyle(fontSize: 13.5),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        if (s['location'] != null) ...[
+                          const SizedBox(height: 6),
+                          _Line(Icons.place_rounded, s['location'] as String),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // ---- Emergency: one big button and every number ----
@@ -1735,11 +1907,48 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                           accent,
                           swatch: it['color'] != null ? accent : null,
                         ),
-                      if (it['timings'] != null)
+                      if (it['starts_at'] != null)
+                        _InfoRow(
+                          Icons.schedule_rounded,
+                          DateFormat('EEEE, d MMMM').format(
+                            _GuideSectionScreenState._ist(
+                              it['starts_at'] as String,
+                            ),
+                          ),
+                          [
+                            _GuideSectionScreenState._hm(
+                              _GuideSectionScreenState._ist(
+                                it['starts_at'] as String,
+                              ),
+                            ),
+                            if (it['ends_at'] != null)
+                              _GuideSectionScreenState._hm(
+                                _GuideSectionScreenState._ist(
+                                  it['ends_at'] as String,
+                                ),
+                              ),
+                          ].join(' – '),
+                          accent,
+                        )
+                      else if (it['timings'] != null)
                         _InfoRow(
                           Icons.schedule_rounded,
                           tr('d.timings'),
                           it['timings'] as String,
+                          accent,
+                        ),
+                      if ((it['speakers'] as List? ?? []).isNotEmpty)
+                        _InfoRow(
+                          Icons.mic_rounded,
+                          t('Addressing'),
+                          (it['speakers'] as List)
+                              .cast<Map<String, dynamic>>()
+                              .map(
+                                (x) => x['role'] != null
+                                    ? '${x['name']} – ${x['role']}'
+                                    : x['name'] as String,
+                              )
+                              .join('\n'),
                           accent,
                         ),
                       if (km != null || it['travel_time'] != null)
