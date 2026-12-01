@@ -139,7 +139,9 @@ function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => void }) 
           <div className="info">
             {item.location && <div><Icon name="pin" /><span><small>Where</small><b>{item.location}</b></span></div>}
             {item.landmark && <div><Icon name="eye" /><span><small>{item.kind === 'emergency' ? 'Note' : 'Look for'}</small><b>{item.color && <i style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: item.color, marginRight: 6 }} />}{item.landmark}</b></span></div>}
-            {item.timings && <div><Icon name="clock" /><span><small>Timings</small><b>{item.timings}</b></span></div>}
+            {item.starts_at && <div><Icon name="clock" /><span><small>{istDayLabel(item.starts_at)}</small><b>{istTime(item.starts_at)}{item.ends_at ? ` – ${istTime(item.ends_at)}` : ''}</b></span></div>}
+            {!item.starts_at && item.timings && <div><Icon name="clock" /><span><small>Timings</small><b>{item.timings}</b></span></div>}
+            {(item.speakers?.length ?? 0) > 0 && <div><Icon name="mic" /><span><small>Addressing</small><b>{item.speakers!.map((x) => (x.role ? `${x.name} – ${x.role}` : x.name)).join(', ')}</b></span></div>}
             {(item.distance_km !== null || item.travel_time) && <div><Icon name="route" /><span><small>{item.kind === 'arrival' ? 'To the venue' : 'From the venue'}</small><b>{[item.distance_km !== null && `${item.distance_km} km${item.distance_is_road ? '' : ' (straight line)'}`, item.travel_time].filter(Boolean).join(' · ')}</b></span></div>}
           </div>
           {item.directions_url && <a className="btn primary block" href={item.directions_url} target="_blank" rel="noreferrer"><Icon name="route" /> {item.kind === 'arrival' ? 'Route to venue' : 'Directions'}</a>}
@@ -273,6 +275,8 @@ export function GuideSection() {
         ))}
       </div>
     )
+  } else if (kind === 'session') {
+    body = <Programme items={items} onOpen={setOpen} />
   } else if (kind === 'emergency') {
     const isNum = (i: GuideItem) => i.contacts.length > 0 && i.contacts.every((c) => (c.phone ?? '').replace(/\D/g, '').length < 6)
     const nums = items.filter(isNum)
@@ -342,7 +346,7 @@ export function GuideSection() {
             <Link to={`/guide/${id}`} className="btn glass sm" style={{ marginBottom: 18 }}><Icon name="back" size={16} /> Guide</Link>
             <div className="hi" style={{ fontSize: 22, opacity: .85, fontWeight: 600 }}>{k.hindi}</div>
             <h1>{kind === 'stay' && prant ? prant : k.title}</h1>
-            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'stay' && !prant ? `${prants.length} prants · ${items.length} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
+            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'session' ? `${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size || 1} day${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size === 1 ? '' : 's'} · ${items.length} session${items.length === 1 ? '' : 's'}` : kind === 'stay' && !prant ? `${prants.length} prants · ${items.length} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
           </div>
           <motion.span initial={{ scale: .6, rotate: -15, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }}
             style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }}><Icon name={k.icon} size={44} /></motion.span>
@@ -356,6 +360,73 @@ export function GuideSection() {
           <button className="icon-btn" aria-label="Close" style={{ position: 'absolute', top: 20, right: 20 }}><Icon name="close" /></button>
         </motion.div>
       )}</AnimatePresence>
+    </div>
+  )
+}
+
+// The programme is always in India time, wherever the reader is.
+const IST = 'Asia/Kolkata'
+const istDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+const istTime = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+const istDayLabel = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso))
+
+/** Sessions day by day: Day 1, Day 2… tabs, then each time slot with the programme, the hall and who is addressing. */
+function Programme({ items, onOpen }: { items: GuideItem[]; onOpen: (i: GuideItem) => void }) {
+  const timed = items.filter((i) => i.starts_at).sort((a, b) => a.starts_at!.localeCompare(b.starts_at!))
+  const untimed = items.filter((i) => !i.starts_at)
+  const days = [...new Set(timed.map((i) => istDay(i.starts_at!)))]
+  const today = istDay(new Date().toISOString())
+  const [day, setDay] = useState(() => (days.includes(today) ? today : days[0] ?? ''))
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t) }, [])
+  const list = timed.filter((i) => istDay(i.starts_at!) === day)
+  if (timed.length === 0 && untimed.length === 0) return <p className="muted">The programme will appear here.</p>
+  return (
+    <div className="prog">
+      {days.length > 0 && (
+        <div className="prog-days" role="tablist" aria-label="Days">
+          {days.map((d, n) => (
+            <button key={d} role="tab" aria-selected={d === day} className={d === day ? 'on' : ''} onClick={() => setDay(d)}>
+              <small>Day {n + 1}</small>
+              <b>{new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${d}T00:00:00Z`))}</b>
+              <span>{new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${d}T00:00:00Z`))}{d === today ? ' · Today' : ''}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="prog-list">
+        {list.map((s, i) => {
+          const start = Date.parse(s.starts_at!)
+          const end = s.ends_at ? Date.parse(s.ends_at) : start + 60 * 60 * 1000
+          const live = now >= start && now < end
+          const done = now >= end
+          return (
+            <motion.button key={s.id} className={`prog-row ${live ? 'live' : ''} ${done ? 'done' : ''}`} onClick={() => onOpen(s)}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * .04 }}
+              style={{ ['--acc' as string]: s.color ?? '#E3620C' }}>
+              <span className="prog-time"><b>{istTime(s.starts_at!)}</b>{s.ends_at && <small>{istTime(s.ends_at)}</small>}</span>
+              <span className="prog-dot" aria-hidden />
+              <span className="prog-body">
+                {live && <span className="prog-live">● Now</span>}
+                <b className="prog-title">{s.title}</b>
+                {s.subtitle && <span className="muted">{s.subtitle}</span>}
+                {(s.speakers?.length ?? 0) > 0 && (
+                  <span className="prog-speakers">
+                    {s.speakers!.map((x) => <span key={x.name}><Icon name="mic" size={14} /> <b>{x.name}</b>{x.role && <small> · {x.role}</small>}</span>)}
+                  </span>
+                )}
+                {s.location && <span className="prog-where"><Icon name="pin" size={14} /> {s.location}</span>}
+              </span>
+            </motion.button>
+          )
+        })}
+      </div>
+      {untimed.length > 0 && (
+        <>
+          <h3 style={{ fontSize: 20, fontWeight: 800, margin: '28px 0 12px' }}>More sessions</h3>
+          <div className="items">{untimed.map((it, i) => <ItemCard key={it.id} item={it} i={i} onOpen={() => onOpen(it)} extra={it.timings ?? undefined} />)}</div>
+        </>
+      )}
     </div>
   )
 }

@@ -759,3 +759,14 @@ tr.click.on td { background: var(--surface-2) }
 .person-row:hover { background: var(--surface-2) }
 @media (max-width: 860px) { .person-grid { grid-template-columns: 1fr } .person-stats { grid-template-columns: repeat(2, minmax(0, 1fr)) } .person-details div { grid-template-columns: 110px minmax(0, 1fr) } }
 .account-card.embedded { position: static }
+
+/* Programme (sessions) day by day */
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
+@media (max-width: 560px) { .row3 { grid-template-columns: 1fr 1fr } .row3 > :first-child { grid-column: 1 / -1 } }
+.speaker-row { margin-bottom: 8px }
+.sched { display: grid; gap: 18px }
+.sched-day h4 { margin: 0 0 8px; font-size: 15px; color: var(--saffron); text-transform: uppercase; letter-spacing: .04em }
+.sched-row { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 14px; width: 100%; text-align: left; font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--gi); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; cursor: pointer }
+.sched-row:hover { box-shadow: var(--shadow-md) }
+.sched-time { display: grid; font-weight: 800; font-size: 15px } .sched-time small { color: var(--muted); font-weight: 600 }
+.sched-body { display: grid; gap: 3px; min-width: 0 } .sched-sp { font-size: 13.5px; color: var(--ink) }

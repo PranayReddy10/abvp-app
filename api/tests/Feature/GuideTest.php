@@ -256,4 +256,27 @@ class GuideTest extends TestCase
 
         $this->deleteJson("/api/v1/admin/guide-items/{$g}/videos/0")->assertOk()->assertJsonCount(1, 'data.videos');
     }
+
+    public function test_sessions_have_time_slots_and_speakers_and_read_in_time_order(): void
+    {
+        $admin = $this->admin();
+        $event = $this->conference($admin);
+        $event->forceFill(['guide_enabled' => true])->save();
+        Sanctum::actingAs($admin);
+
+        $url = "/api/v1/admin/events/{$event->id}/guide/items";
+        $this->postJson($url, ['kind' => 'session', 'title' => 'Samapan', 'location' => 'Main stage',
+            'starts_at' => '2026-12-25T16:00', 'ends_at' => '2026-12-25T17:30'])->assertCreated();
+        $this->postJson($url, ['kind' => 'session', 'title' => 'Udghatan', 'location' => 'Main stage',
+            'starts_at' => '2026-12-24T10:00', 'ends_at' => '2026-12-24T11:30',
+            'speakers' => [['name' => 'Shri A', 'role' => 'National President'], ['name' => '  ', 'role' => ''], ['name' => 'Smt B']]])->assertCreated();
+        $this->postJson($url, ['kind' => 'session', 'title' => 'Bad', 'starts_at' => '2026-12-24T12:00', 'ends_at' => '2026-12-24T11:00'])
+            ->assertStatus(422);
+
+        $items = $this->getJson("/api/v1/events/{$event->id}/guide/session")->assertOk()->json('data');
+        $this->assertSame(['Udghatan', 'Samapan'], array_column($items, 'title'));
+        // 10:00 India time is 04:30 UTC.
+        $this->assertSame('2026-12-24T04:30:00+00:00', $items[0]['starts_at']);
+        $this->assertSame([['name' => 'Shri A', 'role' => 'National President'], ['name' => 'Smt B', 'role' => null]], $items[0]['speakers']);
+    }
 }

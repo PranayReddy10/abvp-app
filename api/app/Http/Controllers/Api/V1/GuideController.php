@@ -57,7 +57,10 @@ class GuideController extends Controller
         abort_unless(array_key_exists($kind, config('abvp.guide_kinds')), 404);
         $this->guard($event);
         $items = GuideItem::where('event_id', $event->id)->where('kind', $kind)
-            ->with('contacts.user.profile')->orderBy('sort')->orderBy('id')->get();
+            ->with('contacts.user.profile')
+            // The programme reads in time order; sessions without a time keep their manual order at the end.
+            ->when($kind === 'session', fn ($q) => $q->orderByRaw('starts_at is null')->orderBy('starts_at'))
+            ->orderBy('sort')->orderBy('id')->get();
 
         return $this->ok($items->map(fn ($i) => GuidePresenter::item($i, $event))->values(), meta: [
             'kind' => $kind,

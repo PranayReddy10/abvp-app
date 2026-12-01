@@ -60,6 +60,10 @@ export interface GuideItem {
   landmark: string | null
   color: string | null
   timings: string | null
+  /** Sessions: the time slot (UTC ISO; show in India time) and who is addressing. */
+  starts_at?: string | null
+  ends_at?: string | null
+  speakers?: { name: string; role: string | null }[]
   tags: string[]
   steps: string[]
   map_url: string | null

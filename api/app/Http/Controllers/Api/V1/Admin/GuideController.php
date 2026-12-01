@@ -33,6 +33,9 @@ class GuideController extends Controller
                 'venue_lng' => $event->venue_lng,
                 'helpline_phone' => $event->helpline_phone,
                 'delegate_registration_open' => $event->delegate_registration_open,
+                // For the session editor's Day 1 / Day 2 … picker.
+                'starts_at' => $event->starts_at->toIso8601String(),
+                'ends_at' => $event->ends_at->toIso8601String(),
             ],
             'kinds' => GuidePresenter::kinds(),
             'prants' => config('abvp.prants'),
@@ -191,6 +194,12 @@ class GuideController extends Controller
             'landmark' => ['nullable', 'string', 'max:160'],
             'color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'timings' => ['nullable', 'string', 'max:120'],
+            // Sessions: when they start and end (event's local time), and who addresses them.
+            'starts_at' => ['nullable', 'date'],
+            'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'speakers' => ['nullable', 'array', 'max:12'],
+            'speakers.*.name' => ['nullable', 'string', 'max:100'],
+            'speakers.*.role' => ['nullable', 'string', 'max:120'],
             'tags' => ['nullable', 'array', 'max:8'],
             'tags.*' => ['nullable', 'string', 'max:30'],
             'steps' => ['nullable', 'array', 'max:12'],
@@ -206,12 +215,22 @@ class GuideController extends Controller
             'contacts.*.phone' => ['nullable', 'string', 'regex:/^[0-9+ -]{3,20}$/'],
             'contacts.*.member_id' => ['nullable', 'string', 'max:40'],
             'contacts.*.is_lead' => ['nullable', 'boolean'],
-        ], ['region.required' => 'Choose the prant (state) this stay is for.', 'contacts.*.phone.regex' => 'Phone numbers use digits only.']);
+        ], ['ends_at.after' => 'The session must end after it starts.', 'region.required' => 'Choose the prant (state) this stay is for.', 'contacts.*.phone.regex' => 'Phone numbers use digits only.']);
 
         $contacts = $data['contacts'] ?? [];
         unset($data['contacts']);
         $data['tags'] = array_values(array_filter($data['tags'] ?? [])) ?: null;
         $data['steps'] = array_values(array_filter($data['steps'] ?? [])) ?: null;
+        // Times are typed in India time ("2026-12-24T10:00"); store them in UTC like every other time.
+        foreach (['starts_at', 'ends_at'] as $f) {
+            if (! empty($data[$f])) {
+                $data[$f] = \Illuminate\Support\Carbon::parse($data[$f], 'Asia/Kolkata')->utc();
+            }
+        }
+        if (array_key_exists('speakers', $data)) {
+            $data['speakers'] = collect($data['speakers'] ?? [])->map(fn ($s) => ['name' => trim((string) ($s['name'] ?? '')), 'role' => trim((string) ($s['role'] ?? '')) ?: null])
+                ->filter(fn ($s) => $s['name'] !== '')->values()->all() ?: null;
+        }
 
         return ['item' => $data, 'contacts' => $contacts];
     }

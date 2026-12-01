@@ -608,3 +608,28 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .public-switch { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; cursor: pointer }
 .public-switch input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--saffron) }
 .public-switch span { display: grid; gap: 4px } .public-switch small { font-size: 13px; line-height: 1.45 }
+
+/* Conference programme: day tabs and a timeline of sessions */
+.prog-days { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; scrollbar-width: none }
+.prog-days::-webkit-scrollbar { display: none }
+.prog-days button { flex: 0 0 auto; display: grid; gap: 2px; text-align: left; min-width: 104px; padding: 12px 16px; border-radius: 18px; border: 1.5px solid var(--line); background: var(--surface); font: inherit; color: var(--ink); cursor: pointer }
+.prog-days button small { color: var(--muted); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: .05em }
+.prog-days button b { font-size: 20px; font-weight: 800 } .prog-days button span { color: var(--muted); font-size: 13px }
+.prog-days button.on { background: linear-gradient(135deg, #F08A3C, #E3620C); border-color: transparent; color: #fff }
+.prog-days button.on small, .prog-days button.on span { color: rgba(255,255,255,.85) }
+.prog-list { display: grid; gap: 0; position: relative }
+.prog-row { display: grid; grid-template-columns: 78px 18px minmax(0, 1fr); gap: 10px; text-align: left; font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer }
+.prog-time { display: grid; align-content: start; padding-top: 14px; text-align: right } .prog-time b { font-size: 15px; font-weight: 800 } .prog-time small { color: var(--muted); font-size: 12.5px }
+.prog-dot { position: relative } .prog-dot::before { content: ""; position: absolute; left: 8px; top: 0; bottom: 0; width: 2px; background: var(--line) }
+.prog-dot::after { content: ""; position: absolute; left: 3px; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 0 4px var(--bg) }
+.prog-body { display: grid; gap: 4px; margin: 6px 0 12px; padding: 14px 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--acc); transition: transform .15s, box-shadow .15s }
+.prog-row:hover .prog-body { transform: translateY(-2px); box-shadow: 0 14px 28px -18px rgba(0,0,0,.35) }
+.prog-title { font-size: 17px; font-weight: 800 }
+.prog-speakers { display: grid; gap: 2px; font-size: 14.5px } .prog-speakers small { color: var(--muted) }
+.prog-where { color: var(--muted); font-size: 13.5px; display: inline-flex; gap: 4px; align-items: center }
+.prog-live { color: #D92D20; font-weight: 800; font-size: 12.5px; letter-spacing: .04em }
+.prog-row.live .prog-body { box-shadow: 0 0 0 2px #D92D2033; background: #FFF6F5 }
+.prog-row.done .prog-body { opacity: .62 }
+@media (max-width: 520px) { .prog-row { grid-template-columns: 58px 14px minmax(0, 1fr); gap: 6px } .prog-dot::before { left: 6px } .prog-dot::after { left: 1px } .prog-time b { font-size: 13.5px } }
+.prog-time b { white-space: nowrap }
+@media (max-width: 520px) { .prog-row { grid-template-columns: 66px 14px minmax(0, 1fr) } .prog-time b { font-size: 13px } }

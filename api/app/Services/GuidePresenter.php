@@ -24,6 +24,10 @@ class GuidePresenter
             'landmark' => $i->landmark,
             'color' => $i->color,
             'timings' => $i->timings,
+            // Sessions: exact time slot (India time) and who is addressing.
+            'starts_at' => $i->starts_at?->toIso8601String(),
+            'ends_at' => $i->ends_at?->toIso8601String(),
+            'speakers' => $i->speakers ?? [],
             'tags' => $i->tags ?? [],
             'steps' => $i->steps ?? [],
             'map_url' => $i->map_url,

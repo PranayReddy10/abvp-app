@@ -11,11 +11,13 @@ interface Item {
   map_url: string | null; lat: number | null; lng: number | null; distance_km: number | null; distance_is_road: boolean
   travel_time: string | null; photo_urls: string[]; contacts: Contact[]
   videos?: Video[]
+  starts_at?: string | null; ends_at?: string | null; speakers?: Speaker[]
 }
+interface Speaker { name: string; role: string | null }
 interface Video { url: string | null; title: string | null; kind: 'file' | 'youtube' | 'link'; thumb_url: string | null }
 interface Kind { kind: string; title: string; hindi: string }
 interface Guide {
-  settings: { guide_enabled: boolean; delegate_registration_open?: boolean; venue_lat: number | null; venue_lng: number | null; helpline_phone: string | null }
+  settings: { guide_enabled: boolean; delegate_registration_open?: boolean; venue_lat: number | null; venue_lng: number | null; helpline_phone: string | null; starts_at?: string; ends_at?: string }
   kinds: Kind[]; prants: string[]; items: Item[]
 }
 
@@ -33,17 +35,40 @@ const HINT: Record<string, string> = {
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
 }
 
-type Draft = Omit<Item, 'id' | 'photo_urls' | 'distance_is_road' | 'tags' | 'steps' | 'lat' | 'lng' | 'distance_km'> & { tags: string; steps: string; lat: string; lng: string; distance_km: string }
+type Draft = Omit<Item, 'id' | 'photo_urls' | 'distance_is_road' | 'tags' | 'steps' | 'lat' | 'lng' | 'distance_km' | 'starts_at' | 'ends_at' | 'speakers'> & {
+  tags: string; steps: string; lat: string; lng: string; distance_km: string
+  /** Sessions: the day (YYYY-MM-DD) and the slot (HH:MM), all India time. */
+  day: string; start: string; end: string; speakers: Speaker[]
+}
+
+// Every time in the programme is India time, whatever the computer's own time zone.
+const IST = 'Asia/Kolkata'
+const istDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
+const istTime = (iso: string) => new Intl.DateTimeFormat('en-GB', { timeZone: IST, hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date(iso))
+const niceTime = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+const niceDay = (day: string) => new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(`${day}T00:00:00Z`))
+/** The event's days as YYYY-MM-DD, for "Day 1, Day 2…". */
+function eventDays(from?: string, to?: string): string[] {
+  if (!from || !to) return []
+  const out: string[] = []
+  const d = new Date(`${istDay(from)}T00:00:00Z`)
+  const last = istDay(to)
+  for (let n = 0; n < 15; n++) { const s = d.toISOString().slice(0, 10); out.push(s); if (s >= last) break; d.setUTCDate(d.getUTCDate() + 1) }
+  return out
+}
 
 const blank = (kind: string): Draft => ({
   kind, title: '', subtitle: '', region: '', description: '', location: '', landmark: '', color: null, timings: '', tags: '', steps: '',
-  map_url: '', lat: '', lng: '', distance_km: '', travel_time: '', contacts: [{ name: '', role: 'Lead', phone: '', is_lead: true, member_id: '' }],
+  map_url: '', lat: '', lng: '', distance_km: '', travel_time: '', contacts: kind === 'session' ? [] : [{ name: '', role: 'Lead', phone: '', is_lead: true, member_id: '' }],
+  day: '', start: '', end: '', speakers: kind === 'session' ? [{ name: '', role: '' }] : [],
 })
 
 const toDraft = (i: Item): Draft => ({
   ...i, tags: i.tags.join(', '), steps: i.steps.join('\n'), lat: i.lat?.toString() ?? '', lng: i.lng?.toString() ?? '',
   distance_km: i.distance_is_road && i.distance_km !== null ? String(i.distance_km) : '',
   contacts: i.contacts.map((c) => ({ ...c, phone: c.member_id ? '' : c.phone })),
+  day: i.starts_at ? istDay(i.starts_at) : '', start: i.starts_at ? istTime(i.starts_at) : '', end: i.ends_at ? istTime(i.ends_at) : '',
+  speakers: i.speakers?.length ? i.speakers : i.kind === 'session' ? [{ name: '', role: '' }] : [],
 })
 
 /** Conference guide editor: everything delegates see in the app's guide. */
@@ -64,6 +89,7 @@ export default function GuideTab({ id }: { id: number }) {
   if (!data) return <section className="card"><ErrorBox error={error} />{!error && <Skeleton rows={6} />}</section>
 
   const k = data.kinds.find((x) => x.kind === kind)!
+  const days = eventDays(data.settings.starts_at, data.settings.ends_at)
   return (
     <div className="guide-admin">
       <Settings guide={data} id={id} onSaved={(m) => { setMsg(m); reload() }} />
@@ -89,6 +115,8 @@ export default function GuideTab({ id }: { id: number }) {
         </div>
         {list.length === 0 ? (
           <div className="empty">Nothing here yet. Add the first one – delegates see it in the app straight away.</div>
+        ) : kind === 'session' ? (
+          <SessionDays list={list} days={days} onOpen={(i) => setEditing({ item: i, draft: toDraft(i) })} />
         ) : (
           <div className="gi-grid">
             {list.map((i) => (
@@ -114,10 +142,37 @@ export default function GuideTab({ id }: { id: number }) {
       </section>
 
       {editing && (
-        <Editor eventId={id} kinds={data.kinds} prants={data.prants} item={editing.item} initial={editing.draft}
+        <Editor eventId={id} kinds={data.kinds} prants={data.prants} days={days} item={editing.item} initial={editing.draft}
           onClose={() => setEditing(null)}
           onSaved={(m, keepOpen) => { setMsg(m); reload(); if (!keepOpen) setEditing(null) }} />
       )}
+    </div>
+  )
+}
+
+/** The programme as the organiser checks it: day by day, in time order, with the speakers. */
+function SessionDays({ list, days, onOpen }: { list: Item[]; days: string[]; onOpen: (i: Item) => void }) {
+  const sorted = [...list].sort((a, b) => (a.starts_at ?? '9999').localeCompare(b.starts_at ?? '9999'))
+  const groups = new Map<string, Item[]>()
+  sorted.forEach((i) => { const key = i.starts_at ? istDay(i.starts_at) : 'none'; groups.set(key, [...(groups.get(key) ?? []), i]) })
+  return (
+    <div className="sched">
+      {[...groups.entries()].map(([day, items]) => (
+        <div key={day} className="sched-day">
+          <h4>{day === 'none' ? 'No time set yet' : `${days.indexOf(day) >= 0 ? `Day ${days.indexOf(day) + 1} · ` : ''}${niceDay(day)}`}</h4>
+          {items.map((i) => (
+            <button key={i.id} className="sched-row" onClick={() => onOpen(i)} style={{ ['--gi' as string]: i.color ?? 'var(--saffron)' }}>
+              <span className="sched-time">{i.starts_at ? niceTime(i.starts_at) : '–'}{i.ends_at && <small>{niceTime(i.ends_at)}</small>}</span>
+              <span className="sched-body">
+                <b>{i.title}</b>
+                {i.subtitle && <span className="muted">{i.subtitle}</span>}
+                {(i.speakers?.length ?? 0) > 0 && <span className="sched-sp">🎤 {i.speakers!.map((x) => (x.role ? `${x.name} (${x.role})` : x.name)).join(', ')}</span>}
+                {i.location && <span className="gi-loc">📍 {i.location}</span>}
+              </span>
+            </button>
+          ))}
+        </div>
+      ))}
     </div>
   )
 }
@@ -156,8 +211,8 @@ function Settings({ guide, id, onSaved }: { guide: Guide; id: number; onSaved: (
   )
 }
 
-function Editor({ eventId, kinds, prants, item: initialItem, initial, onClose, onSaved }: {
-  eventId: number; kinds: Kind[]; prants: string[]; item: Item | null; initial: Draft
+function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial, onClose, onSaved }: {
+  eventId: number; kinds: Kind[]; prants: string[]; days?: string[]; item: Item | null; initial: Draft
   onClose: () => void; onSaved: (msg: string, keepOpen?: boolean) => void
 }) {
   // After "Add", the drawer stays open on the new item so photos and videos can be added at once.
@@ -193,6 +248,12 @@ function Editor({ eventId, kinds, prants, item: initialItem, initial, onClose, o
       steps: d.steps.split('\n').map((t) => t.trim()).filter(Boolean),
       lat: d.lat || null, lng: d.lng || null, distance_km: d.distance_km || null, color: d.color || null,
       contacts: d.contacts.filter((c) => c.name || c.member_id).map((c) => ({ name: c.name || null, role: c.role || null, phone: c.phone || null, member_id: c.member_id || null, is_lead: c.is_lead })),
+      ...(d.kind === 'session' ? {
+        starts_at: d.day && d.start ? `${d.day}T${d.start}` : null,
+        ends_at: d.day && d.end ? `${d.day}T${d.end}` : null,
+        speakers: d.speakers.filter((x) => x.name.trim()).map((x) => ({ name: x.name.trim(), role: x.role?.trim() || null })),
+      } : {}),
+      day: undefined, start: undefined, end: undefined,
     }
     try {
       if (item) {
@@ -267,7 +328,7 @@ function Editor({ eventId, kinds, prants, item: initialItem, initial, onClose, o
   const k = d.kind
   const show = {
     where: k !== 'gallery',
-    timings: !['gallery', 'emergency'].includes(k),
+    timings: !['gallery', 'emergency', 'session'].includes(k),
     landmark: !['gallery', 'exhibit', 'session', 'emergency', 'tourist'].includes(k),
     color: ['food', 'office', 'facility', 'stay', 'exhibit', 'session'].includes(k),
     tags: !['gallery', 'exhibit'].includes(k),
@@ -275,10 +336,10 @@ function Editor({ eventId, kinds, prants, item: initialItem, initial, onClose, o
   }
   const photoFirst = k === 'gallery' || k === 'exhibit'
   const labels = {
-    title: k === 'gallery' ? 'Album name *' : k === 'exhibit' ? 'Exhibit / stall name *' : 'Name *',
+    title: k === 'gallery' ? 'Album name *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : 'Name *',
     sub: k === 'gallery' ? 'Date or programme' : k === 'exhibit' ? 'Theme – one line' : 'Short line',
     about: k === 'gallery' ? 'About this album' : k === 'exhibit' ? 'What it is – the story visitors read' : 'About',
-    where: k === 'exhibit' ? 'Hall and stall number' : 'Where exactly',
+    where: k === 'exhibit' ? 'Hall and stall number' : k === 'session' ? 'Hall / stage' : 'Where exactly',
   }
   const photoBlock = (
     <fieldset className="fs">
@@ -315,6 +376,41 @@ function Editor({ eventId, kinds, prants, item: initialItem, initial, onClose, o
           )}
           <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : 'Name'} /></div>
           <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : 'One line under the name'} /></div>
+          {k === 'session' && (
+            <fieldset className="fs">
+              <legend>Day and time</legend>
+              {days.length > 0 && (
+                <div className="chips" role="radiogroup" aria-label="Day" style={{ marginBottom: 10 }}>
+                  {days.map((day, n) => (
+                    <button key={day} type="button" role="radio" aria-checked={d.day === day} className={`chip ${d.day === day ? 'on' : ''}`} onClick={() => set({ day })}>
+                      Day {n + 1} · {niceDay(day)}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <div className="row3">
+                <div className="field"><label htmlFor="gi-day">Date *</label><input id="gi-day" type="date" className="input" required value={d.day} onChange={(e) => set({ day: e.target.value })} /></div>
+                <div className="field"><label htmlFor="gi-start">Starts *</label><input id="gi-start" type="time" className="input" required value={d.start} onChange={(e) => set({ start: e.target.value })} /></div>
+                <div className="field"><label htmlFor="gi-end">Ends</label><input id="gi-end" type="time" className="input" value={d.end} min={d.start || undefined} onChange={(e) => set({ end: e.target.value })} /></div>
+              </div>
+              <small className="muted">India time. The app and website show the programme day by day in this order.</small>
+            </fieldset>
+          )}
+          {k === 'session' && (
+            <fieldset className="fs">
+              <legend>Who is addressing</legend>
+              {d.speakers.map((sp, i) => (
+                <div key={i} className="row2 speaker-row">
+                  <input className="input" placeholder="Name – e.g. Shri Rajsharan Shahi" aria-label={`Speaker ${i + 1} name`} value={sp.name} onChange={(e) => set({ speakers: d.speakers.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) })} />
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <input className="input" placeholder="Role – National President" aria-label={`Speaker ${i + 1} role`} value={sp.role ?? ''} onChange={(e) => set({ speakers: d.speakers.map((x, j) => (j === i ? { ...x, role: e.target.value } : x)) })} />
+                    <button type="button" className="btn small ghost" onClick={() => set({ speakers: d.speakers.filter((_, j) => j !== i) })} aria-label={`Remove speaker ${i + 1}`}>✕</button>
+                  </div>
+                </div>
+              ))}
+              <button type="button" className="btn small" onClick={() => set({ speakers: [...d.speakers, { name: '', role: '' }] })}>+ Add speaker</button>
+            </fieldset>
+          )}
           {photoFirst && photoBlock}
           {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : 3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : ''} /></div>}
           {(show.where || show.timings) && <div className="row2">
