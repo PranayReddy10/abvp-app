@@ -47,6 +47,8 @@ class ShareController extends Controller
             'author' => $author,
             'published_at' => $src->created_at->toIso8601String(),
             'has_video' => (bool) $video,
+            'text' => $text !== '' ? $text : null,
+            'member_id' => $src->author?->profile?->member_id,
             'photos' => count($src->photos ?? []),
         ]);
     }
@@ -77,6 +79,12 @@ class ShareController extends Controller
         $place = ($p->orgUnit?->ancestorOfType('district') ?? $p->orgUnit)?->name;
         $posts = PublicCommunityController::publicPosts()->where('user_id', $p->user_id)->count();
         $bio = trim(preg_replace('/\s+/u', ' ', (string) $p->bio));
+        $roles = \App\Models\Responsibility::where('user_id', $p->user_id)
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
+            ->with('orgUnit')->get()->map(fn ($r) => trim($r->title.($r->orgUnit ? ', '.$r->orgUnit->name : '')))->values()->all();
+        $recent = PublicCommunityController::publicPosts()->where('user_id', $p->user_id)->whereNotNull('body')
+            ->latest('id')->limit(6)->get(['id', 'body', 'created_at'])
+            ->map(fn ($x) => ['id' => $x->id, 'text' => Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $x->body)), 220, '…'), 'at' => $x->created_at->toIso8601String()])->values()->all();
 
         return $this->ok([
             'public' => true,
@@ -89,7 +97,20 @@ class ShareController extends Controller
             'author' => $p->full_name,
             'member_id' => $p->member_id,
             'published_at' => ($p->updated_at ?? now())->toIso8601String(),
+            // A profile with nothing on it yet (no posts, bio or role) is kept out of search results,
+            // otherwise Google reports it as an empty page ("soft 404"). It joins once there is content.
+            'indexable' => self::profileHasContent($posts, $bio, $roles),
+            'place' => $place,
+            'bio' => $bio !== '' ? $bio : null,
+            'roles' => $roles,
+            'posts_count' => $posts,
+            'recent_posts' => $recent,
         ]);
+    }
+
+    public static function profileHasContent(int $posts, ?string $bio, array $roles): bool
+    {
+        return $posts > 0 || trim((string) $bio) !== '' || $roles !== [];
     }
 
     /** A public profile's photo, for link previews. */

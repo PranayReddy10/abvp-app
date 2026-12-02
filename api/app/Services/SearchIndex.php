@@ -37,7 +37,14 @@ class SearchIndex
         $posts = PublicCommunityController::publicPosts()->where(fn ($q) => $q->whereNull('repost_of_id')->orWhereNotNull('body'))
             ->latest('id')->limit(20000)->get(['id', 'user_id', 'photos', 'updated_at', 'created_at']);
         $lastPost = $posts->groupBy('user_id')->map(fn ($g) => $g->max('created_at'));
-        $people = PublicCommunityController::publicProfiles()->with('user:id')->latest('updated_at')->limit(20000)
+        // Only profiles with something on them: a public post, a bio or a current responsibility.
+        // Empty profiles would be reported by Google as "soft 404"; they join once they have content.
+        $withRole = \App\Models\Responsibility::where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))->select('user_id');
+        $people = PublicCommunityController::publicProfiles()
+            ->where(fn ($q) => $q->whereIn('user_id', PublicCommunityController::publicPosts()->select('user_id'))
+                ->orWhere(fn ($b) => $b->whereNotNull('bio')->where('bio', '!=', ''))
+                ->orWhereIn('user_id', $withRole))
+            ->latest('updated_at')->limit(20000)
             ->get(['id', 'user_id', 'member_id', 'full_name', 'photo_path', 'updated_at']);
         $events = Event::where('status', 'published')->where('ends_at', '>=', now()->subDays(60))
             ->orderBy('starts_at')->limit(500)->get(['id', 'title', 'updated_at', 'starts_at']);

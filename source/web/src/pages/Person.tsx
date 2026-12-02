@@ -53,7 +53,9 @@ export default function Person() {
     description: p ? (p.bio?.slice(0, 200) || `${p.full_name} on ABVP Connect – ${p.social.posts} posts.`) : 'Member profile on ABVP Connect.',
     path: `/people/${memberId}`,
     // Only a profile that turned out not to be public is kept out of search – never while loading.
-    noindex: !p && !!err,
+    // Not public, or nothing on it yet (no posts, bio or role): keep it out of search so Google
+    // never sees an "empty" page. It becomes indexable as soon as the member adds something.
+    noindex: (!p && !!err) || (!!p && p.social.posts === 0 && !p.bio && (p.roles ?? p.responsibilities?.filter((r) => r.is_current) ?? []).length === 0),
   })
 
   const loadPosts = useCallback(async (before?: number) => {

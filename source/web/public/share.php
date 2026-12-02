@@ -52,6 +52,45 @@ function set_meta(string $html, string $attr, string $key, string $value): strin
     return $n ? $out : str_replace('</head>', "    $tag\n  </head>", $html);
 }
 
+/** Plain HTML of what the page shows, for crawlers and for the first paint. */
+function prerender(array $d): string
+{
+    $h = '<main style="max-width:760px;margin:0 auto;padding:96px 20px 40px;font-family:system-ui,sans-serif;line-height:1.55">';
+    $h .= '<h1>' . e((string) $d['title']) . '</h1>';
+    if (($d['kind'] ?? '') === 'profile' && $d['public']) {
+        $bits = array_filter([$d['member_id'] ?? null, $d['place'] ?? null, isset($d['posts_count']) ? $d['posts_count'] . ' posts' : null]);
+        $h .= '<p>' . e(implode(' · ', $bits)) . '</p>';
+        if (! empty($d['roles'])) {
+            $h .= '<p><strong>Responsibilities:</strong> ' . e(implode('; ', $d['roles'])) . '</p>';
+        }
+        if (! empty($d['bio'])) {
+            $h .= '<p>' . e((string) $d['bio']) . '</p>';
+        }
+        if (! empty($d['recent_posts'])) {
+            $h .= '<h2>Posts</h2><ul>';
+            foreach ($d['recent_posts'] as $p) {
+                $h .= '<li><a href="/community/post/' . (int) $p['id'] . '">' . e((string) $p['text']) . '</a></li>';
+            }
+            $h .= '</ul>';
+        }
+        $h .= '<p>' . e((string) $d['author']) . ' is a member of Akhil Bharatiya Vidyarthi Parishad on ABVP Connect.</p>';
+    } elseif (($d['kind'] ?? '') === 'event' && $d['public']) {
+        $h .= '<p>' . e((string) $d['description']) . '</p>';
+    } else {
+        if (! empty($d['text'])) {
+            $h .= '<p>' . e((string) $d['text']) . '</p>';
+        } else {
+            $h .= '<p>' . e((string) $d['description']) . '</p>';
+        }
+        if (! empty($d['author']) && ! empty($d['member_id'])) {
+            $h .= '<p>Posted by <a href="/people/' . e(rawurlencode((string) $d['member_id'])) . '">' . e((string) $d['author']) . '</a></p>';
+        }
+    }
+    $h .= '<p><a href="/community">ABVP Connect community</a> · <a href="/events">Events</a> · <a href="/">Home</a></p></main>';
+
+    return $h;
+}
+
 $d = $id > 0 ? fetch_json("$api/share/posts/$id")
     : ($event > 0 ? fetch_json("$api/share/events/$event")
     : ($member !== '' ? fetch_json("$api/share/members/" . rawurlencode($member)) : null));
@@ -77,9 +116,13 @@ if ($d && $html !== '') {
     foreach (['twitter:card' => 'summary_large_image', 'twitter:title' => $d['title'], 'twitter:description' => $d['description'], 'twitter:image' => $d['image']] as $k => $v) {
         $html = set_meta($html, 'name', $k, (string) $v);
     }
-    if (! $d['public']) {
+    // Readable content in the page itself (replaced by the app once it loads), so search engines
+    // see the real profile, post or event and never an empty shell.
+    $html = preg_replace('/<div id="root">.*?<\/noscript>\s*<\/div>/s', '<div id="root">' . str_replace(['\\', '$'], ['\\\\', '\\$'], prerender($d)) . '</div>', $html, 1);
+    if (! $d['public'] || (($d['kind'] ?? '') === 'profile' && empty($d['indexable']))) {
         $html = set_meta($html, 'name', 'robots', 'noindex, follow');
-    } else {
+    }
+    if ($d['public']) {
         if (($d['kind'] ?? '') === 'event') {
             $ev = $d['event'];
             $ld = [
