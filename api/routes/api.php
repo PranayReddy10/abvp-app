@@ -189,6 +189,7 @@ Route::prefix('v1')->group(function () {
         Route::post('posts/{id}/report', [FeedController::class, 'report'])->whereNumber('id');
         Route::post('members/{memberId}/follow', [FeedController::class, 'follow']);
         Route::get('members/{memberId}/posts', [FeedController::class, 'memberPosts']);
+        Route::get('members/{memberId}/{list}', [FeedController::class, 'people'])->whereIn('list', ['followers', 'following']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
         Route::post('qr/verify', [DirectoryController::class, 'verifyQr']);
 

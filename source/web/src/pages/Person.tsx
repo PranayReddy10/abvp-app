@@ -46,6 +46,7 @@ export default function Person() {
   const [busy, setBusy] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
   const [toast, setToast] = useState('')
+  const [list, setList] = useState<'followers' | 'following' | null>(null)
 
   useSeo({
     title: p ? `${p.full_name}${p.place || p.org_unit ? ` · ${p.place ?? p.org_unit}` : ''}` : 'Member',
@@ -64,7 +65,7 @@ export default function Person() {
   useEffect(() => {
     if (loading) return
     let live = true
-    setP(null); setErr(null); setPosts(null); setFollow(null)
+    setP(null); setErr(null); setPosts(null); setFollow(null); setList(null)
     api.get<Profile>(base).then((r) => { if (live) setP(r.data) }).catch((x) => { if (live) setErr(x) })
     loadPosts().catch(() => { if (live) setPosts([]) })
     return () => { live = false }
@@ -127,8 +128,8 @@ export default function Person() {
           </div>
           <ul className="ig-stats">
             <li><b>{p.social.posts}</b> posts</li>
-            <li><b>{followers}</b> followers</li>
-            <li><b>{p.social.following}</b> following</li>
+            <li><button className="ig-stat" onClick={() => (signedIn ? setList('followers') : nav(loginLink))}><b>{followers}</b> followers</button></li>
+            <li><button className="ig-stat" onClick={() => (signedIn ? setList('following') : nav(loginLink))}><b>{p.social.following}</b> following</button></li>
           </ul>
           <div className="ig-bio">
             <span className="mono muted">{p.member_id}</span>
@@ -193,6 +194,7 @@ export default function Person() {
           )}
         </AnimatePresence>, document.body)}
       {toast && <div className="toast" role="status">{toast}</div>}
+      {list && createPortal(<PeopleList memberId={p.member_id} list={list} name={p.full_name} onClose={() => setList(null)} />, document.body)}
     </div>
   )
 }
@@ -213,5 +215,54 @@ function Tile({ x, i, onOpen }: { x: Post; i: number; onOpen: () => void }) {
       {x.repost_of && !x.body && <span className="ig-badge l" aria-hidden><Icon name="repeat" size={14} /></span>}
       <span className="ig-hover"><span>♥ {x.likes}</span><span>💬 {x.comments}</span></span>
     </motion.button>
+  )
+}
+
+interface PersonRow { member_id: string; name: string; verified: boolean; place: string | null; photo_url: string | null; is_me: boolean; is_following: boolean }
+
+/** Followers or following of a member, like Instagram's list: tap a person to open them, follow back from here. */
+function PeopleList({ memberId, list, name, onClose }: { memberId: string; list: 'followers' | 'following'; name: string; onClose: () => void }) {
+  const [rows, setRows] = useState<PersonRow[] | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const [q, setQ] = useState('')
+  useEffect(() => {
+    api.get<PersonRow[]>(`/members/${encodeURIComponent(memberId)}/${list}`).then((r) => setRows(r.data)).catch(setErr)
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', k)
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = '' }
+  }, [memberId, list, onClose])
+  async function toggle(r: PersonRow) {
+    try {
+      const res = await api.post<{ following: boolean }>(`/members/${encodeURIComponent(r.member_id)}/follow`)
+      setRows((cur) => cur?.map((x) => (x.member_id === r.member_id ? { ...x, is_following: res.data.following } : x)) ?? null)
+    } catch { /* ignore */ }
+  }
+  const shown = (rows ?? []).filter((r) => !q || r.name.toLowerCase().includes(q.toLowerCase()))
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="modal people-modal" role="dialog" aria-modal="true" aria-label={`${name} – ${list}`} onClick={(e) => e.stopPropagation()}>
+        <div className="people-head">
+          <b>{list === 'followers' ? 'Followers' : 'Following'}</b>
+          <button className="icon-btn sm" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button>
+        </div>
+        {(rows?.length ?? 0) > 6 && <input className="input" placeholder="Search" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search people" style={{ height: 42, marginBottom: 8 }} />}
+        {err ? <p className="muted">Could not load the list.</p> : !rows ? <Skeleton h={56} n={4} /> : rows.length === 0 ? (
+          <p className="muted" style={{ textAlign: 'center', padding: 24 }}>{list === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</p>
+        ) : (
+          <div className="people-rows">
+            {shown.map((r) => (
+              <div key={r.member_id} className="people-row">
+                <Link to={`/people/${encodeURIComponent(r.member_id)}`} onClick={onClose} className="people-who">
+                  <Avatar name={r.name} src={r.photo_url} size={44} />
+                  <span><b>{r.name}{r.verified && <Tick size={15} />}</b><small className="muted">{[r.member_id, r.place].filter(Boolean).join(' · ')}</small></span>
+                </Link>
+                {!r.is_me && <button className={`btn sm ${r.is_following ? '' : 'primary'}`} onClick={() => toggle(r)}>{r.is_following ? 'Following' : 'Follow'}</button>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
   )
 }

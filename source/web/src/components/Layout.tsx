@@ -51,6 +51,7 @@ function Nav() {
           <NavLink to="/community">Community</NavLink>
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
           {me && <NavLink to="/me">My space</NavLink>}
+          {me?.profile?.member_id && <NavLink to={`/people/${me.profile.member_id}`} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
         </nav>
         <div className="grow" />

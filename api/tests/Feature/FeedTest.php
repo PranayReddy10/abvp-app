@@ -253,4 +253,26 @@ class FeedTest extends TestCase
         $this->putJson('/api/v1/admin/moderation/settings', ['approval_required' => false])->assertOk();
         $this->createPost($author, ['body' => 'Live now'])->assertJsonPath('data.pending', false);
     }
+
+    public function test_followers_and_following_lists_without_phone_numbers(): void
+    {
+        $me = $this->member('Anusha');
+        $ravi = $this->member('Ravi');
+        $sita = $this->member('Sita');
+        Sanctum::actingAs($ravi);
+        $this->postJson('/api/v1/members/M1/follow')->assertOk();
+        Sanctum::actingAs($sita);
+        $this->postJson('/api/v1/members/M1/follow')->assertOk();
+        $this->postJson('/api/v1/members/M2/follow')->assertOk();
+
+        // Anusha opens her own followers: Sita (newest) and Ravi; she follows neither yet.
+        Sanctum::actingAs($me);
+        $r = $this->getJson('/api/v1/members/M1/followers')->assertOk();
+        $this->assertEqualsCanonicalizing(['Ravi', 'Sita'], array_column($r->json('data'), 'name'));
+        $this->assertFalse($r->json('data.0.is_following'));
+        $this->assertStringNotContainsString('+9198000', $r->getContent());
+        $this->getJson('/api/v1/members/M1/following')->assertOk()->assertJsonCount(0, 'data');
+        $this->assertEqualsCanonicalizing(['Anusha', 'Ravi'], array_column($this->getJson('/api/v1/members/M3/following')->json('data'), 'name'));
+        $this->getJson('/api/v1/members/M1/nonsense')->assertNotFound();
+    }
 }

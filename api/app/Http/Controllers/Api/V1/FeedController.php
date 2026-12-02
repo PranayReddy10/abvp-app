@@ -269,6 +269,43 @@ class FeedController extends Controller
         return $this->ok(['following' => ! $deleted, 'followers' => DB::table('follows')->where('followee_id', $target->id)->count()]);
     }
 
+    /**
+     * Who follows a member, or whom they follow (newest first). Signed-in only: names, photos,
+     * district and the tick – never phone numbers. Each row says if the viewer follows that person.
+     */
+    public function people(Request $request, string $memberId, string $list)
+    {
+        $viewer = $this->member($request);
+        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        abort_unless($target->status === 'active', 404);
+        [$mine, $other] = $list === 'followers' ? ['followee_id', 'follower_id'] : ['follower_id', 'followee_id'];
+        $rows = DB::table('follows')->where($mine, $target->id)
+            ->when($request->integer('before'), fn ($q, $b) => $q->where('created_at', '<', \Illuminate\Support\Carbon::createFromTimestamp($b)))
+            ->latest('created_at')->limit(50)->get();
+        $users = User::with('profile.orgUnit')->whereIn('id', $rows->pluck($other))->where('status', 'active')->get()->keyBy('id');
+        $iFollow = DB::table('follows')->where('follower_id', $viewer->id)->whereIn('followee_id', $users->keys())->pluck('followee_id')->flip();
+
+        $out = $rows->map(function ($r) use ($users, $other, $iFollow, $viewer) {
+            $u = $users[$r->{$other}] ?? null;
+            if (! $u || ! $u->profile?->member_id) {
+                return null;
+            }
+            $p = $u->profile;
+
+            return [
+                'member_id' => $p->member_id,
+                'name' => $p->full_name ?: $u->name,
+                'verified' => $p->isVerified(),
+                'place' => ($p->orgUnit?->ancestorOfType('district') ?? $p->orgUnit)?->name,
+                'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null,
+                'is_me' => $u->id === $viewer->id,
+                'is_following' => $iFollow->has($u->id),
+            ];
+        })->filter()->values();
+
+        return $this->ok($out, meta: ['next_before' => $rows->count() === 50 ? \Illuminate\Support\Carbon::parse($rows->last()->created_at)->timestamp : null]);
+    }
+
     public function trending(Request $request)
     {
         $this->member($request);

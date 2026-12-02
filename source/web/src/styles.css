@@ -633,3 +633,16 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @media (max-width: 520px) { .prog-row { grid-template-columns: 58px 14px minmax(0, 1fr); gap: 6px } .prog-dot::before { left: 6px } .prog-dot::after { left: 1px } .prog-time b { font-size: 13.5px } }
 .prog-time b { white-space: nowrap }
 @media (max-width: 520px) { .prog-row { grid-template-columns: 66px 14px minmax(0, 1fr) } .prog-time b { font-size: 13px } }
+
+/* Followers / following list */
+.ig-stat { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer }
+.ig-stat:hover { text-decoration: underline }
+@media (max-width: 640px) { .ig-stat { display: grid; text-align: center; line-height: 1.2 } .ig-stat b { font-size: 17px } }
+.people-modal { width: min(440px, 100%); padding: 18px; display: grid; gap: 6px; max-height: min(78vh, 680px) }
+.people-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid var(--line); margin-bottom: 6px }
+.people-head b { font-size: 18px; font-weight: 800 }
+.people-rows { display: grid; gap: 2px; overflow-y: auto }
+.people-row { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-radius: 12px }
+.people-who { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; color: inherit; text-decoration: none }
+.people-who span { display: grid; min-width: 0 } .people-who b { display: inline-flex; gap: 4px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.people-who small { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }

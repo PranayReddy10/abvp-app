@@ -70,7 +70,10 @@ export default function Me() {
               <span><Icon name="check" size={14} /> {verified ? 'Verified member' : 'Member'}</span>
             </div>
           </div>
-          <Link to="/me/edit" className="btn glass sm"><Icon name="edit" size={16} /> Edit profile</Link>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {me.profile?.member_id && <Link to={`/people/${me.profile.member_id}`} className="btn glass sm"><Icon name="user" size={16} /> My profile</Link>}
+            <Link to="/me/edit" className="btn glass sm"><Icon name="edit" size={16} /> Edit profile</Link>
+          </div>
         </div>
       </div>
 
