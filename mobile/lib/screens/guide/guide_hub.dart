@@ -120,46 +120,15 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
   void _openSection(Json s) {
     final hub = _hub!;
     if (s['kind'] == 'support' && hub['signed_in'] != true) {
-      final helpline = (hub['event'] as Json)['helpline'] as String?;
-      showModalBottomSheet(
-        context: context,
-        showDragHandle: true,
-        builder: (ctx) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tr('support.needHelp'),
-                  style: const TextStyle(
-                    fontFamily: 'Anek',
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  tr('support.signedOut'),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 15),
-                ),
-                const SizedBox(height: 18),
-                if (helpline != null) ...[
-                  FilledButton.icon(
-                    onPressed: () => callNumber(helpline),
-                    icon: const Icon(Icons.call_rounded),
-                    label: Text(tr('support.callHelpline', {'n': helpline})),
-                  ),
-                  const SizedBox(height: 10),
-                ],
-                OutlinedButton(
-                  onPressed: () =>
-                      Navigator.of(context).popUntil((r) => r.isFirst),
-                  child: Text(tr('support.signIn')),
-                ),
-              ],
-            ),
+      // No account: the help desk still takes the ticket with name and mobile.
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => GuestHelpScreen(
+            session: widget.session,
+            eventId: widget.eventId,
+            eventTitle: hub['event']['title'] as String,
+            helpline: hub['event']['helpline'] as String?,
           ),
         ),
       );

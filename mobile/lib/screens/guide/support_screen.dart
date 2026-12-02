@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -36,12 +37,19 @@ Future<void> openHelp(BuildContext context, Session session) async {
   await Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (_) => SupportScreen(
-        session: session,
-        eventId: conf!['id'] as int,
-        eventTitle: conf['title'] as String,
-        helpline: conf['helpline'] as String?,
-      ),
+      builder: (_) => session.me == null
+          ? GuestHelpScreen(
+              session: session,
+              eventId: conf!['id'] as int,
+              eventTitle: conf['title'] as String,
+              helpline: conf['helpline'] as String?,
+            )
+          : SupportScreen(
+              session: session,
+              eventId: conf!['id'] as int,
+              eventTitle: conf['title'] as String,
+              helpline: conf['helpline'] as String?,
+            ),
     ),
   );
 }
@@ -398,10 +406,14 @@ class ChatScreen extends StatefulWidget {
     required this.session,
     required this.eventId,
     this.helpId,
+    this.token,
   });
   final Session session;
   final int eventId;
   final int? helpId;
+
+  /// A ticket raised without signing in: its private key, used instead of the account.
+  final String? token;
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -436,7 +448,11 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _refresh() async {
     if (_id == null) return;
     try {
-      final h = await api.get('/help/$_id') as Json;
+      final h = await api.get(
+        widget.token != null
+            ? '/public/help/$_id?token=${Uri.encodeQueryComponent(widget.token!)}'
+            : '/help/$_id',
+      ) as Json;
       if (!mounted) return;
       final grew =
           (h['replies'] as List).length !=
@@ -475,7 +491,12 @@ class _ChatScreenState extends State<ChatScreen> {
         Analytics.event('help_request', {'type': 'chat'});
         _id = h['id'] as int;
       } else {
-        h = await api.post('/help/$_id/reply', {'body': body}) as Json;
+        h = widget.token != null
+            ? await api.post('/public/help/$_id/reply', {
+                'token': widget.token,
+                'body': body,
+              }) as Json
+            : await api.post('/help/$_id/reply', {'body': body}) as Json;
       }
       _text.clear();
       setState(() => _help = h);
@@ -925,6 +946,265 @@ class _TicketScreenState extends State<TicketScreen> {
             icon: const Icon(Icons.send_rounded),
             label: Text(tr('support.submit')),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Help without signing in: name, mobile (email optional) and the problem. The ticket is kept on
+/// this phone so the person can come back to the conversation.
+class GuestHelpScreen extends StatefulWidget {
+  const GuestHelpScreen({
+    super.key,
+    required this.session,
+    required this.eventId,
+    required this.eventTitle,
+    this.helpline,
+  });
+  final Session session;
+  final int eventId;
+  final String eventTitle;
+  final String? helpline;
+
+  @override
+  State<GuestHelpScreen> createState() => _GuestHelpScreenState();
+}
+
+class _GuestHelpScreenState extends State<GuestHelpScreen> {
+  final _name = TextEditingController();
+  final _mobile = TextEditingController();
+  final _email = TextEditingController();
+  final _msg = TextEditingController();
+  final _where = TextEditingController();
+  String _cat = 'chat';
+  bool _busy = false;
+  String? _error;
+  List<Json> _mine = [];
+
+  static const _cats = {
+    'chat': 'Question',
+    'stay': 'Stay',
+    'food': 'Food',
+    'transport': 'Transport',
+    'venue': 'Venue or directions',
+    'registration': 'Registration',
+    'lost': 'Lost and found',
+    'medical': 'Medical',
+    'other': 'Something else',
+  };
+
+  ApiClient get api => widget.session.api;
+
+  @override
+  void initState() {
+    super.initState();
+    _restore();
+  }
+
+  Future<void> _restore() async {
+    try {
+      final me =
+          jsonDecode(await api.readCache('guest_help_me') ?? '{}') as Map;
+      _name.text = me['name'] as String? ?? '';
+      _mobile.text = me['mobile'] as String? ?? '';
+      _email.text = me['email'] as String? ?? '';
+      final saved =
+          (jsonDecode(await api.readCache('guest_help') ?? '[]') as List)
+              .cast<Map>()
+              .where((t) => t['event'] == widget.eventId)
+              .toList();
+      final rows = <Json>[];
+      for (final t in saved) {
+        try {
+          final h = await api.get(
+            '/public/help/${t['id']}?token=${Uri.encodeQueryComponent(t['token'] as String)}',
+          ) as Json;
+          rows.add({...h, 'token': t['token']});
+        } on ApiException catch (_) {}
+      }
+      if (mounted) setState(() => _mine = rows);
+    } catch (_) {}
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final h = await api.post('/public/events/${widget.eventId}/help', {
+        'name': _name.text.trim(),
+        'mobile': _mobile.text.trim(),
+        if (_email.text.trim().isNotEmpty) 'email': _email.text.trim(),
+        'category': _cat,
+        'message': _msg.text.trim(),
+        if (_where.text.trim().isNotEmpty) 'location': _where.text.trim(),
+      }) as Json;
+      await api.writeCache(
+        'guest_help_me',
+        jsonEncode({
+          'name': _name.text.trim(),
+          'mobile': _mobile.text.trim(),
+          'email': _email.text.trim(),
+        }),
+      );
+      final saved =
+          (jsonDecode(await api.readCache('guest_help') ?? '[]') as List);
+      saved.insert(0, {
+        'id': h['id'],
+        'token': h['token'],
+        'event': widget.eventId,
+      });
+      await api.writeCache('guest_help', jsonEncode(saved.take(20).toList()));
+      Analytics.event('help_request', {'type': _cat, 'guest': true});
+      if (!mounted) return;
+      _msg.clear();
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            session: widget.session,
+            eventId: widget.eventId,
+            helpId: h['id'] as int,
+            token: h['token'] as String,
+          ),
+        ),
+      );
+      _restore();
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ok =
+        _name.text.trim().length >= 2 &&
+        _mobile.text.replaceAll(RegExp(r'\D'), '').length >= 10 &&
+        _msg.text.trim().length >= 5;
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Help desk'))),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+        children: [
+          Text(
+            widget.eventTitle,
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          if (widget.helpline != null)
+            FilledButton.icon(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.ok),
+              onPressed: () => callNumber(widget.helpline!),
+              icon: const Icon(Icons.call_rounded),
+              label: Text(t('Call helpline {x}', {'x': widget.helpline!})),
+            ),
+          const SizedBox(height: 16),
+          Text(
+            t(
+              'No account needed – leave your name and mobile number and the help desk will reply here or call you.',
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_error != null) ErrorBanner(_error!),
+          TextField(
+            controller: _name,
+            textCapitalization: TextCapitalization.words,
+            decoration: InputDecoration(labelText: t('Your name *')),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _mobile,
+            keyboardType: TextInputType.phone,
+            decoration: InputDecoration(labelText: t('Mobile number *')),
+            onChanged: (_) => setState(() {}),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _email,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(labelText: t('Email (optional)')),
+          ),
+          const SizedBox(height: 16),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final e in _cats.entries)
+                ChoiceChip(
+                  label: Text(t(e.value)),
+                  selected: _cat == e.key,
+                  onSelected: (_) => setState(() => _cat = e.key),
+                ),
+            ],
+          ),
+          if (_cat == 'medical') ...[
+            const SizedBox(height: 10),
+            OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(foregroundColor: AppColors.bad),
+              onPressed: () => callNumber('108'),
+              icon: const Icon(Icons.local_hospital_rounded),
+              label: Text(t('Medical emergency? Call 108 now')),
+            ),
+          ],
+          const SizedBox(height: 12),
+          TextField(
+            controller: _msg,
+            minLines: 3,
+            maxLines: 6,
+            maxLength: 1000,
+            decoration: InputDecoration(labelText: t('What do you need? *')),
+            onChanged: (_) => setState(() {}),
+          ),
+          TextField(
+            controller: _where,
+            decoration: InputDecoration(
+              labelText: t('Where are you? (optional)'),
+            ),
+          ),
+          const SizedBox(height: 16),
+          FilledButton(
+            onPressed: _busy || !ok ? null : _send,
+            child: Text(_busy ? t('Sending…') : t('Send to the help desk')),
+          ),
+          if (_mine.isNotEmpty) ...[
+            const SizedBox(height: 28),
+            Text(
+              t('My conversations'),
+              style: const TextStyle(
+                fontFamily: 'Anek',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            for (final h in _mine)
+              Card(
+                child: ListTile(
+                  title: Text(h['category_label'] as String? ?? ''),
+                  subtitle: Text(
+                    h['message'] as String,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ChatScreen(
+                        session: widget.session,
+                        eventId: widget.eventId,
+                        helpId: h['id'] as int,
+                        token: h['token'] as String,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
