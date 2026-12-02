@@ -777,3 +777,13 @@ tr.click.on td { background: var(--surface-2) }
 .seo-steps { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px }
 .seo-steps a { overflow-wrap: anywhere }
 @media (max-width: 560px) { .seo-counts { grid-template-columns: repeat(2, minmax(0, 1fr)) } }
+
+.time-range { display: flex; gap: 8px; align-items: center; flex-wrap: wrap }
+.time-range .input { width: 130px }
+.contact-finder { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; padding: 10px; border: 1px dashed var(--line); border-radius: 12px }
+.contact-finder .input { flex: 1; min-width: 220px }
+
+.downloads { display: flex; gap: 6px; align-items: center; flex-wrap: wrap }
+
+.ct-access { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; margin: 2px 0 6px }
+.ct-access .chip { padding: 3px 10px; font-size: 12.5px }

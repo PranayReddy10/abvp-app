@@ -50,7 +50,17 @@ class EventTeamMember extends Model
         if (! str_starts_with((string) $user->mobile, '+')) {
             return;
         }
-        static::whereNull('user_id')->where('mobile', $user->mobile)->update(['user_id' => $user->id]);
+        // Someone put on the conference team by phone before they had an account: link them and
+        // tell them where they serve, so they find their team, chat and tasks at once.
+        $places = static::whereNull('user_id')->where('mobile', $user->mobile)->with('team.event', 'team.parent')->get();
+        foreach ($places as $p) {
+            $p->forceFill(['user_id' => $user->id])->save();
+            if ($p->team) {
+                \App\Models\AppNotification::sendMany([$user->id], 'team_added', "You are on the conference team: {$p->team->name}",
+                    (self::ROLES[$p->role] ?? $p->role).($p->team->parent ? ' · '.$p->team->parent->name : '').' · '.$p->team->event?->title,
+                    ['team_id' => $p->team->id, 'event_id' => $p->team->event_id]);
+            }
+        }
     }
 
     public function setMobileAttribute(?string $value): void

@@ -96,6 +96,7 @@ Route::prefix('v1')->group(function () {
 
         // Conference volunteer tree: my seva, team chat, heads' tools.
         Route::get('me/seva', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'mySeva']);
+        Route::get('conference-teams/{team}/delegates', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'delegates']);
         Route::get('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'messages']);
         Route::post('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'post'])->middleware('throttle:60,1');
         Route::post('teams/{team}/members', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'addMember']);
@@ -210,6 +211,8 @@ Route::prefix('v1')->group(function () {
 
             Route::get('members', [Admin\MemberController::class, 'index']);
             Route::get('accounts', [Admin\MemberController::class, 'accounts']);
+            Route::get('accounts/export', [Admin\MemberController::class, 'export']);
+            Route::get('people/lookup', [Admin\MemberController::class, 'lookup']);
             Route::post('accounts', [Admin\AccountController::class, 'store']);
             Route::get('accounts/{user}', [Admin\AccountController::class, 'show']);
             Route::get('accounts/{user}/social', [Admin\AccountController::class, 'social']);
@@ -255,6 +258,7 @@ Route::prefix('v1')->group(function () {
             Route::post('events/{event}/cancel', [Admin\EventController::class, 'cancel']);
             Route::get('events/{event}/registrations', [Admin\EventController::class, 'registrations']);
             Route::post('events/{event}/registrations/{registration}/decide', [Admin\EventController::class, 'decide']);
+            Route::post('events/{event}/registrations/{registration}/remove', [Admin\EventController::class, 'removeRegistration']);
             Route::post('events/{event}/guests', [Admin\EventController::class, 'inviteGuest']);
             Route::get('events/{event}/staff', [Admin\EventController::class, 'staff']);
             Route::post('events/{event}/staff', [Admin\EventController::class, 'addStaff']);

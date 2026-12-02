@@ -5,8 +5,8 @@ import { fmtDate } from '../format'
 import { useFetch } from '../useFetch'
 
 interface Person { id: number; name: string; role: string; role_label: string; mobile: string | null; has_mobile: boolean; linked: boolean; note: string | null }
-interface Dept { id: number; name: string; name_local: string | null; people: Person[] }
-interface Ghat { id: number; name: string; name_local: string | null; color: string | null; heads: Person[]; departments: Dept[]; counts: { departments: number; people: number } }
+interface Dept { id: number; name: string; name_local: string | null; people: Person[]; access?: string[] }
+interface Ghat { id: number; name: string; name_local: string | null; color: string | null; access?: string[]; heads: Person[]; departments: Dept[]; counts: { departments: number; people: number } }
 interface Tree {
   event: { id: number; title: string; starts_at: string; ends_at: string }
   ghats: Ghat[]
@@ -213,6 +213,7 @@ function GhatPanel({ ghat, roles, eventId, onClose, onChanged }: { ghat: Ghat; r
               <button className="btn small ghost" disabled={di === ghat.departments.length - 1} onClick={() => moveDept(d.id, 1)} title="Move department down" aria-label={`Move ${d.name} down`}>↓</button>
             </span>
             <button className="btn small ghost" onClick={() => removeTeam(d.id, d.name)} title="Remove department">×</button></div>
+          <AccessSwitches teamId={d.id} value={d.access ?? []} onChanged={onChanged} />
           {d.people.length === 0 && <span className="muted" style={{ fontSize: 13 }}>No one yet.</span>}
           {d.people.map((p, i) => <PersonRow key={p.id} p={p} roleChoices={DEPT_ROLES} roles={roles} onChanged={onChanged}
             onUp={i > 0 ? () => movePerson(d.id, d.people, p.id, -1) : undefined}
@@ -223,6 +224,32 @@ function GhatPanel({ ghat, roles, eventId, onClose, onChanged }: { ghat: Ghat; r
       {addingDept ? <AddTeam eventId={eventId} parentId={ghat.id} onDone={() => { setAddingDept(false); onChanged() }} /> : <button className="btn small" onClick={() => setAddingDept(true)}>+ Department</button>}
       <button className="btn small danger" style={{ justifySelf: 'start' }} onClick={() => removeTeam(ghat.id, ghat.name)}>Remove this ghat</button>
     </section>
+  )
+}
+
+/**
+ * What this department's volunteers can open in the app and website (My seva), without the admin
+ * panel: Arrivals (who comes when, by train / bus / flight, where) and the Delegate list.
+ */
+function AccessSwitches({ teamId, value, onChanged }: { teamId: number; value: string[]; onChanged: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const opts: [string, string, string][] = [
+    ['arrivals', '🚆 Arrivals', 'Who arrives when, by train / bus / flight, at which station – with phone'],
+    ['delegates', '🪪 Delegate list', 'All delegates: name, prant, phone, travel and stay needs'],
+  ]
+  async function toggle(k: string) {
+    setBusy(true)
+    const next = value.includes(k) ? value.filter((x) => x !== k) : [...value, k]
+    try { await api.patch(`/admin/conference-teams/${teamId}`, { access: next }); onChanged() } finally { setBusy(false) }
+  }
+  return (
+    <div className="ct-access" title="What this department's volunteers can see in the app – no admin panel needed">
+      <span className="muted">Volunteers can see:</span>
+      {opts.map(([k, label, hint]) => (
+        <button key={k} type="button" disabled={busy} className={`chip ${value.includes(k) ? 'on' : ''}`} title={hint} aria-pressed={value.includes(k)} onClick={() => toggle(k)}>{label}</button>
+      ))}
+      {value.length === 0 && <span className="muted">nothing extra</span>}
+    </div>
   )
 }
 

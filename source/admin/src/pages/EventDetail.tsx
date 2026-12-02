@@ -200,6 +200,14 @@ function RegistrationsTab({ id, title, onChange }: { id: number; title: string; 
                     <button className="btn small danger" onClick={() => act(() => api.post(`/admin/events/${id}/registrations/${r.id}/decide`, { decision: 'reject', note: 'Not approved by the organisers.' }))}>Reject</button>
                   </>}
                   {r.status === 'registered' && !r.checked_in_at && <button className="btn small" onClick={() => act(() => api.post(`/events/${id}/registrations/${r.id}/check-in`, { gate: 'Admin desk' }))}>Mark arrived</button>}
+                  {['registered', 'waitlisted', 'pending'].includes(r.status) && (
+                    <button className="btn small ghost" style={{ color: 'var(--bad)', marginLeft: 4 }} title="Take off the delegate list"
+                      onClick={() => {
+                        const reason = window.prompt(`Remove ${r.name} from the list? They will be told why. Reason (optional):`, 'Duplicate entry')
+                        if (reason === null) return
+                        act(() => api.post(`/admin/events/${id}/registrations/${r.id}/remove`, { reason: reason.trim() || null }))
+                      }}>Remove</button>
+                  )}
                 </td>
               </tr>
             ))}

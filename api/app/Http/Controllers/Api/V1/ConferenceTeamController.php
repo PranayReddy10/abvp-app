@@ -105,6 +105,8 @@ class ConferenceTeamController extends Controller
                 'team' => ['id' => $p->team->id, 'name' => $p->team->name, 'kind' => $p->team->parent_id ? 'department' : 'ghat', 'color' => $p->team->color ?? $p->team->parent?->color],
                 'ghat' => $p->team->parent ? ['id' => $p->team->parent->id, 'name' => $p->team->parent->name] : null,
                 'can_manage' => $this->teams->canManage($user, $p->team),
+                // What this team can open without the admin panel (set by the admin per ghat / department).
+                'tools' => $this->toolsFor($user, $p->team, $isAdmin),
             ])->values(),
             'chats' => $chatTeams->map(fn (EventTeam $t) => [
                 'team_id' => $t->id,
@@ -302,6 +304,87 @@ class ConferenceTeamController extends Controller
     }
 
     /** @return array<int, array<string, mixed>> */
+    /** @return list<string> arrivals / delegates – what this place lets the person open */
+    private function toolsFor(\App\Models\User $user, EventTeam $team, bool $isAdmin): array
+    {
+        $own = $team->access ?? [];
+        // A ghat head also gets what the ghat's departments have.
+        $heads = $team->parent_id === null && EventTeamMember::where('team_id', $team->id)->where('user_id', $user->id)->whereIn('role', EventTeam::HEAD_ROLES)->exists();
+        if ($heads) {
+            $own = array_merge($own, ...$team->children->map(fn ($c) => $c->access ?? [])->all());
+        }
+        $own = array_merge($own, $team->parent?->access ?? []);
+
+        return array_values(array_unique($isAdmin ? array_keys(EventTeam::ACCESS) : $own));
+    }
+
+    /**
+     * Delegates for a department's volunteers, without the admin panel: who is coming, how, when
+     * and where they arrive (and phone, to call them). Only for teams the admin opened it to.
+     */
+    public function delegates(Request $request, EventTeam $team)
+    {
+        $request->validate([
+            'q' => ['nullable', 'string', 'max:60'], 'mode' => ['nullable', 'string', 'max:20'],
+            'point' => ['nullable', 'string', 'max:120'], 'day' => ['nullable', 'date'], 'view' => ['nullable', 'in:arrivals,delegates'],
+        ]);
+        $user = $request->user();
+        $event = $team->event;
+        $isAdmin = $this->teams->isAdmin($user, $event);
+        $inTeam = EventTeamMember::where('user_id', $user->id)->where(fn ($q) => $q->where('team_id', $team->id)->orWhere('team_id', $team->parent_id))->exists();
+        $tools = $isAdmin ? array_keys(EventTeam::ACCESS) : ($inTeam ? $this->toolsFor($user, $team, false) : []);
+        if (! $tools) {
+            throw new ApiException('NO_ACCESS', 'Your team cannot see the delegate list. Ask the admin to open it for your department.', 403);
+        }
+        $view = $request->input('view', in_array('arrivals', $tools, true) ? 'arrivals' : 'delegates');
+        if (! in_array($view, $tools, true)) {
+            throw new ApiException('NO_ACCESS', 'Your team cannot see this list.', 403);
+        }
+
+        $regs = \App\Models\EventRegistration::where('event_id', $event->id)->where('status', \App\Models\EventRegistration::REGISTERED)
+            ->whereIn('kind', ['member', 'delegate'])->with('user.profile.orgUnit')->limit(5000)->get();
+        $travel = \App\Models\EventTravel::where('event_id', $event->id)->whereIn('user_id', $regs->pluck('user_id'))->get()->keyBy('user_id');
+        $ist = fn ($d) => $d?->copy()->setTimezone('Asia/Kolkata');
+        $rows = $regs->map(function ($r) use ($travel, $ist) {
+            $t = $travel[$r->user_id] ?? null;
+            $d = $r->details ?? [];
+
+            return [
+                'id' => $r->id,
+                'name' => $r->displayName(),
+                'member_id' => $r->user?->profile?->member_id,
+                'mobile' => $r->user?->mobile,
+                'gender' => $d['gender'] ?? $r->user?->profile?->gender,
+                'prant' => $d['prant'] ?? $r->user?->prant ?? $r->user?->profile?->orgUnit?->name,
+                'responsibility' => $d['responsibility'] ?? null,
+                'arrived' => $r->checked_in_at !== null,
+                'travel' => $t ? [
+                    'mode' => $t->mode, 'reference' => $t->reference, 'arrival_point' => $t->arrival_point,
+                    'arriving_at' => $ist($t->arriving_at)?->toIso8601String(), 'departing_at' => $ist($t->departing_at)?->toIso8601String(),
+                    'needs_pickup' => (bool) $t->needs_pickup, 'needs_stay' => (bool) $t->needs_stay,
+                ] : null,
+            ];
+        });
+        $q = mb_strtolower(trim((string) $request->input('q')));
+        $rows = $rows->filter(fn ($r) => ($q === '' || str_contains(mb_strtolower($r['name'].' '.$r['member_id'].' '.$r['mobile'].' '.$r['prant'].' '.($r['travel']['reference'] ?? '')), $q))
+            && (! $request->filled('mode') || ($r['travel']['mode'] ?? null) === $request->input('mode'))
+            && (! $request->filled('point') || ($r['travel']['arrival_point'] ?? null) === $request->input('point'))
+            && (! $request->filled('day') || str_starts_with((string) ($r['travel']['arriving_at'] ?? ''), $request->input('day'))));
+        if ($view === 'arrivals') {
+            $rows = $rows->filter(fn ($r) => $r['travel'] !== null)->sortBy(fn ($r) => $r['travel']['arriving_at'] ?? '9999');
+        } else {
+            $rows = $rows->sortBy('name');
+        }
+        $all = $travel->values();
+
+        return $this->ok($rows->values(), meta: [
+            'view' => $view, 'tools' => $tools, 'team' => ['id' => $team->id, 'name' => $team->name], 'event' => ['id' => $event->id, 'title' => $event->title],
+            'modes' => $all->pluck('mode')->filter()->unique()->values(),
+            'points' => $all->pluck('arrival_point')->filter()->unique()->sort()->values(),
+            'total' => $rows->count(),
+        ]);
+    }
+
     public static function present(Event $event, bool $phones): array
     {
         $ghats = EventTeam::where('event_id', $event->id)->whereNull('parent_id')->where('kind', 'ghat')
@@ -312,11 +395,13 @@ class ConferenceTeamController extends Controller
             'name' => $g->name,
             'name_local' => $g->name_local,
             'color' => $g->color,
+            'access' => $g->access ?? [],
             'heads' => $g->members->map(fn ($m) => self::person($m, $phones))->values(),
             'departments' => $g->children->map(fn (EventTeam $d) => [
                 'id' => $d->id,
                 'name' => $d->name,
                 'name_local' => $d->name_local,
+                'access' => $d->access ?? [],
                 'people' => $d->members->map(fn ($m) => self::person($m, $phones))->values(),
             ])->values(),
             'counts' => [

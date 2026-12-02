@@ -111,7 +111,12 @@ class ConferenceTeamAdminController extends Controller
             'name_local' => ['nullable', 'string', 'max:120'],
             'color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
             'sort' => ['sometimes', 'integer', 'min:0', 'max:999'],
+            'access' => ['sometimes', 'nullable', 'array'],
+            'access.*' => [\Illuminate\Validation\Rule::in(array_keys(EventTeam::ACCESS))],
         ]);
+        if (array_key_exists('access', $data)) {
+            $data['access'] = array_values(array_unique($data['access'] ?? [])) ?: null;
+        }
         $team->update($data);
 
         return $this->ok(['id' => $team->id]);

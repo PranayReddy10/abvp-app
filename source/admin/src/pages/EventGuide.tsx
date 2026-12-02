@@ -150,6 +150,59 @@ export default function GuideTab({ id }: { id: number }) {
   )
 }
 
+/** Pick opening and closing times with the clock; the text below can still be typed (e.g. "24 hours"). */
+function TimeRange({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const parse = (t: string) => {
+    const m = t.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i)
+    if (!m) return ''
+    let h = Number(m[1]) % 12
+    if (m[3].toUpperCase() === 'PM') h += 12
+    return `${String(h).padStart(2, '0')}:${m[2]}`
+  }
+  const nice = (hm: string) => {
+    if (!hm) return ''
+    const [h, m] = hm.split(':').map(Number)
+    return `${h % 12 || 12}:${String(m).padStart(2, '0')} ${h < 12 ? 'AM' : 'PM'}`
+  }
+  const [a, b] = value.split(/\s*[–-]\s*/)
+  const from = parse(a ?? '')
+  const to = parse(b ?? '')
+  const put = (f: string, t: string) => onChange([nice(f), nice(t)].filter(Boolean).join(' – '))
+  return (
+    <div className="time-range">
+      <input type="time" className="input" aria-label="Opens at" value={from} onChange={(e) => put(e.target.value, to)} />
+      <span className="muted">to</span>
+      <input type="time" className="input" aria-label="Closes at" value={to} onChange={(e) => put(from, e.target.value)} />
+      <button type="button" className="btn small ghost" onClick={() => onChange('24 hours')}>24 hours</button>
+    </div>
+  )
+}
+
+interface Found { name: string; mobile: string | null; member_id: string | null; area: string | null }
+
+/** Type a member ID or mobile, press Find, and the person is added to the contacts. */
+function ContactFinder({ onFound }: { onFound: (f: Found) => void }) {
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  async function find() {
+    if (q.trim().length < 4) return
+    setBusy(true); setMsg('')
+    try {
+      const r = await api.get<Found>(`/admin/people/lookup?q=${encodeURIComponent(q.trim())}`)
+      onFound(r.data); setMsg(`Added ${r.data.name}${r.data.area ? ` · ${r.data.area}` : ''}`); setQ('')
+    } catch (x) { setMsg(x instanceof Error ? x.message : 'Not found') } finally { setBusy(false) }
+  }
+  return (
+    <div className="contact-finder">
+      <input className="input" placeholder="Member ID or mobile – e.g. ABVP-TS-HYD-000123 or 98480 12345" value={q} onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); find() } }} aria-label="Find a person by member ID or mobile" />
+      <button type="button" className="btn small" disabled={busy || q.trim().length < 4} onClick={find}>{busy ? 'Finding…' : 'Find & add'}</button>
+      {msg && <small className="muted" style={{ flexBasis: '100%' }}>{msg}</small>}
+    </div>
+  )
+}
+
 /** The programme as the organiser checks it: day by day, in time order, with the speakers. */
 function SessionDays({ list, days, onOpen }: { list: Item[]; days: string[]; onOpen: (i: Item) => void }) {
   const sorted = [...list].sort((a, b) => (a.starts_at ?? '9999').localeCompare(b.starts_at ?? '9999'))
@@ -415,7 +468,10 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
           {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : 3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : ''} /></div>}
           {(show.where || show.timings) && <div className="row2">
             {show.where && <div className="field"><label htmlFor="gi-loc">{labels.where}</label><input id="gi-loc" className="input" value={d.location ?? ''} onChange={(e) => set({ location: e.target.value })} placeholder="Hall B, Stall 7, left of the stage" /></div>}
-            {show.timings && <div className="field"><label htmlFor="gi-time">Timings</label><input id="gi-time" className="input" value={d.timings ?? ''} onChange={(e) => set({ timings: e.target.value })} placeholder="7 AM – 10 PM" /></div>}
+            {show.timings && <div className="field"><label htmlFor="gi-time">Timings</label>
+              <TimeRange value={d.timings ?? ''} onChange={(v) => set({ timings: v })} />
+              <input id="gi-time" className="input" value={d.timings ?? ''} onChange={(e) => set({ timings: e.target.value })} placeholder="7:00 AM – 10:00 PM, or 24 hours" style={{ marginTop: 6 }} />
+            </div>}
           </div>}
           {(show.landmark || show.color) && <div className="row2">
             {show.landmark && <div className="field"><label htmlFor="gi-mark">How to spot it</label><input id="gi-mark" className="input" value={d.landmark ?? ''} onChange={(e) => set({ landmark: e.target.value })} placeholder="Green flag with a lotus" /></div>}
@@ -448,6 +504,12 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
 
           {show.contacts && <fieldset className="fs">
             <legend>{k === 'exhibit' ? 'Guide at the stall (optional)' : 'Who to contact'}</legend>
+            <ContactFinder onFound={(f) => {
+              // Fill the first empty row, or add a new one.
+              const at = d.contacts.findIndex((c) => !c.name && !c.member_id && !c.phone)
+              const row = { name: f.name, role: d.contacts.length === 0 || at === 0 ? 'Lead' : 'Team', phone: '', is_lead: d.contacts.length === 0 || (at === 0 && d.contacts[0].is_lead), member_id: f.member_id ?? '' }
+              set({ contacts: at >= 0 ? d.contacts.map((c, j) => (j === at ? { ...c, name: f.name, member_id: f.member_id ?? '', phone: f.member_id ? '' : (f.mobile ?? '') } : c)) : [...d.contacts, { ...row, phone: f.member_id ? '' : (f.mobile ?? '') }] })
+            }} />
             {d.contacts.map((c, i) => (
               <div key={i} className={`contact-row ${c.is_lead ? 'lead' : ''}`}>
                 <label className="lead-toggle" title="Lead"><input type="checkbox" checked={c.is_lead} onChange={(e) => setContact(i, { is_lead: e.target.checked })} />★</label>

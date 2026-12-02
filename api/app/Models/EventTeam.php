@@ -9,7 +9,15 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** An event team: a conference ghat (no parent), one of its departments, or a plain team. */
 class EventTeam extends Model
 {
-    protected $fillable = ['event_id', 'parent_id', 'kind', 'name', 'name_local', 'description', 'lead_user_id', 'sort', 'color'];
+    protected $fillable = ['event_id', 'parent_id', 'kind', 'name', 'name_local', 'description', 'lead_user_id', 'sort', 'color', 'access'];
+
+    /** What a team's volunteers can open: arrivals (travel plans) and/or the full delegate list. */
+    public const ACCESS = ['arrivals' => 'Arrivals – who comes when, by train / bus / flight', 'delegates' => 'Delegate list – names, prant, phone and stay needs'];
+
+    protected function casts(): array
+    {
+        return ['access' => 'array'];
+    }
 
     public const HEAD_ROLES = ['ghat_pramukh', 'ghat_saha_pramukh', 'ghat_palak'];
 

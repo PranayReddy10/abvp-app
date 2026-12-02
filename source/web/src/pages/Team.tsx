@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import PersonPopup from '../components/PersonPopup'
-import { Navigate } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Skeleton, Tick, ago, fmtDate, telHref, waHref } from '../components/ui'
@@ -104,7 +104,7 @@ export default function Team() {
 }
 
 interface Seva {
-  places: { member_id: number; role_label: string; team: { id: number; name: string; color: string | null }; ghat: { name: string } | null }[]
+  places: { member_id: number; role_label: string; team: { id: number; name: string; color: string | null }; ghat: { name: string } | null; tools?: string[] }[]
   chats: { team_id: number; name: string; kind: string; color: string | null; last: { body: string; by: string; at: string } | null }[]
   meetings: { id: number; title: string; link: string | null; venue: string | null; starts_at: string; team: string | null }[]
   announcements: { id: number; team: string; body: string; by: string; at: string }[]
@@ -123,6 +123,16 @@ export function MySeva() {
       <div className="chips" style={{ marginBottom: 14 }}>
         {s.places.map((p) => <span key={p.member_id} className="status-pill" style={{ background: `${p.team.color ?? '#E3620C'}22`, color: p.team.color ?? '#B84C04' }}>{p.role_label} · {p.team.name}{p.ghat ? ` · ${p.ghat.name}` : ''}</span>)}
       </div>
+      {s.places.some((p) => (p.tools ?? []).length > 0) && (
+        <div className="tiles" style={{ marginBottom: 14 }}>
+          {s.places.filter((p) => (p.tools ?? []).length > 0).map((p) => (
+            <Link key={`t${p.member_id}`} to={`/conference/team/${p.team.id}/delegates`} className="tile" style={{ textDecoration: 'none', color: 'inherit', background: 'linear-gradient(135deg, #2F6BFF22, #2F6BFF08)' }}>
+              <span className="top"><span className="ic" style={{ background: '#2F6BFF' }}><Icon name={(p.tools ?? []).includes('arrivals') ? 'bus' : 'user'} size={22} /></span><Icon name="ne" /></span>
+              <span><b>{(p.tools ?? []).includes('arrivals') ? 'Arrivals' : 'Delegates'} · {p.team.name}</b><span className="muted" style={{ fontSize: 14, display: 'block' }}>{(p.tools ?? []).includes('arrivals') ? 'Who comes when – train, bus, flight – and where' : 'Delegate list with phone numbers'}</span></span>
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="tiles" style={{ marginBottom: 14 }}>
         {s.chats.map((c) => (
           <button key={c.team_id} className="tile" style={{ textAlign: 'left', border: 0, cursor: 'pointer' }} onClick={() => setChat(c.team_id)}>

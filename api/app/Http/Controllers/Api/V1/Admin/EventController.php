@@ -205,6 +205,25 @@ class EventController extends Controller
         return $this->ok(['status' => $registration->status]);
     }
 
+    /** Take someone off the delegate list (wrong entry, duplicate, not coming). They are told why. */
+    public function removeRegistration(Request $request, Event $event, Reg $registration)
+    {
+        $data = $request->validate(['reason' => ['nullable', 'string', 'max:300']]);
+        $this->guard($request, $event);
+        abort_unless($registration->event_id === $event->id, 404);
+        if (in_array($registration->status, [Reg::CANCELLED, Reg::REJECTED], true)) {
+            throw new ApiException('ALREADY_REMOVED', 'This person is already off the list.');
+        }
+        $registration->update(['status' => Reg::CANCELLED, 'decision_note' => $data['reason'] ?? 'Removed by the organisers']);
+        $this->events->promoteWaitlist($event);
+        if ($registration->user_id) {
+            AppNotification::sendMany([$registration->user_id], 'event_registration_decided', "Removed from: {$event->title}",
+                $data['reason'] ?? 'The organisers removed your registration. Contact the help desk if this is a mistake.', ['event_id' => $event->id]);
+        }
+
+        return $this->ok(['status' => $registration->status]);
+    }
+
     /** Invite a guest by mobile. They sign in with OTP and see only this invitation and pass. */
     public function inviteGuest(Request $request, Event $event)
     {

@@ -15,6 +15,7 @@ import Team from './pages/Team'
 import Support from './pages/Support'
 import Search from './pages/Search'
 import Person from './pages/Person'
+import TeamDelegates from './pages/TeamDelegates'
 import Complete from './pages/Complete'
 import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
@@ -37,6 +38,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="community/post/:id" element={<Community />} />
             <Route path="events" element={<Events />} />
             <Route path="conference/team" element={<Team />} />
+            <Route path="conference/team/:teamId/delegates" element={<TeamDelegates />} />
             <Route path="events/:id" element={<EventPage />} />
             <Route path="me" element={<Me />} />
             <Route path="me/edit" element={<Profile />} />

@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api, ApiError, download } from '../api'
 import { useAuth } from '../auth'
 import { VerifiedBadge } from '../components/icons'
 import { qs } from '../api'
@@ -16,7 +16,7 @@ interface Account {
   verified?: boolean; photo_url?: string | null
 }
 
-const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates']]
+const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers']]
 
 /** Everyone who signed up – website, app, Google or delegate registration – member or not. */
 function Accounts() {
@@ -41,6 +41,7 @@ function Accounts() {
         <form onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(q) }}>
           <input className="input" style={{ width: 280 }} placeholder="Name, mobile or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search accounts" />
         </form>
+        <Downloads filter={filter} search={search} />
         {!adding && <button className="btn primary" onClick={() => setAdding(true)}>+ Add member</button>}
       </div>
       <ErrorBox error={error} />
@@ -453,6 +454,53 @@ function SignIns({ id }: { id: number }) {
         <div><button className="btn small" disabled={busy} onClick={signOut}>Sign out on all devices</button></div>
       )}
       {msg && <span className="muted" style={{ fontSize: 13 }}>{msg}</span>}
+    </div>
+  )
+}
+
+const GROUP_LABEL: Record<string, string> = { all: 'All members', verified: 'Verified members', unverified: 'Not verified', delegate: 'Delegates', volunteer: 'Volunteers' }
+
+/**
+ * Download the list on screen (Everyone, Delegates, Volunteers…, with the search applied) as a
+ * CSV for Excel, or as a PDF (a print-ready page: choose "Save as PDF").
+ */
+function Downloads({ filter, search }: { filter: string; search: string }) {
+  const [busy, setBusy] = useState<'' | 'csv' | 'pdf'>('')
+  const [err, setErr] = useState('')
+  const query = `status=${filter}${search ? `&q=${encodeURIComponent(search)}` : ''}`
+  const label = GROUP_LABEL[filter] ?? 'Members'
+  async function csv() {
+    setBusy('csv'); setErr('')
+    try { await download(`/admin/accounts/export?${query}&format=csv`, `abvp-${filter}-${new Date().toISOString().slice(0, 10)}.csv`) } catch (x) { setErr(x instanceof Error ? x.message : 'Download failed') } finally { setBusy('') }
+  }
+  async function pdf() {
+    setBusy('pdf'); setErr('')
+    const w = window.open('', '_blank')
+    try {
+      const r = await api.get<{ columns: string[]; rows: (string | null)[][]; total: number }>(`/admin/accounts/export?${query}&format=json`)
+      const esc = (v: unknown) => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!))
+      const html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc(label)} – ABVP Connect</title>
+<style>
+@page { size: A4 landscape; margin: 12mm }
+body { font: 11px/1.35 system-ui, sans-serif; color: #111; margin: 0 }
+h1 { font-size: 18px; margin: 0 0 2px } p { margin: 0 0 10px; color: #555 }
+table { width: 100%; border-collapse: collapse } th, td { border: 1px solid #ccc; padding: 4px 6px; text-align: left; vertical-align: top }
+th { background: #FFF1E6; font-weight: 700 } tr:nth-child(even) td { background: #fafafa }
+thead { display: table-header-group } tr { page-break-inside: avoid }
+</style></head><body>
+<h1>${esc(label)}</h1><p>ABVP Connect · ${r.data.total} people · ${new Date().toLocaleString('en-IN')}${search ? ` · search “${esc(search)}”` : ''}</p>
+<table><thead><tr><th>#</th>${r.data.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+<tbody>${r.data.rows.map((row, i) => `<tr><td>${i + 1}</td>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+<script>window.onload = () => setTimeout(() => window.print(), 300)</script></body></html>`
+      if (w) { w.document.open(); w.document.write(html); w.document.close() } else { setErr('Allow pop-ups for this site to make the PDF.') }
+    } catch (x) { w?.close(); setErr(x instanceof Error ? x.message : 'Could not make the PDF') } finally { setBusy('') }
+  }
+  return (
+    <div className="downloads" title={`Download: ${label}`}>
+      <span className="muted" style={{ fontSize: 13 }}>Download {label.toLowerCase()}:</span>
+      <button className="btn small" disabled={!!busy} onClick={csv}>{busy === 'csv' ? 'Preparing…' : '⬇ CSV (Excel)'}</button>
+      <button className="btn small" disabled={!!busy} onClick={pdf}>{busy === 'pdf' ? 'Preparing…' : '⬇ PDF'}</button>
+      {err && <span className="bad-text" style={{ fontSize: 13 }}>{err}</span>}
     </div>
   )
 }
