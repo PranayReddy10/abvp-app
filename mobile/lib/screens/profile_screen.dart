@@ -9,7 +9,7 @@ import '../widgets/motion.dart';
 import '../widgets/password_sheet.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
-import 'feed_screen.dart' show openMember, openPhoto;
+import 'feed_screen.dart' show openMember;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
 import 'guide/support_screen.dart';
@@ -139,9 +139,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                 ),
                 child: GestureDetector(
-                  onTap: p.photoUrl == null
+                  // Like Instagram: my photo opens my profile with my posts.
+                  onTap: p.memberId == null
                       ? null
-                      : () => openPhoto(context, p.photoUrl!),
+                      : () => openMember(context, widget.session, p.memberId!),
                   child: Initials(p.fullName, size: 68, photoUrl: p.photoUrl),
                 ),
               ),

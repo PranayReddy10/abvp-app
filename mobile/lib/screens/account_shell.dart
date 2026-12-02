@@ -95,7 +95,12 @@ class AccountMeScreen extends StatelessWidget {
                 child: Panel(
                   child: Row(
                     children: [
-                      Initials(name, photoUrl: p?.photoUrl, size: 64),
+                      GestureDetector(
+                        onTap: p?.memberId == null
+                            ? null
+                            : () => openMember(context, session, p!.memberId!),
+                        child: Initials(name, photoUrl: p?.photoUrl, size: 64),
+                      ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(

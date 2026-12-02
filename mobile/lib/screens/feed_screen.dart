@@ -153,6 +153,42 @@ class _FeedScreenState extends State<FeedScreen> {
               ],
             ),
           ),
+          // My profile, like Instagram: my photo, top right.
+          if (p?.memberId != null && !isTagPage) ...[
+            Tooltip(
+              message: t('My profile'),
+              child: GestureDetector(
+                onTap: () => openMember(context, widget.session, p.memberId!),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: SweepGradient(
+                      colors: [
+                        Color(0xFFF7B23B),
+                        AppColors.saffronDeep,
+                        Color(0xFFC2185B),
+                        Color(0xFFF7B23B),
+                      ],
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.all(2),
+                    decoration: const BoxDecoration(
+                      color: AppColors.ground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Initials(
+                      p!.fullName.isNotEmpty ? p.fullName : (me.name ?? ''),
+                      photoUrl: p.photoUrl,
+                      size: 40,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+          ],
           CircleIconButton(
             icon: Icons.edit_outlined,
             tooltip: t('New post'),
