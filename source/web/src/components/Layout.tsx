@@ -50,7 +50,7 @@ function Nav() {
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/community">Community</NavLink>
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
-          {me && <NavLink to="/me">My space</NavLink>}
+          {me && <NavLink to="/me">Home</NavLink>}
           {me?.profile?.member_id && <NavLink to={`/people/${me.profile.member_id}`} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
         </nav>
@@ -99,7 +99,7 @@ function Footer() {
           <b style={{ color: '#fff' }}>Account</b>
           <Link to="/signup">Sign up</Link>
           <Link to="/login">Sign in</Link>
-          <Link to="/me">My space</Link>
+          <Link to="/me">Home</Link>
           <Link to="/events">Events</Link>
         </div>
         <div style={{ display: 'grid', gap: 8, fontSize: 15 }}>

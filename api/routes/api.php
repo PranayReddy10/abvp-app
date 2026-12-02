@@ -77,6 +77,10 @@ Route::prefix('v1')->group(function () {
         Route::get('public/posts/{id}', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'post'])->whereNumber('id');
         Route::get('public/members/{memberId}', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'member']);
         Route::get('public/members/{memberId}/posts', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'memberPosts']);
+        // Help desk without an account: name + phone, then a private link to follow the ticket.
+        Route::post('public/events/{event}/help', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'raise'])->middleware('throttle:guest-help');
+        Route::get('public/help/{help}', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'show']);
+        Route::post('public/help/{help}/reply', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'reply'])->middleware('throttle:guest-help-reply');
         Route::get('public/sitemap', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'sitemap']);
     });
 

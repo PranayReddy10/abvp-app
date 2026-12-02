@@ -655,3 +655,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .nav .me-avatar { display: none }
 @media (max-width: 560px) { .nav .me-avatar { display: inline-flex } }
 .my-profile-card .avatar { flex: none; width: 52px }
+
+.guest-fields { border: 1px solid var(--line); border-radius: 18px; padding: 14px 16px; display: grid; gap: 10px; margin: 0 }
+.guest-fields legend { font-weight: 800; padding: 0 6px }

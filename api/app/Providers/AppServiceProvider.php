@@ -50,6 +50,10 @@ class AppServiceProvider extends ServiceProvider
         // Posting and replying: 10 every 10 minutes per member.
         RateLimiter::for('posts', fn (Request $request) => Limit::perMinutes(10, 10)->by('posts:'.$request->user()?->id));
 
+        // Help without an account: a few tickets per phone network, and a steady chat pace.
+        RateLimiter::for('guest-help', fn (Request $request) => Limit::perMinutes(10, 6)->by('guest-help:'.$request->ip()));
+        RateLimiter::for('guest-help-reply', fn (Request $request) => Limit::perMinute(20)->by('guest-help-reply:'.$request->ip()));
+
         RateLimiter::for('api', fn (Request $request) => Limit::perMinute(120)->by($request->user()?->id ?: $request->ip()));
     }
 }

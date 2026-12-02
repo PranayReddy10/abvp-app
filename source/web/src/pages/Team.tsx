@@ -111,7 +111,7 @@ interface Seva {
 }
 interface Msg { id: number; body: string; announcement: boolean; by: string; mine: boolean; at: string }
 
-/** My seva for My space: role, team chats (with a chat window), meetings and announcements. */
+/** My seva for Home: role, team chats (with a chat window), meetings and announcements. */
 export function MySeva() {
   const seva = useFetch<Seva>('/me/seva')
   const [chat, setChat] = useState<number | null>(null)

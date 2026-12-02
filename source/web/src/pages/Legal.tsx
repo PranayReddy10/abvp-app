@@ -79,7 +79,7 @@ export function Privacy() {
 
       <h2>6. Your choices and rights</h2>
       <ul>
-        <li>See and correct your details any time in <b>Me → Edit profile</b> (app) or <b>My space → Edit profile</b> (website).</li>
+        <li>See and correct your details any time in <b>Me → Edit profile</b> (app) or <b>Home → Edit profile</b> (website).</li>
         <li>Turn off location sharing at any time, or never turn it on.</li>
         <li><b>Delete your account</b> in the app (<b>Me → Delete my account</b>) or on the website at <Link to="/delete-account">abvpconnect.org/delete-account</Link>.</li>
         <li>Ask us anything or raise a grievance at <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. We reply within 30 days.</li>

@@ -13,7 +13,7 @@ interface Duty {
 }
 interface Help {
   id: number; category: string; category_label: string; message: string; location: string | null; status: string; raised_by: string
-  raiser_mobile: string | null; at: string; waiting_minutes: number | null; replies: { by: string; from_team: boolean; body: string; at: string }[]
+  raiser_mobile: string | null; raiser_email?: string | null; guest?: boolean; at: string; waiting_minutes: number | null; replies: { by: string; from_team: boolean; body: string; at: string }[]
 }
 interface Clash { name: string; duty: string; event: string; starts_at: string; ends_at: string }
 
@@ -199,7 +199,7 @@ export function HelpTab({ id }: { id: number }) {
         {data?.map((h) => (
           <div className="post" key={h.id} style={h.category === 'medical' && h.status !== 'resolved' ? { borderColor: 'var(--bad)', boxShadow: 'inset 3px 0 0 var(--bad)' } : undefined}>
             <div className="page-head">
-              <div><span className={`pill ${h.category === 'medical' ? 'bad' : 'mute'}`}>{h.category_label}</span> <b style={{ marginLeft: 6 }}>{h.raised_by}</b> <span className="mono muted">{h.raiser_mobile}</span></div>
+              <div><span className={`pill ${h.category === 'medical' ? 'bad' : 'mute'}`}>{h.category_label}</span> <b style={{ marginLeft: 6 }}>{h.raised_by}</b>{h.guest && <span className="pill warn" style={{ marginLeft: 6 }} title="Raised without signing in – call them back">No account</span>} {h.raiser_mobile && <a className="mono" href={`tel:${h.raiser_mobile}`}>{h.raiser_mobile}</a>}{h.raiser_email && <a className="muted" href={`mailto:${h.raiser_email}`} style={{ marginLeft: 8, fontSize: 13 }}>{h.raiser_email}</a>}</div>
               <span className="muted" style={{ fontSize: 12 }}>{fmtTime(h.at)}{h.waiting_minutes !== null ? ` · waiting ${h.waiting_minutes} min` : ''}</span>
             </div>
             <div className="chat">

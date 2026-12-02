@@ -279,4 +279,37 @@ class GuideTest extends TestCase
         $this->assertSame('2026-12-24T04:30:00+00:00', $items[0]['starts_at']);
         $this->assertSame([['name' => 'Shri A', 'role' => 'National President'], ['name' => 'Smt B', 'role' => null]], $items[0]['speakers']);
     }
+
+    public function test_guests_raise_and_follow_a_help_ticket_without_an_account(): void
+    {
+        $admin = $this->admin();
+        $event = $this->conference($admin);
+
+        // No sign-in: name and phone are needed.
+        $this->postJson("/api/v1/public/events/{$event->id}/help", ['category' => 'venue', 'message' => 'Where is gate 3?'])->assertStatus(422);
+        $this->postJson("/api/v1/public/events/{$event->id}/help", ['name' => 'Ravi', 'mobile' => '12345', 'category' => 'venue', 'message' => 'Where is gate 3?'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'INVALID_MOBILE');
+        $r = $this->postJson("/api/v1/public/events/{$event->id}/help", ['name' => 'Ravi Kumar', 'mobile' => '98480 11122', 'email' => 'ravi@example.com', 'category' => 'venue', 'message' => 'Where is gate 3?'])
+            ->assertCreated()->assertJsonPath('data.raised_by', 'Ravi Kumar')->assertJsonPath('data.guest', true);
+        $id = $r->json('data.id');
+        $token = $r->json('data.token');
+        $this->assertNotEmpty($token);
+
+        // The help desk sees it with the guest's phone and replies.
+        Sanctum::actingAs($admin);
+        $row = collect($this->getJson("/api/v1/admin/events/{$event->id}/help")->assertOk()->json('data'))->firstWhere('id', $id);
+        $this->assertSame('+919848011122', $row['raiser_mobile']);
+        $this->assertSame('ravi@example.com', $row['raiser_email']);
+        $this->postJson("/api/v1/help/$id/reply", ['body' => 'Gate 3 is next to the main stage.'])->assertOk();
+
+        // Back as the guest, with the private link only.
+        $this->app['auth']->forgetGuards();
+        $this->getJson("/api/v1/public/help/$id")->assertNotFound();
+        $this->getJson("/api/v1/public/help/$id?token=wrong")->assertNotFound();
+        $t = $this->getJson("/api/v1/public/help/$id?token=$token")->assertOk();
+        $this->assertSame([false, true], array_column($t->json('data.replies'), 'mine') === [] ? [] : [$t->json('data.replies.0.mine'), $t->json('data.replies.0.from_team')]);
+        $this->assertStringNotContainsString('98480', $t->getContent()); // phone stays masked
+        $this->postJson("/api/v1/public/help/$id/reply", ['token' => $token, 'body' => 'Thanks!'])->assertOk()
+            ->assertJsonPath('data.replies.1.mine', true);
+    }
 }

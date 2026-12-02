@@ -20,7 +20,9 @@ class HelpRequest extends Model
         'other' => 'Something else',
     ];
 
-    protected $fillable = ['event_id', 'raised_by', 'category', 'message', 'location', 'status', 'team_id', 'handled_by', 'resolved_at'];
+    protected $fillable = ['event_id', 'raised_by', 'category', 'message', 'location', 'status', 'team_id', 'handled_by', 'resolved_at', 'guest_name', 'guest_mobile', 'guest_email', 'guest_token'];
+
+    protected $hidden = ['guest_token'];
 
     protected function casts(): array
     {

@@ -28,9 +28,9 @@ function Count({ iso }: { iso: string }) {
   )
 }
 
-/** My space: the same as Home in the app – who I am, the countdown, and Delegate and Volunteer. */
+/** Home (signed in): the same as Home in the app – who I am, the countdown, and Delegate and Volunteer. */
 export default function Me() {
-  useSeo({ title: 'My space', noindex: true })
+  useSeo({ title: 'Home', noindex: true })
   const { me, loading, signOut } = useAuth()
   const { conf } = useConference()
   const nav = useNavigate()

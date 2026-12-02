@@ -165,7 +165,9 @@ class OperationsController extends Controller
         HelpReply::create(['help_request_id' => $help->id, 'user_id' => $user->id, 'body' => $data['body']]);
         if ($isCoordinator) {
             $help->update(['status' => $help->status === 'open' ? 'in_progress' : $help->status, 'handled_by' => $help->handled_by ?? $user->id]);
-            AppNotification::sendMany([$help->raised_by], 'help_reply', 'Reply to your help request', $data['body'], ['event_id' => $help->event_id, 'help_id' => $help->id]);
+            if ($help->raised_by) {
+                AppNotification::sendMany([$help->raised_by], 'help_reply', 'Reply to your help request', $data['body'], ['event_id' => $help->event_id, 'help_id' => $help->id]);
+            }
         } elseif ($help->handled_by) {
             AppNotification::sendMany([$help->handled_by], 'help_reply', 'New message on a help request', $data['body'], ['event_id' => $help->event_id, 'help_id' => $help->id]);
         }
@@ -183,14 +185,16 @@ class OperationsController extends Controller
             'message' => $h->message,
             'location' => $h->location,
             'status' => $h->status,
-            'raised_by' => $h->raiser?->profile?->full_name ?: $h->raiser?->name,
+            'raised_by' => $h->raiser?->profile?->full_name ?: $h->raiser?->name ?: $h->guest_name,
+            'guest' => $h->raised_by === null,
             'at' => $h->created_at->toIso8601String(),
             'resolved_at' => $h->resolved_at?->toIso8601String(),
             'replies' => $h->replies->map(fn ($r) => [
                 'id' => $r->id,
-                'mine' => $viewerId !== null && $r->user_id === $viewerId,
-                'by' => $r->user?->profile?->full_name ?: $r->user?->name,
-                'from_team' => $r->user_id !== $h->raised_by,
+                // A guest's own messages have no user; for the guest (viewerId 0) those are "mine".
+                'mine' => $viewerId === 0 ? $r->user_id === null : ($viewerId !== null && $r->user_id === $viewerId),
+                'by' => $r->user?->profile?->full_name ?: $r->user?->name ?: $h->guest_name,
+                'from_team' => $r->user_id !== null && $r->user_id !== $h->raised_by,
                 'body' => $r->body,
                 'at' => $r->created_at->toIso8601String(),
             ]),

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ErrorBox, Icon, Orbs, ago, fmtTime, grad } from '../components/ui'
@@ -10,9 +10,17 @@ import { track } from '../analytics'
 import { useFetch } from '../useFetch'
 
 const CATS: [string, string][] = [['stay', 'Stay'], ['food', 'Food'], ['transport', 'Transport'], ['venue', 'Venue or directions'], ['registration', 'Registration'], ['lost', 'Lost and found'], ['medical', 'Medical'], ['other', 'Something else']]
+/** Tickets raised without signing in: kept in this browser so the person can come back to them. */
+interface GuestTicket { id: number; token: string; eventId: string }
+const GUEST_KEY = 'abvp.help.guest'
+const GUEST_ME = 'abvp.help.me'
+function guestTickets(): GuestTicket[] { try { return JSON.parse(localStorage.getItem(GUEST_KEY) ?? '[]') } catch { return [] } }
+function saveGuestTicket(t: GuestTicket) { try { localStorage.setItem(GUEST_KEY, JSON.stringify([t, ...guestTickets().filter((x) => x.id !== t.id)].slice(0, 20))) } catch { /* private mode */ } }
+function guestMe(): { name: string; mobile: string; email: string } { try { return { name: '', mobile: '', email: '', ...JSON.parse(localStorage.getItem(GUEST_ME) ?? '{}') } } catch { return { name: '', mobile: '', email: '' } } }
+
 const STATUS: Record<string, [string, string]> = { open: ['New', 'var(--deep)'], in_progress: ['Being handled', 'var(--info)'], resolved: ['Resolved', 'var(--ok)'], closed: ['Closed', 'var(--ok)'] }
 
-function Chat({ eventId, helpId, onBack }: { eventId: string; helpId: number | null; onBack: () => void }) {
+function Chat({ eventId, helpId, token, onBack }: { eventId: string; helpId: number | null; token?: string; onBack: () => void }) {
   const [id, setId] = useState(helpId)
   const [h, setH] = useState<Help | null>(null)
   const [text, setText] = useState('')
@@ -22,8 +30,8 @@ function Chat({ eventId, helpId, onBack }: { eventId: string; helpId: number | n
 
   const load = useCallback(async () => {
     if (!id) return
-    try { setH((await api.get<Help>(`/help/${id}`)).data) } catch { /* next poll retries */ }
-  }, [id])
+    try { setH((await api.get<Help>(token ? `/public/help/${id}?token=${encodeURIComponent(token)}` : `/help/${id}`)).data) } catch { /* next poll retries */ }
+  }, [id, token])
   useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t) }, [load])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [h?.replies.length])
 
@@ -32,7 +40,9 @@ function Chat({ eventId, helpId, onBack }: { eventId: string; helpId: number | n
     if (!text.trim()) return
     setBusy(true); setErr(null)
     try {
-      const r = id ? await api.post<Help>(`/help/${id}/reply`, { body: text.trim() }) : await api.post<Help>(`/events/${eventId}/help`, { category: 'chat', message: text.trim() })
+      const r = id
+        ? await api.post<Help>(token ? `/public/help/${id}/reply` : `/help/${id}/reply`, token ? { token, body: text.trim() } : { body: text.trim() })
+        : await api.post<Help>(`/events/${eventId}/help`, { category: 'chat', message: text.trim() })
       if (!id) track('help_request', { type: 'chat' })
       setH(r.data); setId(r.data.id); setText('')
     } catch (x) { setErr(x) } finally { setBusy(false) }
@@ -62,7 +72,7 @@ function Chat({ eventId, helpId, onBack }: { eventId: string; helpId: number | n
             </motion.div>
           ))}
         </AnimatePresence>
-        {msgs.length > 0 && msgs.every((m) => m.mine) && <p className="muted" style={{ textAlign: 'center', fontSize: 13 }}>Sent. A volunteer will reply here soon.</p>}
+        {msgs.length > 0 && msgs.every((m) => m.mine) && <p className="muted" style={{ textAlign: 'center', fontSize: 13 }}>Sent. A volunteer will reply here soon{token ? ' – or call you on the number you gave' : ''}.</p>}
         <div ref={end} />
       </div>
       <form className="chat-input" onSubmit={send}>
@@ -74,8 +84,9 @@ function Chat({ eventId, helpId, onBack }: { eventId: string; helpId: number | n
   )
 }
 
-function Ticket({ eventId, onDone, onBack }: { eventId: string; onDone: (id: number) => void; onBack: () => void }) {
-  const [cat, setCat] = useState('stay')
+function Ticket({ eventId, guest, startCat = 'stay', onDone, onBack }: { eventId: string; guest: boolean; startCat?: string; onDone: (id: number, token?: string) => void; onBack: () => void }) {
+  const [cat, setCat] = useState(startCat)
+  const [who, setWho] = useState(guestMe)
   const [msg, setMsg] = useState('')
   const [where, setWhere] = useState('')
   const [busy, setBusy] = useState(false)
@@ -84,15 +95,36 @@ function Ticket({ eventId, onDone, onBack }: { eventId: string; onDone: (id: num
     <motion.form className="card" style={{ display: 'grid', gap: 16, maxWidth: 680 }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}
       onSubmit={async (e) => {
         e.preventDefault(); setBusy(true); setErr(null)
-        try { const r = await api.post<Help>(`/events/${eventId}/help`, { category: cat, message: msg, location: where || null }); track('help_request', { type: 'ticket', category: cat }); onDone(r.data.id) } catch (x) { setErr(x) } finally { setBusy(false) }
+        try {
+          if (guest) {
+            const r = await api.post<Help & { token: string }>(`/public/events/${eventId}/help`, { name: who.name, mobile: who.mobile, email: who.email || null, category: cat, message: msg, location: where || null })
+            try { localStorage.setItem(GUEST_ME, JSON.stringify(who)) } catch { /* private mode */ }
+            saveGuestTicket({ id: r.data.id, token: r.data.token, eventId })
+            track('help_request', { type: cat === 'chat' ? 'chat' : 'ticket', category: cat, guest: true })
+            onDone(r.data.id, r.data.token)
+          } else {
+            const r = await api.post<Help>(`/events/${eventId}/help`, { category: cat, message: msg, location: where || null }); track('help_request', { type: 'ticket', category: cat }); onDone(r.data.id)
+          }
+        } catch (x) { setErr(x) } finally { setBusy(false) }
       }}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" /></button><h2 style={{ fontSize: 24, fontWeight: 800 }}>Raise a ticket</h2></div>
+      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}><button type="button" className="icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" /></button><h2 style={{ fontSize: 24, fontWeight: 800 }}>{cat === 'chat' ? 'Message the help desk' : 'Raise a ticket'}</h2></div>
       <ErrorBox error={err} />
-      <div className="chips">{CATS.map(([k, l]) => <button type="button" key={k} className={`chip-btn ${cat === k ? 'on' : ''}`} onClick={() => setCat(k)}>{l}</button>)}</div>
+      {guest && (
+        <fieldset className="guest-fields">
+          <legend>Your details – so the help desk can reach you</legend>
+          <div className="field"><label htmlFor="g-name">Your name *</label><input id="g-name" className="input" required minLength={2} maxLength={100} autoComplete="name" value={who.name} onChange={(e) => setWho({ ...who, name: e.target.value })} /></div>
+          <div className="row2">
+            <div className="field"><label htmlFor="g-mob">Mobile number *</label><input id="g-mob" className="input" required inputMode="tel" autoComplete="tel" placeholder="98480 12345" maxLength={16} value={who.mobile} onChange={(e) => setWho({ ...who, mobile: e.target.value })} /></div>
+            <div className="field"><label htmlFor="g-mail">Email (optional)</label><input id="g-mail" className="input" type="email" autoComplete="email" maxLength={190} value={who.email} onChange={(e) => setWho({ ...who, email: e.target.value })} /></div>
+          </div>
+          <small className="muted">No account needed. Only the help desk sees your number.</small>
+        </fieldset>
+      )}
+      {cat !== 'chat' && <div className="chips">{CATS.map(([k, l]) => <button type="button" key={k} className={`chip-btn ${cat === k ? 'on' : ''}`} onClick={() => setCat(k)}>{l}</button>)}</div>}
       {cat === 'medical' && <div className="error" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>For a medical emergency call 108 now. This also alerts the event team.<a className="btn sm" href="tel:108" style={{ marginLeft: 'auto' }}>Call 108</a></div>}
       <div className="field"><label htmlFor="msg">What do you need? *</label><textarea id="msg" className="input" required minLength={5} maxLength={1000} value={msg} onChange={(e) => setMsg(e.target.value)} /></div>
       <div className="field"><label htmlFor="where">Where are you? (optional)</label><input id="where" className="input" maxLength={160} value={where} onChange={(e) => setWhere(e.target.value)} /></div>
-      <button className="btn primary" disabled={busy || msg.trim().length < 5}>{busy ? 'Sending…' : 'Send to the help desk'}</button>
+      <button className="btn primary" disabled={busy || msg.trim().length < 5 || (guest && (who.name.trim().length < 2 || who.mobile.replace(/\D/g, '').length < 10))}>{busy ? 'Sending…' : 'Send to the help desk'}</button>
     </motion.form>
   )
 }
@@ -100,11 +132,25 @@ function Ticket({ eventId, onDone, onBack }: { eventId: string; onDone: (id: num
 export default function Support() {
   useSeo({ title: 'Help and emergency', description: 'Emergency numbers (108, 112, 181), the conference helpline, chat with the help desk or raise a ticket.' })
   const { id = '' } = useParams()
-  const { me } = useAuth()
+  const { me, loading } = useAuth()
+  const [qs] = useSearchParams()
   const hub = useFetch<Hub>(`/events/${id}/guide`)
   const list = useFetch<Help[]>(me ? '/me/help' : null)
-  const [view, setView] = useState<{ t: 'list' } | { t: 'chat'; id: number | null } | { t: 'ticket' }>({ t: 'list' })
-  const mine = (list.data ?? []).filter((h) => String(h.event.id) === id)
+  // A ticket link (?ticket=12&token=…) opens that conversation, signed in or not.
+  const linked = qs.get('ticket') && qs.get('token') ? { id: Number(qs.get('ticket')), token: qs.get('token')! } : null
+  const [view, setView] = useState<{ t: 'list' } | { t: 'chat'; id: number | null; token?: string } | { t: 'ticket'; cat?: string }>(linked ? { t: 'chat', id: linked.id, token: linked.token } : { t: 'list' })
+  const guest = !me && !loading
+  const [guestList, setGuestList] = useState<Help[] | null>(null)
+  useEffect(() => {
+    if (!guest) return
+    if (linked) saveGuestTicket({ id: linked.id, token: linked.token, eventId: id })
+    const mineHere = guestTickets().filter((t) => t.eventId === id)
+    Promise.all(mineHere.map((t) => api.get<Help>(`/public/help/${t.id}?token=${encodeURIComponent(t.token)}`).then((r) => ({ ...r.data, token: t.token })).catch(() => null)))
+      .then((rows) => setGuestList(rows.filter(Boolean) as Help[]))
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [guest, id, view.t])
+  const mine = guest ? (guestList ?? []) : (list.data ?? []).filter((h) => String(h.event.id) === id)
+  const tokenOf = (hid: number) => guestTickets().find((t) => t.id === hid)?.token
   const helpline = hub.data?.event.helpline
 
   return (
@@ -127,18 +173,16 @@ export default function Support() {
           {me && <Link className="btn ghost" to={`/guide/${id}/emergency`}>Leads by hall</Link>}
         </div>
       </div>
-      {!me ? (
-        <div className="card" style={{ display: 'grid', gap: 14, maxWidth: 560 }}>
-          <h2 style={{ fontSize: 24, fontWeight: 800 }}>Need help?</h2>
-          <p className="muted">Call the helpline now, or sign in to chat with the help desk.</p>
-          {helpline && <a className="btn primary" href={`tel:${helpline}`}><Icon name="phone" /> Call helpline {helpline}</a>}
-          <Link className="btn" to={`/login?next=/support/${id}`}>Sign in to chat</Link>
-        </div>
-      ) : view.t === 'chat' ? <Chat eventId={id} helpId={view.id} onBack={() => { setView({ t: 'list' }); list.reload() }} />
-        : view.t === 'ticket' ? <Ticket eventId={id} onBack={() => setView({ t: 'list' })} onDone={(hid) => setView({ t: 'chat', id: hid })} />
+      {view.t === 'chat' ? (
+        <>
+          {view.token && view.id && <TicketLink eventId={id} helpId={view.id} token={view.token} />}
+          <Chat eventId={id} helpId={view.id} token={view.token} onBack={() => { setView({ t: 'list' }); list.reload() }} />
+        </>
+      ) : view.t === 'ticket' ? <Ticket eventId={id} guest={guest} startCat={view.cat} onBack={() => setView({ t: 'list' })} onDone={(hid, token) => setView({ t: 'chat', id: hid, token })} />
           : (
             <div style={{ display: 'grid', gap: 14 }}>
-              <motion.button className="card" whileHover={{ y: -3 }} onClick={() => setView({ t: 'chat', id: null })} style={{ border: 0, display: 'flex', gap: 16, alignItems: 'center', color: '#fff', background: grad('support'), cursor: 'pointer', textAlign: 'left' }}>
+              {guest && <div className="hint">No account needed – leave your name and mobile number and the help desk will reply here or call you. <Link to={`/login?next=/support/${id}`} style={{ fontWeight: 700 }}>Sign in</Link> to keep all your conversations in one place.</div>}
+              <motion.button className="card" whileHover={{ y: -3 }} onClick={() => setView(guest ? { t: 'ticket', cat: 'chat' } : { t: 'chat', id: null })} style={{ border: 0, display: 'flex', gap: 16, alignItems: 'center', color: '#fff', background: grad('support'), cursor: 'pointer', textAlign: 'left' }}>
                 <span style={{ width: 52, height: 52, borderRadius: 18, display: 'grid', placeItems: 'center', background: 'rgba(255,255,255,.22)' }}><Icon name="chat" /></span>
                 <span style={{ flex: 1 }}><b style={{ fontSize: 18, display: 'block' }}>Chat with the help desk</b><span style={{ opacity: .85 }}>Quick questions – a volunteer replies here</span></span><Icon name="arrow" />
               </motion.button>
@@ -151,7 +195,7 @@ export default function Support() {
               {mine.map((h, i) => {
                 const last = h.replies[h.replies.length - 1]
                 return (
-                  <motion.button key={h.id} className="card" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05 }} onClick={() => setView({ t: 'chat', id: h.id })}
+                  <motion.button key={h.id} className="card" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * .05 }} onClick={() => setView({ t: 'chat', id: h.id, token: guest ? tokenOf(h.id) : undefined })}
                     style={{ border: 0, display: 'grid', gap: 4, textAlign: 'left', cursor: 'pointer', padding: 18 }}>
                     <span style={{ display: 'flex', justifyContent: 'space-between' }}><b>{h.category === 'chat' ? 'Chat' : h.category_label}</b><span className="muted" style={{ fontSize: 13 }}>{ago(h.at)}</span></span>
                     <span className={last?.from_team ? '' : 'muted'} style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{last?.from_team ? `Help desk: ${last.body}` : (last?.body ?? h.message)}</span>
@@ -161,6 +205,18 @@ export default function Support() {
               })}
             </div>
           )}
+    </div>
+  )
+}
+
+/** For a ticket raised without signing in: the private link to come back to it from any device. */
+function TicketLink({ eventId, helpId, token }: { eventId: string; helpId: number; token: string }) {
+  const [copied, setCopied] = useState(false)
+  const url = `${window.location.origin}/support/${eventId}?ticket=${helpId}&token=${encodeURIComponent(token)}`
+  return (
+    <div className="hint" style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
+      <span style={{ flex: 1, minWidth: 220 }}>Ticket #{helpId}. Save this private link to check replies later, on any phone or computer.</span>
+      <button className="btn sm" onClick={async () => { try { await navigator.clipboard.writeText(url); setCopied(true) } catch { window.prompt('Copy this link', url) } }}>{copied ? 'Copied ✓' : 'Copy link'}</button>
     </div>
   )
 }

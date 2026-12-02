@@ -190,7 +190,8 @@ class OperationsController extends Controller
             ->latest('id')->limit(200)->get();
 
         return $this->ok($rows->map(fn ($h) => MemberOps::presentHelp($h) + [
-            'raiser_mobile' => $h->raiser?->mobile,
+            'raiser_mobile' => $h->raiser?->mobile ?? $h->guest_mobile,
+            'raiser_email' => $h->raiser?->email ?? $h->guest_email,
             'waiting_minutes' => $h->status === 'resolved' ? null : (int) $h->created_at->diffInMinutes(now()),
         ]));
     }
@@ -203,7 +204,7 @@ class OperationsController extends Controller
 
         $help->update(['status' => $data['status'], 'handled_by' => $help->handled_by ?? $request->user()->id, 'resolved_at' => $data['status'] === 'resolved' ? now() : null]);
         if ($data['status'] === 'resolved') {
-            AppNotification::sendMany([$help->raised_by], 'help_resolved', 'Your help request is marked resolved', 'Reply in the app if you still need help.', ['event_id' => $event->id, 'help_id' => $help->id]);
+            if ($help->raised_by) AppNotification::sendMany([$help->raised_by], 'help_resolved', 'Your help request is marked resolved', 'Reply in the app if you still need help.', ['event_id' => $event->id, 'help_id' => $help->id]);
         }
 
         return $this->ok(['status' => $help->status]);

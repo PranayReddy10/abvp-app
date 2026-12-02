@@ -179,7 +179,7 @@ export default function Profile() {
 
           <div className="sticky-save">
             <button className="btn primary" disabled={busy === 'save'}>{busy === 'save' ? 'Saving…' : 'Save details'}</button>
-            <Link to="/me" className="btn ghost">Back to My space</Link>
+            <Link to="/me" className="btn ghost">Back to Home</Link>
           </div>
         </form>
 
