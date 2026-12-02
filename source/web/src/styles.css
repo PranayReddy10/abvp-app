@@ -646,3 +646,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .people-who { display: flex; gap: 10px; align-items: center; flex: 1; min-width: 0; color: inherit; text-decoration: none }
 .people-who span { display: grid; min-width: 0 } .people-who b { display: inline-flex; gap: 4px; align-items: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .people-who small { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+
+.my-profile-card { display: flex; gap: 12px; align-items: center; color: inherit; text-decoration: none; padding: 14px 16px }
+.my-profile-card span { display: grid; flex: 1; min-width: 0 } .my-profile-card b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.my-profile-card:hover { box-shadow: 0 16px 32px -20px rgba(0,0,0,.35) }
+.me-avatar { display: inline-flex; border-radius: 50%; padding: 2px; background: conic-gradient(from 200deg, #F7B23B, #E3620C, #C2185B, #F7B23B) }
+.me-avatar .avatar { border: 2px solid var(--bg) }
+.nav .me-avatar { display: none }
+@media (max-width: 560px) { .nav .me-avatar { display: inline-flex } }
+.my-profile-card .avatar { flex: none; width: 52px }

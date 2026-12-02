@@ -58,9 +58,11 @@ function Nav() {
         <Link to="/search" className="icon-btn" aria-label="Search" title="Search" style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="search" size={18} /></Link>
         {me ? (
           <>
-            <Link to="/me" className="btn sm hide-sm" style={dark && !solid ? { background: 'rgba(255,255,255,.16)', color: '#fff', boxShadow: 'none' } : undefined}>
+            {/* Like Instagram: my photo opens my profile and posts. */}
+            <Link to={me.profile?.member_id ? `/people/${me.profile.member_id}` : '/me'} title="My profile" className="btn sm hide-sm" style={dark && !solid ? { background: 'rgba(255,255,255,.16)', color: '#fff', boxShadow: 'none' } : undefined}>
               <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={28} /> {nameOf(me).split(' ')[0] || 'Me'}
             </Link>
+            {me.profile?.member_id && <Link to={`/people/${me.profile.member_id}`} className="only-sm me-avatar" aria-label="My profile" title="My profile"><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={36} /></Link>}
             <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon name="logout" size={18} /></button>
           </>
         ) : (

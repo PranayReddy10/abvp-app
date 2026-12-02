@@ -165,7 +165,9 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); const list = Array.from(e.dataTransfer.files); const v = list.find((f) => f.type.startsWith('video/')); if (v) addVideo(v); addPhotos(list) }}>
       <div className="who" style={{ alignItems: 'flex-start' }}>
-        <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} />
+        {me.profile?.member_id
+          ? <Link to={`/people/${me.profile.member_id}`} title="My profile" aria-label="My profile" style={{ display: 'inline-flex' }}><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} /></Link>
+          : <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} />}
         <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} placeholder="Share news, photos or a video from your unit… add #hashtags" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
       </div>
       {previews.length > 0 && (
@@ -360,11 +362,20 @@ export default function Community() {
             )}
             {next && <button className="btn" onClick={() => load(next)}>Show more</button>}
           </div>
-          <aside className="card trends" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
+          <aside className="trends" style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
+            {me.profile?.member_id && (
+              <Link to={`/people/${me.profile.member_id}`} className="card my-profile-card">
+                <Avatar name={nameOf(me) || '?'} src={me.profile.photo_url} size={52} />
+                <span><b>{nameOf(me)}</b><small className="muted">Your profile · posts & followers</small></span>
+                <Icon name="arrow" size={18} />
+              </Link>
+            )}
+            <div className="card" style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
             <h3 style={{ fontSize: 18, fontWeight: 800 }}>Trending</h3>
             {trending.data?.length ? trending.data.map((t) => (
               <button key={t.tag} className="trend" onClick={() => setTag(t.tag)}><b>#{t.tag}</b><span className="muted">{t.posts} post{t.posts === 1 ? '' : 's'}</span></button>
             )) : <p className="muted" style={{ fontSize: 14 }}>Hashtags people use this week show here.</p>}
+            </div>
           </aside>
         </div>
       )}
