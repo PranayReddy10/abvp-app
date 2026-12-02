@@ -10,6 +10,7 @@ const urls = [
   { loc: '/', freq: 'daily', pri: '1.0' },
   { loc: '/events', freq: 'daily', pri: '0.8' },
   { loc: '/community', freq: 'hourly', pri: '0.6' },
+  { loc: '/conference/team', freq: 'daily', pri: '0.6' },
   { loc: '/privacy', freq: 'monthly', pri: '0.3' },
   { loc: '/terms', freq: 'monthly', pri: '0.3' },
   { loc: '/delete-account', freq: 'monthly', pri: '0.3' },
@@ -31,7 +32,7 @@ async function events() {
 
 try {
   const body = await events()
-  for (const e of body.data ?? []) urls.push({ loc: `/events/${e.id}`, freq: 'daily', pri: '0.9' })
+  // Event pages are in sitemap-community.xml (live), so they are not repeated here.
   const conf = (body.data ?? []).find((e) => e.guide_enabled)
   if (conf) urls.push({ loc: `/support/${conf.id}`, freq: 'weekly', pri: '0.5' })
   console.log(`sitemap: ${urls.length} pages (events from ${API})`)

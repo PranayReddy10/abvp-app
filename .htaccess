@@ -8,6 +8,9 @@ RewriteRule (^|/)\.(?!well-known) - [F,L]
 # Shared post links get the post's title, text and photo in their preview (WhatsApp, Facebook, X…).
 RewriteRule ^community/post/([0-9]+)/?$ share.php?post=$1 [QSA,L]
 RewriteRule ^people/([A-Za-z0-9-]+)/?$ share.php?member=$1 [QSA,L]
+RewriteRule ^events/([0-9]+)/?$ share.php?event=$1 [QSA,L]
+# IndexNow ownership key (32 lowercase letters/digits).
+RewriteRule ^([a-z0-9]{32})\.txt$ indexnow.php?k=$1 [L]
 # Public posts and profiles for search engines, always up to date.
 RewriteRule ^sitemap-community\.xml$ sitemap-community.php [L]
 RewriteCond %{REQUEST_FILENAME} !-f

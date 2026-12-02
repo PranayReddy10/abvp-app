@@ -77,6 +77,9 @@ class ProfileController extends Controller
         $profile ??= new MemberProfile(['user_id' => $user->id]);
         $profile->user_id = $user->id;
         $profile->fill(collect($data)->except('vibhag_ids')->all())->save();
+        if (($profile->public_profile ?? true) && $profile->member_id) {
+            \App\Services\SearchIndex::submitLater([\App\Http\Controllers\Api\V1\ShareController::SITE.'/people/'.rawurlencode($profile->member_id)]);
+        }
         $user->setRelation('profile', $profile);
         if (! $profile->member_id) {
             $profile = app(\App\Services\AccountIds::class)->ensure($user) ?? $profile;

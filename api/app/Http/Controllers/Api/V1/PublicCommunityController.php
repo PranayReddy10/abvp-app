@@ -80,17 +80,10 @@ class PublicCommunityController extends Controller
     }
 
     /** Public post and profile addresses for the website's sitemap. */
+    /** Public pages, events, profiles and posts for the website's live sitemap. */
     public function sitemap()
     {
-        $posts = self::publicPosts()->where(fn ($q) => $q->whereNull('repost_of_id')->orWhereNotNull('body'))
-            ->latest('id')->limit(5000)->get(['id', 'updated_at', 'created_at']);
-        $people = self::publicProfiles()->whereIn('user_id', self::publicPosts()->select('user_id'))
-            ->latest('updated_at')->limit(5000)->get(['member_id', 'updated_at']);
-
-        return $this->ok([
-            'posts' => $posts->map(fn ($p) => ['id' => $p->id, 'updated_at' => ($p->updated_at ?? $p->created_at)->toIso8601String()]),
-            'members' => $people->map(fn ($m) => ['member_id' => $m->member_id, 'updated_at' => $m->updated_at?->toIso8601String()]),
-        ]);
+        return $this->ok(\App\Services\SearchIndex::entries() + ['indexnow_key' => \App\Services\SearchIndex::key()]);
     }
 
     private function profile(string $memberId): MemberProfile

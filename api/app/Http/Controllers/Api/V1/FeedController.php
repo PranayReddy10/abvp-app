@@ -135,6 +135,10 @@ class FeedController extends Controller
             AppNotification::sendMany([$original->user_id], 'post_repost', $this->nameOf($viewer).' reposted your post', Str::limit((string) $original->body, 80), ['post_id' => $original->id]);
         }
 
+        if ($post->audience === 'members' && ! $post->hidden_at) {
+            \App\Services\SearchIndex::submitLater([ShareController::SITE.'/community/post/'.$post->id, $viewer->profile?->member_id ? ShareController::SITE.'/people/'.rawurlencode($viewer->profile->member_id) : null]);
+        }
+
         return $this->ok($this->present(new \Illuminate\Database\Eloquent\Collection([$post->fresh()]), $viewer)[0], 201);
     }
 

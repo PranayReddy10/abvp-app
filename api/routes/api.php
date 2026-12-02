@@ -71,6 +71,8 @@ Route::prefix('v1')->group(function () {
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
         Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
         Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');
+        Route::get('share/events/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'event'])->whereNumber('id');
+        Route::get('share/events/{id}/cover', [\App\Http\Controllers\Api\V1\ShareController::class, 'eventCover'])->whereNumber('id')->name('share.eventCover');
         Route::get('share/members/{memberId}', [\App\Http\Controllers\Api\V1\ShareController::class, 'member']);
         Route::get('share/members/{memberId}/photo', [\App\Http\Controllers\Api\V1\ShareController::class, 'memberPhoto'])->name('share.memberPhoto');
         // The community without signing in: public posts and public profiles (no replies, no contact details).
@@ -298,6 +300,8 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('seo', [Admin\SeoController::class, 'show']);
+            Route::post('seo/submit', [Admin\SeoController::class, 'submit'])->middleware('throttle:6,60');
             Route::get('access/roles', [Admin\AccessRolesController::class, 'index']);
             Route::post('access/roles', [Admin\AccessRolesController::class, 'store']);
             Route::patch('access/roles/{key}', [Admin\AccessRolesController::class, 'update']);

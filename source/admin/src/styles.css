@@ -770,3 +770,10 @@ tr.click.on td { background: var(--surface-2) }
 .sched-row:hover { box-shadow: var(--shadow-md) }
 .sched-time { display: grid; font-weight: 800; font-size: 15px } .sched-time small { color: var(--muted); font-weight: 600 }
 .sched-body { display: grid; gap: 3px; min-width: 0 } .sched-sp { font-size: 13.5px; color: var(--ink) }
+
+.seo-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 4px 0 6px }
+.seo-counts > div { display: grid; text-align: center; padding: 12px 6px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2) }
+.seo-counts b { font-size: 22px } .seo-counts span { color: var(--muted); font-size: 12.5px }
+.seo-steps { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 13.5px }
+.seo-steps a { overflow-wrap: anywhere }
+@media (max-width: 560px) { .seo-counts { grid-template-columns: repeat(2, minmax(0, 1fr)) } }

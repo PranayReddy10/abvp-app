@@ -105,6 +105,53 @@ class ShareController extends Controller
         return response()->file($disk->path($p->photo_path), ['Cache-Control' => 'public, max-age=86400']);
     }
 
+    /** Link preview and search details for a published event page (/events/<id>). */
+    public function event(int $id)
+    {
+        $e = \App\Models\Event::where('status', 'published')->find($id);
+        $url = self::SITE.'/events/'.$id;
+        if (! $e) {
+            return $this->ok(['public' => false, 'url' => $url, 'title' => 'ABVP Connect event', 'description' => 'Events of Akhil Bharatiya Vidyarthi Parishad on ABVP Connect.',
+                'image' => self::SITE.'/og-image.jpg', 'image_alt' => 'ABVP Connect']);
+        }
+        $ist = fn ($d) => $d->copy()->setTimezone('Asia/Kolkata');
+        $when = $ist($e->starts_at)->format('j M Y').($ist($e->ends_at)->isSameDay($ist($e->starts_at)) ? '' : ' – '.$ist($e->ends_at)->format('j M Y'));
+        $about = trim(preg_replace('/\s+/u', ' ', (string) $e->description));
+
+        return $this->ok([
+            'public' => true,
+            'kind' => 'event',
+            'url' => $url,
+            'title' => Str::limit($e->title, 70, '…'),
+            'description' => Str::limit(($about !== '' ? $about.' ' : '')."$when · {$e->venue}", 200, '…'),
+            'image' => $e->cover_path ? route('share.eventCover', ['id' => $e->id]) : self::SITE.'/og-image.jpg',
+            'image_alt' => $e->title,
+            'author' => 'Akhil Bharatiya Vidyarthi Parishad',
+            'published_at' => ($e->published_at ?? $e->updated_at ?? now())->toIso8601String(),
+            'event' => [
+                'name' => $e->title,
+                'start' => $ist($e->starts_at)->toIso8601String(),
+                'end' => $ist($e->ends_at)->toIso8601String(),
+                'venue' => $e->venue,
+                'lat' => $e->venue_lat, 'lng' => $e->venue_lng,
+                'status' => $e->ends_at->isPast() ? 'past' : 'scheduled',
+            ],
+        ]);
+    }
+
+    /** A published event's cover, for link previews. */
+    public function eventCover(int $id)
+    {
+        $e = \App\Models\Event::where('status', 'published')->find($id);
+        $disk = $e?->cover_path ? MediaStorage::read($e->cover_path) : null;
+        abort_unless($disk !== null, 404);
+        if (! MediaStorage::isLocal($disk)) {
+            return redirect()->away($disk->temporaryUrl($e->cover_path, now()->addHours(6)), 302, ['Cache-Control' => 'public, max-age=3600']);
+        }
+
+        return response()->file($disk->path($e->cover_path), ['Cache-Control' => 'public, max-age=86400']);
+    }
+
     private function shareable(int $id): ?Post
     {
         $p = Post::with('author.profile', 'original.author.profile')->find($id);

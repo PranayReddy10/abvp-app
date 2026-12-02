@@ -11,6 +11,7 @@ declare(strict_types=1);
 $api = getenv('ABVP_API_URL') ?: 'https://api.abvpconnect.org/api/v1';
 $id = isset($_GET['post']) ? (int) $_GET['post'] : 0;
 // Member IDs look like ABVP-TS-HYD-000123: letters, digits and dashes only.
+$event = isset($_GET['event']) ? (int) $_GET['event'] : 0;
 $member = isset($_GET['member']) && preg_match('/^[A-Za-z0-9-]{3,40}$/', (string) $_GET['member']) ? (string) $_GET['member'] : '';
 $html = (string) @file_get_contents(__DIR__ . '/index.html');
 
@@ -51,14 +52,16 @@ function set_meta(string $html, string $attr, string $key, string $value): strin
     return $n ? $out : str_replace('</head>', "    $tag\n  </head>", $html);
 }
 
-$d = $id > 0 ? fetch_json("$api/share/posts/$id") : ($member !== '' ? fetch_json("$api/share/members/" . rawurlencode($member)) : null);
+$d = $id > 0 ? fetch_json("$api/share/posts/$id")
+    : ($event > 0 ? fetch_json("$api/share/events/$event")
+    : ($member !== '' ? fetch_json("$api/share/members/" . rawurlencode($member)) : null));
 if ($d && $html !== '') {
     $title = $d['title'] . ' · ABVP Connect';
     $html = preg_replace('/<title>.*?<\/title>/s', '<title>' . e($title) . '</title>', $html, 1);
     $html = set_meta($html, 'name', 'description', $d['description']);
     $html = preg_replace('/<link rel="canonical" href="[^"]*"\s*\/?>/', '<link rel="canonical" href="' . e($d['url']) . '" />', $html, 1);
     foreach ([
-        'og:type' => ! $d['public'] ? 'website' : (($d['kind'] ?? '') === 'profile' ? 'profile' : 'article'),
+        'og:type' => ! $d['public'] ? 'website' : (($d['kind'] ?? '') === 'profile' ? 'profile' : (($d['kind'] ?? '') === 'event' ? 'website' : 'article')),
         'og:url' => $d['url'],
         'og:title' => $d['title'],
         'og:description' => $d['description'],
@@ -77,6 +80,26 @@ if ($d && $html !== '') {
     if (! $d['public']) {
         $html = set_meta($html, 'name', 'robots', 'noindex, follow');
     } else {
+        if (($d['kind'] ?? '') === 'event') {
+            $ev = $d['event'];
+            $ld = [
+                '@context' => 'https://schema.org',
+                '@type' => 'Event',
+                'name' => $ev['name'],
+                'url' => $d['url'],
+                'description' => $d['description'],
+                'image' => [$d['image']],
+                'startDate' => $ev['start'],
+                'endDate' => $ev['end'],
+                'eventStatus' => 'https://schema.org/EventScheduled',
+                'eventAttendanceMode' => 'https://schema.org/OfflineEventAttendanceMode',
+                'location' => ['@type' => 'Place', 'name' => $ev['venue'], 'address' => ['@type' => 'PostalAddress', 'streetAddress' => $ev['venue'], 'addressCountry' => 'IN']]
+                    + ($ev['lat'] !== null ? ['geo' => ['@type' => 'GeoCoordinates', 'latitude' => $ev['lat'], 'longitude' => $ev['lng']]] : []),
+                'organizer' => ['@type' => 'Organization', 'name' => 'Akhil Bharatiya Vidyarthi Parishad', 'url' => 'https://abvpconnect.org/'],
+            ];
+            $html = str_replace('</head>', '    <script type="application/ld+json">' . json_encode($ld, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_HEX_TAG) . "</script>\n  </head>", $html);
+            goto send;
+        }
         if (($d['kind'] ?? '') === 'profile') {
             $ld = [
                 '@context' => 'https://schema.org',

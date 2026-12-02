@@ -70,7 +70,10 @@ class PublicCommunityTest extends TestCase
         // In the sitemap.
         $map = $this->getJson('/api/v1/public/sitemap')->assertOk()->json('data');
         $this->assertSame([$live->id], array_column($map['posts'], 'id'));
-        $this->assertSame(['ABVP-P-0001'], array_column($map['members'], 'member_id'));
+        // Every public profile is listed, with or without posts.
+        $this->assertEqualsCanonicalizing(['ABVP-P-0001', 'ABVP-P-0002'], array_column($map['members'], 'member_id'));
+        $this->assertContains('https://abvpconnect.org/', array_column($map['pages'], 'loc'));
+        $this->assertNotEmpty($map['indexnow_key']);
     }
 
     public function test_private_profiles_and_non_public_posts_stay_hidden(): void
@@ -93,5 +96,26 @@ class PublicCommunityTest extends TestCase
         $this->patchJson('/api/v1/me/profile', ['public_profile' => true])->assertOk();
         $this->getJson('/api/v1/public/members/ABVP-P-0003')->assertOk();
         $this->getJson('/api/v1/share/members/ABVP-P-0003')->assertJsonPath('data.public', true)->assertJsonPath('data.title', 'Sita · Hyderabad');
+    }
+
+    public function test_admins_see_what_the_sitemap_holds_and_events_have_previews(): void
+    {
+        $this->member('Anusha', '+919811100001');
+        $admin = $this->member('Admin', '+919811100009');
+        \App\Models\RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('name', 'Bharat')->value('id')]);
+        $e = \App\Models\Event::create(['title' => 'Rashtriya Adhiveshan', 'category' => 'conference', 'venue' => 'Hyderabad', 'description' => 'The 72nd national conference.',
+            'starts_at' => '2026-12-24 04:30:00', 'ends_at' => '2026-12-27 12:30:00', 'org_unit_id' => OrgUnit::where('name', 'Telangana')->value('id'), 'organiser_id' => $admin->id]);
+        $e->forceFill(['status' => 'published', 'published_at' => now()])->save();
+
+        $this->getJson("/api/v1/share/events/{$e->id}")->assertOk()->assertJsonPath('data.public', true)
+            ->assertJsonPath('data.event.start', '2026-12-24T10:00:00+05:30')
+            ->assertJsonPath('data.description', 'The 72nd national conference. 24 Dec 2026 – 27 Dec 2026 · Hyderabad');
+
+        \Laravel\Sanctum\Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/seo')->assertOk()
+            ->assertJsonPath('data.counts.profiles', 2)
+            ->assertJsonPath('data.counts.events', 1)
+            ->assertJsonPath('data.sitemap_url', 'https://abvpconnect.org/sitemap.xml');
+        $this->postJson('/api/v1/admin/seo/submit')->assertOk()->assertJsonPath('data.submitted', 8 + 1 + 2);
     }
 }

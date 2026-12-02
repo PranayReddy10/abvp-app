@@ -7,6 +7,7 @@ import SignInSettings from '../components/SignInSettings'
 import MembershipSetting from '../components/MembershipSetting'
 import WebsiteSettings from '../components/WebsiteSettings'
 import GoogleSettings from '../components/GoogleSettings'
+import SeoSettings from '../components/SeoSettings'
 
 interface StorageSettings {
   driver: 'local' | 'spaces'
@@ -219,6 +220,9 @@ export default function Settings() {
       <div className="grid2" style={{ marginTop: 18 }}>
         <WebsiteSettings />
         <GoogleSettings />
+      </div>
+      <div className="grid2" style={{ marginTop: 18 }}>
+        <SeoSettings />
       </div>
     </main>
   )

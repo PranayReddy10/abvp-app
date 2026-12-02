@@ -81,6 +81,10 @@ class ModerationController extends Controller
             AppNotification::sendMany([$post->user_id], 'post_approved', 'Your post is live', \Illuminate\Support\Str::limit((string) $post->body, 80), ['post_id' => $post->id]);
         }
 
+        if ($post->hidden_at === null && $post->audience === 'members') {
+            \App\Services\SearchIndex::submitLater([\App\Http\Controllers\Api\V1\ShareController::SITE.'/community/post/'.$post->id]);
+        }
+
         return $this->ok(['hidden' => $post->hidden_at !== null]);
     }
 

@@ -92,3 +92,11 @@ When someone shares a post (`https://abvpconnect.org/community/post/123`) in Wha
 - **Members choose:** Edit profile → "Public profile" (on by default). Off = the profile and its link card are only for signed-in people; their posts for all members still show their name but no photo or profile link.
 - **API (no sign-in):** `GET /public/members/<id>`, `/public/members/<id>/posts`, `/public/posts/<id>`, `/public/sitemap`; previews `GET /share/members/<id>` (+ `/photo`).
 - **SEO:** `/people/<id>` links get their own title, description, photo and `ProfilePage` structured data through `share.php`. `sitemap.xml` is an index of `sitemap-pages.xml` (site pages and events, made at build) and `sitemap-community.xml` (every public profile and post, made live by `sitemap-community.php`). Submit only `sitemap.xml` in Google Search Console → Sitemaps.
+
+## Sitemap and indexing (updated)
+
+- `sitemap.xml` → `sitemap-pages.xml` (site pages, at build) + `sitemap-community.xml` (live on every request: **every public profile**, every public post with its photo as an image entry, and published events). Nothing to regenerate by hand.
+- **Admin → Settings → Search engines (SEO)** shows how many pages, events, profiles and posts are listed and has **Update & notify search engines**: it sends every link to IndexNow (Bing, Yandex, Seznam, Naver…). New public posts, approvals and public profiles are sent automatically after they are saved.
+- IndexNow proves ownership with `https://abvpconnect.org/<key>.txt` (served by `indexnow.php`; the key is made once and kept in settings).
+- Google does not take pings any more: add `sitemap.xml` once in Search Console → Sitemaps and Google re-reads it by itself. Do the same in Bing Webmaster Tools.
+- Event links (`/events/<id>`) now get their own title, description, cover image and `Event` structured data in the page itself (dates, venue, organiser) – eligible for Google's event results.
