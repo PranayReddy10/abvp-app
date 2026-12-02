@@ -2408,22 +2408,40 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ? (p['org_unit'] as Map)['name'] as String?
               : p['org_unit'] as String?;
 
-          Widget stat(Object n, String label) => Expanded(
-            child: Column(
-              children: [
-                Text(
-                  '$n',
-                  style: const TextStyle(
-                    fontFamily: 'Anek',
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+          Widget stat(Object n, String label, [String? list]) => Expanded(
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: list == null
+                  ? null
+                  : () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FollowListScreen(
+                          session: widget.session,
+                          memberId: widget.memberId,
+                          list: list,
+                        ),
+                      ),
+                    ),
+              child: Column(
+                children: [
+                  Text(
+                    '$n',
+                    style: const TextStyle(
+                      fontFamily: 'Anek',
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                Text(
-                  label,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
-                ),
-              ],
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
             ),
           );
 
@@ -2523,8 +2541,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               ),
                               const SizedBox(width: 12),
                               stat(social['posts'] ?? posts.length, t('Posts')),
-                              stat(followers, t('Followers')),
-                              stat(social['following'] ?? 0, t('Following')),
+                              stat(followers, t('Followers'), 'followers'),
+                              stat(
+                                social['following'] ?? 0,
+                                t('Following'),
+                                'following',
+                              ),
                             ],
                           ),
                           const SizedBox(height: 12),
@@ -2784,6 +2806,135 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Followers or following of a member, like Instagram: tap a person to open them,
+/// follow back from the list.
+class FollowListScreen extends StatefulWidget {
+  const FollowListScreen({
+    super.key,
+    required this.session,
+    required this.memberId,
+    required this.list,
+  });
+  final Session session;
+  final String memberId;
+  final String list; // followers | following
+
+  @override
+  State<FollowListScreen> createState() => _FollowListScreenState();
+}
+
+class _FollowListScreenState extends State<FollowListScreen> {
+  List<Map<String, dynamic>>? _rows;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = await widget.session.api.get(
+        '/members/${widget.memberId}/${widget.list}',
+      ) as List;
+      if (mounted) setState(() => _rows = r.cast<Map<String, dynamic>>());
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  Future<void> _toggle(Map<String, dynamic> r) async {
+    try {
+      final res = await widget.session.api.post(
+        '/members/${r['member_id']}/follow',
+      ) as Map<String, dynamic>;
+      setState(() => r['is_following'] = res['following'] == true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = _rows;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          widget.list == 'followers' ? t('Followers') : t('Following'),
+        ),
+      ),
+      body: _error != null
+          ? ListView(
+              padding: const EdgeInsets.all(20),
+              children: [ErrorBanner(_error!)],
+            )
+          : rows == null
+          ? const Padding(
+              padding: EdgeInsets.all(20),
+              child: SkeletonList(rows: 5),
+            )
+          : rows.isEmpty
+          ? Center(
+              child: Text(
+                widget.list == 'followers'
+                    ? t('No followers yet')
+                    : t('Not following anyone yet'),
+                style: const TextStyle(color: AppColors.muted),
+              ),
+            )
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView.separated(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                itemCount: rows.length,
+                separatorBuilder: (_, _) => const Divider(height: 1),
+                itemBuilder: (_, i) {
+                  final r = rows[i];
+                  return ListTile(
+                    onTap: () => openMember(
+                      context,
+                      widget.session,
+                      r['member_id'] as String,
+                    ),
+                    leading: Initials(
+                      r['name'] as String,
+                      photoUrl: r['photo_url'] as String?,
+                      size: 44,
+                    ),
+                    title: NameWithBadge(
+                      r['name'] as String,
+                      verified: r['verified'] == true,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    subtitle: Text(
+                      [
+                        r['member_id'],
+                        r['place'],
+                      ].whereType<String>().join(' · '),
+                    ),
+                    trailing: r['is_me'] == true
+                        ? null
+                        : r['is_following'] == true
+                        ? OutlinedButton(
+                            onPressed: () => _toggle(r),
+                            child: Text(t('Following')),
+                          )
+                        : FilledButton(
+                            onPressed: () => _toggle(r),
+                            child: Text(t('Follow')),
+                          ),
+                  );
+                },
+              ),
+            ),
     );
   }
 }
