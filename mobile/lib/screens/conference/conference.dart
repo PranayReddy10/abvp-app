@@ -1204,6 +1204,58 @@ class _MySeva extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 12),
+        // What my department may open without the admin panel (set by the admin).
+        for (final p in data.places.where(
+          (p) => ((p['tools'] as List?) ?? []).isNotEmpty,
+        ))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Panel(
+              padding: const EdgeInsets.all(14),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => TeamDelegatesScreen(
+                    session: session,
+                    teamId: (p['team'] as Json)['id'] as int,
+                    teamName: (p['team'] as Json)['name'] as String,
+                  ),
+                ),
+              ),
+              child: Row(
+                children: [
+                  const CircleAvatar(
+                    backgroundColor: Color(0x222F6BFF),
+                    child: Icon(Icons.train_rounded, color: Color(0xFF2F6BFF)),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${((p['tools'] as List).contains('arrivals')) ? t('Arrivals') : t('Delegates')} · ${(p['team'] as Json)['name']}',
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          ((p['tools'] as List).contains('arrivals'))
+                              ? t(
+                                  'Who comes when – train, bus, flight – and where',
+                                )
+                              : t('Delegate list with phone numbers'),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
+              ),
+            ),
+          ),
         for (final c in data.chats)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
@@ -3479,5 +3531,266 @@ class _TeamSearch extends SearchDelegate<void> {
     return rows.isEmpty
         ? EmptyNote(t('No one found.'))
         : ListView(children: rows);
+  }
+}
+
+/// Volunteers of a department the admin opened it for: who is coming, how, when and where they
+/// arrive, with call and WhatsApp – no admin panel needed.
+class TeamDelegatesScreen extends StatefulWidget {
+  const TeamDelegatesScreen({
+    super.key,
+    required this.session,
+    required this.teamId,
+    required this.teamName,
+  });
+  final Session session;
+  final int teamId;
+  final String teamName;
+
+  @override
+  State<TeamDelegatesScreen> createState() => _TeamDelegatesScreenState();
+}
+
+class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
+  String? _view;
+  String _q = '';
+  String? _mode;
+  String? _point;
+  List<Json>? _rows;
+  Json _meta = {};
+  String? _error;
+
+  static const _modes = {
+    'train': '🚆 Train',
+    'bus': '🚌 Bus',
+    'flight': '✈️ Flight',
+    'car': '🚗 Car',
+    'own': '🚗 Own vehicle',
+  };
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() => _rows = null);
+    final qs = [
+      if (_view != null) 'view=$_view',
+      if (_mode != null) 'mode=${Uri.encodeQueryComponent(_mode!)}',
+      if (_point != null) 'point=${Uri.encodeQueryComponent(_point!)}',
+    ].join('&');
+    try {
+      final r = await widget.session.api.getWithMeta(
+        '/conference-teams/${widget.teamId}/delegates?$qs',
+      );
+      if (!mounted) return;
+      setState(() {
+        _rows = (r['data'] as List).cast<Json>();
+        _meta = Json.from(r['meta'] as Map? ?? {});
+        _error = null;
+      });
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  DateTime _ist(String iso) =>
+      DateTime.parse(iso).toUtc().add(const Duration(hours: 5, minutes: 30));
+
+  @override
+  Widget build(BuildContext context) {
+    final view = (_meta['view'] as String?) ?? _view ?? 'arrivals';
+    final tools = ((_meta['tools'] as List?) ?? []).cast<String>();
+    final q = _q.toLowerCase();
+    final rows = (_rows ?? [])
+        .where(
+          (r) =>
+              q.isEmpty ||
+              '${r['name']} ${r['member_id'] ?? ''} ${r['mobile'] ?? ''} ${r['prant'] ?? ''} ${(r['travel'] as Json?)?['reference'] ?? ''}'
+                  .toLowerCase()
+                  .contains(q),
+        )
+        .toList();
+    String? lastDay;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(
+          '${view == 'arrivals' ? t('Arrivals') : t('Delegates')} · ${widget.teamName}',
+        ),
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
+          children: [
+            if (_error != null) ErrorBanner(_error!),
+            if (tools.length > 1)
+              Wrap(
+                spacing: 8,
+                children: [
+                  ChoiceChip(
+                    label: Text(t('Arrivals')),
+                    selected: view == 'arrivals',
+                    onSelected: (_) {
+                      _view = 'arrivals';
+                      _load();
+                    },
+                  ),
+                  ChoiceChip(
+                    label: Text(t('All delegates')),
+                    selected: view == 'delegates',
+                    onSelected: (_) {
+                      _view = 'delegates';
+                      _load();
+                    },
+                  ),
+                ],
+              ),
+            const SizedBox(height: 8),
+            TextField(
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: t('Search name, phone, prant, train number…'),
+              ),
+              onChanged: (v) => setState(() => _q = v),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final m
+                    in ((_meta['modes'] as List?) ?? []).cast<String>())
+                  FilterChip(
+                    label: Text(_modes[m] ?? m),
+                    selected: _mode == m,
+                    onSelected: (on) {
+                      _mode = on ? m : null;
+                      _load();
+                    },
+                  ),
+                for (final p
+                    in ((_meta['points'] as List?) ?? []).cast<String>())
+                  FilterChip(
+                    label: Text(p),
+                    selected: _point == p,
+                    onSelected: (on) {
+                      _point = on ? p : null;
+                      _load();
+                    },
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (_rows == null && _error == null) const SkeletonList(rows: 5),
+            if (_rows != null && rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(30),
+                child: Center(child: Text(t('No one here yet.'))),
+              ),
+            for (final r in rows) ...[
+              if (view == 'arrivals')
+                () {
+                  final at = (r['travel'] as Json?)?['arriving_at'] as String?;
+                  final d = at == null
+                      ? t('Time not given')
+                      : DateFormat('EEE, d MMM').format(_ist(at));
+                  if (d == lastDay) return const SizedBox.shrink();
+                  lastDay = d;
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(2, 14, 0, 6),
+                    child: Text(
+                      d,
+                      style: const TextStyle(
+                        fontFamily: 'Anek',
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.saffronDeep,
+                      ),
+                    ),
+                  );
+                }(),
+              _row(r, view == 'arrivals'),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(Json r, bool arrivals) {
+    final tr = r['travel'] as Json?;
+    final at = tr?['arriving_at'] as String?;
+    final mobile = r['mobile'] as String?;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Panel(
+        padding: const EdgeInsets.all(12),
+        child: Row(
+          children: [
+            if (arrivals)
+              SizedBox(
+                width: 64,
+                child: Text(
+                  at == null ? '–' : DateFormat('h:mm a').format(_ist(at)),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '${r['name']}${r['arrived'] == true ? '  ✓' : ''}',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    [
+                      r['member_id'],
+                      r['prant'],
+                      r['gender'],
+                    ].whereType<String>().join(' · '),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                  if (tr != null)
+                    Text(
+                      [
+                        _modes[tr['mode']] ?? tr['mode'],
+                        tr['reference'],
+                        tr['arrival_point'],
+                        if (tr['needs_pickup'] == true) t('needs pickup'),
+                        if (tr['needs_stay'] == true) t('needs stay'),
+                      ].whereType<String>().join(' · '),
+                      style: const TextStyle(fontSize: 12.5),
+                    ),
+                ],
+              ),
+            ),
+            if (mobile != null) ...[
+              IconButton(
+                tooltip: t('Call'),
+                icon: const Icon(Icons.call_rounded, color: AppColors.ok),
+                onPressed: () => launchUrl(Uri.parse('tel:$mobile')),
+              ),
+              IconButton(
+                tooltip: 'WhatsApp',
+                icon: const Icon(Icons.chat_rounded, color: Color(0xFF25D366)),
+                onPressed: () => launchUrl(
+                  Uri.parse(
+                    'https://wa.me/${mobile.replaceAll(RegExp(r'\D'), '')}',
+                  ),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
   }
 }
