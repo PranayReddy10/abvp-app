@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import { getSiteStatus, onSiteStatus, type SiteStatus } from '../analytics'
 import { useAuth } from '../auth'
-import { Icon, Orbs } from './ui'
+import { Orbs } from './ui'
 
 /**
  * Maintenance or Coming soon, set in Admin → Settings → Site status. Everyone sees a full page;
@@ -24,7 +24,7 @@ export default function SiteGate({ children }: { children: ReactNode }) {
       </>
     )
   }
-  // Sign-in (and the legal pages) stay reachable, so admins can get in and links keep working.
+  // abvpconnect.org/login (and the legal pages) stay reachable – not linked on the page – so admins can still get in.
   if (['/login', '/privacy', '/terms', '/delete-account', '/child-safety'].includes(pathname)) return <>{children}</>
   return <ClosedPage s={s} />
 }
@@ -49,9 +49,6 @@ function ClosedPage({ s }: { s: SiteStatus }) {
           </div>
         )}
         {s.until && <small>{soon ? 'Opens' : 'Back'} {new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(s.until))}</small>}
-        <div className="closed-links">
-          <Link to="/login" className="btn sm glass"><Icon name="user" size={16} /> Admin sign-in</Link>
-        </div>
       </div>
     </div>
   )
