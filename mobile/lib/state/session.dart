@@ -157,11 +157,23 @@ class Session extends ChangeNotifier {
 
   bool _googleReady = false;
 
+  /// The last Google refusal, shown on the sign-in screen with this app's SHA-1 for setup.
+  String? lastGoogleError;
+
+  /// The client ID the app sent to Google as the server client (from Admin → Settings).
+  String? get googleClientIdInUse => googleServerClientId.isNotEmpty
+      ? googleServerClientId
+      : googleWebClientId;
+
   /// Google sign-in. Returns null when signed in; otherwise the link token and email to
   /// carry into the one-time mobile verification that links this Google account.
   Future<({String linkToken, String email, String? name})?>
   signInWithGoogle() async {
     final g = GoogleSignIn.instance;
+    // The Web client ID comes from the server; make sure it is here before asking Google.
+    if ((googleWebClientId ?? '').isEmpty && googleServerClientId.isEmpty) {
+      await loadOptions();
+    }
     if (!_googleReady) {
       // Client IDs come from the admin panel (Settings → Google sign-in); a build value wins.
       final server = googleServerClientId.isNotEmpty
@@ -196,6 +208,7 @@ class Session extends ChangeNotifier {
         ),
       });
       debugPrint('Google sign-in failed: ${e.code} ${e.description}');
+      lastGoogleError = '${e.code.name}: ${e.description ?? ''}';
       rethrow;
     }
     final idToken = account.authentication.idToken;

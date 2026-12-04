@@ -9,6 +9,7 @@ import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/area_picker.dart';
 import '../l10n.dart';
+import '../app_info.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.session});
@@ -33,6 +34,7 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _showPassword = false;
   String? _sentTo;
   String? _error;
+  bool _googleHelp = false;
   bool _busy = false;
   ({String linkToken, String email, String? name})? _googleLink;
 
@@ -78,7 +80,12 @@ class _SignInScreenState extends State<SignInScreen> {
       }
     } on GoogleSignInException catch (e) {
       final why = googleFailureMessage(e);
-      if (why != null && mounted) setState(() => _error = why);
+      if (why != null && mounted) {
+        setState(() {
+          _error = why;
+          _googleHelp = why == googleSetupMessage;
+        });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -367,6 +374,10 @@ class _SignInScreenState extends State<SignInScreen> {
           ErrorBanner(_error!),
           const SizedBox(height: 16),
         ],
+        if (_googleHelp) ...[
+          GoogleSetupHelp(session: widget.session),
+          const SizedBox(height: 16),
+        ],
         if (creating) ...[
           TextField(
             controller: _name,
@@ -648,6 +659,70 @@ class _GPainter extends CustomPainter {
   bool shouldRepaint(_GPainter old) => false;
 }
 
+String get googleSetupMessage => t(
+  'Google sign-in is not set up for this app yet. Please use your mobile number for now – the team has been told.',
+);
+
+/// For whoever sets up Google Cloud: exactly what Google needs to recognise this installed app –
+/// the package name and the SHA-1 of the key that signed it – plus Google's own error.
+class GoogleSetupHelp extends StatelessWidget {
+  const GoogleSetupHelp({super.key, required this.session});
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<String>>(
+    future: AppInfo.signingSha1(),
+    builder: (context, snap) {
+      final sha = snap.data ?? const <String>[];
+      final client = session.googleClientIdInUse ?? '–';
+      final text = [
+        'Package name: ${AppInfo.packageName}',
+        for (final x in sha) 'SHA-1: $x',
+        'Web client ID used: $client',
+        if (session.lastGoogleError != null)
+          'Google said: ${session.lastGoogleError}',
+      ].join('\n');
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Google setup details (for the admin)',
+              style: TextStyle(fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 6),
+            const Text(
+              'In Google Cloud Console → Credentials (the project of the Web client ID below), create an OAuth client ID of type Android with exactly this package name and SHA-1.',
+              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
+            const SizedBox(height: 8),
+            SelectableText(
+              text,
+              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+            ),
+            const SizedBox(height: 6),
+            TextButton.icon(
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: text));
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(const SnackBar(content: Text('Copied')));
+              },
+              icon: const Icon(Icons.copy_rounded, size: 18),
+              label: const Text('Copy details'),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+}
+
 /// What to tell the person when Google sign-in stops, or null when they simply closed it.
 /// On Android a wrongly set-up app (its SHA-1 fingerprint not added in Google Cloud) is reported
 /// by Google as a "cancel" ("[16] Account reauth failed"), which made the sign-in close silently.
@@ -662,11 +737,7 @@ String? googleFailureMessage(GoogleSignInException e) {
       e.code == GoogleSignInExceptionCode.clientConfigurationError ||
       e.code == GoogleSignInExceptionCode.providerConfigurationError;
   if (e.code == GoogleSignInExceptionCode.canceled && !setup) return null;
-  if (setup) {
-    return t(
-      'Google sign-in is not set up for this app yet. Please use your mobile number for now – the team has been told.',
-    );
-  }
+  if (setup) return googleSetupMessage;
   if (d.contains('no credential')) {
     return t(
       'No Google account is signed in on this phone. Add one in Settings → Accounts, or use your mobile number.',
