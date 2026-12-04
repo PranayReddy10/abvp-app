@@ -31,3 +31,18 @@ The website, the admin panel and the app read the IDs from the server, so the bu
 | Web application | website, admin panel, and the Android app (as the "server client ID") | Admin → Settings → Google sign-in |
 | Android (package + SHA-1) | lets the Android app ask Google for a token | only in Google Cloud Console |
 | iOS | iPhone app | Admin → Settings → Google sign-in |
+
+## Android: "Continue with Google" opens and then closes (nothing happens)
+
+Google refuses the sign-in because it does not recognise **this copy** of the app. On Android this comes back as
+"[16] Account reauth failed"; the app now shows *"Google sign-in is not set up for this app yet"* instead of closing silently.
+
+Fix in **Google Cloud Console → APIs & Services → Credentials** (same project as the Web client ID used on the website):
+
+1. **+ Create credentials → OAuth client ID → Android**, package name `com.abvp.connect`, and the **SHA-1 of the key that signed the app on the phone**. You need one Android client per key:
+   - **Installed from Google Play** (internal / closed / production testing): Play Console → your app → **Test and release → App integrity → App signing key certificate** → copy *SHA-1*.
+   - **APK built with your upload keystore and sent directly**: `keytool -list -v -keystore ~/abvp-upload-keystore.jks -alias upload` → *SHA1*. (Play Console shows it too, as *Upload key certificate*.)
+   - **Debug build from Android Studio / `flutter run`**: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android` → *SHA1*.
+2. The **OAuth consent screen** must be *In production*, or the person's Gmail must be in **Test users**.
+3. Admin → Settings → Google sign-in: the **Web client ID** must be filled (the app sends it to Google as the server client ID; the website uses the same one, which is why the website already works).
+4. Wait 5–10 minutes, then on the phone: Settings → Apps → ABVP Connect → **Clear storage**, open the app and try again. No new app build is needed.
