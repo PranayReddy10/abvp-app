@@ -32,7 +32,7 @@ function Chat({ eventId, helpId, token, onBack }: { eventId: string; helpId: num
     if (!id) return
     try { setH((await api.get<Help>(token ? `/public/help/${id}?token=${encodeURIComponent(token)}` : `/help/${id}`)).data) } catch { /* next poll retries */ }
   }, [id, token])
-  useEffect(() => { load(); const t = setInterval(load, 5000); return () => clearInterval(t) }, [load])
+  useEffect(() => { load(); const t = setInterval(() => { if (!document.hidden) load() }, 10000); return () => clearInterval(t) }, [load])
   useEffect(() => { end.current?.scrollIntoView({ behavior: 'smooth' }) }, [h?.replies.length])
 
   async function send(e: FormEvent) {

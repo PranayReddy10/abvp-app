@@ -85,7 +85,7 @@ class ActivityReportController extends Controller
             'unit_label' => $r->orgUnit?->label(),
             'vibhag' => $r->vibhag?->name,
             'submitted_by' => $r->submitter?->profile?->full_name,
-            'photo_urls' => collect($r->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.report', now()->addMinutes(30), ['report' => $r->id, 'index' => $i]))->values(),
+            'photo_urls' => collect($r->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.report', ['report' => $r->id, 'index' => $i], ($r->photos[$i] ?? null), 30))->values(),
         ];
     }
 }

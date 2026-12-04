@@ -177,7 +177,7 @@ function ChatWindow({ teamId, onClose }: { teamId: number; onClose: () => void }
       } catch (x) { setErr(x) }
     }
     load()
-    const t = setInterval(load, 5000)
+    const t = setInterval(() => { if (!document.hidden) load() }, 10000) // paused while the tab is hidden
     return () => { stop = true; clearInterval(t) }
   }, [teamId])
   async function send(e: FormEvent) {

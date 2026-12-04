@@ -79,7 +79,7 @@ class DirectoryController extends Controller
             'verified' => $p->isVerified(),
             'place' => $p->orgUnit?->name,
             'roles' => $p->user->responsibilities->whereNull('ends_on')->map(fn ($r) => $r->title)->values(),
-            'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $p->id]) : null,
+            'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
         ]), meta: ['page' => $page->currentPage(), 'last_page' => $page->lastPage()]);
     }
 
@@ -101,7 +101,7 @@ class DirectoryController extends Controller
             'verified' => $profile->isVerified(),
             'membership_status' => $profile->membership_status,
             'org_unit' => $profile->orgUnit?->label(),
-            'photo_url' => $profile->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(10), ['profile' => $profile->id]) : null,
+            'photo_url' => $profile->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $profile->id], $profile?->photo_path, 10) : null,
         ]);
     }
 
@@ -130,7 +130,7 @@ class DirectoryController extends Controller
             'member_id' => $p->member_id,
             'full_name' => $p->full_name,
             'verified' => $p->isVerified(),
-            'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $p->id]) : null,
+            'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
             'org_unit' => $p->orgUnit?->label(),
             'bio' => $p->bio,
             'languages' => $p->languages ?? [],

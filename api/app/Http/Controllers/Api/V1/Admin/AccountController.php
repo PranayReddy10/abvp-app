@@ -132,7 +132,7 @@ class AccountController extends Controller
     {
         $this->guard($request, $user, 'members.view');
         $tab = $request->validate(['tab' => ['nullable', 'in:posts,followers,following']])['tab'] ?? 'posts';
-        $photo = fn ($p) => $p && $p->photo_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null;
+        $photo = fn ($p) => $p && $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null;
 
         if ($tab === 'posts') {
             $posts = Post::where('user_id', $user->id)->latest('id')->limit(60)->get();
@@ -142,7 +142,7 @@ class AccountController extends Controller
                 'body' => $p->body,
                 'is_repost' => $p->repost_of_id !== null && ! $p->body,
                 'audience' => $p->audience,
-                'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => \Illuminate\Support\Facades\URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
+                'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $p->id, 'index' => $i], ($p->photos[$i] ?? null), 60))->values(),
                 'videos' => $p->videoList(),
                 'likes' => $p->likes_count, 'comments' => $p->comments_count, 'reposts' => $p->reposts_count, 'reports' => $p->reports_count,
                 'status' => $p->status(),

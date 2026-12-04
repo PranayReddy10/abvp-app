@@ -38,7 +38,7 @@ class GuidePresenter
             'travel_time' => $i->travel_time,
             'directions_url' => self::directions($i, $event),
             'photo_urls' => collect($i->photos ?? [])->keys()
-                ->map(fn ($k) => URL::temporarySignedRoute('media.guide', now()->addHours(6), ['item' => $i->id, 'index' => $k]))->values(),
+                ->map(fn ($k) => \App\Support\MediaUrl::make('media.guide', ['item' => $i->id, 'index' => $k], ($i->photos[$k] ?? null), 360))->values(),
             'videos' => collect($i->videos ?? [])->map(fn ($v, $k) => self::video($i, $v, $k))->values(),
             'contacts' => $i->contacts->map(fn ($c) => [
                 'id' => $c->id,
@@ -91,7 +91,7 @@ class GuidePresenter
     public static function video(GuideItem $i, array $v, int $k): array
     {
         $url = ! empty($v['path'])
-            ? URL::temporarySignedRoute('media.guideVideo', now()->addHours(6), ['item' => $i->id, 'index' => $k])
+            ? \App\Support\MediaUrl::make('media.guideVideo', ['item' => $i->id, 'index' => $k], ($i->videos[$k]['path'] ?? null), 360)
             : ($v['url'] ?? null);
         $yt = null;
         if (! empty($v['url']) && preg_match('~(?:youtu\.be/|youtube\.com/(?:watch\?v=|shorts/|embed/|live/))([A-Za-z0-9_-]{11})~', $v['url'], $m)) {

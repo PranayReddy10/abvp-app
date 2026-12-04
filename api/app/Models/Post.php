@@ -34,7 +34,7 @@ class Post extends Model
 
             return [
                 'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
-                'url' => ! empty($v['path']) ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.postVideo', now()->addHours(3), ['post' => $this->id, 'index' => $i]) : $v['url'],
+                'url' => ! empty($v['path']) ? \App\Support\MediaUrl::make('media.postVideo', ['post' => $this->id, 'index' => $i], ($this->videos[$i]['path'] ?? null), 180) : $v['url'],
                 'youtube_id' => $yt,
                 'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
             ];

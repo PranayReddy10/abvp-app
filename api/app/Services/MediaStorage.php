@@ -85,15 +85,14 @@ class MediaStorage
     /** The disk files are read from, falling back to the server disk for files saved before a switch. */
     public static function read(string $path): ?Filesystem
     {
-        $disk = Storage::disk(config('abvp.media_disk'));
-        if ($disk->exists($path)) {
-            return $disk;
-        }
-        if (config('abvp.media_disk') !== 'local' && Storage::disk('local')->exists($path)) {
-            return Storage::disk('local');
+        // The server disk is checked first: it is a quick local look-up. Spaces is then trusted
+        // without asking DigitalOcean whether the file exists (a network call on every image).
+        $local = Storage::disk('local');
+        if ($local->exists($path)) {
+            return $local;
         }
 
-        return null;
+        return config('abvp.media_disk') === 'local' ? null : Storage::disk(config('abvp.media_disk'));
     }
 
     public static function isLocal(Filesystem $disk): bool

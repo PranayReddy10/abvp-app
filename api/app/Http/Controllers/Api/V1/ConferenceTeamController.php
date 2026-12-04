@@ -427,7 +427,7 @@ class ConferenceTeamController extends Controller
             'member_id' => $p?->member_id,
             'verified' => (bool) $p?->isVerified(),
             'note' => $m->note,
-            'photo_url' => $p?->photo_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null,
+            'photo_url' => $p?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
         ];
     }
 
@@ -456,7 +456,7 @@ class ConferenceTeamController extends Controller
             'announcement' => $m->is_announcement,
             'by' => $this->nameOf($m->user),
             'mine' => $m->user_id === $viewer->id,
-            'photo_url' => $p?->photo_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null,
+            'photo_url' => $p?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
             'at' => $m->created_at->toIso8601String(),
         ];
     }

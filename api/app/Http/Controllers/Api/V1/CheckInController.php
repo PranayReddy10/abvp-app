@@ -147,7 +147,7 @@ class CheckInController extends Controller
             'member_id' => $reg->kind === 'member' ? $profile?->member_id : null,
             'verified' => (bool) $profile?->isVerified(),
             'place' => in_array($reg->kind, ['guest', 'delegate'], true) ? $reg->guest_organisation : $profile?->orgUnit?->name,
-            'photo_url' => $profile?->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(10), ['profile' => $profile->id]) : null,
+            'photo_url' => $profile?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $profile->id], $profile?->photo_path, 10) : null,
             'checked_in_at' => $reg->checked_in_at?->toIso8601String(),
             'gate' => $reg->gate,
         ];

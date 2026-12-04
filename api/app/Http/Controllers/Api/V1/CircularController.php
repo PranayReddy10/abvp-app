@@ -50,7 +50,7 @@ class CircularController extends Controller
             'issued_by' => $c->issuer?->profile?->full_name,
             'published_at' => $c->published_at->toIso8601String(),
             'attachment_url' => $c->attachment_path
-                ? URL::temporarySignedRoute('media.circular', now()->addMinutes(30), ['circular' => $c->id])
+                ? \App\Support\MediaUrl::make('media.circular', ['circular' => $c->id], $c->attachment_path, 30)
                 : null,
         ]);
     }

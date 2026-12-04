@@ -19,7 +19,7 @@ class ProfileResource extends JsonResource
             'gender' => $this->gender,
             'date_of_birth' => $this->date_of_birth?->toDateString(),
             'photo_url' => $this->photo_path
-                ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $this->id])
+                ? \App\Support\MediaUrl::make('media.photo', ['profile' => $this->id], $this->photo_path, 30)
                 : null,
             'org_unit' => $this->orgUnit ? [
                 'id' => $this->orgUnit->id,

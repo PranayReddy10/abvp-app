@@ -138,7 +138,7 @@ class VibhagSpaceController extends Controller
             'full_name' => $p->full_name,
             'verified' => $p->isVerified(),
             'place' => $p->orgUnit?->name,
-            'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $p->id]) : null,
+            'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
         ]), meta: ['page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'area' => $area?->name]);
     }
 

@@ -94,7 +94,7 @@ class PublicCommunityController extends Controller
 
     private function photo(?MemberProfile $p): ?string
     {
-        return $p && $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addHours(2), ['profile' => $p->id]) : null;
+        return $p && $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 120) : null;
     }
 
     private function present(Post $p): array
@@ -104,7 +104,7 @@ class PublicCommunityController extends Controller
         $one = fn (Post $x) => [
             'id' => $x->id,
             'body' => $x->body,
-            'photo_urls' => collect($x->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.post', now()->addHours(2), ['post' => $x->id, 'index' => $i]))->values(),
+            'photo_urls' => collect($x->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $x->id, 'index' => $i], ($x->photos[$i] ?? null), 120))->values(),
             'videos' => $x->videoList(),
         ];
         $row = $one($p) + [

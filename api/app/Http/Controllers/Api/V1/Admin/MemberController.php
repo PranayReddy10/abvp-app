@@ -91,7 +91,7 @@ class MemberController extends Controller
                 'membership' => $u->profile?->membership_status ?? 'draft',
                 'member_id' => $u->profile?->member_id,
                 'verified' => (bool) $u->profile?->isVerified(),
-                'photo_url' => $u->profile?->photo_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $u->profile->id]) : null,
+                'photo_url' => $u->profile?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $u->profile->id], $u->profile?->photo_path, 60) : null,
                 'profile_id' => $u->profile?->membership_status === MemberProfile::STATUS_APPROVED ? $u->profile->id : null,
                 'delegate' => $delegates->has($u->id),
                 'signed_up_at' => $u->created_at?->toIso8601String(),

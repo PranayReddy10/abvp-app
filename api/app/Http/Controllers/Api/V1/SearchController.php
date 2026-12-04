@@ -78,7 +78,7 @@ class SearchController extends Controller
                 'team' => $m->team?->name, 'ghat' => $m->team?->parent?->name, 'event_id' => $m->team?->event_id,
                 'mobile' => $m->mobile, 'member_id' => $m->user?->profile?->member_id, 'linked' => $m->user_id !== null,
                 'verified' => (bool) $m->user?->profile?->isVerified(),
-                'photo_url' => ($pp = $m->user?->profile) && $pp->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $pp->id]) : null,
+                'photo_url' => ($pp = $m->user?->profile) && $pp->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $pp->id], $pp?->photo_path, 30) : null,
             ])->unique(fn ($p) => $p['member_id'] ?? 'tm'.$p['id'])->values();
 
         // Members by name, member ID or college – everyone who signed up is a member.
@@ -89,7 +89,7 @@ class SearchController extends Controller
             ->with('orgUnit')->orderBy('full_name')->limit(self::LIMIT)->get()
             ->map(fn (MemberProfile $p) => [
                 'member_id' => $p->member_id, 'name' => $p->full_name, 'verified' => $p->isVerified(), 'place' => $p->orgUnit?->name,
-                'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addMinutes(30), ['profile' => $p->id]) : null,
+                'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
             ])->values();
 
         // Someone on the conference team shows once – under Volunteers – not again under Members.

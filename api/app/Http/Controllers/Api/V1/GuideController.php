@@ -82,7 +82,7 @@ class GuideController extends Controller
                 'venue_lng' => $e->venue_lng,
                 'starts_at' => $e->starts_at->toIso8601String(),
                 'ends_at' => $e->ends_at->toIso8601String(),
-                'cover_url' => $e->cover_path ? URL::temporarySignedRoute('media.event', now()->addDay(), ['event' => $e->id]) : null,
+                'cover_url' => $e->cover_path ? \App\Support\MediaUrl::make('media.event', ['event' => $e->id], $e->cover_path, 1440) : null,
                 'helpline' => $e->helpline_phone ?: $e->contact_phone,
                 'contact_name' => $e->contact_name,
                 'description' => $e->description,

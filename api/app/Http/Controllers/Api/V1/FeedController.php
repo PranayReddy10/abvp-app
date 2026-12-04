@@ -301,7 +301,7 @@ class FeedController extends Controller
                 'name' => $p->full_name ?: $u->name,
                 'verified' => $p->isVerified(),
                 'place' => ($p->orgUnit?->ancestorOfType('district') ?? $p->orgUnit)?->name,
-                'photo_url' => $p->photo_path ? URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null,
+                'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
                 'is_me' => $u->id === $viewer->id,
                 'is_following' => $iFollow->has($u->id),
             ];
@@ -355,7 +355,7 @@ class FeedController extends Controller
             'member_id' => $p?->member_id,
             'verified' => (bool) $p?->isVerified(),
             'place' => $p?->orgUnit?->name,
-            'photo_url' => $p?->photo_path ? URL::temporarySignedRoute('media.photo', now()->addHour(), ['profile' => $p->id]) : null,
+            'photo_url' => $p?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
         ];
     }
 
@@ -374,7 +374,7 @@ class FeedController extends Controller
                 'body' => $p->body,
                 'audience' => $p->audience,
                 'audience_label' => match ($p->audience) { 'area' => 'Only my district', 'vibhag' => $p->vibhag?->name ?? 'Vibhag', default => 'All members' },
-                'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => URL::temporarySignedRoute('media.post', now()->addHour(), ['post' => $p->id, 'index' => $i]))->values(),
+                'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $p->id, 'index' => $i], ($p->photos[$i] ?? null), 60))->values(),
                 'videos' => $p->videoList(),
                 // A link anyone can share; it opens the post on the website (after sign-in).
                 'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,

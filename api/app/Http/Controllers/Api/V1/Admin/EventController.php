@@ -409,7 +409,7 @@ class EventController extends Controller
             'instructions' => $e->instructions,
             'venue' => $e->venue,
             'venue_map_url' => $e->venue_map_url,
-            'cover_url' => $e->cover_path ? \Illuminate\Support\Facades\URL::temporarySignedRoute('media.event', now()->addDay(), ['event' => $e->id]) : null,
+            'cover_url' => $e->cover_path ? \App\Support\MediaUrl::make('media.event', ['event' => $e->id], $e->cover_path, 1440) : null,
             'starts_at' => $e->starts_at->toIso8601String(),
             'ends_at' => $e->ends_at->toIso8601String(),
             'status' => $e->status,
@@ -446,7 +446,7 @@ class EventController extends Controller
         }
         $event->forceFill(['cover_path' => $request->file('cover')->storeAs('events', \Illuminate\Support\Str::uuid().'.'.$request->file('cover')->extension(), ['disk' => config('abvp.media_disk'), 'visibility' => 'private'])])->save();
 
-        return $this->ok(['cover_url' => \Illuminate\Support\Facades\URL::temporarySignedRoute('media.event', now()->addDay(), ['event' => $event->id])]);
+        return $this->ok(['cover_url' => \App\Support\MediaUrl::make('media.event', ['event' => $event->id], $event->cover_path, 1440)]);
     }
 
     /** Remove the event's cover photo. */
