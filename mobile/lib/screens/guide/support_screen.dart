@@ -434,7 +434,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     if (_id != null) _refresh();
-    _poll = Timer.periodic(const Duration(seconds: 5), (_) => _refresh());
+    _poll = Timer.periodic(const Duration(seconds: 10), (_) => _refresh());
   }
 
   @override

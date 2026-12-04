@@ -2854,7 +2854,7 @@ class _TeamChatScreenState extends State<TeamChatScreen> {
     super.initState();
     _load();
     _timer = Timer.periodic(
-      const Duration(seconds: 5),
+      const Duration(seconds: 10),
       (_) => _load(after: true),
     );
   }
