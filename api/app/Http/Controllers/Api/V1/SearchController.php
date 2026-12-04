@@ -118,6 +118,9 @@ class SearchController extends Controller
             'ga_id' => $s['analytics.ga_id'] ?? null,
             'google_verification' => $s['seo.google_verification'] ?? null,
             'bing_verification' => $s['seo.bing_verification'] ?? null,
+            // Live / maintenance / coming soon, for the website and the app (admins still get in).
+            'status' => \App\Http\Controllers\Api\V1\Admin\SiteStatusController::current(),
+            'push' => \App\Services\Push::enabled(),
             // The app switches Firebase Analytics on from these (no rebuild needed).
             'firebase' => empty($s['firebase.api_key']) || empty($s['firebase.project_id']) || empty($s['firebase.sender_id']) ? null : [
                 'api_key' => $s['firebase.api_key'],

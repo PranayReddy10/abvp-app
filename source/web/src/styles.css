@@ -669,3 +669,17 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .td-arrived { margin-left: 8px; color: var(--ok); font-size: 12.5px; font-weight: 700 }
 .td-call { display: flex; gap: 6px }
 @media (max-width: 520px) { .td-row { flex-wrap: wrap } .td-time { min-width: 0 } .td-call { width: 100%; justify-content: flex-end } }
+
+/* Maintenance / coming soon */
+.site-banner { position: sticky; top: 0; z-index: 80; background: #1C1F2E; color: #fff; text-align: center; font-size: 13.5px; font-weight: 600; padding: 8px 14px }
+.closed-page { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; position: relative; overflow: hidden; background: linear-gradient(135deg, #F6A04D, #E3620C 45%, #14161F) }
+.closed-card { position: relative; z-index: 2; width: min(560px, 100%); text-align: center; color: #fff; display: grid; gap: 14px; justify-items: center }
+.closed-card img { border-radius: 50%; background: #fff; padding: 6px; box-shadow: 0 20px 40px -20px rgba(0,0,0,.6) }
+.closed-tag { background: rgba(255,255,255,.18); padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px; letter-spacing: .04em }
+.closed-card h1 { font-size: clamp(28px, 6vw, 44px); font-weight: 800; margin: 0; line-height: 1.1 }
+.closed-card p { margin: 0; font-size: 17px; opacity: .92; max-width: 46ch }
+.closed-card small { opacity: .8 }
+.closed-count { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center }
+.closed-count div { display: grid; min-width: 72px; padding: 12px 8px; border-radius: 18px; background: rgba(255,255,255,.14); backdrop-filter: blur(6px) }
+.closed-count b { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums } .closed-count span { font-size: 12px; opacity: .85; text-transform: uppercase; letter-spacing: .06em }
+.closed-links { margin-top: 8px }

@@ -30,5 +30,7 @@ class AppNotification extends Model
                 'created_at' => $now,
             ])->values()->all());
         });
+        // The same message as a push notification, so it reaches phones with the app closed.
+        \App\Services\Push::later($userIds, $title, $body, $data + ['type' => $type]);
     }
 }

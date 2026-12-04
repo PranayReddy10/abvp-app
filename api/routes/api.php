@@ -92,6 +92,8 @@ Route::prefix('v1')->group(function () {
         Route::get('me/sessions', [AuthController::class, 'sessions']);
         Route::post('me/sessions/sign-out-others', [AuthController::class, 'signOutOthers']);
         Route::post('auth/logout', [AuthController::class, 'logout']);
+        Route::post('me/devices', [\App\Http\Controllers\Api\V1\DeviceController::class, 'store']);
+        Route::delete('me/devices', [\App\Http\Controllers\Api\V1\DeviceController::class, 'destroy']);
         Route::put('me/password', [AuthController::class, 'setPassword']);
 
         // Conference volunteer tree: my seva, team chat, heads' tools.
@@ -304,6 +306,11 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('push', [Admin\PushController::class, 'show']);
+            Route::put('push', [Admin\PushController::class, 'update']);
+            Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');
+            Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
+            Route::put('site-status', [Admin\SiteStatusController::class, 'update']);
             Route::get('seo', [Admin\SeoController::class, 'show']);
             Route::post('seo/submit', [Admin\SeoController::class, 'submit'])->middleware('throttle:6,60');
             Route::get('access/roles', [Admin\AccessRolesController::class, 'index']);

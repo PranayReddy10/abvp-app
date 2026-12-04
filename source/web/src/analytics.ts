@@ -11,10 +11,19 @@ declare global { interface Window { dataLayer?: unknown[]; gtag?: Gtag } }
 let id: string | null = null
 const queue: [string, Record<string, unknown>][] = []
 
+/** Live / maintenance / coming soon, set in the admin panel (Settings → Site status). */
+export interface SiteStatus { mode: 'live' | 'maintenance' | 'coming_soon'; title: string | null; message: string | null; until: string | null; web: boolean; app: boolean }
+let status: SiteStatus | null = null
+const listeners = new Set<(s: SiteStatus | null) => void>()
+export const getSiteStatus = () => status
+export function onSiteStatus(f: (s: SiteStatus | null) => void) { listeners.add(f); return () => { listeners.delete(f) } }
+
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus }>('/site')
     const s = r.data
+    status = s.status ?? null
+    listeners.forEach((f) => f(status))
     if (s.google_verification) addMeta('google-site-verification', s.google_verification)
     if (s.bing_verification) addMeta('msvalidate.01', s.bing_verification)
     if (s.ga_id && /^G-[A-Z0-9]+$/.test(s.ga_id)) start(s.ga_id)

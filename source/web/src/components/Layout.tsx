@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { nameOf, useAuth } from '../auth'
+import SiteGate from './SiteGate'
 import type { GuideSummary, Me } from '../types'
 import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
@@ -125,7 +126,7 @@ export default function Layout() {
   const free = ['/welcome', '/login', '/signup', '/privacy', '/terms', '/delete-account', '/child-safety'].includes(location.pathname)
   if (me?.missing?.length && !free) return <Navigate to={`/welcome?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
-    <>
+    <SiteGate>
       <Nav />
       {/* A CSS fade-in only: no exit animation to wait on, so a page can never be left blank
           (an interrupted exit – a redirect, a quick second tap, a paused tab – used to leave nothing on screen). */}
@@ -133,7 +134,7 @@ export default function Layout() {
         <Outlet />
       </main>
       {!bare && <Footer />}
-    </>
+    </SiteGate>
   )
 }
 
