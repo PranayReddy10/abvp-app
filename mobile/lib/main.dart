@@ -16,6 +16,8 @@ import 'analytics.dart';
 import 'state/session.dart';
 import 'screens/complete_profile_screen.dart';
 import 'theme.dart';
+import 'push.dart';
+import 'screens/closed_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -54,6 +56,8 @@ class AbvpConnectApp extends StatelessWidget {
       builder: (context, lang, _) => MaterialApp(
         title: 'ABVP Connect',
         debugShowCheckedModeBanner: false,
+        navigatorKey: navigatorKey,
+        scaffoldMessengerKey: messengerKey,
         locale: Locale(lang),
         supportedLocales: [for (final l in appLanguages) Locale(l.code)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -63,20 +67,26 @@ class AbvpConnectApp extends StatelessWidget {
           session: session,
           child: ListenableBuilder(
             listenable: session,
-            builder: (context, _) => switch (session.stage) {
-              SessionStage.loading => const Scaffold(
-                body: Center(child: CircularProgressIndicator()),
-              ),
-              SessionStage.signedOut => SignInScreen(session: session),
-              SessionStage.completing => CompleteProfileScreen(
-                session: session,
-              ),
-              SessionStage.applying => ApplyScreen(session: session),
-              SessionStage.waiting => StatusScreen(session: session),
-              SessionStage.member => MemberShell(session: session),
-              SessionStage.guest => GuestShell(session: session),
-              SessionStage.account => AccountShell(session: session),
-            },
+            // Maintenance / Coming soon: everyone sees the page; admins can still sign in and use the app.
+            builder: (context, _) =>
+                session.closed &&
+                    !(session.stage == SessionStage.signedOut &&
+                        session.adminSignIn)
+                ? ClosedScreen(session: session)
+                : switch (session.stage) {
+                    SessionStage.loading => const Scaffold(
+                      body: Center(child: CircularProgressIndicator()),
+                    ),
+                    SessionStage.signedOut => SignInScreen(session: session),
+                    SessionStage.completing => CompleteProfileScreen(
+                      session: session,
+                    ),
+                    SessionStage.applying => ApplyScreen(session: session),
+                    SessionStage.waiting => StatusScreen(session: session),
+                    SessionStage.member => MemberShell(session: session),
+                    SessionStage.guest => GuestShell(session: session),
+                    SessionStage.account => AccountShell(session: session),
+                  },
           ),
         ),
       ),

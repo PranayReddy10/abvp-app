@@ -133,4 +133,6 @@ class Me {
   bool get hasPassword => json['has_password'] == true;
   String? get email => json['email'] as String?;
   bool get canCheckIn => json['can_check_in'] == true;
+  bool get isAdmin =>
+      ((json['permissions'] as List?) ?? const []).contains('admin.access');
 }

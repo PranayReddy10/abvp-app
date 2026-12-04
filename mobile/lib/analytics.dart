@@ -72,6 +72,19 @@ class Analytics {
     }());
   }
 
+  /// Make sure Firebase is started (for push notifications), using the same settings as analytics.
+  static Future<bool> ensureFirebase(ApiClient api) async {
+    if (Firebase.apps.isNotEmpty) return true;
+    try {
+      final site = await api.get('/site') as Map<String, dynamic>;
+      final fb = site['firebase'] as Map<String, dynamic>?;
+      if (fb == null) return false;
+      await api.writeCache('firebase', jsonEncode(fb));
+      await _fromJson(fb);
+    } catch (_) {}
+    return Firebase.apps.isNotEmpty;
+  }
+
   static Future<void> _fromJson(Map<String, dynamic> fb) async {
     final appId =
         (defaultTargetPlatform == TargetPlatform.iOS

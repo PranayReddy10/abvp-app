@@ -9,6 +9,7 @@ import '../config.dart';
 import '../models.dart';
 import '../analytics.dart';
 import 'location_sharer.dart';
+import '../push.dart';
 
 enum SessionStage {
   loading,
@@ -120,8 +121,36 @@ class Session extends ChangeNotifier {
     await refresh();
   }
 
+  /// On the Maintenance page, "Admin sign-in" shows the sign-in screen.
+  bool adminSignIn = false;
+
+  void showAdminSignIn() {
+    adminSignIn = true;
+    notifyListeners();
+  }
+
+  /// Live / maintenance / coming soon (Admin → Settings → Site status).
+  Map<String, dynamic>? siteStatus;
+
+  /// True when people should see the Maintenance / Coming soon screen instead of the app.
+  bool get closed {
+    final s = siteStatus;
+    if (s == null || s['mode'] == 'live' || s['app'] == false) return false;
+    return !(me?.isAdmin ?? false);
+  }
+
+  Future<void> loadSiteStatus() async {
+    try {
+      final site = await api.get('/site') as Map<String, dynamic>;
+      siteStatus = (site['status'] as Map?)?.cast<String, dynamic>();
+      notifyListeners();
+    } catch (_) {
+      // Offline: keep the app open.
+    }
+  }
+
   Future<void> start() async {
-    await loadOptions();
+    await Future.wait([loadOptions(), loadSiteStatus()]);
     if (await api.restoreToken()) {
       try {
         await refresh();
@@ -131,7 +160,21 @@ class Session extends ChangeNotifier {
     }
     _loading = false;
     notifyListeners();
+    // Push notifications follow the signed-in person (registered again after each sign-in).
+    addListener(() {
+      if (me != null && !_pushDone) {
+        _pushDone = true;
+        PushNotifications.register(this);
+      }
+      if (me == null) _pushDone = false;
+    });
+    if (me != null) {
+      _pushDone = true;
+      PushNotifications.register(this);
+    }
   }
+
+  bool _pushDone = false;
 
   Future<String> sendOtp(String mobile) async {
     final data = await api.post('/auth/send-otp', {'mobile': mobile});
@@ -259,6 +302,7 @@ class Session extends ChangeNotifier {
   }
 
   Future<void> signOut() async {
+    await PushNotifications.unregister(this);
     try {
       await api.post('/auth/logout');
     } catch (_) {

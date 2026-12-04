@@ -1,0 +1,120 @@
+import 'dart:async';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
+
+import 'analytics.dart';
+import 'l10n.dart';
+import 'screens/notifications_screen.dart';
+import 'state/session.dart';
+
+/// Lets push notifications open screens and show banners from anywhere.
+final navigatorKey = GlobalKey<NavigatorState>();
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// Firebase push notifications: the phone's token is sent to the server after sign-in, so
+/// announcements, team chat, help replies and the rest arrive with the app closed. Uses the same
+/// Firebase project as app analytics (Admin → Settings), so no rebuild is needed to turn it on.
+class PushNotifications {
+  static String? _token;
+  static bool _listening = false;
+
+  /// Call after sign-in and on every start while signed in. Safe to call often.
+  static Future<void> register(Session session) async {
+    if (kIsWeb) return;
+    try {
+      if (!await Analytics.ensureFirebase(session.api)) return;
+      final fm = FirebaseMessaging.instance;
+      final perm = await fm.requestPermission();
+      if (perm.authorizationStatus == AuthorizationStatus.denied) return;
+      final token = await fm.getToken();
+      if (token == null) return;
+      if (token != _token) {
+        await session.api.post('/me/devices', {
+          'token': token,
+          'platform': defaultTargetPlatform == TargetPlatform.iOS
+              ? 'ios'
+              : 'android',
+        });
+        _token = token;
+      }
+      if (_listening) return;
+      _listening = true;
+      fm.onTokenRefresh.listen((t) async {
+        try {
+          await session.api.post('/me/devices', {'token': t});
+          _token = t;
+        } catch (_) {}
+      });
+      // In the app: a banner at the top, with "View".
+      FirebaseMessaging.onMessage.listen((m) {
+        final n = m.notification;
+        if (n == null) return;
+        messengerKey.currentState
+          ?..hideCurrentMaterialBanner()
+          ..showMaterialBanner(
+            MaterialBanner(
+              leading: const Icon(Icons.notifications_active_rounded),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    n.title ?? '',
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  if ((n.body ?? '').isNotEmpty)
+                    Text(n.body!, maxLines: 2, overflow: TextOverflow.ellipsis),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () =>
+                      messengerKey.currentState?.hideCurrentMaterialBanner(),
+                  child: Text(t('Close')),
+                ),
+                TextButton(
+                  onPressed: () {
+                    messengerKey.currentState?.hideCurrentMaterialBanner();
+                    _openInbox(session);
+                  },
+                  child: Text(t('View')),
+                ),
+              ],
+            ),
+          );
+        Timer(
+          const Duration(seconds: 6),
+          () => messengerKey.currentState?.hideCurrentMaterialBanner(),
+        );
+      });
+      // Tapped in the phone's notification shade: open the notifications list.
+      FirebaseMessaging.onMessageOpenedApp.listen((_) => _openInbox(session));
+      final first = await fm.getInitialMessage();
+      if (first != null) _openInbox(session);
+    } catch (e) {
+      debugPrint('push: $e');
+    }
+  }
+
+  /// On sign-out: this phone stops getting the person's notifications.
+  static Future<void> unregister(Session session) async {
+    final token = _token;
+    _token = null;
+    if (token == null || Firebase.apps.isEmpty) return;
+    try {
+      await session.api.delete('/me/devices', {'token': token});
+    } catch (_) {}
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {}
+  }
+
+  static void _openInbox(Session session) {
+    navigatorKey.currentState?.push(
+      MaterialPageRoute(builder: (_) => NotificationsScreen(session: session)),
+    );
+  }
+}

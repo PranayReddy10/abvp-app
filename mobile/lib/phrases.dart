@@ -1169,4 +1169,30 @@ const _phrases = <String, List<String>>{
     'Google साइन-इन बीच में रुक गया। फिर से कोशिश करें।',
     'Google సైన్-ఇన్ మధ్యలో ఆగిపోయింది. మళ్ళీ ప్రయత్నించండి.',
   ],
+  'ABVP Connect is coming soon': [
+    'ABVP Connect जल्द आ रहा है',
+    'ABVP Connect త్వరలో వస్తోంది',
+  ],
+  'We are making ABVP Connect better': [
+    'हम ABVP Connect को बेहतर बना रहे हैं',
+    'ABVP Connect ను మెరుగుపరుస్తున్నాం',
+  ],
+  'Delegate registration, the conference guide and the members community open soon.':
+      [
+        'प्रतिनिधि पंजीकरण, अधिवेशन गाइड और सदस्य समुदाय जल्द खुलेंगे।',
+        'ప్రతినిధుల నమోదు, సమావేశ గైడ్, సభ్యుల కమ్యూనిటీ త్వరలో తెరుచుకుంటాయి.',
+      ],
+  'We will be back shortly. Thank you for your patience.': [
+    'हम जल्द लौटेंगे। धैर्य के लिए धन्यवाद।',
+    'త్వరలో తిరిగి వస్తాం. మీ ఓపికకు ధన్యవాదాలు.',
+  ],
+  'Coming soon': ['जल्द आ रहा है', 'త్వరలో'],
+  'Maintenance': ['रखरखाव', 'నిర్వహణ'],
+  'days': ['दिन', 'రోజులు'],
+  'hours': ['घंटे', 'గంటలు'],
+  'minutes': ['मिनट', 'నిమిషాలు'],
+  'seconds': ['सेकंड', 'సెకన్లు'],
+  'Check again': ['फिर से देखें', 'మళ్ళీ చూడండి'],
+  'Admin sign-in': ['एडमिन साइन-इन', 'అడ్మిన్ సైన్-ఇన్'],
+  'View': ['देखें', 'చూడండి'],
 };
