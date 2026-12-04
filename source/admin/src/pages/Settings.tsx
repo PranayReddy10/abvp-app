@@ -9,6 +9,7 @@ import WebsiteSettings from '../components/WebsiteSettings'
 import GoogleSettings from '../components/GoogleSettings'
 import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
+import AppLinksSettings from '../components/AppLinksSettings'
 import SiteStatusSettings from '../components/SiteStatusSettings'
 
 interface StorageSettings {
@@ -229,6 +230,7 @@ export default function Settings() {
       </div>
       <div className="grid2" style={{ marginTop: 18 }}>
         <SeoSettings />
+        <AppLinksSettings />
       </div>
     </main>
   )

@@ -97,4 +97,20 @@ class PushAndStatusTest extends TestCase
         \Illuminate\Support\Facades\Cache::flush();
         $this->getJson('/api/v1/site')->assertJsonPath('data.status.mode', 'live');
     }
+
+    public function test_admins_set_store_links_and_only_real_store_addresses_are_accepted(): void
+    {
+        $this->getJson('/api/v1/site')->assertJsonPath('data.apps', ['android' => null, 'ios' => null]);
+        Sanctum::actingAs($this->admin());
+
+        $this->putJson('/api/v1/admin/app-links', ['android' => 'https://evil.example/play.google.com/store/apps/details?id=x'])->assertStatus(422);
+        $this->putJson('/api/v1/admin/app-links', ['ios' => 'javascript:alert(1)//apps.apple.com/app/id1'])->assertStatus(422);
+
+        $android = 'https://play.google.com/store/apps/details?id=com.abvp.connect';
+        $ios = 'https://apps.apple.com/in/app/abvp-connect/id1234567890';
+        $this->putJson('/api/v1/admin/app-links', ['android' => $android, 'ios' => $ios])->assertOk();
+        $this->getJson('/api/v1/site')->assertJsonPath('data.apps', ['android' => $android, 'ios' => $ios]);
+
+        $this->putJson('/api/v1/admin/app-links', ['android' => $android, 'ios' => null])->assertOk()->assertJsonPath('data.ios', null);
+    }
 }

@@ -3,6 +3,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import { api, ApiError } from '../api'
 import { nameOf, useAuth } from '../auth'
 import SiteGate from './SiteGate'
+import AppBadges, { AppBanner } from './AppBadges'
 import type { GuideSummary, Me } from '../types'
 import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
@@ -87,6 +88,7 @@ function Footer() {
           <div className="brand" style={{ color: '#fff' }}><span className="mark"><img src="/abvp-emblem.png" alt="" width={38} height={38} /></span>ABVP Connect</div>
           <p className="hi" style={{ fontSize: 17 }}>एक सदस्य · एक पहचान · हर कार्यक्रम</p>
           <p style={{ fontSize: 14 }}>The conference guide, delegate registration, volunteers and help desk – and the online home of ABVP members.</p>
+          <AppBadges where="footer" />
         </div>
         <div style={{ display: 'grid', gap: 8, fontSize: 15 }}>
           <b style={{ color: '#fff' }}>Conference</b>
@@ -127,6 +129,7 @@ export default function Layout() {
   if (me?.missing?.length && !free) return <Navigate to={`/welcome?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
     <SiteGate>
+      {!bare && <AppBanner />}
       <Nav />
       {/* A CSS fade-in only: no exit animation to wait on, so a page can never be left blank
           (an interrupted exit – a redirect, a quick second tap, a paused tab – used to leave nothing on screen). */}

@@ -121,6 +121,8 @@ class SearchController extends Controller
             // Live / maintenance / coming soon, for the website and the app (admins still get in).
             'status' => \App\Http\Controllers\Api\V1\Admin\SiteStatusController::current(),
             'push' => \App\Services\Push::enabled(),
+            // Store links: Play Store for Android, App Store for iPhone/iPad, both on computers.
+            'apps' => \App\Http\Controllers\Api\V1\Admin\AppLinksController::current(),
             // The app switches Firebase Analytics on from these (no rebuild needed).
             'firebase' => empty($s['firebase.api_key']) || empty($s['firebase.project_id']) || empty($s['firebase.sender_id']) ? null : [
                 'api_key' => $s['firebase.api_key'],

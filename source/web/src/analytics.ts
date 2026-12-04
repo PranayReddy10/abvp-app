@@ -18,12 +18,23 @@ const listeners = new Set<(s: SiteStatus | null) => void>()
 export const getSiteStatus = () => status
 export function onSiteStatus(f: (s: SiteStatus | null) => void) { listeners.add(f); return () => { listeners.delete(f) } }
 
+/** Play Store / App Store links, set in the admin panel (Settings → App store links). */
+export interface AppLinks { android: string | null; ios: string | null }
+let apps: AppLinks = { android: null, ios: null }
+const appListeners = new Set<(a: AppLinks) => void>()
+export const getAppLinks = () => apps
+export function onAppLinks(f: (a: AppLinks) => void) { appListeners.add(f); return () => { appListeners.delete(f) } }
+// Only real store addresses are ever shown (the server checks too).
+const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u) ? u : null)
+
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks }>('/site')
     const s = r.data
     status = s.status ?? null
     listeners.forEach((f) => f(status))
+    apps = { android: safe(s.apps?.android, /^https:\/\/play\.google\.com\//), ios: safe(s.apps?.ios, /^https:\/\/(apps|itunes)\.apple\.com\//) }
+    appListeners.forEach((f) => f(apps))
     if (s.google_verification) addMeta('google-site-verification', s.google_verification)
     if (s.bing_verification) addMeta('msvalidate.01', s.bing_verification)
     if (s.ga_id && /^G-[A-Z0-9]+$/.test(s.ga_id)) start(s.ga_id)

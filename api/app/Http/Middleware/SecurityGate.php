@@ -39,6 +39,8 @@ class SecurityGate
         $response->headers->set('X-Frame-Options', 'DENY');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+        // API answers are data, never a page: nothing in them may run or be framed.
+        $response->headers->set('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'");
         if ($request->isSecure()) {
             $response->headers->set('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }

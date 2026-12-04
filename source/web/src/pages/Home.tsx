@@ -1,3 +1,4 @@
+import AppBadges from '../components/AppBadges'
 import { motion, useScroll, useTransform } from 'framer-motion'
 import { useRef } from 'react'
 import { Link } from 'react-router-dom'
@@ -69,6 +70,7 @@ export default function Home() {
               {e && <Link to={`/guide/${e.id}`} className="btn glass">Open the conference guide</Link>}
               {!e && <Link to="/signup" className="btn primary">Create your account</Link>}
             </motion.div>
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.2 }}><AppBadges where="home" className="on-dark" /></motion.div>
           </motion.div>
           <motion.div className="hero-phones" style={{ y: phonesY }}>
             <motion.div className="phone" style={{ left: '4%', top: 40, rotate: -8, zIndex: 2 }}

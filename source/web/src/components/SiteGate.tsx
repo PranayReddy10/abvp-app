@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { getSiteStatus, onSiteStatus, type SiteStatus } from '../analytics'
 import { useAuth } from '../auth'
 import { Orbs } from './ui'
+import AppBadges from './AppBadges'
 
 /**
  * Maintenance or Coming soon, set in Admin → Settings → Site status. Everyone sees a full page;
@@ -49,6 +50,7 @@ function ClosedPage({ s }: { s: SiteStatus }) {
           </div>
         )}
         {s.until && <small>{soon ? 'Opens' : 'Back'} {new Intl.DateTimeFormat('en-IN', { timeZone: 'Asia/Kolkata', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(s.until))}</small>}
+        <AppBadges where="closed" className="center" />
       </div>
     </div>
   )
