@@ -183,7 +183,21 @@ class Session extends ChangeNotifier {
         ),
       );
     }
-    final account = await g.authenticate();
+    final GoogleSignInAccount account;
+    try {
+      account = await g.authenticate();
+    } on GoogleSignInException catch (e) {
+      // Keep a trace of the real reason (e.g. "[16] Account reauth failed" = SHA-1 not added).
+      Analytics.event('google_sign_in_failed', {
+        'code': e.code.name,
+        'reason': (e.description ?? '').substring(
+          0,
+          (e.description ?? '').length.clamp(0, 90),
+        ),
+      });
+      debugPrint('Google sign-in failed: ${e.code} ${e.description}');
+      rethrow;
+    }
     final idToken = account.authentication.idToken;
     if (idToken == null) {
       throw ApiException(

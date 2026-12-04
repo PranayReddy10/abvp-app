@@ -1155,4 +1155,18 @@ const _phrases = <String, List<String>>{
   'Time not given': ['समय नहीं दिया', 'సమయం ఇవ్వలేదు'],
   'needs pickup': ['पिकअप चाहिए', 'పికప్ కావాలి'],
   'needs stay': ['ठहराव चाहिए', 'వసతి కావాలి'],
+  'Google sign-in is not set up for this app yet. Please use your mobile number for now – the team has been told.':
+      [
+        'इस ऐप के लिए Google साइन-इन अभी सेट नहीं है। अभी अपने मोबाइल नंबर से साइन इन करें।',
+        'ఈ యాప్\u200cకు Google సైన్-ఇన్ ఇంకా సిద్ధం కాలేదు. ప్రస్తుతానికి మీ మొబైల్ నంబర్\u200cతో సైన్ ఇన్ చేయండి.',
+      ],
+  'No Google account is signed in on this phone. Add one in Settings → Accounts, or use your mobile number.':
+      [
+        'इस फ़ोन में कोई Google खाता नहीं है। सेटिंग्स → खाते में जोड़ें, या मोबाइल नंबर से साइन इन करें।',
+        'ఈ ఫోన్\u200cలో Google ఖాతా లేదు. సెట్టింగ్స్ → ఖాతాలలో జోడించండి, లేదా మొబైల్ నంబర్ వాడండి.',
+      ],
+  'Google sign-in was interrupted. Please try again.': [
+    'Google साइन-इन बीच में रुक गया। फिर से कोशिश करें।',
+    'Google సైన్-ఇన్ మధ్యలో ఆగిపోయింది. మళ్ళీ ప్రయత్నించండి.',
+  ],
 };

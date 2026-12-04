@@ -77,13 +77,8 @@ class _SignInScreenState extends State<SignInScreen> {
         });
       }
     } on GoogleSignInException catch (e) {
-      if (e.code != GoogleSignInExceptionCode.canceled && mounted) {
-        setState(
-          () => _error = t(
-            'Google sign-in did not finish. Try again or use your mobile number.',
-          ),
-        );
-      }
+      final why = googleFailureMessage(e);
+      if (why != null && mounted) setState(() => _error = why);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {
@@ -651,4 +646,36 @@ class _GPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_GPainter old) => false;
+}
+
+/// What to tell the person when Google sign-in stops, or null when they simply closed it.
+/// On Android a wrongly set-up app (its SHA-1 fingerprint not added in Google Cloud) is reported
+/// by Google as a "cancel" ("[16] Account reauth failed"), which made the sign-in close silently.
+String? googleFailureMessage(GoogleSignInException e) {
+  final d = (e.description ?? '').toLowerCase();
+  final setup =
+      d.contains('[16]') ||
+      d.contains('reauth') ||
+      d.contains('developer') ||
+      d.contains('10:') ||
+      d.contains('serverclientid') ||
+      e.code == GoogleSignInExceptionCode.clientConfigurationError ||
+      e.code == GoogleSignInExceptionCode.providerConfigurationError;
+  if (e.code == GoogleSignInExceptionCode.canceled && !setup) return null;
+  if (setup) {
+    return t(
+      'Google sign-in is not set up for this app yet. Please use your mobile number for now – the team has been told.',
+    );
+  }
+  if (d.contains('no credential')) {
+    return t(
+      'No Google account is signed in on this phone. Add one in Settings → Accounts, or use your mobile number.',
+    );
+  }
+  if (e.code == GoogleSignInExceptionCode.interrupted) {
+    return t('Google sign-in was interrupted. Please try again.');
+  }
+  return t(
+    'Google sign-in did not finish. Try again or use your mobile number.',
+  );
 }
