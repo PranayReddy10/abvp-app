@@ -108,6 +108,8 @@ class AccountController extends Controller
             'mobile_verified' => $user->mobile_verified_at !== null,
             'signed_up_at' => $user->created_at?->toIso8601String(),
             'last_login_at' => $user->last_login_at?->toIso8601String(),
+            // Members stay signed in for weeks; this moves every time they use the app or website.
+            'last_seen_at' => $user->last_seen_at?->toIso8601String(),
             'profile' => $user->profile ? new ProfileResource($user->profile) : null,
             'application' => $user->application ? [
                 'status' => $user->application->status,

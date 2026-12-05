@@ -96,6 +96,7 @@ class MemberController extends Controller
                 'delegate' => $delegates->has($u->id),
                 'signed_up_at' => $u->created_at?->toIso8601String(),
                 'last_login_at' => $u->last_login_at?->toIso8601String(),
+                'last_seen_at' => $u->last_seen_at?->toIso8601String(),
                 'status' => $u->status,
             ]),
             meta: ['page' => $page->currentPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
