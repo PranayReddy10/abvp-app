@@ -88,6 +88,36 @@ class ModerationController extends Controller
         return $this->ok(['hidden' => $post->hidden_at !== null]);
     }
 
+    /**
+     * Delete a post for good: its text, photos, videos, likes, comments and reports. Reposts of it
+     * go too. The author is told why. Hiding is the gentler choice when it may come back.
+     */
+    public function destroy(Request $request, Post $post)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:200']]);
+        $unit = $post->author?->profile?->orgUnit;
+        if (! $this->national($request) && ! $this->access->canIn($request->user(), 'feed.moderate', $unit)) {
+            throw new ApiException('FORBIDDEN_SCOPE', 'This member is outside your area.', 403);
+        }
+
+        DB::transaction(function () use ($post) {
+            if ($post->repost_of_id) {
+                Post::whereKey($post->repost_of_id)->where('reposts_count', '>', 0)->decrement('reposts_count');
+            }
+            // Plain reposts of this post have nothing left to show.
+            Post::where('repost_of_id', $post->id)->whereNull('body')->get()->each->delete();
+            Post::where('repost_of_id', $post->id)->update(['repost_of_id' => null]);
+            $post->delete(); // photos and videos are removed by the model
+        });
+
+        \Illuminate\Support\Facades\Log::info('Admin deleted community post', ['post_id' => $post->id, 'author_id' => $post->user_id, 'by' => $request->user()->id, 'reason' => $data['reason']]);
+        if ($post->user_id !== $request->user()->id) {
+            AppNotification::sendMany([$post->user_id], 'post_hidden', 'One of your posts was removed', $data['reason'], []);
+        }
+
+        return $this->ok(['deleted' => true]);
+    }
+
     /** Community settings: whether new posts wait for approval, and how many are waiting. */
     public function settings(Request $request)
     {

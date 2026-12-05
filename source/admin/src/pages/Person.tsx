@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { deletePost } from '../api'
 import { AccountCard } from './Members'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { VerifiedBadge } from '../components/icons'
@@ -33,6 +34,11 @@ export default function Person() {
   const [tab, setTab] = useState<'posts' | 'followers' | 'following'>('posts')
   const { data: d, error, reload } = useFetch<Detail>(`/admin/accounts/${id}`)
   const list = useFetch<PostRow[] | PersonRow[]>(`/admin/accounts/${id}/social?tab=${tab}`)
+  const [delErr, setDelErr] = useState<unknown>(null)
+  async function remove(postId: number) {
+    setDelErr(null)
+    try { if (await deletePost(postId)) { list.reload(); reload() } } catch (e) { setDelErr(e) }
+  }
 
   if (error) return <main className="content"><ErrorBox error={error} /><Link to="/members" className="btn small">← Members</Link></main>
   if (!d) return <main className="content"><section className="card"><Skeleton rows={6} /></section></main>
@@ -81,7 +87,7 @@ export default function Person() {
               </button>
             ))}
           </div>
-          <ErrorBox error={list.error} />
+          <ErrorBox error={list.error ?? delErr} />
           {!list.data && !list.error && <Skeleton rows={4} />}
           {list.data?.length === 0 && <Empty>{tab === 'posts' ? 'No posts yet.' : tab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.'}</Empty>}
           {tab === 'posts' && (list.data as PostRow[] | null)?.map((x) => (
@@ -96,7 +102,10 @@ export default function Person() {
                 ? <video key={i} className="mod-video" src={v.url} controls preload="metadata" />
                 : <a key={i} className="link-card" href={v.url} target="_blank" rel="noreferrer">{v.thumb_url ? <img src={v.thumb_url} alt="" /> : <span className="link-ic">🔗</span>}<span><b>Video link</b><small>{v.url}</small></span></a>)}
               {x.hidden_reason && x.status !== 'live' && <p className="muted" style={{ fontSize: 13, margin: '6px 0 0' }}>Reason: {x.hidden_reason}</p>}
-              <div className="muted" style={{ fontSize: 12.5, marginTop: 6 }}>♥ {fmtNum(x.likes)} · 💬 {fmtNum(x.comments)} · 🔁 {fmtNum(x.reposts)}{x.reports > 0 ? ` · ⚑ ${x.reports} reports` : ''}</div>
+              <div className="toolbar" style={{ justifyContent: 'space-between', marginTop: 6 }}>
+                <span className="muted" style={{ fontSize: 12.5 }}>♥ {fmtNum(x.likes)} · 💬 {fmtNum(x.comments)} · 🔁 {fmtNum(x.reposts)}{x.reports > 0 ? ` · ⚑ ${x.reports} reports` : ''}</span>
+                <button className="btn small danger" onClick={() => remove(x.id)}>🗑 Delete</button>
+              </div>
             </article>
           ))}
           {tab !== 'posts' && (list.data as PersonRow[] | null)?.map((u) => (

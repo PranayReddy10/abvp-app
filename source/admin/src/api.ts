@@ -58,7 +58,7 @@ export const api = {
   post: <T>(path: string, body: unknown = {}) => request<T>('POST', path, body),
   patch: <T>(path: string, body: unknown) => request<T>('PATCH', path, body),
   put: <T>(path: string, body: unknown) => request<T>('PUT', path, body),
-  del: <T>(path: string) => request<T>('DELETE', path),
+  del: <T>(path: string, body?: unknown) => request<T>('DELETE', path, body),
 }
 
 export function qs(params: Record<string, string | number | undefined | null>): string {
@@ -78,4 +78,16 @@ export async function download(path: string, filename: string): Promise<void> {
   a.download = filename
   a.click()
   URL.revokeObjectURL(url)
+}
+
+/**
+ * Delete a community post for good, after asking why (the author is told) and confirming.
+ * Returns false when the admin cancels.
+ */
+export async function deletePost(id: number, reason?: string): Promise<boolean> {
+  const why = (reason ?? '').trim() || (window.prompt('Why are you deleting this post? The author will see this reason.') ?? '').trim()
+  if (!why) return false
+  if (!window.confirm('Delete this post for good? Its photos, videos, likes, comments and plain reposts are removed. This cannot be undone.\n\nTo keep it but take it down, use Hide instead.')) return false
+  await api.del(`/admin/moderation/posts/${id}`, { reason: why })
+  return true
 }

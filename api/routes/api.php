@@ -303,6 +303,7 @@ Route::prefix('v1')->group(function () {
             Route::get('moderation/settings', [Admin\ModerationController::class, 'settings']);
             Route::put('moderation/settings', [Admin\ModerationController::class, 'saveSettings']);
             Route::post('moderation/posts/{post}', [Admin\ModerationController::class, 'act']);
+            Route::delete('moderation/posts/{post}', [Admin\ModerationController::class, 'destroy']);
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');

@@ -185,6 +185,35 @@ class FeedTest extends TestCase
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_hidden')->count());
     }
 
+    public function test_admins_in_scope_delete_a_post_for_good(): void
+    {
+        $author = $this->member('Troll');
+        $id = $this->createPost($author, ['body' => 'Delete me'], ['photos' => [UploadedFile::fake()->image('a.jpg')]])->json('data.id');
+        $photo = Post::find($id)->photos[0];
+        $fan = $this->member('Fan');
+        $this->createPost($fan, ['repost_of_id' => $id])->assertCreated();
+        $this->postJson("/api/v1/posts/$id/like")->assertSuccessful();
+
+        $wgl = $this->member('Warangal admin', 'Kakatiya University');
+        RoleAssignment::create(['user_id' => $wgl->id, 'role' => 'district_admin', 'org_unit_id' => OrgUnit::where('name', 'Warangal')->value('id')]);
+        Sanctum::actingAs($wgl);
+        $this->deleteJson("/api/v1/admin/moderation/posts/$id", ['reason' => 'Spam'])->assertStatus(403);
+        Sanctum::actingAs($fan);
+        $this->deleteJson("/api/v1/admin/moderation/posts/$id", ['reason' => 'Spam'])->assertStatus(403);
+
+        $hyd = $this->member('Hyderabad admin');
+        RoleAssignment::create(['user_id' => $hyd->id, 'role' => 'district_admin', 'org_unit_id' => OrgUnit::where('name', 'Hyderabad')->value('id')]);
+        Sanctum::actingAs($hyd);
+        $this->deleteJson("/api/v1/admin/moderation/posts/$id")->assertStatus(422); // a reason is required
+        $this->deleteJson("/api/v1/admin/moderation/posts/$id", ['reason' => 'Spam links'])->assertOk()->assertJsonPath('data.deleted', true);
+
+        $this->assertNull(Post::find($id));
+        $this->assertSame(0, Post::where('repost_of_id', $id)->count());
+        $this->assertSame(0, \Illuminate\Support\Facades\DB::table('post_likes')->where('post_id', $id)->count());
+        Storage::disk('local')->assertMissing($photo);
+        $this->assertSame('Spam links', AppNotification::where('user_id', $author->id)->where('title', 'One of your posts was removed')->value('body'));
+    }
+
     public function test_posting_is_rate_limited(): void
     {
         $a = $this->member('Anusha');

@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api, ApiError, deletePost } from '../api'
 import { Icon, VerifiedBadge } from '../components/icons'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum, fmtTime } from '../format'
@@ -73,6 +73,17 @@ export default function Moderation() {
     } finally {
       setBusy(null)
     }
+  }
+
+  async function remove(p: Flagged) {
+    setError(null)
+    try {
+      setBusy(p.id)
+      if (!(await deletePost(p.id, reasons[p.id]))) return
+      setFlash('Post deleted. The author has been told why.')
+      settings.reload()
+      list.reload()
+    } catch (e) { setError(e) } finally { setBusy(null) }
   }
 
   return (
@@ -164,6 +175,7 @@ export default function Moderation() {
                 </>
               )}
               {p.hidden && !p.pending && <button className="btn good" disabled={busy === p.id} onClick={() => act(p, 'restore')}>{p.status === 'rejected' ? 'Approve after all' : 'Restore post'}</button>}
+              <button className="btn danger" disabled={busy === p.id} onClick={() => remove(p)} title="Delete for good">🗑 Delete</button>
             </footer>
           </article>
         ))}
