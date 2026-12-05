@@ -123,11 +123,12 @@ class _LogisticsCardState extends State<LogisticsCard> {
                   Icons.directions_bus_outlined,
                   '${vehicle['name']}${vehicle['picked_up'] == true ? ' · picked up' : ''}',
                   [
+                    vehicle['vehicle_number'],
                     vehicle['pickup_point'],
                     if (vehicle['departs_at'] != null)
                       'leaves ${dayTime(vehicle['departs_at'] as String)}',
                     if (vehicle['driver_name'] != null)
-                      'driver ${vehicle['driver_name']}',
+                      '${t('In charge')}: ${vehicle['driver_name']}',
                   ].whereType<String>().join(' · '),
                   trailing: vehicle['driver_phone'] == null
                       ? null

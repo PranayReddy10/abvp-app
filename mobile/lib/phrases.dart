@@ -1115,6 +1115,8 @@ const _phrases = <String, List<String>>{
   'Today': ['आज', 'ఈ రోజు'],
   'Now': ['अभी', 'ఇప్పుడు'],
   'Addressing': ['संबोधन', 'ప్రసంగం'],
+  'Meal times': ['भोजन का समय', 'భోజన సమయాలు'],
+  'In charge': ['प्रभारी', 'బాధ్యులు'],
   'The programme will appear here.': [
     'कार्यक्रम यहाँ दिखेगा।',
     'కార్యక్రమం ఇక్కడ కనిపిస్తుంది.',
