@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MeResource;
 use App\Models\User;
+use App\Services\AppleIdToken;
 use App\Services\GoogleIdToken;
 use App\Services\OtpService;
 use App\Services\Security;
@@ -30,7 +31,83 @@ class AuthController extends Controller
             // Public OAuth client IDs, so the website and app need no rebuild when they change.
             'google_web_client_id' => SignInSettings::googleWebClientId(),
             'google_ios_client_id' => SignInSettings::googleIosClientId(),
+            // Sign in with Apple: the iPhone app shows it only on iOS, and only when switched on.
+            'apple' => SignInSettings::appleEnabled(),
+            // How "Forgot password" can send a code (none: ask the district office or help desk).
+            'password_reset' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
         ]);
+    }
+
+    /**
+     * Forgot password, step 1: send a code by SMS to the account's mobile, or by email to its email
+     * address. The answer is the same whether or not an account exists, so numbers cannot be probed.
+     */
+    public function forgotPassword(Request $request)
+    {
+        $data = $request->validate(['login' => ['required', 'string', 'max:190'], 'via' => ['nullable', 'in:sms,email']]);
+        $sms = SignInSettings::smsReady();
+        $mail = SignInSettings::mailReady();
+        if (! $sms && ! $mail) {
+            throw new ApiException('RESET_UNAVAILABLE', 'Password reset by code is not set up yet. Ask your district office or the help desk to set a new password for you.', 503);
+        }
+        $login = trim($data['login']);
+        $mobile = Mobile::normalize($login);
+        $user = $mobile ? User::where('mobile', $mobile)->first() : User::where('email', strtolower($login))->first();
+        $via = $data['via'] ?? ($mobile && $sms ? 'sms' : 'email');
+        if ($via === 'sms' && ! $sms) {
+            $via = 'email';
+        }
+        if ($via === 'email' && ! $mail) {
+            $via = 'sms';
+        }
+
+        if ($user && $user->status === 'active') {
+            if ($via === 'sms') {
+                $this->otp->send($user->mobile, force: true);
+            } elseif ($user->email) {
+                $this->otp->sendByEmail($user->mobile, $user->email, (string) ($user->name ?: 'Karyakarta'));
+            }
+            Security::recordLogin($request, $user, 'password_reset', true, 'code_sent_'.$via);
+        }
+
+        return $this->ok([
+            'via' => $via,
+            'message' => $via === 'sms'
+                ? 'If this number has an account, a 6-digit code has been sent to it by SMS.'
+                : 'If this has an account with an email address, a 6-digit code has been emailed to it.',
+            'expires_in' => config('abvp.otp.ttl_minutes') * 60,
+        ]);
+    }
+
+    /** Forgot password, step 2: the code and a new password. Signs out every other device and signs in. */
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'login' => ['required', 'string', 'max:190'],
+            'code' => ['required', 'digits:'.config('abvp.otp.length')],
+            'password' => ['required', 'string', 'min:8', 'max:200', 'confirmed'],
+            'device_name' => ['nullable', 'string', 'max:60'],
+        ]);
+        $login = trim($data['login']);
+        $mobile = Mobile::normalize($login);
+        $user = $mobile ? User::where('mobile', $mobile)->first() : User::where('email', strtolower($login))->first();
+        if (! $user) {
+            throw new ApiException('OTP_INVALID', 'That code is not correct. Check the SMS or email and try again.');
+        }
+        try {
+            $this->otp->verify($user->mobile, $data['code'], force: true);
+        } catch (ApiException $e) {
+            Security::recordLogin($request, $user, 'password_reset', false, strtolower($e->errorCode));
+            throw $e;
+        }
+        if ($user->status !== 'active') {
+            throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
+        }
+        $user->forceFill(['password' => $data['password'], 'password_set_at' => now()])->save();
+        $user->tokens()->delete();
+
+        // A code sent by SMS also proves the mobile number.
+        return $this->issue($request, $user, false, ['password_reset' => true], verified: $mobile !== null, method: 'password_reset');
     }
 
     public function sendOtp(Request $request)
@@ -54,9 +131,10 @@ class AuthController extends Controller
             'code' => ['required', 'digits:'.config('abvp.otp.length')],
             'device_name' => ['nullable', 'string', 'max:60'],
             'google_link_token' => ['nullable', 'string', 'max:2000'],
+            'link_token' => ['nullable', 'string', 'max:2000'],
         ]);
         $mobile = $this->mobile($request);
-        $google = $request->filled('google_link_token') ? $this->readLinkToken($request->string('google_link_token')) : null;
+        $google = $this->linkFrom($request);
 
         try {
             $this->otp->verify($mobile, $request->string('code'));
@@ -73,22 +151,12 @@ class AuthController extends Controller
             throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
         }
 
-        // Signed in with Google before and verified this mobile now: remember the Google account.
+        // Signed in with Google or Apple before and verified this mobile now: remember that account.
         if ($google) {
-            if (User::where('google_id', $google['sub'])->whereKeyNot($user->id)->exists()) {
-                throw new ApiException('GOOGLE_ALREADY_LINKED', 'This Google account is already linked to another mobile number.', 409);
-            }
-            $user->forceFill(['google_id' => $google['sub'], 'google_email' => $google['email']]);
-            // A new account starts with the name and email Google gave; the person checks them next.
-            if (empty($user->email) && $google['email'] && ! User::where('email', $google['email'])->whereKeyNot($user->id)->exists()) {
-                $user->email = $google['email'];
-            }
-            if (empty($user->name) && $google['name']) {
-                $user->name = $google['name'];
-            }
+            $this->applyLink($user, $google, fillProfile: true);
         }
 
-        return $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], method: 'sms_code');
+        return $this->issue($request, $user, $isNew, $this->linkedFlags($google), method: 'sms_code');
     }
 
     /**
@@ -103,7 +171,7 @@ class AuthController extends Controller
             // With codes switched off (Settings → Sign-in) the account is protected by a password instead.
             'code' => [$otpOn ? 'required' : 'nullable', 'digits:'.config('abvp.otp.length')],
             // Google sign-up needs no password: they sign in with Google every time.
-            'password' => [$otpOn || $request->filled('google_link_token') ? 'nullable' : 'required', 'string', 'min:8', 'max:200', 'confirmed'],
+            'password' => [$otpOn || $request->filled('google_link_token') || $request->filled('link_token') ? 'nullable' : 'required', 'string', 'min:8', 'max:200', 'confirmed'],
             'name' => ['required', 'string', 'min:2', 'max:100'],
             'email' => ['nullable', 'email', 'max:190'],
             'gender' => ['nullable', 'in:male,female,other'],
@@ -114,13 +182,14 @@ class AuthController extends Controller
             'occupation' => ['nullable', 'string', 'max:80'],
             'device_name' => ['nullable', 'string', 'max:60'],
             'google_link_token' => ['nullable', 'string', 'max:2000'],
+            'link_token' => ['nullable', 'string', 'max:2000'],
         ]);
         $unit = ! empty($data['org_unit_id']) ? \App\Models\OrgUnit::find($data['org_unit_id']) : null;
         if ($unit && empty($data['prant'])) {
             $data['prant'] = ($unit->type === 'state' ? $unit : $unit->ancestorOfType('state'))?->name;
         }
         $mobile = $this->mobile($request);
-        $google = $request->filled('google_link_token') ? $this->readLinkToken($request->string('google_link_token')) : null;
+        $google = $this->linkFrom($request);
 
         if ($otpOn) {
             $this->otp->verify($mobile, $request->string('code'));
@@ -132,7 +201,10 @@ class AuthController extends Controller
             if ($existing) {
                 $linking = $google && $existing->password !== null && ! empty($data['password'])
                     && Hash::check($data['password'], $existing->password);
-                if (! $linking) {
+                // Added by an admin (or put on a team, or invited) and never used: the person signing
+                // up with this number takes it over, keeping their member ID, area and roles.
+                $claiming = self::unclaimed($existing) && ($google || ! empty($data['password']));
+                if (! $linking && ! $claiming) {
                     throw new ApiException(
                         $google ? 'ACCOUNT_EXISTS_LINK' : 'ACCOUNT_EXISTS',
                         $google
@@ -149,7 +221,8 @@ class AuthController extends Controller
             }
         }
         $isNew = $user->wasRecentlyCreated;
-        if (! empty($data['password']) && ($isNew || ($otpOn && $user->password === null))) {
+        $claimed = ! $isNew && self::unclaimed($user);
+        if (! empty($data['password']) && ($isNew || $claimed || ($otpOn && $user->password === null))) {
             $user->forceFill(['password' => $data['password'], 'password_set_at' => now()]);
         }
         if ($user->status !== 'active') {
@@ -163,10 +236,7 @@ class AuthController extends Controller
             }
         }
         if ($google) {
-            if (User::where('google_id', $google['sub'])->whereKeyNot($user->id)->exists()) {
-                throw new ApiException('GOOGLE_ALREADY_LINKED', 'This Google account is already linked to another mobile number.', 409);
-            }
-            $user->forceFill(['google_id' => $google['sub'], 'google_email' => $google['email']]);
+            $this->applyLink($user, $google);
         }
 
         if ($unit) {
@@ -182,11 +252,7 @@ class AuthController extends Controller
             }
         }
 
-        $response = $this->issue($request, $user, $isNew, ['google_linked' => (bool) $google], verified: $otpOn, method: 'signup');
-        if ($isNew) {
-        }
-
-        return $response;
+        return $this->issue($request, $user, $isNew, $this->linkedFlags($google) + ['linked_existing' => $claimed], verified: $otpOn, method: 'signup');
     }
 
     /**
@@ -213,9 +279,81 @@ class AuthController extends Controller
             'linked' => false,
             'email' => $g['email'],
             'name' => $g['name'],
-            'link_token' => Crypt::encryptString(json_encode(['sub' => $g['sub'], 'email' => $g['email'], 'name' => $g['name'] ?? null, 'exp' => now()->addMinutes(15)->timestamp])),
+            'link_token' => Crypt::encryptString(json_encode(['provider' => 'google', 'sub' => $g['sub'], 'email' => $g['email'], 'name' => $g['name'] ?? null, 'exp' => now()->addMinutes(15)->timestamp])),
             'message' => 'Verify your mobile number once to link this Google account.',
         ]);
+    }
+
+    /**
+     * Sign in with Apple (iPhone app, when switched on in Settings → Sign-in). Works like Google:
+     * a linked Apple account signs in at once; the first time, the person verifies or signs up with
+     * their mobile number once, using the link token. Apple gives the name only to the app, so the
+     * app sends it along.
+     */
+    public function apple(Request $request, AppleIdToken $apple)
+    {
+        $request->validate([
+            'identity_token' => ['required', 'string', 'max:4096'],
+            'name' => ['nullable', 'string', 'max:100'],
+            'device_name' => ['nullable', 'string', 'max:60'],
+        ]);
+        $a = $apple->verify($request->string('identity_token'));
+
+        $user = User::where('apple_id', $a['sub'])->first();
+        if ($user) {
+            if ($user->status !== 'active') {
+                Security::recordLogin($request, $user, 'sign_in', false, 'suspended');
+                throw new ApiException('ACCOUNT_SUSPENDED', 'This account is suspended. Contact your district office.', 403);
+            }
+
+            return $this->issue($request, $user, false, ['linked' => true], method: 'apple');
+        }
+        $name = trim((string) $request->input('name')) ?: null;
+
+        return $this->ok([
+            'linked' => false,
+            // A "Hide my email" relay address is not shown as the person's email.
+            'email' => $a['private_email'] ? null : ($a['email'] ?: null),
+            'name' => $name,
+            'link_token' => Crypt::encryptString(json_encode(['provider' => 'apple', 'sub' => $a['sub'], 'email' => $a['email'], 'private_email' => $a['private_email'], 'name' => $name, 'exp' => now()->addMinutes(15)->timestamp])),
+            'message' => 'Verify your mobile number once to link your Apple ID.',
+        ]);
+    }
+
+    /** @return ?array{provider: string, sub: string, email: string, name: ?string, private_email: bool} */
+    private function linkFrom(Request $request): ?array
+    {
+        $token = $request->input('link_token') ?: $request->input('google_link_token');
+
+        return $token ? $this->readLinkToken((string) $token) : null;
+    }
+
+    /** Remember the Google or Apple account on this member. */
+    private function applyLink(User $user, array $link, bool $fillProfile = false): void
+    {
+        $apple = $link['provider'] === 'apple';
+        $col = $apple ? 'apple_id' : 'google_id';
+        if (User::where($col, $link['sub'])->whereKeyNot($user->id)->exists()) {
+            throw new ApiException($apple ? 'APPLE_ALREADY_LINKED' : 'GOOGLE_ALREADY_LINKED',
+                ($apple ? 'This Apple ID' : 'This Google account').' is already linked to another mobile number.', 409);
+        }
+        $user->forceFill($apple ? ['apple_id' => $link['sub'], 'apple_email' => $link['email'] ?: null] : ['google_id' => $link['sub'], 'google_email' => $link['email']]);
+        if (! $fillProfile) {
+            return;
+        }
+        // A new account starts with the name and email given; the person checks them next.
+        $email = ($link['private_email'] ?? false) ? null : ($link['email'] ?: null);
+        if (empty($user->email) && $email && ! User::where('email', $email)->whereKeyNot($user->id)->exists()) {
+            $user->email = $email;
+        }
+        if (empty($user->name) && $link['name']) {
+            $user->name = $link['name'];
+        }
+    }
+
+    private function linkedFlags(?array $link): array
+    {
+        return ['google_linked' => ($link['provider'] ?? null) === 'google', 'apple_linked' => ($link['provider'] ?? null) === 'apple'];
     }
 
     private function issue(Request $request, User $user, bool $isNew, array $extra = [], bool $verified = true, string $method = 'sms_code')
@@ -237,7 +375,17 @@ class AuthController extends Controller
         ] + $extra);
     }
 
-    /** @return array{sub: string, email: string, name: ?string} */
+    /**
+     * An account an admin made for someone (Accounts → Add, a guest invite, the conference team)
+     * that nobody has signed in to yet: no password, no Google or Apple, never signed in, no admin role.
+     */
+    public static function unclaimed(User $user): bool
+    {
+        return $user->password === null && $user->google_id === null && $user->apple_id === null
+            && $user->last_login_at === null && ! $user->tokens()->exists() && ! $user->roleAssignments()->exists();
+    }
+
+    /** @return array{provider: string, sub: string, email: string, name: ?string, private_email: bool} */
     private function readLinkToken(string $token): array
     {
         try {
@@ -249,7 +397,8 @@ class AuthController extends Controller
             throw new ApiException('GOOGLE_LINK_INVALID', 'The Google link has expired. Sign in with Google again.', 422);
         }
 
-        return ['sub' => (string) $data['sub'], 'email' => (string) ($data['email'] ?? ''), 'name' => $data['name'] ?? null];
+        return ['provider' => ($data['provider'] ?? 'google') === 'apple' ? 'apple' : 'google', 'sub' => (string) $data['sub'],
+            'email' => (string) ($data['email'] ?? ''), 'name' => $data['name'] ?? null, 'private_email' => (bool) ($data['private_email'] ?? false)];
     }
 
     /** Mobile (or email) and password. Only accounts that have set a password; mainly admins in the admin panel. */

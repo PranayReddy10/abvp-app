@@ -74,6 +74,18 @@ class AccountController extends Controller
         return $this->ok(['user_id' => $user->id, 'name' => $data['name'], 'mobile' => $user->mobile, 'member_id' => $user->profile?->fresh()?->member_id], 201);
     }
 
+    /** Set a new password for someone who forgot theirs (when codes by SMS or email are not set up). */
+    public function setPassword(Request $request, User $user)
+    {
+        // Same rule as blocking: only someone allowed to manage this person (not a higher admin).
+        $this->guardManage($request, $user);
+        $data = $request->validate(['password' => ['required', 'string', 'min:8', 'max:72']]);
+        $user->forceFill(['password' => $data['password'], 'password_set_at' => now()])->save();
+        $user->tokens()->delete();
+
+        return $this->ok(['has_password' => true]);
+    }
+
     public function show(Request $request, User $user)
     {
         $this->guard($request, $user, 'members.view');
@@ -92,6 +104,7 @@ class AccountController extends Controller
             'status' => $user->status,
             'has_password' => $user->password !== null,
             'google_linked' => (bool) $user->google_id,
+            'apple_linked' => (bool) $user->apple_id,
             'mobile_verified' => $user->mobile_verified_at !== null,
             'signed_up_at' => $user->created_at?->toIso8601String(),
             'last_login_at' => $user->last_login_at?->toIso8601String(),

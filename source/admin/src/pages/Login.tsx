@@ -17,6 +17,11 @@ export default function Login() {
   const [note, setNote] = useState('')
   const gBox = useRef<HTMLDivElement>(null)
   const [otpOn, setOtpOn] = useState(true)
+  // Forgot password: 'ask' for the number, then 'code' with the new password.
+  const [reset, setReset] = useState<null | 'ask' | 'code'>(null)
+  const [resetMsg, setResetMsg] = useState('')
+  const [pw1, setPw1] = useState('')
+  const [pw2, setPw2] = useState('')
   useEffect(() => {
     api.get<{ otp: boolean; google_web_client_id?: string | null }>('/auth/options').then((r) => {
       setOtpOn(r.data.otp); if (!r.data.otp) setMode('password')
@@ -79,6 +84,19 @@ export default function Login() {
     } catch (err) { setError(err) } finally { setBusy(false) }
   }
 
+  async function askReset(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(null)
+    try { setResetMsg((await api.post<{ message: string }>('/auth/forgot-password', { login: mobile })).data.message); setReset('code') }
+    catch (err) { setError(err) } finally { setBusy(false) }
+  }
+  async function doReset(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setError(null)
+    try {
+      const r = await api.post<{ token: string; user: Me }>('/auth/reset-password', { login: mobile, code, password: pw1, password_confirmation: pw2, device_name: 'admin-web' })
+      await finish(r.data.token, r.data.user)
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+
   async function verify(e: FormEvent) {
     e.preventDefault()
     setBusy(true); setError(null)
@@ -106,13 +124,43 @@ export default function Login() {
         <ErrorBox error={error} />
         {link && <div className="notice" role="status">Google account {link.email} is new here. Verify your mobile once to link it – next time Google signs you straight in.</div>}
         {note && !link && <div className="hint-box" role="status">{note}</div>}
-        {!sentTo && !link && otpOn && (
+        {!sentTo && !link && otpOn && !reset && (
           <div className="login-tabs" role="tablist" aria-label="How to sign in">
             <button type="button" role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'on' : ''} onClick={() => { setMode('password'); setError(null) }}>Password</button>
             <button type="button" role="tab" aria-selected={mode === 'code'} className={mode === 'code' ? 'on' : ''} onClick={() => { setMode('code'); setError(null) }}>Code on mobile</button>
           </div>
         )}
-        {mode === 'password' && !sentTo && !link ? (
+        {reset === 'ask' ? (
+          <form onSubmit={askReset} style={{ display: 'grid', gap: 12 }}>
+            <h3 style={{ margin: 0 }}>Reset your password</h3>
+            <div className="field">
+              <label htmlFor="rl">Mobile number or email</label>
+              <input id="rl" className="input" autoComplete="username" placeholder="98480 12345" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+              <small className="muted">We send a 6-digit code to the mobile number of your account.</small>
+            </div>
+            <button className="btn primary" disabled={busy}>{busy ? 'Sending…' : 'Send code'}</button>
+            <button type="button" className="btn" onClick={() => { setReset(null); setError(null) }}>Back to sign in</button>
+          </form>
+        ) : reset === 'code' ? (
+          <form onSubmit={doReset} style={{ display: 'grid', gap: 12 }}>
+            <div className="hint-box" role="status">{resetMsg}</div>
+            <div className="field">
+              <label htmlFor="rc">Code</label>
+              <input id="rc" className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required autoFocus />
+            </div>
+            <div className="field">
+              <label htmlFor="rp1">New password</label>
+              <input id="rp1" className="input" type="password" autoComplete="new-password" minLength={8} value={pw1} onChange={(e) => setPw1(e.target.value)} required />
+            </div>
+            <div className="field">
+              <label htmlFor="rp2">Type it again</label>
+              <input id="rp2" className="input" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required />
+              {pw2 && pw1 !== pw2 && <small style={{ color: 'var(--danger, #c62828)' }}>The two passwords don't match.</small>}
+            </div>
+            <button className="btn primary" disabled={busy || code.length !== 6 || pw1.length < 8 || pw1 !== pw2}>{busy ? 'Saving…' : 'Save and sign in'}</button>
+            <button type="button" className="btn" onClick={() => { setReset('ask'); setCode(''); setError(null) }}>Send a new code</button>
+          </form>
+        ) : mode === 'password' && !sentTo && !link ? (
           <form onSubmit={passwordLogin} style={{ display: 'grid', gap: 12 }}>
             <div className="field">
               <label htmlFor="login">Mobile number</label>
@@ -125,9 +173,10 @@ export default function Login() {
                 value={password} onChange={(e) => setPassword(e.target.value)} required />
             </div>
             <button className="btn primary" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
+            <a href="#" style={{ justifySelf: 'center', fontWeight: 600, fontSize: 14 }} onClick={(e) => { e.preventDefault(); setReset('ask'); setError(null) }}>Forgot password?</a>
             {otpOn
               ? <small className="muted">No password yet? Sign in once with <a href="#" onClick={(e) => { e.preventDefault(); setMode('code') }}>a code on your mobile</a>, then set one under My account.</small>
-              : <small className="muted">Forgot your password? Ask your super admin to reset it.</small>}
+              : <small className="muted">If the code does not reach you, ask your super admin to set a new password for you.</small>}
           </form>
         ) : !sentTo ? (
           <form onSubmit={send} style={{ display: 'grid', gap: 12 }}>

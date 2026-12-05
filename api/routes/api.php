@@ -32,6 +32,9 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:20,1');
     Route::get('auth/options', [AuthController::class, 'options'])->middleware('throttle:60,1');
     Route::post('auth/password', [AuthController::class, 'passwordLogin'])->middleware('throttle:password');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,10');
+    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10');
+    Route::post('auth/apple', [AuthController::class, 'apple'])->middleware('throttle:20,1');
 
     // Lookups for the application form
     Route::get('org/units', [OrganisationController::class, 'units']);
@@ -233,6 +236,7 @@ Route::prefix('v1')->group(function () {
             Route::put('accounts/{user}/conference/stay', [Admin\PersonConferenceController::class, 'stay']);
             Route::put('accounts/{user}/conference/pickup', [Admin\PersonConferenceController::class, 'pickup']);
             Route::post('accounts/{user}/block', [Admin\AccountController::class, 'block']);
+            Route::put('accounts/{user}/password', [Admin\AccountController::class, 'setPassword']);
             Route::delete('accounts/{user}', [Admin\AccountController::class, 'destroy']);
             Route::get('members/{profile}', [Admin\MemberController::class, 'show']);
             Route::post('members/{profile}/verify', [Admin\MemberController::class, 'verify']);

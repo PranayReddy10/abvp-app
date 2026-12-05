@@ -77,6 +77,7 @@ class AccountEraser
                 'password' => null,
                 'password_set_at' => null,
                 'google_id' => null,
+                'apple_id' => null, 'apple_email' => null,
                 'google_email' => null,
                 'prant' => null,
                 'institution' => null,

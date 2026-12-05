@@ -30,6 +30,10 @@ class SignInSettingsController extends Controller
             'google_enabled' => SignInSettings::googleEnabled(),
             'google_web_client_id' => SignInSettings::googleWebClientId(),
             'google_ios_client_id' => SignInSettings::googleIosClientId(),
+            'apple_on' => rescue(fn () => Setting::value('apple.enabled', '0') === '1', false, false),
+            'apple_enabled' => SignInSettings::appleEnabled(),
+            'apple_bundle_id' => SignInSettings::appleBundleId(),
+            'password_reset' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
             'membership_needs_approval' => SignInSettings::membershipNeedsApproval(),
             'admins_with_password' => \App\Models\User::whereNotNull('password')
                 ->whereHas('roleAssignments')->count(),
@@ -47,7 +51,11 @@ class SignInSettingsController extends Controller
             'membership_needs_approval' => ['sometimes', 'boolean'],
             'google_web_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
+            'apple_on' => ['sometimes', 'boolean'],
+            // The iPhone app's bundle ID, e.g. org.abvpconnect.app
+            'apple_bundle_id' => ['sometimes', 'nullable', 'string', 'max:155', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
         ], [
+            'apple_bundle_id.regex' => 'A bundle ID looks like org.abvpconnect.app.',
             'google_web_client_id.regex' => 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.',
             'google_ios_client_id.regex' => 'A client ID looks like 1234567890-abc123.apps.googleusercontent.com.',
         ]);
@@ -81,6 +89,15 @@ class SignInSettingsController extends Controller
             if (array_key_exists($f, $data)) {
                 $values[$k] = trim((string) $data[$f]) ?: null;
             }
+        }
+        if (array_key_exists('apple_bundle_id', $data)) {
+            $values['apple.bundle_id'] = trim((string) $data['apple_bundle_id']) ?: null;
+        }
+        if (array_key_exists('apple_on', $data)) {
+            if ($data['apple_on'] && ! (($values['apple.bundle_id'] ?? null) ?: (array_key_exists('apple_bundle_id', $data) ? null : SignInSettings::appleBundleId()))) {
+                throw new ApiException('APPLE_BUNDLE_ID', 'Enter the iPhone app\'s bundle ID before switching on Sign in with Apple.', 422);
+            }
+            $values['apple.enabled'] = $data['apple_on'] ? '1' : '0';
         }
         if (array_key_exists('membership_needs_approval', $data)) {
             $values['membership.needs_approval'] = $data['membership_needs_approval'] ? '1' : '0';

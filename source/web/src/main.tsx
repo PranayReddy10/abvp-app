@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
-import { Login, Signup } from './pages/Auth'
+import { ForgotPassword, Login, Signup } from './pages/Auth'
 import Community from './pages/Community'
 import Delegate from './pages/Delegate'
 import { GuideHub, GuideSection } from './pages/Guide'
@@ -58,6 +58,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="delete-account" element={<DeleteAccount />} />
             <Route path="child-safety" element={<ChildSafety />} />
             <Route path="login" element={<Login />} />
+            <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="signup" element={<Signup />} />
             <Route path="*" element={<Home />} />
           </Route>

@@ -11,18 +11,11 @@ class OtpService
 {
     public function __construct(private SmsSender $sms) {}
 
-    public function send(string $mobile): void
+    /** $force: also when sign-in with a code is switched off (used for "Forgot password"). */
+    public function send(string $mobile, bool $force = false): void
     {
-        $this->ensureEnabled();
-        $code = $this->generate();
-
-        OtpCode::where('mobile', $mobile)->whereNull('consumed_at')->update(['consumed_at' => now()]);
-
-        OtpCode::create([
-            'mobile' => $mobile,
-            'code_hash' => Hash::make($code),
-            'expires_at' => now()->addMinutes(config('abvp.otp.ttl_minutes')),
-        ]);
+        $force || $this->ensureEnabled();
+        $code = $this->store($mobile);
 
         try {
             $this->sms->sendOtp($mobile, $code);
@@ -32,10 +25,39 @@ class OtpService
         }
     }
 
-    /** Consumes the code on success; throws with a clear reason otherwise. */
-    public function verify(string $mobile, string $code): void
+    /** "Forgot password" by email: the code belongs to the account's mobile, but is emailed. */
+    public function sendByEmail(string $mobile, string $email, string $name): void
     {
-        $this->ensureEnabled();
+        $code = $this->store($mobile);
+        try {
+            \Illuminate\Support\Facades\Mail::raw(
+                "Namaste {$name},\n\nYour ABVP Connect code to reset your password is {$code}.\n"
+                .'It works for '.config('abvp.otp.ttl_minutes')." minutes. If you did not ask for it, ignore this email.\n\nABVP Connect",
+                fn ($m) => $m->to($email)->subject("{$code} is your ABVP Connect password reset code"),
+            );
+        } catch (\Throwable $e) {
+            report($e);
+            throw new ApiException('EMAIL_FAILED', 'The email could not be sent just now. Try again in a minute.', 503);
+        }
+    }
+
+    private function store(string $mobile): string
+    {
+        $code = $this->generate();
+        OtpCode::where('mobile', $mobile)->whereNull('consumed_at')->update(['consumed_at' => now()]);
+        OtpCode::create([
+            'mobile' => $mobile,
+            'code_hash' => Hash::make($code),
+            'expires_at' => now()->addMinutes(config('abvp.otp.ttl_minutes')),
+        ]);
+
+        return $code;
+    }
+
+    /** Consumes the code on success; throws with a clear reason otherwise. */
+    public function verify(string $mobile, string $code, bool $force = false): void
+    {
+        $force || $this->ensureEnabled();
         $otp = OtpCode::where('mobile', $mobile)
             ->whereNull('consumed_at')
             ->latest('id')

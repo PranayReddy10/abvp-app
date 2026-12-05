@@ -72,4 +72,34 @@ class SignInSettings
     {
         return self::googleClientIds() !== [];
     }
+
+    /** Codes really reach phones (MSG91), so "Forgot password" can send one by SMS. */
+    public static function smsReady(): bool
+    {
+        return self::smsDriver() === 'msg91' || app()->environment(['local', 'testing']);
+    }
+
+    /** Email is set up on the server (MAIL_MAILER in .env), so a reset code can be emailed. */
+    public static function mailReady(): bool
+    {
+        return ! in_array(config('mail.default'), ['log', 'array', null], true) || app()->environment('testing');
+    }
+
+    /** Settings → Sign-in → Apple: shown on iPhones only, when switched on. */
+    public static function appleEnabled(): bool
+    {
+        return rescue(fn () => Setting::value('apple.enabled', '0') === '1', false, false) && self::appleClientIds() !== [];
+    }
+
+    /** The iPhone app's bundle ID (the "aud" Apple puts in its sign-in token). */
+    public static function appleBundleId(): ?string
+    {
+        return rescue(fn () => Setting::value('apple.bundle_id'), null, false) ?: (config('services.apple.bundle_id') ?: null);
+    }
+
+    /** @return string[] */
+    public static function appleClientIds(): array
+    {
+        return array_values(array_filter([self::appleBundleId()]));
+    }
 }

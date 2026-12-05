@@ -88,7 +88,7 @@ function Accounts() {
 
 interface AccountDetail {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; occupation: string | null
-  gender: string | null; institution: string | null; status: string; has_password: boolean; google_linked: boolean; mobile_verified: boolean
+  gender: string | null; institution: string | null; status: string; has_password: boolean; google_linked: boolean; apple_linked?: boolean; mobile_verified: boolean
   signed_up_at: string | null; last_login_at: string | null; profile: Profile | null
   application: { status: string; submitted_at: string | null; decision_note: string | null; office: string | null } | null
   roles: { label: string; org_unit: string }[]; events: { title: string; starts_at: string | null; kind: string; status: string }[]
@@ -131,6 +131,13 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
     try { await api.del(`/admin/accounts/${id}/photo`); reload(); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 
+  async function setPassword() {
+    const pw = prompt('New password for this member (at least 8 characters). They will be signed out everywhere – tell them the new password.')
+    if (pw == null) return
+    if (pw.length < 8) { alert('Use at least 8 characters.'); return }
+    setBusy(true); setErr(null)
+    try { await api.put(`/admin/accounts/${id}/password`, { password: pw }); alert('Password changed.'); reload() } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
   async function block(b: boolean) {
     setBusy(true); setErr(null)
     try { await api.post(`/admin/accounts/${id}/block`, { blocked: b }); reload(); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
@@ -182,7 +189,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
       <div className="dl"><span>College / work</span><b>{[data.institution, p?.course, p?.study_year, data.occupation].filter(Boolean).join(' · ') || '–'}</b></div>
       <div className="dl"><span>Vibhags</span><b>{p?.vibhags?.map((v) => v.name).join(', ') || '–'}</b></div>
       {p?.bio && <div className="dl"><span>About</span><b style={{ fontWeight: 500 }}>{p.bio}</b></div>}
-      <div className="dl"><span>Sign-in</span><b>{[data.has_password ? 'Password' : null, data.google_linked ? 'Google' : null, 'SMS code'].filter(Boolean).join(' · ')}</b></div>
+      <div className="dl"><span>Sign-in</span><b>{[data.has_password ? 'Password' : null, data.google_linked ? 'Google' : null, data.apple_linked ? 'Apple' : null, 'SMS code'].filter(Boolean).join(' · ')}</b></div>
       <div className="dl"><span>Signed up · last sign-in</span><b>{fmtDate(data.signed_up_at)} · {data.last_login_at ? fmtDate(data.last_login_at) : 'never'}</b></div>
       <div className="dl"><span>Events</span>{data.events.length === 0 ? <b>–</b> : data.events.map((e, i) => <b key={i}>{e.title} <span className="muted">({e.kind}, {e.status})</span></b>)}</div>
       <div className="dl"><span>Community posts</span><b>{data.posts}</b></div>
@@ -196,6 +203,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
             <>
               <span className="muted">Blocking signs them out everywhere and stops them signing in. You can unblock any time.</span>
               <div className="toolbar">
+                <button className="btn small" disabled={busy} onClick={setPassword}>Set a new password</button>
                 <button className="btn small danger" disabled={busy} onClick={() => block(true)}>Block account</button>
               </div>
             </>

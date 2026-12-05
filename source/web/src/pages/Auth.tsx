@@ -81,6 +81,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
           </div>
         )}
         <button className="btn primary block" disabled={busy || mismatch || (newPassword && pw.length < 8)}>{busy ? 'Please wait…' : newPassword ? cta : 'Sign in'}</button>
+        {!newPassword && <Link to={`/forgot-password${mobile ? `?login=${encodeURIComponent(mobile)}` : ''}`} style={{ justifySelf: 'center', color: 'var(--deep)', fontWeight: 700, fontSize: 14 }}>Forgot password?</Link>}
         {!otpOff && <button type="button" className="btn ghost" onClick={() => { setUsePw(false); setErr(null) }}>Use a code on my mobile instead</button>}
       </motion.form>
     )
@@ -153,6 +154,82 @@ export function Login() {
         }} />
         <div className="or">or</div>
         <GoogleButton onNew={(d) => navigate(`/signup?next=${encodeURIComponent(next)}`, { state: d })} />
+      </motion.div>
+    </Shell>
+  )
+}
+
+/** Forgot password: a code by SMS (or email), then a new password. Signs in when done. */
+export function ForgotPassword() {
+  useSeo({ title: 'Reset your password', noindex: true })
+  const { signIn } = useAuth()
+  const navigate = useNavigate()
+  const [params] = useSearchParams()
+  const [login, setLogin] = useState(params.get('login') ?? '')
+  const [sent, setSent] = useState<{ via: string; message: string } | null>(null)
+  const [code, setCode] = useState('')
+  const [pw, setPw] = useState('')
+  const [pw2, setPw2] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+  const mismatch = pw2.length > 0 && pw !== pw2
+
+  async function send(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setErr(null)
+    try { setSent((await api.post<{ via: string; message: string }>('/auth/forgot-password', { login: login.trim() })).data) } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+  async function reset(e: FormEvent) {
+    e.preventDefault(); setBusy(true); setErr(null)
+    try {
+      const r = await api.post<{ token: string; user: Me }>('/auth/reset-password', { login: login.trim(), code, password: pw, password_confirmation: pw2, device_name: 'web' })
+      signIn(r.data.token, r.data.user)
+      track('password_reset', {})
+      navigate('/me')
+    } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+
+  return (
+    <Shell side={<>
+      <span className="eyebrow" style={{ color: '#FFD9BF' }}>Forgot password</span>
+      <h2>We send a code to your mobile, then you choose a new password.</h2>
+    </>}>
+      <motion.div className="form-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+        <Brand />
+        <div><h1>Reset your password</h1><p className="muted">Remembered it? <Link to="/login" style={{ color: 'var(--deep)', fontWeight: 700 }}>Sign in</Link></p></div>
+        <AnimatePresence mode="wait">
+          {!sent ? (
+            <motion.form key="a" {...slide} onSubmit={send} style={{ display: 'grid', gap: 14 }}>
+              <ErrorBox error={err} />
+              <div className="field">
+                <label htmlFor="fl">Mobile number or email</label>
+                <input id="fl" className="input" autoComplete="username" placeholder="98480 12345" value={login} onChange={(e) => setLogin(e.target.value)} required />
+                <small>We send a 6-digit code to the mobile number of your account.</small>
+              </div>
+              <button className="btn primary block" disabled={busy || login.trim().length < 5}>{busy ? 'Sending…' : 'Send code'}</button>
+            </motion.form>
+          ) : (
+            <motion.form key="b" {...slide} onSubmit={reset} style={{ display: 'grid', gap: 14 }}>
+              <div className="hint" role="status">{sent.message}</div>
+              <ErrorBox error={err} />
+              <div className="field">
+                <label htmlFor="fc">Code</label>
+                <input id="fc" className="input mono" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required style={{ letterSpacing: '.3em', fontSize: 20 }} />
+              </div>
+              <div className="field">
+                <label htmlFor="fp">New password</label>
+                <input id="fp" className="input" type="password" autoComplete="new-password" minLength={8} value={pw} onChange={(e) => setPw(e.target.value)} required />
+                <small>At least 8 characters. Other devices are signed out.</small>
+              </div>
+              <div className="field">
+                <label htmlFor="fp2">Type it again</label>
+                <input id="fp2" className="input" type="password" autoComplete="new-password" value={pw2} onChange={(e) => setPw2(e.target.value)} required />
+                {mismatch && <small style={{ color: 'var(--bad, #C92A2A)' }}>The two passwords don't match.</small>}
+              </div>
+              <button className="btn primary block" disabled={busy || code.length !== 6 || pw.length < 8 || mismatch}>{busy ? 'Please wait…' : 'Save and sign in'}</button>
+              <button type="button" className="btn ghost" onClick={() => { setSent(null); setCode(''); setErr(null) }}>Send a new code</button>
+            </motion.form>
+          )}
+        </AnimatePresence>
       </motion.div>
     </Shell>
   )
