@@ -326,6 +326,9 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('settings/mail', [Admin\MailSettingsController::class, 'show']);
+            Route::put('settings/mail', [Admin\MailSettingsController::class, 'update']);
+            Route::post('settings/mail/test', [Admin\MailSettingsController::class, 'test'])->middleware('throttle:5,10');
             Route::get('push', [Admin\PushController::class, 'show']);
             Route::put('push', [Admin\PushController::class, 'update']);
             Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');

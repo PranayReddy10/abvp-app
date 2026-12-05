@@ -21,6 +21,11 @@ return [
             'auth_key' => env('MSG91_AUTH_KEY'),
             'otp_template_id' => env('MSG91_OTP_TEMPLATE_ID'),
         ],
+        // "twofactor" sends through 2Factor.in (custom OTP API).
+        'twofactor' => [
+            'api_key' => env('TWOFACTOR_API_KEY'),
+            'template' => env('TWOFACTOR_TEMPLATE'),
+        ],
     ],
 
     // Disk for member photos and documents. Use "spaces" in production.

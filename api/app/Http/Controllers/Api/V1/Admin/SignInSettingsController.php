@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\SignInSettings;
 use App\Services\Sms\Msg91SmsSender;
+use App\Services\Sms\TwoFactorSmsSender;
 use App\Support\ApiException;
 use App\Support\Mobile;
 use Illuminate\Http\Request;
@@ -27,6 +28,12 @@ class SignInSettingsController extends Controller
                 'key_hint' => $key ? substr($key, 0, 4).'…'.substr($key, -4) : null,
                 'has_key' => (bool) $key,
             ],
+            'twofactor' => (function () {
+                $tf = SignInSettings::twoFactor();
+                $k = $tf['api_key'];
+
+                return ['template' => $tf['template'], 'key_hint' => $k ? substr($k, 0, 4).'…'.substr($k, -4) : null, 'has_key' => (bool) $k];
+            })(),
             'google_enabled' => SignInSettings::googleEnabled(),
             'google_web_client_id' => SignInSettings::googleWebClientId(),
             'google_ios_client_id' => SignInSettings::googleIosClientId(),
@@ -48,6 +55,8 @@ class SignInSettingsController extends Controller
             'sms_driver' => ['sometimes', 'in:'.implode(',', SignInSettings::DRIVERS)],
             'msg91_key' => ['nullable', 'string', 'max:120'],
             'msg91_template' => ['nullable', 'string', 'max:60'],
+            'twofactor_key' => ['nullable', 'string', 'max:120'],
+            'twofactor_template' => ['sometimes', 'nullable', 'string', 'max:60'],
             'membership_needs_approval' => ['sometimes', 'boolean'],
             'google_web_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
@@ -77,6 +86,9 @@ class SignInSettingsController extends Controller
                     throw new ApiException('MSG91_INCOMPLETE', 'Enter the MSG91 auth key and the DLT-approved OTP template ID.', 422);
                 }
             }
+            if ($data['sms_driver'] === 'twofactor' && ! (($data['twofactor_key'] ?? null) ?: SignInSettings::twoFactor()['api_key'])) {
+                throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key.', 422);
+            }
             $values['sms.driver'] = $data['sms_driver'];
         }
         if (! empty($data['msg91_key'])) {
@@ -84,6 +96,12 @@ class SignInSettingsController extends Controller
         }
         if (! empty($data['msg91_template'])) {
             $values['sms.msg91_template'] = trim($data['msg91_template']);
+        }
+        if (! empty($data['twofactor_key'])) {
+            $values['sms.twofactor_key_secret'] = trim($data['twofactor_key']);
+        }
+        if (array_key_exists('twofactor_template', $data)) {
+            $values['sms.twofactor_template'] = trim((string) $data['twofactor_template']) ?: null;
         }
         foreach (['google_web_client_id' => 'google.web_client_id', 'google_ios_client_id' => 'google.ios_client_id'] as $f => $k) {
             if (array_key_exists($f, $data)) {
@@ -108,12 +126,26 @@ class SignInSettingsController extends Controller
         return $this->show();
     }
 
-    /** Sends a real test code through MSG91 (with the saved or just-typed key) to check delivery. */
+    /** Sends a real test code through MSG91 or 2Factor (with the saved or just-typed key) to check delivery. */
     public function testSms(Request $request)
     {
         $this->authorizeIn('settings.manage');
-        $request->validate(['mobile' => ['required', 'string', 'max:20'], 'msg91_key' => ['nullable', 'string', 'max:120'], 'msg91_template' => ['nullable', 'string', 'max:60']]);
+        $request->validate(['mobile' => ['required', 'string', 'max:20'], 'driver' => ['nullable', 'in:msg91,twofactor'], 'msg91_key' => ['nullable', 'string', 'max:120'], 'msg91_template' => ['nullable', 'string', 'max:60'], 'twofactor_key' => ['nullable', 'string', 'max:120'], 'twofactor_template' => ['nullable', 'string', 'max:60']]);
         $mobile = Mobile::normalize($request->input('mobile')) ?? throw new ApiException('INVALID_MOBILE', 'Enter a valid 10-digit Indian mobile number.');
+        if ($request->input('driver') === 'twofactor') {
+            $saved = SignInSettings::twoFactor();
+            $key = $request->input('twofactor_key') ?: $saved['api_key'];
+            if (! $key) {
+                throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key.', 422);
+            }
+            try {
+                (new TwoFactorSmsSender($key, $request->input('twofactor_template') ?: $saved['template']))->sendOtp($mobile, (string) random_int(100000, 999999));
+            } catch (\Throwable $e) {
+                throw new ApiException('SMS_TEST_FAILED', '2Factor did not accept the message: '.str($e->getMessage())->limit(160), 422);
+            }
+
+            return $this->ok(['message' => 'Test SMS sent to '.Mobile::mask($mobile).'. If it does not arrive in a minute, check the template and DLT approval in 2Factor.']);
+        }
         $saved = SignInSettings::msg91();
         $key = $request->input('msg91_key') ?: $saved['auth_key'];
         $template = $request->input('msg91_template') ?: $saved['template_id'];

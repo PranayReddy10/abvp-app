@@ -8,6 +8,7 @@ import MembershipSetting from '../components/MembershipSetting'
 import WebsiteSettings from '../components/WebsiteSettings'
 import GoogleSettings from '../components/GoogleSettings'
 import AppleSettings from '../components/AppleSettings'
+import MailSettings from '../components/MailSettings'
 import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
 import AppLinksSettings from '../components/AppLinksSettings'
@@ -236,7 +237,7 @@ export default function Settings() {
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copy moves 25 files at a time, so it is safe on shared hosting; files already in the Space are skipped. “Free up server space” deletes a server file only after finding the same file in the Space.</p>
         </section>
       </div>}
-      {sec === 'signin' && <div className="settings-stack"><SignInSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
+      {sec === 'signin' && <div className="settings-stack"><SignInSettings /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
       {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><SiteStatusSettings /><PushSettings /></div>}
       </div>

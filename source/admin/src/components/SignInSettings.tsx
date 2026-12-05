@@ -4,10 +4,13 @@ import { useAuth } from '../auth'
 import { useFetch } from '../useFetch'
 import { ErrorBox, Skeleton } from './ui'
 
+type Driver = 'msg91' | 'twofactor' | 'log'
+
 interface SignIn {
   otp_enabled: boolean
-  sms_driver: 'msg91' | 'log'
+  sms_driver: Driver
   msg91: { template_id: string | null; key_hint: string | null; has_key: boolean }
+  twofactor: { template: string | null; key_hint: string | null; has_key: boolean }
   google_enabled: boolean
   admins_with_password: number
 }
@@ -17,9 +20,11 @@ export default function SignInSettings() {
   const { me } = useAuth()
   const { data, error, reload } = useFetch<SignIn>('/admin/settings/sign-in')
   const [otp, setOtp] = useState(true)
-  const [driver, setDriver] = useState<'msg91' | 'log'>('log')
+  const [driver, setDriver] = useState<Driver>('log')
   const [key, setKey] = useState('')
   const [template, setTemplate] = useState('')
+  const [tfKey, setTfKey] = useState('')
+  const [tfTemplate, setTfTemplate] = useState('')
   const [testTo, setTestTo] = useState('')
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [err, setErr] = useState<unknown>(null)
@@ -27,27 +32,27 @@ export default function SignInSettings() {
 
   useEffect(() => {
     if (!data) return
-    setOtp(data.otp_enabled); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? '')
+    setOtp(data.otp_enabled); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? ''); setTfTemplate(data.twofactor?.template ?? '')
   }, [data])
 
   if (!data) return <section className="card settings-card"><h3 style={{ margin: 0 }}>Sign-in</h3><ErrorBox error={error} />{!error && <Skeleton rows={4} />}</section>
 
-  const changed = otp !== data.otp_enabled || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '')
+  const changed = otp !== data.otp_enabled || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '') || tfKey !== '' || tfTemplate !== (data.twofactor?.template ?? '')
   const lockRisk = !otp && !me?.has_password
 
   async function save(e: FormEvent) {
     e.preventDefault()
     setBusy('save'); setErr(null); setMsg('')
     try {
-      await api.put('/admin/settings/sign-in', { otp_enabled: otp, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined })
-      setKey(''); setMsg('Saved.'); reload()
+      await api.put('/admin/settings/sign-in', { otp_enabled: otp, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate })
+      setKey(''); setTfKey(''); setMsg('Saved.'); reload()
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
 
   async function test() {
     setBusy('test'); setErr(null); setMsg('')
     try {
-      const r = await api.post<{ message: string }>('/admin/settings/sign-in/test-sms', { mobile: testTo, msg91_key: key || undefined, msg91_template: template || undefined })
+      const r = await api.post<{ message: string }>('/admin/settings/sign-in/test-sms', { mobile: testTo, driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate || undefined })
       setMsg(r.data.message)
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
@@ -59,8 +64,8 @@ export default function SignInSettings() {
           <h3 style={{ margin: 0 }}>Sign-in</h3>
           <p className="muted" style={{ margin: '4px 0 0' }}>How members and admins sign in to the app, the website and this panel.</p>
         </div>
-        <span className={`pill ${data.otp_enabled ? (data.sms_driver === 'msg91' ? 'info' : 'mute') : 'bad'}`}>
-          {!data.otp_enabled ? 'Codes off' : data.sms_driver === 'msg91' ? 'SMS · MSG91' : 'Codes in server log'}
+        <span className={`pill ${data.otp_enabled ? (data.sms_driver !== 'log' ? 'info' : 'mute') : 'bad'}`}>
+          {!data.otp_enabled ? 'Codes off' : data.sms_driver === 'msg91' ? 'SMS · MSG91' : data.sms_driver === 'twofactor' ? 'SMS · 2Factor' : 'Codes in server log'}
         </span>
       </div>
 
@@ -86,6 +91,11 @@ export default function SignInSettings() {
               <input type="radio" name="sms" checked={driver === 'msg91'} onChange={() => setDriver('msg91')} />
               <b>SMS through MSG91</b>
               <span className="muted">Real SMS to every phone. Needs an MSG91 account and a DLT-approved OTP template.</span>
+            </label>
+            <label className={`choice ${driver === 'twofactor' ? 'on' : ''}`}>
+              <input type="radio" name="sms" checked={driver === 'twofactor'} onChange={() => setDriver('twofactor')} />
+              <b>SMS through 2Factor</b>
+              <span className="muted">Real SMS through 2factor.in. Needs a 2Factor API key; uses its OTP template.</span>
             </label>
             <label className={`choice ${driver === 'log' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'log'} onChange={() => setDriver('log')} />
@@ -114,7 +124,28 @@ export default function SignInSettings() {
               </div>
             </div>
           )}
-          {driver === 'log' && <div className="hint-box">Use this only while testing. Switch to MSG91 before members start signing in.</div>}
+          {driver === 'twofactor' && (
+            <div className="settings-fields">
+              <div className="field">
+                <label htmlFor="tf-key">2Factor API key</label>
+                <input id="tf-key" className="input" type="password" autoComplete="off" value={tfKey} onChange={(e) => setTfKey(e.target.value.trim())}
+                  placeholder={data.twofactor?.has_key ? `Saved (${data.twofactor.key_hint}) – type only to replace` : 'From 2factor.in → Dashboard → API key'} />
+              </div>
+              <div className="field">
+                <label htmlFor="tf-tpl">OTP template name (optional)</label>
+                <input id="tf-tpl" className="input" autoComplete="off" value={tfTemplate} onChange={(e) => setTfTemplate(e.target.value.trim())} placeholder="Leave empty for 2Factor's default OTP template" />
+                <small className="muted">The name of your DLT-approved OTP template in 2Factor (SMS → Templates).</small>
+              </div>
+              <div className="field">
+                <label htmlFor="tf-test">Send a test SMS to</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input id="tf-test" className="input" inputMode="tel" placeholder="98480 12345" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!tfKey && !data.twofactor?.has_key)} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
+                </div>
+              </div>
+            </div>
+          )}
+          {driver === 'log' && <div className="hint-box">Use this only while testing. Switch to MSG91 or 2Factor before members start signing in.</div>}
         </>
       )}
 

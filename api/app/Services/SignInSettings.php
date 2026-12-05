@@ -10,7 +10,7 @@ use App\Models\Setting;
  */
 class SignInSettings
 {
-    public const DRIVERS = ['msg91', 'log'];
+    public const DRIVERS = ['msg91', 'twofactor', 'log'];
 
     public static function otpEnabled(): bool
     {
@@ -21,7 +21,20 @@ class SignInSettings
     {
         $saved = rescue(fn () => Setting::value('sms.driver'), null, false);
 
-        return in_array($saved, self::DRIVERS, true) ? $saved : (config('abvp.sms.driver') === 'msg91' ? 'msg91' : 'log');
+        $env = config('abvp.sms.driver');
+
+        return in_array($saved, self::DRIVERS, true) ? $saved : (in_array($env, ['msg91', 'twofactor'], true) ? $env : 'log');
+    }
+
+    /** @return array{api_key: ?string, template: ?string} */
+    public static function twoFactor(): array
+    {
+        $s = rescue(fn () => Setting::allValues(), [], false);
+
+        return [
+            'api_key' => ($s['sms.twofactor_key_secret'] ?? null) ?: config('abvp.sms.twofactor.api_key'),
+            'template' => ($s['sms.twofactor_template'] ?? null) ?: config('abvp.sms.twofactor.template'),
+        ];
     }
 
     /** @return array{auth_key: ?string, template_id: ?string} */
@@ -73,16 +86,16 @@ class SignInSettings
         return self::googleClientIds() !== [];
     }
 
-    /** Codes really reach phones (MSG91), so "Forgot password" can send one by SMS. */
+    /** Codes really reach phones (MSG91 or 2Factor), so "Forgot password" can send one by SMS. */
     public static function smsReady(): bool
     {
-        return self::smsDriver() === 'msg91' || app()->environment(['local', 'testing']);
+        return self::smsDriver() !== 'log' || app()->environment(['local', 'testing']);
     }
 
-    /** Email is set up on the server (MAIL_MAILER in .env), so a reset code can be emailed. */
+    /** Email is set up (Settings → Email, or MAIL_MAILER in .env), so a reset code can be emailed. */
     public static function mailReady(): bool
     {
-        return ! in_array(config('mail.default'), ['log', 'array', null], true) || app()->environment('testing');
+        return MailSettings::configured() || ! in_array(config('mail.default'), ['log', 'array', null], true) || app()->environment('testing');
     }
 
     /** Settings → Sign-in → Apple: shown on iPhones only, when switched on. */

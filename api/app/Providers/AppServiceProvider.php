@@ -20,6 +20,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(SmsSender::class, fn () => match (\App\Services\SignInSettings::smsDriver()) {
             'msg91' => new Msg91SmsSender,
+            'twofactor' => new \App\Services\Sms\TwoFactorSmsSender,
             default => new LogSmsSender,
         });
     }
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
     {
         // Photo storage chosen in the admin panel (server disk or DigitalOcean Spaces).
         \App\Services\MediaStorage::apply();
+        // Email (SMTP) saved in Settings → Email.
+        \App\Services\MailSettings::apply();
         // Roles and what they can do, as edited in Admins and roles → Roles & access.
         \App\Services\RoleCatalog::apply();
 

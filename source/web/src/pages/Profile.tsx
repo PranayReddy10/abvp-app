@@ -183,14 +183,14 @@ export default function Profile() {
           </div>
         </form>
 
-        <PasswordCard hasPassword={!!me.has_password} onDone={refresh} />
+        <PasswordCard hasPassword={!!me.has_password} via={[me.google_linked ? 'Google' : null, me.apple_linked ? 'Apple' : null].filter(Boolean).join(' or ')} onDone={refresh} />
         <MembershipCard memberId={me.profile?.member_id ?? null} verified={!!me.profile?.verified} />
       </div>
     </div>
   )
 }
 
-function PasswordCard({ hasPassword, onDone }: { hasPassword: boolean; onDone: () => Promise<void> }) {
+function PasswordCard({ hasPassword, via, onDone }: { hasPassword: boolean; via: string; onDone: () => Promise<void> }) {
   const [cur, setCur] = useState('')
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -208,7 +208,9 @@ function PasswordCard({ hasPassword, onDone }: { hasPassword: boolean; onDone: (
   }
   return (
     <form onSubmit={submit}>
-      <Section title={hasPassword ? 'Change password' : 'Set a password'} sub="Sign in with your mobile number and password – handy when SMS codes are slow.">
+      <Section title={hasPassword ? 'Change password' : 'Set a password'} sub={!hasPassword && via
+        ? `You sign in with ${via}. Set a password to also sign in with your mobile number (or email) and password – same account, same details.`
+        : 'Sign in with your mobile number and password – handy when SMS codes are slow.'}>
         {ok && <div className="notice">Password saved. You were signed out on your other devices.</div>}
         <ErrorBox error={err instanceof ApiError && err.fields ? null : err} />
         <div className="form-grid">

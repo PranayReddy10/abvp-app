@@ -1,0 +1,83 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\OrgUnit;
+use App\Models\RoleAssignment;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\MailSettings;
+use App\Services\SignInSettings;
+use App\Services\Sms\SmsSender;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Mail;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+/** Settings → Email (SMTP) and SMS through 2Factor. */
+class MessagingSettingsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    private function admin(): User
+    {
+        $a = User::create(['mobile' => '+919876500999', 'name' => 'Admin']);
+        $a->forceFill(['password' => 'Admin@2026'])->save();
+        RoleAssignment::create(['user_id' => $a->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+
+        return $a;
+    }
+
+    public function test_smtp_settings_are_saved_applied_and_tested(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/settings/mail', ['host' => 'smtp.hostinger.com'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'MAIL_FROM');
+
+        $this->putJson('/api/v1/admin/settings/mail', ['host' => 'smtp.hostinger.com', 'port' => 465, 'encryption' => 'ssl',
+            'username' => 'no-reply@abvpconnect.org', 'password' => 'secret-pass', 'from_address' => 'no-reply@abvpconnect.org', 'from_name' => 'ABVP Connect'])
+            ->assertOk()->assertJsonPath('data.configured', true)->assertJsonPath('data.has_password', true)
+            ->assertJsonMissing(['password' => 'secret-pass']);
+        $this->assertNotSame('secret-pass', Setting::where('key', 'mail.password_secret')->value('value')); // encrypted
+
+        // Saving again without a password keeps the saved one.
+        $this->putJson('/api/v1/admin/settings/mail', ['host' => 'smtp.hostinger.com', 'port' => 465, 'encryption' => 'ssl',
+            'username' => 'no-reply@abvpconnect.org', 'from_address' => 'no-reply@abvpconnect.org'])->assertOk()->assertJsonPath('data.has_password', true);
+
+        MailSettings::apply();
+        $this->assertSame('smtp', config('mail.default'));
+        $this->assertSame('smtps', config('mail.mailers.smtp.scheme'));
+        $this->assertSame('secret-pass', config('mail.mailers.smtp.password'));
+        $this->assertTrue(SignInSettings::mailReady());
+
+        Mail::fake();
+        $this->postJson('/api/v1/admin/settings/mail/test', ['to' => 'someone@example.com'])->assertOk();
+    }
+
+    public function test_codes_go_out_through_2factor(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'twofactor'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'TWOFACTOR_INCOMPLETE');
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'twofactor', 'twofactor_key' => 'abcd-1234-efgh-5678', 'twofactor_template' => 'ABVPOTP'])
+            ->assertOk()->assertJsonPath('data.sms_driver', 'twofactor')->assertJsonPath('data.twofactor.has_key', true)
+            ->assertJsonPath('data.twofactor.template', 'ABVPOTP');
+        $this->assertTrue(SignInSettings::smsReady());
+
+        Http::fake(['2factor.in/*' => Http::sequence()->push(['Status' => 'Success', 'Details' => 'session-1'])->push(['Status' => 'Error', 'Details' => 'Invalid API Key'])]);
+        $this->app->forgetInstance(SmsSender::class);
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876522222'])->assertOk();
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://2factor.in/API/V1/abcd-1234-efgh-5678/SMS/919876522222/') && str_ends_with($r->url(), '/ABVPOTP'));
+
+        $this->postJson('/api/v1/admin/settings/sign-in/test-sms', ['mobile' => '9876522222', 'driver' => 'twofactor'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'SMS_TEST_FAILED');
+    }
+}
