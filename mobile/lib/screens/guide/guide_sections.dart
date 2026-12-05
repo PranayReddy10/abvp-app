@@ -168,7 +168,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
     final count = widget.region == null
-        ? _items?.length
+        ? _items?.map((i) => i['id']).toSet().length
         : _items?.where((i) => i['region'] == widget.region).length;
     return Scaffold(
       body: RefreshIndicator(
