@@ -100,6 +100,9 @@ Route::prefix('v1')->group(function () {
 
         // Conference volunteer tree: my seva, team chat, heads' tools.
         Route::get('me/seva', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'mySeva']);
+        // The karyakarta in charge of a vehicle: its passengers, and marking them picked up.
+        Route::get('me/vehicles', [LogisticsController::class, 'myVehicles']);
+        Route::post('me/vehicles/{vehicle}/passengers/{travel}', [LogisticsController::class, 'markPassenger'])->middleware('throttle:120,1');
         Route::get('conference-teams/{team}/delegates', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'delegates']);
         Route::get('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'messages']);
         Route::post('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'post'])->middleware('throttle:60,1');

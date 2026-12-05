@@ -17,8 +17,10 @@ export function useConference() {
 }
 
 export function Brand() {
+  // Signed in, the logo opens your own home (/me), not the public website.
+  const { me } = useAuth()
   return (
-    <Link to="/" className="brand" aria-label="ABVP Connect home">
+    <Link to={me ? '/me' : '/'} className="brand" aria-label="ABVP Connect home">
       <span className="mark"><img src="/abvp-emblem.png" alt="" width={38} height={38} /></span>
       ABVP Connect
     </Link>

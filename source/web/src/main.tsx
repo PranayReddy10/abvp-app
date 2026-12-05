@@ -1,7 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
-import { AuthProvider } from './auth'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import { Login, Signup } from './pages/Auth'
 import Community from './pages/Community'
@@ -22,6 +22,12 @@ import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
 import './styles.css'
 
+/** The public website is for visitors; signed-in members land on their own home (/me). */
+function HomeOrMe() {
+  const { me } = useAuth()
+  return me ? <Navigate to="/me" replace /> : <Home />
+}
+
 initSite()
 
 createRoot(document.getElementById('root')!).render(
@@ -30,7 +36,7 @@ createRoot(document.getElementById('root')!).render(
       <BrowserRouter>
         <Routes>
           <Route element={<Layout />}>
-            <Route index element={<Home />} />
+            <Route index element={<HomeOrMe />} />
             <Route path="guide/:id" element={<GuideHub />} />
             <Route path="guide/:id/map" element={<CampusMapPage />} />
             <Route path="guide/:id/:kind" element={<GuideSection />} />

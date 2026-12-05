@@ -356,6 +356,11 @@ class LogisticsController extends Controller
         $users = EventTravel::whereIn('id', $data['travel_ids'])->pluck('user_id');
         AppNotification::sendMany($users, 'pickup_assigned', "Pickup: {$vehicle->name}",
             trim(($vehicle->pickup_point ? "At {$vehicle->pickup_point}" : '').($vehicle->departs_at ? ', '.$vehicle->departs_at->timezone('Asia/Kolkata')->format('D j M, g:i A') : '')), ['event_id' => $event->id]);
+        // The karyakarta in charge sees the passenger list on Home (app) or /me (website).
+        if ($vehicle->incharge_user_id) {
+            AppNotification::sendMany([$vehicle->incharge_user_id], 'vehicle_passengers', "{$vehicle->name}: {$n} passenger".($n === 1 ? '' : 's').' added',
+                'Open Home to see who to pick up and mark them picked up.', ['event_id' => $event->id]);
+        }
 
         return $this->ok(['assigned' => $n]);
     }

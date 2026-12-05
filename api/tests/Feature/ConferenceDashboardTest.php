@@ -317,6 +317,44 @@ class ConferenceDashboardTest extends TestCase
             ->assertJsonPath('meta.my_pickup.vehicle.incharge_name', 'Suresh');
     }
 
+    public function test_the_karyakarta_in_charge_sees_the_passengers_and_marks_them_picked_up(): void
+    {
+        $event = $this->event();
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        $rahul = $this->person('+919876500101', 'Rahul Sharma');
+        $this->register($event, $rahul, 'Telangana', 'male', true);
+        $suresh = $this->person('+919876500105', 'Suresh Rao');   // in charge by member ID
+        $kiran = $this->person('+919876500106', 'Kiran Kumar');   // in charge by a typed phone
+        $other = $this->person('+919876500107', 'Someone Else');
+
+        Sanctum::actingAs($admin);
+        $bus = $this->postJson("/api/v1/admin/events/{$event->id}/vehicles", ['name' => 'Bus 1', 'capacity' => 40, 'vehicle_number' => 'TS09AB1234',
+            'pickup_point' => 'RGI Airport', 'incharge_member_id' => $suresh->profile->member_id])->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/admin/events/{$event->id}/vehicles", ['name' => 'Van 2', 'capacity' => 8,
+            'incharge_name' => 'Kiran', 'incharge_phone' => '98765 00106'])->assertCreated();
+        $tid = \App\Models\EventTravel::where('user_id', $rahul->id)->value('id');
+        $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $bus, 'travel_ids' => [$tid]])->assertOk();
+
+        Sanctum::actingAs($suresh);
+        $mine = $this->getJson('/api/v1/me/vehicles')->assertOk()->json('data');
+        $this->assertCount(1, $mine);
+        $this->assertSame('TS09AB1234', $mine[0]['number']);
+        $this->assertSame('Rahul Sharma', $mine[0]['passengers'][0]['name']);
+        $this->assertSame($rahul->mobile, $mine[0]['passengers'][0]['mobile']);
+        $this->postJson("/api/v1/me/vehicles/{$bus}/passengers/{$tid}", ['picked_up' => true])->assertOk();
+        $this->assertSame('picked_up', \App\Models\EventTravel::find($tid)->pickup_status);
+        $this->postJson("/api/v1/me/vehicles/{$bus}/passengers/{$tid}", ['picked_up' => false])->assertOk();
+        $this->assertSame('assigned', \App\Models\EventTravel::find($tid)->pickup_status);
+
+        Sanctum::actingAs($kiran);
+        $this->assertSame(['Van 2'], collect($this->getJson('/api/v1/me/vehicles')->json('data'))->pluck('name')->all());
+        $this->postJson("/api/v1/me/vehicles/{$bus}/passengers/{$tid}", ['picked_up' => true])->assertForbidden();
+
+        Sanctum::actingAs($other);
+        $this->assertSame([], $this->getJson('/api/v1/me/vehicles')->json('data'));
+    }
+
     public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void
     {
         $event = $this->event();

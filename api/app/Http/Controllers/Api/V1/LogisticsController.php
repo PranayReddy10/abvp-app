@@ -107,6 +107,63 @@ class LogisticsController extends Controller
         return $this->ok($this->presentTravel($travel->fresh('vehicle')));
     }
 
+    // ---- Vehicles: the karyakarta in charge -----------------------------------
+
+    /**
+     * Vehicles this person looks after (added with their member ID, or with their mobile number),
+     * for events not yet over, with everyone to pick up: name, phone, train/flight, arrival.
+     */
+    public function myVehicles(Request $request)
+    {
+        $user = $request->user();
+        $vehicles = $this->vehiclesInChargeOf($user)->load('event', 'passengers.user.profile')
+            ->filter(fn ($v) => $v->event && (! $v->event->ends_at || $v->event->ends_at->isAfter(now()->subDay())))
+            ->sortBy(fn ($v) => $v->departs_at?->timestamp ?? PHP_INT_MAX)->values();
+
+        return $this->ok($vehicles->map(fn ($v) => [
+            'id' => $v->id, 'event' => ['id' => $v->event->id, 'title' => $v->event->title],
+            'name' => $v->name, 'number' => $v->vehicle_number, 'capacity' => $v->capacity,
+            'pickup_point' => $v->pickup_point, 'departs_at' => $v->departs_at?->toIso8601String(),
+            'passengers' => $v->passengers->sortBy(fn ($t) => [$t->arriving_at?->timestamp ?? PHP_INT_MAX, $t->user?->profile?->full_name])->values()->map(fn ($t) => [
+                'id' => $t->id,
+                'name' => $t->user?->profile?->full_name ?: $t->user?->name,
+                'member_id' => $t->user?->profile?->member_id,
+                'mobile' => $t->user?->mobile,
+                'mode' => $t->mode, 'reference' => $t->reference,
+                'arriving_at' => $t->arriving_at?->toIso8601String(), 'arrival_point' => $t->arrival_point,
+                'picked_up' => $t->pickup_status === 'picked_up',
+                'picked_up_at' => $t->picked_up_at?->toIso8601String(),
+            ]),
+        ]));
+    }
+
+    /** The karyakarta in charge marks a passenger picked up, or undoes it. */
+    public function markPassenger(Request $request, \App\Models\EventVehicle $vehicle, EventTravel $travel)
+    {
+        $data = $request->validate(['picked_up' => ['required', 'boolean']]);
+        abort_unless($this->vehiclesInChargeOf($request->user())->contains('id', $vehicle->id), 403);
+        abort_unless($travel->vehicle_id === $vehicle->id, 404);
+        $travel->update($data['picked_up']
+            ? ['pickup_status' => 'picked_up', 'picked_up_at' => now()]
+            : ['pickup_status' => 'assigned', 'picked_up_at' => null]);
+
+        return $this->ok(['picked_up' => $data['picked_up']]);
+    }
+
+    /** @return \Illuminate\Database\Eloquent\Collection<int, \App\Models\EventVehicle> */
+    private function vehiclesInChargeOf(\App\Models\User $user)
+    {
+        // A typed-in phone may be saved as 98480 12345 or +919848012345: compare the last 10 digits.
+        $last10 = substr(preg_replace('/\D/', '', (string) $user->mobile), -10);
+
+        return \App\Models\EventVehicle::where('incharge_user_id', $user->id)
+            ->orWhere(fn ($q) => $q->whereNull('incharge_user_id')->whereNotNull('driver_phone'))
+            ->get()
+            ->filter(fn ($v) => $v->incharge_user_id === $user->id
+                || ($last10 !== '' && strlen($last10) === 10 && substr(preg_replace('/\D/', '', (string) $v->driver_phone), -10) === $last10))
+            ->values();
+    }
+
     // ---- Food counter (event staff) ----------------------------------------
 
     public function meals(Request $request, Event $event)

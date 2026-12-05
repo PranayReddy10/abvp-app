@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { nameOf, useAuth } from '../auth'
 import { useConference } from '../components/Layout'
 import { MySeva } from './Team'
+import MyVehicles from '../components/MyVehicles'
 import { Avatar, Icon, Orbs, Skeleton, Tick, fmtDate, useCountdown } from '../components/ui'
 import type { Delegate } from '../types'
 import { useSeo } from '../seo'
@@ -109,6 +110,7 @@ export default function Me() {
         <div><small>Thought for the day</small><p>“{thought[0]}”</p><span className="muted">— {thought[1]}</span></div>
       </div>
 
+      <MyVehicles />
       <MySeva />
 
       <div className="me-links">

@@ -744,3 +744,15 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 }
 @media (prefers-reduced-motion: reduce) { .campus-pin.hot i { animation: none } }
 .my-room { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
+
+/* My vehicle (karyakarta in charge) */
+.veh-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap }
+.veh-ic { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #4A9BFF, #1E5FD0); flex: none }
+.veh-no { margin-left: 8px; font-size: 13px; padding: 2px 8px; border-radius: 6px; background: rgba(30, 95, 208, .1); color: #1E5FD0 }
+.veh-count { display: grid; text-align: center; line-height: 1.1 }
+.veh-count b { font-size: 22px }
+.veh-count small { color: var(--muted); font-size: 12px }
+.veh-list { display: grid; margin-top: 12px; border-top: 1px solid var(--line) }
+.veh-row { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.veh-row.done b { color: var(--muted) }
+@media (max-width: 560px) { .veh-row { flex-wrap: wrap } .veh-row > div { flex-basis: 100% } }
