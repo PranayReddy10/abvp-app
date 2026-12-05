@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
+import '../../widgets/format.dart';
 import '../../widgets/motion.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -658,4 +659,93 @@ class CountUp extends StatelessWidget {
     curve: Curves.easeOutCubic,
     builder: (_, v, _) => Text('${v.round()}', style: style),
   );
+}
+
+/// "Your pickup": the vehicle coming for this delegate, its number, where to wait, when it leaves
+/// and the karyakarta in charge to call. Before a vehicle is given, says one is arranged.
+class MyPickupCard extends StatelessWidget {
+  const MyPickupCard({super.key, required this.pickup, this.onTap});
+  final Map<String, dynamic> pickup;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = kindOf('arrival');
+    final v = pickup['vehicle'] is Map ? (pickup['vehicle'] as Map).cast<String, dynamic>() : null;
+    final vol = pickup['volunteer'] is Map ? (pickup['volunteer'] as Map).cast<String, dynamic>() : null;
+    final phone = (v?['incharge_phone'] ?? vol?['phone']) as String?;
+    const muted = TextStyle(color: AppColors.muted, fontSize: 13);
+    final lines = <String>[
+      if (v != null) ...[
+        [
+          if (v['pickup_point'] != null) '${t('Wait at')} ${v['pickup_point']}',
+          if (v['departs_at'] != null) '${t('leaves')} ${dayTime(v['departs_at'] as String)}',
+        ].join(' · '),
+        if (v['incharge_name'] != null)
+          '${t('In charge')}: ${v['incharge_name']}${v['incharge_phone'] != null ? ' · ${v['incharge_phone']}' : ''}',
+      ] else
+        [
+          if (pickup['arrival_point'] != null) '${t('From')} ${pickup['arrival_point']}',
+          if (pickup['arriving_at'] != null) dayTime(pickup['arriving_at'] as String),
+        ].join(' · '),
+      if (vol != null) '${t('Volunteer')}: ${vol['name']}',
+      if (pickup['note'] != null) pickup['note'] as String,
+    ].where((l) => l.isNotEmpty).toList();
+    return Material(
+      color: AppColors.surface,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: k.gradient,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(k.icon, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${t('YOUR PICKUP')}${pickup['status'] == 'picked_up' ? ' · ✓' : ''}',
+                      style: TextStyle(
+                        color: k.b,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    Text(
+                      v == null
+                          ? t('A vehicle will pick you up')
+                          : '${v['name']}${v['number'] != null ? ' · ${v['number']}' : ''}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                    ),
+                    for (final l in lines) Text(l, style: muted),
+                    if (v == null)
+                      Text(
+                        t('The vehicle and where to wait will show here once it is given.'),
+                        style: muted,
+                      ),
+                  ],
+                ),
+              ),
+              if (phone != null) ContactActions(phone: phone),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

@@ -56,6 +56,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   String? _day; // sessions: the day shown (YYYY-MM-DD, India time)
   Json? _campusMap; // Campus section: the map of the whole place, shown first
   Json? _myRoom; // Accommodation: the bed this person was given
+  Json? _myPickup; // Transport: the vehicle coming for this person
 
   GuideKind get k => kindOf(widget.kind);
 
@@ -76,6 +77,8 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         final mr = r['meta']?['my_room'];
         room = mr is Map ? mr.cast<String, dynamic>() : null;
       }
+      final mp = r['meta']?['my_pickup'];
+      final pickup = widget.kind == 'arrival' && mp is Map ? mp.cast<String, dynamic>() : null;
       if (widget.kind == 'facility') {
         final hub = await widget.session.api.get(
           '/events/${widget.event['id']}/guide',
@@ -87,6 +90,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       setState(() {
         _campusMap = map;
         _myRoom = room;
+        _myPickup = pickup;
         _items = (r['data'] as List).cast<Json>();
         _regions = ((r['meta']?['regions'] as List?) ?? []).cast<Json>();
         _error = null;
@@ -269,6 +273,11 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
               sliver: SliverList.list(
                 children: [
+                  if (_myPickup != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: MyPickupCard(pickup: _myPickup!),
+                    ),
                   if (_myRoom != null && widget.region == null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
