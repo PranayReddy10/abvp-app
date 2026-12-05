@@ -15,6 +15,7 @@ import '../../widgets/loader.dart';
 import '../../widgets/motion.dart';
 import '../../analytics.dart';
 import 'guide_widgets.dart';
+import 'campus_map_screen.dart';
 
 /// One guide section (stay, transport, food…): a coloured header, then the places in it.
 class GuideSectionScreen extends StatefulWidget {
@@ -53,6 +54,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   Position? _here;
   bool _locating = false;
   String? _day; // sessions: the day shown (YYYY-MM-DD, India time)
+  Json? _campusMap; // Campus section: the map of the whole place, shown first
 
   GuideKind get k => kindOf(widget.kind);
 
@@ -67,8 +69,17 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       final r = await widget.session.api.getWithMeta(
         '/events/${widget.event['id']}/guide/${widget.kind}',
       );
+      Json? map;
+      if (widget.kind == 'facility') {
+        final hub = await widget.session.api.get(
+          '/events/${widget.event['id']}/guide',
+        );
+        final m = hub is Map ? hub['campus_map'] : null;
+        map = m is Map ? m.cast<String, dynamic>() : null;
+      }
       if (!mounted) return;
       setState(() {
+        _campusMap = map;
         _items = (r['data'] as List).cast<Json>();
         _regions = ((r['meta']?['regions'] as List?) ?? []).cast<Json>();
         _error = null;
@@ -249,7 +260,28 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-              sliver: SliverList.list(children: _body()),
+              sliver: SliverList.list(
+                children: [
+                  if (_campusMap != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: CampusMapCard(
+                        map: _campusMap!,
+                        onOpen: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CampusMapScreen(
+                              session: widget.session,
+                              event: widget.event,
+                              map: _campusMap!,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ..._body(),
+                ],
+              ),
             ),
           ],
         ),
