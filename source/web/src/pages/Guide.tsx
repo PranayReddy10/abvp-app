@@ -66,19 +66,6 @@ export function GuideHub() {
             {lead?.phone ? <a className="call" href={telHref(lead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${lead.name}`}><Icon name="phone" size={18} /></a> : <Icon name="arrow" />}
           </div>
         </Reveal>
-        {hub.campus_map && (
-          <Reveal i={1}>
-            <Link to={`/guide/${id}/map`} className="card campus-card" aria-label="Open the campus map">
-              <img src={hub.campus_map.url} alt="" loading="lazy" />
-              <span className="campus-card-text">
-                <small>CAMPUS MAP · परिसर मानचित्र</small>
-                <b>See the whole conference place</b>
-                <span className="muted">{hub.campus_map.pins.length} places marked: halls, food, stay, offices and help points</span>
-              </span>
-              <Icon name="arrow" />
-            </Link>
-          </Reveal>
-        )}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
@@ -222,6 +209,8 @@ export function GuideSection() {
   const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
   const allowed = !!dele.data?.registration
   const { data, error } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
+  // The Campus section starts with the campus map.
+  const campus = useFetch<Hub>(allowed && kind === 'facility' ? `/events/${id}/guide` : null)
   const [open, setOpen] = useState<GuideItem | null>(null)
   const [q, setQ] = useState('')
   const [prant, setPrant] = useState<string | null>(null)
@@ -365,7 +354,20 @@ export function GuideSection() {
             style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }}><Icon name={k.icon} size={44} /></motion.span>
         </div>
       </div>
-      <div className="wrap">{body}</div>
+      <div className="wrap">
+        {kind === 'facility' && campus.data?.campus_map && (
+          <Link to={`/guide/${id}/map`} className="card campus-card" style={{ marginTop: 0, marginBottom: 22 }} aria-label="Open the campus map">
+            <img src={campus.data.campus_map.url} alt="" loading="lazy" />
+            <span className="campus-card-text">
+              <small>CAMPUS MAP · परिसर मानचित्र</small>
+              <b>See the whole conference place</b>
+              <span className="muted">{campus.data.campus_map.pins.length} places marked: halls, food, stay, offices and help points</span>
+            </span>
+            <Icon name="arrow" />
+          </Link>
+        )}
+        {body}
+      </div>
       <AnimatePresence>{open && <ItemSheet item={open} onClose={() => setOpen(null)} />}</AnimatePresence>
       <AnimatePresence>{photo && (
         <motion.div className="gal-light" onClick={() => setPhoto(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>

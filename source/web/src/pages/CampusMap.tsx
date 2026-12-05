@@ -111,14 +111,14 @@ export default function CampusMapPage() {
   if (error || dele.error) return <div className="page wrap"><ErrorBox error={error ?? dele.error} /></div>
   if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={320} /></div>
   if (!dele.data.registration) return <Navigate to={`/conference/${id}/register`} replace />
-  if (!map) return <Navigate to={`/guide/${id}`} replace />
+  if (!map) return <Navigate to={`/guide/${id}/facility`} replace />
 
   const ratio = map.width && map.height ? `${map.width} / ${map.height}` : '16 / 10'
 
   return (
     <div className="page wrap campus-page">
       <div style={{ display: 'grid', gap: 12, justifyItems: 'start' }}>
-        <Link to={`/guide/${id}`} className="btn sm" aria-label="Back to the guide"><Icon name="back" size={16} /> Guide</Link>
+        <Link to={`/guide/${id}/facility`} className="btn sm" aria-label="Back to Campus"><Icon name="back" size={16} /> Campus</Link>
         <div>
           <h1 style={{ fontSize: 'clamp(26px, 4vw, 38px)', fontWeight: 800, margin: 0 }}>Campus map <span className="hi" style={{ fontSize: '.6em', color: 'var(--muted)' }}>परिसर मानचित्र</span></h1>
           <p className="muted" style={{ margin: '2px 0 0' }}>{hub.event.venue} · pinch or scroll to zoom, drag to move, tap a pin to see the place.</p>

@@ -31,7 +31,7 @@ const HINT: Record<string, string> = {
   office: 'Which office handles what, and where it is.',
   session: 'The programme: what happens when and where.',
   exhibit: 'Digital showcase: history, pictures and stories.',
-  facility: 'Parking, washrooms, water, cloak room.',
+  facility: 'Parking, washrooms, water, cloak room. The campus map above shows every place of the guide.',
   tourist: 'Places to visit nearby.',
   gallery: 'Event gallery: add an album (title + photos) for each day or programme. Delegates see it in the guide.',
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
@@ -105,16 +105,12 @@ export default function GuideTab({ id }: { id: number }) {
             <span className="gk-count">{counts[x.kind] ?? 0}</span>
           </button>
         ))}
-        <button role="tab" aria-selected={kind === 'map'} className={`gk ${kind === 'map' ? 'on' : ''}`} onClick={() => { setKind('map'); setQ('') }}>
-          <span className="gk-emoji" aria-hidden="true">🗺️</span>
-          <span className="gk-text"><b>Campus map</b><small>परिसर मानचित्र</small></span>
-          <span className="gk-count">{data.campus_map ? data.campus_map.pins.length : '–'}</span>
-        </button>
       </div>
 
-      {kind === 'map' ? (
+      {/* Campus: the map of the whole place, then parking, washrooms, water and the like. */}
+      {kind === 'facility' && (
         <CampusMapEditor eventId={id} map={data.campus_map} places={data.items} kinds={data.kinds} onChanged={(m) => { setMsg(m); reload() }} />
-      ) : (
+      )}
       <section className="card">
         <div className="card-head">
           <div><h3>{EMOJI[kind]} {k.title} <span className="muted" style={{ fontWeight: 500 }}>· {k.hindi}</span></h3><p className="sub">{HINT[kind]}</p></div>
@@ -150,7 +146,6 @@ export default function GuideTab({ id }: { id: number }) {
           </div>
         )}
       </section>
-      )}
 
       {editing && (
         <Editor eventId={id} kinds={data.kinds} prants={data.prants} days={days} item={editing.item} initial={editing.draft}

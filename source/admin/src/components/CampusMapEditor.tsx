@@ -84,7 +84,7 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
   if (!map) {
     return (
       <section className="card">
-        <div className="card-head"><div><h3>🗺️ Campus map</h3><p className="sub">A full view of the conference place, with every hall, stay, food court and office pinned on it.</p></div></div>
+        <div className="card-head"><div><h3>🗺️ Campus map <span className="muted" style={{ fontWeight: 500 }}>· परिसर मानचित्र</span></h3><p className="sub">A full view of the conference place, with every hall, stay, food court and office pinned on it.</p></div></div>
         <ErrorBox error={err} />
         <div className="empty" style={{ display: 'grid', gap: 10, justifyItems: 'center', textAlign: 'center' }}>
           <p style={{ margin: 0, maxWidth: 520 }}>Upload one picture of the whole place: the layout drawing from the organisers, a hand-drawn plan photographed flat, or a screenshot of the satellite view from Google Maps. JPG, PNG or WebP, up to 8 MB.</p>
@@ -99,7 +99,7 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
     <section className="card">
       <div className="card-head">
         <div>
-          <h3>🗺️ Campus map</h3>
+          <h3>🗺️ Campus map <span className="muted" style={{ fontWeight: 500 }}>· परिसर मानचित्र</span></h3>
           <p className="sub">{selected
             ? <>Click on the map where <b>{selected.title}</b> is.</>
             : 'Choose a place on the right, then click where it is on the map. Click a pin to move or remove it.'}</p>
