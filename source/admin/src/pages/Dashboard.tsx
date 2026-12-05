@@ -43,6 +43,7 @@ export default function Dashboard() {
           <div className="kpis">
             <Stat tone={1} icon="members" label="Approved members" value={d.approved_members} to="/members">
               <span className="delta"><Icon name="trend" size={14} /> +{fmtNum(d.approved_this_month)}</span> this month
+              {d.active_now !== undefined && <span className="active-now" style={{ marginLeft: 10 }}>{fmtNum(d.active_now)} active now</span>}
             </Stat>
             <Stat tone={3} icon="approvals" label="Waiting for approval" value={d.pending_applications} to="/approvals">
               {d.pending_over_7_days > 0

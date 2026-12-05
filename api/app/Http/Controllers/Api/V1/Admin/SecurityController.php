@@ -49,7 +49,7 @@ class SecurityController extends Controller
                 'failed' => (clone $logins)->where('success', false)->count(),
                 'active' => DB::table('user_active_days')->where('day', $today)->count(),
                 'new_users' => User::where('created_at', '>=', $todayStart)->where('status', '!=', 'deleted')->count(),
-                'online_now' => User::where('last_seen_at', '>=', now()->subMinutes(10))->count(),
+                'online_now' => User::where(fn ($w) => $w->where('last_seen_at', '>=', now()->subMinutes(10))->orWhere('last_login_at', '>=', now()->subMinutes(10)))->count(),
             ],
             'active_7d' => DB::table('user_active_days')->where('day', '>=', now(self::TZ)->subDays(6)->toDateString())->distinct()->count('user_id'),
             'active_30d' => DB::table('user_active_days')->where('day', '>=', now(self::TZ)->subDays(29)->toDateString())->distinct()->count('user_id'),

@@ -5,7 +5,7 @@ import { useAuth } from '../auth'
 import { VerifiedBadge } from '../components/icons'
 import { qs } from '../api'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
-import { fmtAgo, fmtDate, fmtTime, latest } from '../format'
+import { fmtAgo, fmtDate, fmtNum, fmtTime, latest } from '../format'
 import type { Profile } from '../types'
 import { useFetch } from '../useFetch'
 
@@ -16,7 +16,7 @@ interface Account {
   verified?: boolean; photo_url?: string | null
 }
 
-const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers']]
+const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers'], ['active_now', 'Active now']]
 
 /** Everyone who signed up – website, app, Google or delegate registration – member or not. */
 function Accounts() {
@@ -36,7 +36,7 @@ function Accounts() {
       {adding && <AddAccount onClose={() => setAdding(false)} onCreated={reload} onAdded={(id) => { setAdding(false); setFilter('all'); setSearch(''); setQ(''); setPage(1); nav(`/people/${id}`) }} />}
       <div className="toolbar" style={{ justifyContent: 'space-between', marginBottom: 14 }}>
         <div className="chips" role="tablist" aria-label="Filter accounts">
-          {ACCOUNT_FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setPage(1) }}>{l}</button>)}
+          {ACCOUNT_FILTERS.map(([k, l]) => <button key={k} role="tab" aria-selected={filter === k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => { setFilter(k); setPage(1) }}>{k === 'active_now' ? <span className="active-now">{l} · {fmtNum(Number(meta.active_now ?? 0))}</span> : l}</button>)}
         </div>
         <form onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(q) }}>
           <input className="input" style={{ width: 280 }} placeholder="Name, mobile or email" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search accounts" />

@@ -36,7 +36,7 @@ export interface ApplicationDetail extends ApplicationRow {
 
 export interface Dashboard {
   scope: OrgUnitRef | null
-  approved_members: number; approved_this_month: number
+  approved_members: number; approved_this_month: number; active_now?: number
   pending_applications: number; pending_over_7_days: number
   returned_for_correction: number; decided_today: number
   pending_by_unit: { org_unit: { id: number; name: string }; pending: number }[]

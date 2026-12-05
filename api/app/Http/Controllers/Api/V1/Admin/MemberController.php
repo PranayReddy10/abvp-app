@@ -69,7 +69,7 @@ class MemberController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
-            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer'],
+            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer,active_now'],
         ]);
         $this->authorizeIn('members.view');
         $query = $this->accountsQuery($request, $data);
@@ -100,12 +100,14 @@ class MemberController extends Controller
                 'active_now' => \App\Http\Controllers\Api\V1\DirectoryController::activity($u)['active_now'],
                 'status' => $u->status,
             ]),
-            meta: ['page' => $page->currentPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],
+            meta: ['page' => $page->currentPage(), 'total' => $page->total(), 'last_page' => $page->lastPage(),
+                // Everyone in this admin's area active in the last 10 minutes (ignores search and filter).
+                'active_now' => $this->accountsQuery($request, ['status' => 'active_now'])->reorder()->count()],
         );
     }
 
     /** Everyone in the admin's area, narrowed by the filter – shared by the list and the downloads. */
-    private function accountsQuery(Request $request, array $data)
+    public function accountsQuery(Request $request, array $data)
     {
         $grants = $this->access->grants($request->user(), 'members.view')->map->orgUnit->filter();
         $national = $grants->contains(fn ($u) => $u->type === 'national' || $u->parent_id === null);
@@ -139,6 +141,8 @@ class MemberController extends Controller
             'unverified' => $query->where(fn ($w) => $w->whereDoesntHave('profile')->orWhereHas('profile', fn ($p) => $p->whereNull('verified_at'))),
             'delegate' => $query->whereHas('registrations', fn ($r) => $r->where('kind', 'delegate')->where('status', '!=', 'cancelled')),
             'volunteer' => $query->whereIn('id', \App\Models\EventTeamMember::whereNotNull('user_id')->select('user_id')),
+            // Used the app or website, or signed in, in the last 10 minutes.
+            'active_now' => $query->where(fn ($w) => $w->where('last_seen_at', '>=', now()->subMinutes(10))->orWhere('last_login_at', '>=', now()->subMinutes(10))),
             default => null,
         };
 
@@ -153,7 +157,7 @@ class MemberController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
-            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer'],
+            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer,active_now'],
             'format' => ['nullable', 'in:csv,json'],
         ]);
         $this->authorizeIn('members.view');

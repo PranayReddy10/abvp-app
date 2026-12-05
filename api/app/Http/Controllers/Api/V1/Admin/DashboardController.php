@@ -48,6 +48,8 @@ class DashboardController extends Controller
         return $this->ok([
             'scope' => $scope ? ['id' => $scope->id, 'name' => $scope->name, 'type' => $scope->type, 'label' => $scope->label() ?: $scope->name] : null,
             'approved_members' => $members()->where('membership_status', MemberProfile::STATUS_APPROVED)->count(),
+            // Accounts in this admin's area active in the last 10 minutes (same rule as Members).
+            'active_now' => rescue(fn () => app(MemberController::class)->accountsQuery($request, ['status' => 'active_now'])->reorder()->count(), 0, false),
             'approved_this_month' => $members()->where('membership_status', MemberProfile::STATUS_APPROVED)->where('approved_at', '>=', now()->startOfMonth())->count(),
             'pending_applications' => (clone $pending)->count(),
             'pending_over_7_days' => (clone $pending)->where('submitted_at', '<', now()->subDays(7))->count(),

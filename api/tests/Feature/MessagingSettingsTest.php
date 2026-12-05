@@ -62,6 +62,22 @@ class MessagingSettingsTest extends TestCase
         $this->postJson('/api/v1/admin/settings/mail/test', ['to' => 'someone@example.com'])->assertOk();
     }
 
+    public function test_admins_see_how_many_are_active_now(): void
+    {
+        $admin = $this->admin();
+        User::create(['mobile' => '+919876555551', 'name' => 'Recent'])->forceFill(['last_seen_at' => now()->subMinutes(3)])->save();
+        User::create(['mobile' => '+919876555552', 'name' => 'Old'])->forceFill(['last_seen_at' => now()->subMinutes(30), 'last_login_at' => now()->subDays(3)])->save();
+        $admin->forceFill(['last_login_at' => now()->subMinute()])->save();
+        Sanctum::actingAs($admin);
+
+        $r = $this->getJson('/api/v1/admin/accounts')->assertOk();
+        $this->assertSame(2, $r->json('meta.active_now'));
+        $names = collect($this->getJson('/api/v1/admin/accounts?status=active_now')->assertOk()->json('data'))->pluck('name')->sort()->values()->all();
+        $this->assertSame(['Admin', 'Recent'], $names);
+        $d = $this->getJson('/api/v1/admin/dashboard')->assertOk();
+        $this->assertSame(2, $d->json('data.active_now'));
+    }
+
     public function test_codes_go_out_through_sms_alert(): void
     {
         Sanctum::actingAs($this->admin());
