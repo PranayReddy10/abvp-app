@@ -126,6 +126,7 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
       </section>
       <form className="card" onSubmit={add}>
         <h3>Add a place to stay</h3>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>It also appears in the guide under <b>Accommodation</b>. Add its prant, Pramukh, photos and map there.</p>
         <div className="field"><label htmlFor="sn">Name</label><input id="sn" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Girls Hostel 3, Kakatiya University" /></div>
         <div className="field"><label htmlFor="sa">Address</label><input id="sa" className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></div>
         <div className="field"><label htmlFor="sg">Who stays here</label><select id="sg" className="input" value={f.for_gender} onChange={(e) => setF({ ...f, for_gender: e.target.value })}><option value="any">Everyone</option><option value="female">Women only</option><option value="male">Men only</option></select></div>

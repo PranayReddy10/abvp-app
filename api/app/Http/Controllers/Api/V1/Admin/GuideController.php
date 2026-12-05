@@ -24,7 +24,7 @@ class GuideController extends Controller
     public function index(Request $request, Event $event)
     {
         $this->guard($request, $event);
-        $items = GuideItem::where('event_id', $event->id)->with('contacts.user.profile')->orderBy('kind')->orderBy('sort')->orderBy('id')->get();
+        $items = GuideItem::where('event_id', $event->id)->with('contacts.user.profile', 'stay.rooms')->orderBy('kind')->orderBy('sort')->orderBy('id')->get();
 
         return $this->ok([
             'settings' => [
@@ -40,7 +40,10 @@ class GuideController extends Controller
             'campus_map' => GuidePresenter::campusMap($event),
             'kinds' => GuidePresenter::kinds(),
             'prants' => config('abvp.prants'),
-            'items' => $items->map(fn ($i) => GuidePresenter::item($i, $event))->values(),
+            'items' => $items->map(fn ($i) => GuidePresenter::item($i, $event) + ($i->stay ? ['stay' => [
+                'name' => $i->stay->name, 'for_gender' => $i->stay->for_gender,
+                'rooms' => $i->stay->rooms->count(), 'beds' => (int) $i->stay->rooms->sum('capacity'),
+            ]] : []))->values(),
         ]);
     }
 
@@ -90,6 +93,9 @@ class GuideController extends Controller
     public function destroy(Request $request, GuideItem $item)
     {
         $this->guard($request, $item->event);
+        if ($item->stay_id) {
+            throw new ApiException('LINKED_STAY', 'This hostel comes from Logistics → Stay. Remove it there (its rooms and beds go too).', 422);
+        }
         $disk = Storage::disk(config('abvp.media_disk'));
         foreach ($item->photos ?? [] as $path) {
             $disk->delete($path);

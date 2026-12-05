@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GuideItem extends Model
 {
-    protected $fillable = ['event_id', 'kind', 'title', 'subtitle', 'region', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort', 'map_x', 'map_y'];
+    protected $fillable = ['event_id', 'stay_id', 'kind', 'title', 'subtitle', 'region', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort', 'map_x', 'map_y'];
 
     protected function casts(): array
     {
@@ -18,6 +18,12 @@ class GuideItem extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    /** For Accommodation: the hostel under Logistics → Stay that this page is for. */
+    public function stay(): BelongsTo
+    {
+        return $this->belongsTo(EventStay::class, 'stay_id');
     }
 
     public function contacts(): HasMany

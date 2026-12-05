@@ -12,6 +12,7 @@ interface Item {
   map_url: string | null; lat: number | null; lng: number | null; distance_km: number | null; distance_is_road: boolean
   travel_time: string | null; photo_urls: string[]; contacts: Contact[]
   videos?: Video[]
+  stay_id?: number | null; stay?: { name: string; for_gender: string; rooms: number; beds: number }
   starts_at?: string | null; ends_at?: string | null; speakers?: Speaker[]
 }
 interface Speaker { name: string; role: string | null }
@@ -25,7 +26,7 @@ interface Guide {
 
 const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
 const HINT: Record<string, string> = {
-  stay: 'Where each prant stays, and who to call there.',
+  stay: 'Hostels added under Logistics → Stay appear here by themselves. Open each one to add its prant, Pramukh, photos and map.',
   arrival: 'Airport, stations and bus stands: the desk, its lead and how to reach the venue.',
   food: 'Halls and stalls with a colour and a landmark so people can spot them.',
   office: 'Which office handles what, and where it is.',
@@ -134,6 +135,9 @@ export default function GuideTab({ id }: { id: number }) {
                   {i.subtitle && <span className="muted">{i.subtitle}</span>}
                   {i.location && <span className="gi-loc">📍 {i.location}</span>}
                   <span className="gi-meta">
+                    {i.stay && <span className="pill info" title="Rooms and beds are managed under Logistics → Stay">🔗 {i.stay.rooms} rooms · {i.stay.beds} beds</span>}
+                    {i.kind === 'stay' && !i.region && <span className="pill warn">Choose the prant</span>}
+                    {i.kind === 'stay' && !i.contacts.some((c) => c.is_lead) && <span className="pill warn">Add the Pramukh</span>}
                     {i.contacts.filter((c) => c.is_lead).map((c) => <span key={c.id} className="pill info">★ {c.name}</span>)}
                     {i.contacts.length > 0 && <span className="pill mute">{i.contacts.length} contact{i.contacts.length === 1 ? '' : 's'}</span>}
                     {i.distance_km !== null && <span className="pill mute">{i.distance_km} km</span>}
@@ -427,6 +431,12 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
         </header>
         <div className="drawer-body">
           <ErrorBox error={err} />
+          {item?.stay && (
+            <div className="notice" style={{ margin: 0 }}>
+              🔗 Linked to <b>Logistics → Stay</b>: {item.stay.rooms} rooms, {item.stay.beds} beds{item.stay.for_gender !== 'any' ? ` (${item.stay.for_gender === 'female' ? 'women' : 'men'} only)` : ''}.
+              Delegates given a bed here see this page as <b>Your stay</b>. Add the prant, Pramukh, photos and map here; rooms and beds are managed under Logistics.
+            </div>
+          )}
           {d.kind === 'stay' && (
             <div className="field"><label htmlFor="gi-region">Prant (state) *</label>
               <input id="gi-region" className="input" list="prants" required value={d.region ?? ''} onChange={(e) => set({ region: e.target.value })} placeholder="Konkan (Mumbai)" />
@@ -563,7 +573,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
           )}
         </div>
         <footer className="drawer-foot">
-          {item && <button type="button" className="btn danger" onClick={remove}>Delete</button>}
+          {item && !item.stay_id && <button type="button" className="btn danger" onClick={remove}>Delete</button>}
           <div className="grow" />
           <button type="button" className="btn" onClick={onClose}>Cancel</button>
           <button className="btn primary" disabled={busy}>{busy ? 'Saving…' : item ? 'Save changes' : 'Add to guide'}</button>

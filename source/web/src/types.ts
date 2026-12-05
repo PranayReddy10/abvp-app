@@ -86,6 +86,8 @@ export interface Hub extends GuideSummary {
   signed_in: boolean
   open_tickets: number
   campus_map?: CampusMap | null
+  /** The bed this person was given: hostel, room and its guide page (Pramukh to call). */
+  my_room?: { stay: string; room: string; address: string | null; checked_in: boolean; item: GuideItem | null } | null
 }
 
 /** A picture of the whole conference place with guide places pinned on it (x, y: % from left and top). */

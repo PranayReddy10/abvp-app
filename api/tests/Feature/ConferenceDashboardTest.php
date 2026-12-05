@@ -151,4 +151,70 @@ class ConferenceDashboardTest extends TestCase
         $this->deleteJson("/api/v1/admin/events/{$event->id}/guide/campus-map")->assertOk();
         $this->assertNull($hall->fresh()->map_x);
     }
+
+    public function test_a_hostel_added_under_stay_is_the_accommodation_page_and_delegates_see_their_room(): void
+    {
+        $event = $this->event();
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        $rahul = $this->person('+919876500101', 'Rahul Sharma');
+        $this->register($event, $rahul, 'Telangana', 'male', false);
+
+        Sanctum::actingAs($admin);
+        $stayId = $this->postJson("/api/v1/admin/events/{$event->id}/stays", ['name' => 'Boys Hostel', 'address' => 'OU Campus', 'for_gender' => 'any', 'room_prefix' => 'Room', 'room_count' => 2, 'beds_per_room' => 4])
+            ->assertCreated()->json('data.id');
+
+        // Its guide page is there already, linked; it cannot be deleted from the guide.
+        $guide = collect($this->getJson("/api/v1/admin/events/{$event->id}/guide")->json('data.items'))->firstWhere('stay_id', $stayId);
+        $this->assertSame('Boys Hostel', $guide['title']);
+        $this->assertSame(8, $guide['stay']['beds']);
+        $this->deleteJson("/api/v1/admin/guide-items/{$guide['id']}")->assertStatus(422);
+        $this->patchJson("/api/v1/admin/guide-items/{$guide['id']}", ['title' => 'Boys Hostel', 'region' => 'Telangana',
+            'contacts' => [['name' => 'Ramesh', 'role' => 'Stay Pramukh', 'phone' => '9000000099', 'is_lead' => true]]])->assertOk();
+
+        $room = \App\Models\EventRoom::where('stay_id', $stayId)->orderBy('id')->first();
+        $this->postJson("/api/v1/admin/events/{$event->id}/rooms/{$room->id}/allocate", ['member_id' => $rahul->profile->member_id])->assertCreated();
+
+        // Rahul sees his room and the Pramukh to call, on the guide and on Accommodation.
+        Sanctum::actingAs($rahul);
+        $hub = $this->getJson("/api/v1/events/{$event->id}/guide")->assertOk()->json('data');
+        $this->assertSame('Room 1', $hub['my_room']['room']);
+        $this->assertSame('Ramesh', $hub['my_room']['item']['contacts'][0]['name']);
+        $this->assertSame($guide['id'], $hub['my_stays'][0]['id']);
+        $this->assertCount(1, $hub['my_stays']);
+        $this->getJson("/api/v1/events/{$event->id}/guide/stay")->assertJsonPath('meta.my_room.stay', 'Boys Hostel');
+
+        // Removing the hostel removes its page too.
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/v1/admin/events/{$event->id}/stays/{$stayId}")->assertOk();
+        $this->assertNull(GuideItem::find($guide['id']));
+    }
+
+    public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void
+    {
+        $event = $this->event();
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        $pramukh = $this->person('+919876500111', 'Parking Pramukh');
+        $vol = $this->person('+919876500112', 'Parking Volunteer');
+        $ghat = \App\Models\EventTeam::create(['event_id' => $event->id, 'kind' => 'ghat', 'name' => 'Adhiveshan Parisar']);
+        $parking = \App\Models\EventTeam::create(['event_id' => $event->id, 'kind' => 'department', 'parent_id' => $ghat->id, 'name' => 'Parking']);
+        \App\Models\EventTeamMember::create(['team_id' => $parking->id, 'user_id' => $pramukh->id, 'name' => 'Parking Pramukh', 'role' => 'pramukh']);
+        $m = \App\Models\EventTeamMember::create(['team_id' => $parking->id, 'user_id' => $vol->id, 'name' => 'Parking Volunteer', 'role' => 'volunteer']);
+        $off = \App\Models\EventTeamMember::create(['team_id' => $parking->id, 'name' => 'Not in app', 'mobile' => '+919876500113', 'role' => 'volunteer']);
+
+        Sanctum::actingAs($admin);
+        $tree = $this->getJson("/api/v1/admin/events/{$event->id}/teams")->assertOk()->json('data');
+        $this->assertSame('Adhiveshan Parisar', $tree[0]['name']);
+        $this->assertSame('Parking', $tree[0]['departments'][0]['name']);
+        $this->assertSame('Parking Pramukh', $tree[0]['departments'][0]['heads'][0]['name']);
+
+        $task = ['title' => 'Gate 2 parking', 'team_id' => $parking->id, 'starts_at' => now()->addDays(10)->toIso8601String(), 'ends_at' => now()->addDays(10)->addHours(4)->toIso8601String()];
+        $this->postJson("/api/v1/admin/events/{$event->id}/duties", $task + ['team_member_ids' => [$off->id]])->assertStatus(422);
+        $this->postJson("/api/v1/admin/events/{$event->id}/duties", $task + ['team_member_ids' => [$m->id]])->assertCreated();
+        $duty = \App\Models\EventDuty::first();
+        $this->assertSame($vol->id, $duty->assignee_id);
+        $this->assertSame($pramukh->id, $duty->reporting_user_id);
+        $this->assertSame(1, $this->getJson("/api/v1/admin/events/{$event->id}/teams")->json('data.0.duties'));
+    }
 }

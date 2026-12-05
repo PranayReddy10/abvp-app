@@ -27,7 +27,8 @@ export function GuideHub() {
   if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
   if (!dele.data.registration) return <Navigate to={`/conference/${id}/register`} replace />
   const e = hub.event
-  const stay = hub.my_stays[0]
+  const room = hub.my_room ?? null
+  const stay = room?.item ?? hub.my_stays[0]
   const lead = stay?.contacts.find((c) => c.is_lead)
   return (
     <div style={{ paddingBottom: 60 }}>
@@ -54,7 +55,11 @@ export function GuideHub() {
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', cursor: 'pointer' }} onClick={() => navigate(`/guide/${id}/stay`)}>
             <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay') }}><Icon name="bed" size={26} /></span>
             <div style={{ flex: 1, minWidth: 200 }}>
-              {stay ? <>
+              {room ? <>
+                <small style={{ color: KIND.stay.b, fontWeight: 800, letterSpacing: '.06em' }}>YOUR STAY{room.checked_in ? ' · CHECKED IN' : ''}</small>
+                <div style={{ fontWeight: 800, fontSize: 19 }}>{room.stay} · {room.room}</div>
+                <div className="muted">{[room.address ?? stay?.location, lead && `Pramukh: ${lead.name}`].filter(Boolean).join(' · ')}</div>
+              </> : stay ? <>
                 <small style={{ color: KIND.stay.b, fontWeight: 800, letterSpacing: '.06em' }}>YOUR STAY · {hub.my_region?.toUpperCase()}</small>
                 <div style={{ fontWeight: 800, fontSize: 19 }}>{stay.title}</div>
                 <div className="muted">{[stay.location, lead && `Lead: ${lead.name}`].filter(Boolean).join(' · ')}</div>
@@ -210,7 +215,9 @@ export function GuideSection() {
   const allowed = !!dele.data?.registration
   const { data, error } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
   // The Campus section starts with the campus map.
-  const campus = useFetch<Hub>(allowed && kind === 'facility' ? `/events/${id}/guide` : null)
+  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay') ? `/events/${id}/guide` : null)
+  const myRoom = kind === 'stay' ? campus.data?.my_room ?? null : null
+  const roomLead = myRoom?.item?.contacts.find((c) => c.is_lead)
   const [open, setOpen] = useState<GuideItem | null>(null)
   const [q, setQ] = useState('')
   const [prant, setPrant] = useState<string | null>(null)
@@ -365,6 +372,17 @@ export function GuideSection() {
             </span>
             <Icon name="arrow" />
           </Link>
+        )}
+        {myRoom && (
+          <div className="card my-room" style={{ marginBottom: 22, cursor: myRoom.item ? 'pointer' : undefined }} onClick={() => myRoom.item && setOpen(myRoom.item)}>
+            <span className="tile ic" style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay'), flex: 'none' }}><Icon name="bed" size={24} /></span>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <small style={{ color: KIND.stay.b, fontWeight: 800, letterSpacing: '.06em' }}>YOUR STAY{myRoom.checked_in ? ' · CHECKED IN' : ''}</small>
+              <div style={{ fontWeight: 800, fontSize: 19 }}>{myRoom.stay} · {myRoom.room}</div>
+              <div className="muted">{[myRoom.address, roomLead && `Pramukh: ${roomLead.name}`].filter(Boolean).join(' · ')}</div>
+            </div>
+            {roomLead?.phone && <a className="call" href={telHref(roomLead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${roomLead.name}`}><Icon name="phone" size={18} /></a>}
+          </div>
         )}
         {body}
       </div>

@@ -38,15 +38,20 @@ class GuideController extends Controller
         $this->guard($event);
         $counts = GuideItem::where('event_id', $event->id)->selectRaw('kind, count(*) n')->groupBy('kind')->pluck('n', 'kind');
         $myRegion = $user ? $this->myRegion($user) : null;
+        $myRoom = $user ? self::myRoom($event, $user->id) : null;
 
         return $this->ok($this->summary($event) + [
             'sections' => collect(GuidePresenter::kinds())->map(fn ($k) => $k + ['count' => (int) ($counts[$k['kind']] ?? 0)])->values(),
             'my_region' => $myRegion,
             'signed_in' => $user !== null,
-            'my_stays' => $myRegion
-                ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')->where('region', $myRegion)->with('contacts.user.profile')->orderBy('sort')->get()
-                    ->map(fn ($i) => GuidePresenter::item($i, $event))->values()
-                : [],
+            // The hostel this person was given a bed in comes first, then the others for their prant.
+            'my_room' => $myRoom,
+            'my_stays' => collect($myRoom['item'] ?? null ? [$myRoom['item']] : [])->merge($myRegion
+                ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')->where('region', $myRegion)
+                    ->when($myRoom['item'] ?? null, fn ($q) => $q->whereKeyNot($myRoom['item']['id']))
+                    ->with('contacts.user.profile')->orderBy('sort')->get()
+                    ->map(fn ($i) => GuidePresenter::item($i, $event))
+                : [])->values(),
             'campus_map' => GuidePresenter::campusMap($event),
             'open_tickets' => $user ? HelpRequest::where('event_id', $event->id)->where('raised_by', $user->id)->whereNotIn('status', ['resolved', 'closed'])->count() : 0,
             'help_categories' => collect(HelpRequest::CATEGORIES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
@@ -63,10 +68,32 @@ class GuideController extends Controller
             ->when($kind === 'session', fn ($q) => $q->orderByRaw('starts_at is null')->orderBy('starts_at'))
             ->orderBy('sort')->orderBy('id')->get();
 
+        $user = $request->user('sanctum');
+
         return $this->ok($items->map(fn ($i) => GuidePresenter::item($i, $event))->values(), meta: [
             'kind' => $kind,
+            'my_room' => $kind === 'stay' && $user ? self::myRoom($event, $user->id) : null,
             'regions' => $kind === 'stay' ? $items->groupBy('region')->map(fn ($g, $r) => ['region' => $r, 'count' => $g->count()])->sortKeys()->values() : null,
         ]);
+    }
+
+    /** "Your stay: Boys Hostel, Room 4" with the hostel's guide page (Pramukh, map), when a bed was given. */
+    public static function myRoom(Event $event, int $userId): ?array
+    {
+        $a = \App\Models\RoomAllocation::where('event_id', $event->id)->where('user_id', $userId)->whereNull('checked_out_at')
+            ->with('room.stay.guideItem.contacts.user.profile')->first();
+        if (! $a || ! $a->room?->stay) {
+            return null;
+        }
+        $item = $a->room->stay->guideItem;
+
+        return [
+            'stay' => $a->room->stay->name,
+            'room' => $a->room->name,
+            'address' => $a->room->stay->address,
+            'checked_in' => $a->checked_in_at !== null,
+            'item' => $item ? GuidePresenter::item($item, $event) : null,
+        ];
     }
 
     private function summary(Event $e): array

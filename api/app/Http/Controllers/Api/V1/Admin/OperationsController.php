@@ -10,6 +10,7 @@ use App\Models\EventAnnouncement;
 use App\Models\EventDuty;
 use App\Models\EventStaff;
 use App\Models\EventTeam;
+use App\Models\EventTeamMember;
 use App\Models\HelpRequest;
 use App\Models\MemberProfile;
 use App\Services\DutyPresenter;
@@ -27,20 +28,46 @@ class OperationsController extends Controller
 
     // ---- Teams ---------------------------------------------------------------
 
+    /**
+     * Duties follow the conference structure: each ghat with its heads, its departments with their
+     * Pramukh and members, and how the tasks given to each are going. Plain teams (small events) too.
+     */
     public function teams(Request $request, Event $event)
     {
         $this->guard($request, $event);
-        $teams = EventTeam::where('event_id', $event->id)->with('lead.profile')->withCount([
+        $teams = EventTeam::where('event_id', $event->id)->with(['lead.profile', 'members.user.profile'])->withCount([
             'duties as duties_count' => fn ($q) => $q->where('status', '!=', 'cancelled'),
             'duties as done_count' => fn ($q) => $q->where('status', 'done'),
             'duties as problem_count' => fn ($q) => $q->whereIn('status', ['blocked', 'declined']),
-        ])->orderBy('name')->get();
+        ])->orderBy('sort')->orderBy('name')->get();
 
-        return $this->ok($teams->map(fn ($t) => [
-            'id' => $t->id, 'name' => $t->name, 'description' => $t->description,
+        $person = fn (EventTeamMember $m) => [
+            'id' => $m->id, 'user_id' => $m->user_id, 'name' => $m->user?->profile?->full_name ?: $m->name,
+            'member_id' => $m->user?->profile?->member_id, 'mobile' => $m->mobile ?: $m->user?->mobile,
+            'role' => $m->role, 'role_label' => EventTeamMember::ROLES[$m->role] ?? $m->role, 'signed_in' => $m->user_id !== null,
+        ];
+        $node = fn (EventTeam $t, array $headRoles) => [
+            'id' => $t->id, 'name' => $t->name, 'kind' => $t->kind, 'color' => $t->color,
+            'description' => $t->description,
+            'heads' => $t->members->whereIn('role', $headRoles)->values()->map($person),
+            'members' => $t->members->sortBy(fn ($m) => [array_search($m->role, array_keys(EventTeamMember::ROLES)), $m->sort])->values()->map($person),
             'lead' => $t->lead ? ['name' => $t->lead->profile?->full_name, 'member_id' => $t->lead->profile?->member_id] : null,
             'duties' => $t->duties_count, 'done' => $t->done_count, 'problems' => $t->problem_count,
-        ]));
+        ];
+
+        $children = $teams->whereNotNull('parent_id')->groupBy('parent_id');
+
+        return $this->ok($teams->whereNull('parent_id')->values()->map(function (EventTeam $t) use ($node, $children) {
+            $deps = ($children[$t->id] ?? collect())->values()->map(fn ($d) => $node($d, ['pramukh', 'saha_pramukh']));
+            $row = $node($t, EventTeam::HEAD_ROLES);
+            $row['departments'] = $deps;
+            // Totals for the ghat include its departments.
+            foreach (['duties', 'done', 'problems'] as $k) {
+                $row[$k] += $deps->sum($k);
+            }
+
+            return $row;
+        }));
     }
 
     public function storeTeam(Request $request, Event $event)
@@ -98,14 +125,26 @@ class OperationsController extends Controller
     {
         $data = $this->validateDuty($request);
         $data += $request->validate([
-            'member_ids' => ['required', 'array', 'min:1', 'max:200'],
+            'member_ids' => ['required_without:team_member_ids', 'array', 'max:200'],
             'member_ids.*' => ['string', 'exists:member_profiles,member_id'],
+            'team_member_ids' => ['required_without:member_ids', 'array', 'max:200'],
+            'team_member_ids.*' => ['integer'],
             'force' => ['sometimes', 'boolean'],
         ]);
         $this->guard($request, $event);
 
-        $people = MemberProfile::whereIn('member_id', $data['member_ids'])->with('user')->get();
-        $allowed = $this->events->participantIds($event);
+        $eventTeamIds = EventTeam::where('event_id', $event->id)->pluck('id');
+        $fromTeam = EventTeamMember::whereIn('id', $data['team_member_ids'] ?? [])->whereIn('team_id', $eventTeamIds)->get();
+        $notSignedIn = $fromTeam->whereNull('user_id');
+        if ($notSignedIn->isNotEmpty()) {
+            throw new ApiException('NOT_SIGNED_UP', 'Not signed in to the app yet, so tasks cannot reach them: '.$notSignedIn->pluck('name')->implode(', ').'.', 422);
+        }
+        $people = MemberProfile::where(fn ($q) => $q->whereIn('member_id', $data['member_ids'] ?? [])->orWhereIn('user_id', $fromTeam->pluck('user_id')))->with('user')->get();
+        if ($people->isEmpty()) {
+            throw new ApiException('NO_PEOPLE', 'Choose who gets this task.', 422);
+        }
+        // Registered people, event staff and everyone in the conference team.
+        $allowed = $this->events->participantIds($event)->merge(EventTeamMember::whereIn('team_id', $eventTeamIds)->whereNotNull('user_id')->pluck('user_id'));
         $outsiders = $people->reject(fn ($p) => $allowed->contains($p->user_id));
         if ($outsiders->isNotEmpty()) {
             throw new ApiException('NOT_PARTICIPANT', 'Not registered for this event or on its team: '.$outsiders->pluck('full_name')->implode(', ').'.', 422);
@@ -122,10 +161,10 @@ class OperationsController extends Controller
         }
 
         $team = isset($data['team_id']) ? EventTeam::where('event_id', $event->id)->findOrFail($data['team_id']) : null;
-        $created = DB::transaction(fn () => $people->map(fn ($p) => EventDuty::create(collect($data)->except(['member_ids', 'force', 'reporting_member_id'])->all() + [
+        $created = DB::transaction(fn () => $people->map(fn ($p) => EventDuty::create(collect($data)->except(['member_ids', 'team_member_ids', 'force', 'reporting_member_id'])->all() + [
             'event_id' => $event->id,
             'assignee_id' => $p->user_id,
-            'reporting_user_id' => $this->reportingId($data) ?? $team?->lead_user_id,
+            'reporting_user_id' => $this->reportingId($data) ?? $this->headOf($team),
             'assigned_by' => $request->user()->id,
             'status' => 'assigned',
         ])));
@@ -262,6 +301,19 @@ class OperationsController extends Controller
         }
 
         return $data;
+    }
+
+    /** Who a task in this team reports to: its lead, else its Pramukh, else the head of its ghat. */
+    private function headOf(?EventTeam $team): ?int
+    {
+        if (! $team) {
+            return null;
+        }
+        $roles = $team->parent_id ? ['pramukh', 'saha_pramukh'] : EventTeam::HEAD_ROLES;
+
+        return $team->lead_user_id
+            ?? EventTeamMember::where('team_id', $team->id)->whereIn('role', $roles)->whereNotNull('user_id')->orderByRaw("role = 'pramukh' desc, role = 'ghat_pramukh' desc")->value('user_id')
+            ?? ($team->parent_id ? $this->headOf($team->parent) : null);
     }
 
     private function reportingId(array $data): ?int

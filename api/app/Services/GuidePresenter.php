@@ -16,6 +16,8 @@ class GuidePresenter
         return [
             'id' => $i->id,
             'kind' => $i->kind,
+            // Accommodation linked to a hostel under Logistics → Stay.
+            'stay_id' => $i->stay_id,
             'title' => $i->title,
             'subtitle' => $i->subtitle,
             'region' => $i->region,

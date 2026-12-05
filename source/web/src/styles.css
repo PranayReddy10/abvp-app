@@ -743,3 +743,4 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .campus-card img { width: 84px; height: 64px }
 }
 @media (prefers-reduced-motion: reduce) { .campus-pin.hot i { animation: none } }
+.my-room { display: flex; align-items: center; gap: 16px; flex-wrap: wrap }
