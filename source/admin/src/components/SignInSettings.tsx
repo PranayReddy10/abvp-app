@@ -4,13 +4,14 @@ import { useAuth } from '../auth'
 import { useFetch } from '../useFetch'
 import { ErrorBox, Skeleton } from './ui'
 
-type Driver = 'msg91' | 'twofactor' | 'log'
+type Driver = 'msg91' | 'twofactor' | 'smsalert' | 'log'
 
 interface SignIn {
   otp_enabled: boolean
   sms_driver: Driver
   msg91: { template_id: string | null; key_hint: string | null; has_key: boolean }
   twofactor: { template: string | null; key_hint: string | null; has_key: boolean }
+  smsalert: { sender: string | null; text: string | null; key_hint: string | null; has_key: boolean }
   google_enabled: boolean
   admins_with_password: number
 }
@@ -25,6 +26,9 @@ export default function SignInSettings() {
   const [template, setTemplate] = useState('')
   const [tfKey, setTfKey] = useState('')
   const [tfTemplate, setTfTemplate] = useState('')
+  const [saKey, setSaKey] = useState('')
+  const [saSender, setSaSender] = useState('')
+  const [saText, setSaText] = useState('')
   const [testTo, setTestTo] = useState('')
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [err, setErr] = useState<unknown>(null)
@@ -32,27 +36,27 @@ export default function SignInSettings() {
 
   useEffect(() => {
     if (!data) return
-    setOtp(data.otp_enabled); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? ''); setTfTemplate(data.twofactor?.template ?? '')
+    setOtp(data.otp_enabled); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? ''); setTfTemplate(data.twofactor?.template ?? ''); setSaSender(data.smsalert?.sender ?? ''); setSaText(data.smsalert?.text ?? '')
   }, [data])
 
   if (!data) return <section className="card settings-card"><h3 style={{ margin: 0 }}>Sign-in</h3><ErrorBox error={error} />{!error && <Skeleton rows={4} />}</section>
 
-  const changed = otp !== data.otp_enabled || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '') || tfKey !== '' || tfTemplate !== (data.twofactor?.template ?? '')
+  const changed = otp !== data.otp_enabled || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '') || tfKey !== '' || tfTemplate !== (data.twofactor?.template ?? '') || saKey !== '' || saSender !== (data.smsalert?.sender ?? '') || saText !== (data.smsalert?.text ?? '')
   const lockRisk = !otp && !me?.has_password
 
   async function save(e: FormEvent) {
     e.preventDefault()
     setBusy('save'); setErr(null); setMsg('')
     try {
-      await api.put('/admin/settings/sign-in', { otp_enabled: otp, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate })
-      setKey(''); setTfKey(''); setMsg('Saved.'); reload()
+      await api.put('/admin/settings/sign-in', { otp_enabled: otp, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate, smsalert_key: saKey || undefined, smsalert_sender: saSender, smsalert_text: saText })
+      setKey(''); setTfKey(''); setSaKey(''); setMsg('Saved.'); reload()
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
 
   async function test() {
     setBusy('test'); setErr(null); setMsg('')
     try {
-      const r = await api.post<{ message: string }>('/admin/settings/sign-in/test-sms', { mobile: testTo, driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate || undefined })
+      const r = await api.post<{ message: string }>('/admin/settings/sign-in/test-sms', { mobile: testTo, driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate || undefined, smsalert_key: saKey || undefined, smsalert_sender: saSender || undefined, smsalert_text: saText || undefined })
       setMsg(r.data.message)
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
@@ -65,7 +69,7 @@ export default function SignInSettings() {
           <p className="muted" style={{ margin: '4px 0 0' }}>How members and admins sign in to the app, the website and this panel.</p>
         </div>
         <span className={`pill ${data.otp_enabled ? (data.sms_driver !== 'log' ? 'info' : 'mute') : 'bad'}`}>
-          {!data.otp_enabled ? 'Codes off' : data.sms_driver === 'msg91' ? 'SMS · MSG91' : data.sms_driver === 'twofactor' ? 'SMS · 2Factor' : 'Codes in server log'}
+          {!data.otp_enabled ? 'Codes off' : data.sms_driver === 'msg91' ? 'SMS · MSG91' : data.sms_driver === 'twofactor' ? 'SMS · 2Factor' : data.sms_driver === 'smsalert' ? 'SMS · SMS Alert' : 'Codes in server log'}
         </span>
       </div>
 
@@ -96,6 +100,11 @@ export default function SignInSettings() {
               <input type="radio" name="sms" checked={driver === 'twofactor'} onChange={() => setDriver('twofactor')} />
               <b>SMS through 2Factor</b>
               <span className="muted">Real SMS through 2factor.in. Needs a 2Factor API key and an approved OTP SMS template.</span>
+            </label>
+            <label className={`choice ${driver === 'smsalert' ? 'on' : ''}`}>
+              <input type="radio" name="sms" checked={driver === 'smsalert'} onChange={() => setDriver('smsalert')} />
+              <b>SMS through SMS Alert</b>
+              <span className="muted">Real SMS through smsalert.co.in. Needs the API key, a DLT sender ID and the approved OTP message.</span>
             </label>
             <label className={`choice ${driver === 'log' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'log'} onChange={() => setDriver('log')} />
@@ -145,7 +154,34 @@ export default function SignInSettings() {
               </div>
             </div>
           )}
-          {driver === 'log' && <div className="hint-box">Use this only while testing. Switch to MSG91 or 2Factor before members start signing in.</div>}
+          {driver === 'smsalert' && (
+            <div className="settings-fields">
+              <div className="field">
+                <label htmlFor="sa-key">SMS Alert API key</label>
+                <input id="sa-key" className="input" type="password" autoComplete="off" value={saKey} onChange={(e) => setSaKey(e.target.value.trim())}
+                  placeholder={data.smsalert?.has_key ? `Saved (${data.smsalert.key_hint}) – type only to replace` : 'From SMS Alert → Developers / API key'} />
+              </div>
+              <div className="field">
+                <label htmlFor="sa-sender">Sender ID</label>
+                <input id="sa-sender" className="input mono" autoComplete="off" maxLength={11} value={saSender} onChange={(e) => setSaSender(e.target.value.trim())} placeholder="e.g. ABVPCN" />
+                <small className="muted">The DLT-approved sender ID (header) shown in your SMS Alert account.</small>
+              </div>
+              <div className="field">
+                <label htmlFor="sa-text">OTP message</label>
+                <textarea id="sa-text" className="input" rows={3} value={saText} onChange={(e) => setSaText(e.target.value)} placeholder="{otp} is your ABVP Connect login code. Do not share it with anyone." />
+                <small className="muted">Must match your DLT-approved template <b>word for word</b>; write <code>{'{otp}'}</code> where the template has its variable.</small>
+                {saText && !saText.includes('{otp}') && <small className="bad-text">Add {'{otp}'} where the code goes.</small>}
+              </div>
+              <div className="field">
+                <label htmlFor="sa-test">Send a test SMS to</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input id="sa-test" className="input" inputMode="tel" placeholder="98480 12345" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
+                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!saKey && !data.smsalert?.has_key) || !saSender || !saText.includes('{otp}')} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
+                </div>
+              </div>
+            </div>
+          )}
+          {driver === 'log' && <div className="hint-box">Use this only while testing. Switch to MSG91, 2Factor or SMS Alert before members start signing in.</div>}
         </>
       )}
 

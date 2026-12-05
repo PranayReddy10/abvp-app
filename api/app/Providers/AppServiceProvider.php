@@ -21,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(SmsSender::class, fn () => match (\App\Services\SignInSettings::smsDriver()) {
             'msg91' => new Msg91SmsSender,
             'twofactor' => new \App\Services\Sms\TwoFactorSmsSender,
+            'smsalert' => new \App\Services\Sms\SmsAlertSender,
             default => new LogSmsSender,
         });
     }

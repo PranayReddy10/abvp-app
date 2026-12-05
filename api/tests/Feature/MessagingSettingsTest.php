@@ -62,6 +62,25 @@ class MessagingSettingsTest extends TestCase
         $this->postJson('/api/v1/admin/settings/mail/test', ['to' => 'someone@example.com'])->assertOk();
     }
 
+    public function test_codes_go_out_through_sms_alert(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'smsalert', 'smsalert_key' => 'k-123456789', 'smsalert_sender' => 'ABVPCN', 'smsalert_text' => 'Your code is 123'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'SMSALERT_TEXT');
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'smsalert', 'smsalert_key' => 'k-123456789', 'smsalert_sender' => 'ABVPCN',
+            'smsalert_text' => '{otp} is your ABVP Connect login code.'])
+            ->assertOk()->assertJsonPath('data.sms_driver', 'smsalert')->assertJsonPath('data.smsalert.sender', 'ABVPCN')->assertJsonPath('data.smsalert.has_key', true);
+
+        Http::fake(['www.smsalert.co.in/*' => Http::sequence()->push(['status' => 'success', 'description' => ['batchid' => '1']])->push(['status' => 'error', 'description' => 'Invalid Sender'])]);
+        $this->app->forgetInstance(SmsSender::class);
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876533333'])->assertOk();
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://www.smsalert.co.in/api/push.json') && $r['mobileno'] === '9876533333'
+            && $r['sender'] === 'ABVPCN' && preg_match('/^\d{6} is your ABVP Connect login code\.$/', $r['text']));
+
+        $this->postJson('/api/v1/admin/settings/sign-in/test-sms', ['mobile' => '9876533333', 'driver' => 'smsalert'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'SMS_TEST_FAILED');
+    }
+
     public function test_codes_go_out_through_2factor(): void
     {
         Sanctum::actingAs($this->admin());

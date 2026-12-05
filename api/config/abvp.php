@@ -26,6 +26,12 @@ return [
             'api_key' => env('TWOFACTOR_API_KEY'),
             'template' => env('TWOFACTOR_TEMPLATE'),
         ],
+        // "smsalert" sends through SMS Alert (smsalert.co.in).
+        'smsalert' => [
+            'api_key' => env('SMSALERT_API_KEY'),
+            'sender' => env('SMSALERT_SENDER'),
+            'text' => env('SMSALERT_TEXT'),
+        ],
     ],
 
     // Disk for member photos and documents. Use "spaces" in production.

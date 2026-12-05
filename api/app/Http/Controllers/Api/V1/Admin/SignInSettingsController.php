@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\SignInSettings;
 use App\Services\Sms\Msg91SmsSender;
+use App\Services\Sms\SmsAlertSender;
 use App\Services\Sms\TwoFactorSmsSender;
 use App\Support\ApiException;
 use App\Support\Mobile;
@@ -41,6 +42,12 @@ class SignInSettingsController extends Controller
             'apple_enabled' => SignInSettings::appleEnabled(),
             'apple_bundle_id' => SignInSettings::appleBundleId(),
             'password_reset' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
+            'smsalert' => (function () {
+                $sa = SignInSettings::smsAlert();
+                $k = $sa['api_key'];
+
+                return ['sender' => $sa['sender'], 'text' => $sa['text'], 'key_hint' => $k ? substr($k, 0, 4).'…'.substr($k, -4) : null, 'has_key' => (bool) $k];
+            })(),
             'membership_needs_approval' => SignInSettings::membershipNeedsApproval(),
             'admins_with_password' => \App\Models\User::whereNotNull('password')
                 ->whereHas('roleAssignments')->count(),
@@ -57,6 +64,9 @@ class SignInSettingsController extends Controller
             'msg91_template' => ['nullable', 'string', 'max:60'],
             'twofactor_key' => ['nullable', 'string', 'max:120'],
             'twofactor_template' => ['sometimes', 'nullable', 'string', 'max:60'],
+            'smsalert_key' => ['nullable', 'string', 'max:120'],
+            'smsalert_sender' => ['sometimes', 'nullable', 'string', 'max:11'],
+            'smsalert_text' => ['sometimes', 'nullable', 'string', 'max:300'],
             'membership_needs_approval' => ['sometimes', 'boolean'],
             'google_web_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
@@ -93,6 +103,17 @@ class SignInSettingsController extends Controller
                     throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key and the OTP SMS template name. Without a template 2Factor sends a voice call instead of an SMS.', 422);
                 }
             }
+            if ($data['sms_driver'] === 'smsalert') {
+                $sa = SignInSettings::smsAlert();
+                $pick = fn ($f, $k) => array_key_exists($f, $data) ? trim((string) $data[$f]) : $sa[$k];
+                $text = $pick('smsalert_text', 'text');
+                if (! (($data['smsalert_key'] ?? null) ?: $sa['api_key']) || ! $pick('smsalert_sender', 'sender') || ! $text) {
+                    throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key, sender ID and the approved OTP message.', 422);
+                }
+                if (! str_contains($text, '{otp}')) {
+                    throw new ApiException('SMSALERT_TEXT', 'Put {otp} in the message where the code goes.', 422);
+                }
+            }
             $values['sms.driver'] = $data['sms_driver'];
         }
         if (! empty($data['msg91_key'])) {
@@ -106,6 +127,14 @@ class SignInSettingsController extends Controller
         }
         if (array_key_exists('twofactor_template', $data)) {
             $values['sms.twofactor_template'] = trim((string) $data['twofactor_template']) ?: null;
+        }
+        if (! empty($data['smsalert_key'])) {
+            $values['sms.smsalert_key_secret'] = trim($data['smsalert_key']);
+        }
+        foreach (['smsalert_sender' => 'sms.smsalert_sender', 'smsalert_text' => 'sms.smsalert_text'] as $f => $k) {
+            if (array_key_exists($f, $data)) {
+                $values[$k] = trim((string) $data[$f]) ?: null;
+            }
         }
         foreach (['google_web_client_id' => 'google.web_client_id', 'google_ios_client_id' => 'google.ios_client_id'] as $f => $k) {
             if (array_key_exists($f, $data)) {
@@ -134,8 +163,24 @@ class SignInSettingsController extends Controller
     public function testSms(Request $request)
     {
         $this->authorizeIn('settings.manage');
-        $request->validate(['mobile' => ['required', 'string', 'max:20'], 'driver' => ['nullable', 'in:msg91,twofactor'], 'msg91_key' => ['nullable', 'string', 'max:120'], 'msg91_template' => ['nullable', 'string', 'max:60'], 'twofactor_key' => ['nullable', 'string', 'max:120'], 'twofactor_template' => ['nullable', 'string', 'max:60']]);
+        $request->validate(['mobile' => ['required', 'string', 'max:20'], 'driver' => ['nullable', 'in:msg91,twofactor,smsalert'], 'smsalert_key' => ['nullable', 'string', 'max:120'], 'smsalert_sender' => ['nullable', 'string', 'max:11'], 'smsalert_text' => ['nullable', 'string', 'max:300'], 'msg91_key' => ['nullable', 'string', 'max:120'], 'msg91_template' => ['nullable', 'string', 'max:60'], 'twofactor_key' => ['nullable', 'string', 'max:120'], 'twofactor_template' => ['nullable', 'string', 'max:60']]);
         $mobile = Mobile::normalize($request->input('mobile')) ?? throw new ApiException('INVALID_MOBILE', 'Enter a valid 10-digit Indian mobile number.');
+        if ($request->input('driver') === 'smsalert') {
+            $saved = SignInSettings::smsAlert();
+            $key = $request->input('smsalert_key') ?: $saved['api_key'];
+            $sender = $request->input('smsalert_sender') ?: $saved['sender'];
+            $text = $request->input('smsalert_text') ?: $saved['text'];
+            if (! $key || ! $sender || ! $text || ! str_contains($text, '{otp}')) {
+                throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key, sender ID and the approved OTP message with {otp}.', 422);
+            }
+            try {
+                (new SmsAlertSender($key, $sender, $text))->sendOtp($mobile, (string) random_int(100000, 999999));
+            } catch (\Throwable $e) {
+                throw new ApiException('SMS_TEST_FAILED', 'SMS Alert did not accept the message: '.str($e->getMessage())->limit(160), 422);
+            }
+
+            return $this->ok(['message' => 'Test SMS sent to '.Mobile::mask($mobile).'. If it does not arrive in a minute, check that the message matches your DLT template word for word.']);
+        }
         if ($request->input('driver') === 'twofactor') {
             $saved = SignInSettings::twoFactor();
             $key = $request->input('twofactor_key') ?: $saved['api_key'];

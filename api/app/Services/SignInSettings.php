@@ -10,7 +10,7 @@ use App\Models\Setting;
  */
 class SignInSettings
 {
-    public const DRIVERS = ['msg91', 'twofactor', 'log'];
+    public const DRIVERS = ['msg91', 'twofactor', 'smsalert', 'log'];
 
     public static function otpEnabled(): bool
     {
@@ -23,7 +23,19 @@ class SignInSettings
 
         $env = config('abvp.sms.driver');
 
-        return in_array($saved, self::DRIVERS, true) ? $saved : (in_array($env, ['msg91', 'twofactor'], true) ? $env : 'log');
+        return in_array($saved, self::DRIVERS, true) ? $saved : (in_array($env, ['msg91', 'twofactor', 'smsalert'], true) ? $env : 'log');
+    }
+
+    /** @return array{api_key: ?string, sender: ?string, text: ?string} */
+    public static function smsAlert(): array
+    {
+        $s = rescue(fn () => Setting::allValues(), [], false);
+
+        return [
+            'api_key' => ($s['sms.smsalert_key_secret'] ?? null) ?: config('abvp.sms.smsalert.api_key'),
+            'sender' => ($s['sms.smsalert_sender'] ?? null) ?: config('abvp.sms.smsalert.sender'),
+            'text' => ($s['sms.smsalert_text'] ?? null) ?: config('abvp.sms.smsalert.text'),
+        ];
     }
 
     /** @return array{api_key: ?string, template: ?string} */
