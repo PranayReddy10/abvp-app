@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import '../l10n.dart';
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2340,6 +2341,19 @@ class _ComposeScreenState extends State<ComposeScreen> {
   }
 }
 
+/// "Active now" (last 10 minutes), "Active 12 min ago", "Active 3 h ago", "Active yesterday",
+/// "Active 4 Dec". Null when the person has never signed in.
+String? activeLabel(Map p) {
+  if (p['active_now'] == true) return t('Active now');
+  final at = DateTime.tryParse((p['last_active_at'] ?? '') as String)?.toLocal();
+  if (at == null) return null;
+  final mins = DateTime.now().difference(at).inMinutes;
+  if (mins < 60) return t('Active {n} min ago', {'n': mins < 1 ? 1 : mins});
+  if (mins < 24 * 60) return t('Active {n} h ago', {'n': (mins / 60).round()});
+  if (mins < 48 * 60) return t('Active yesterday');
+  return t('Active {date}', {'date': DateFormat('d MMM').format(at)});
+}
+
 void openMember(BuildContext context, Session session, String memberId) =>
     Navigator.push(
       context,
@@ -2612,6 +2626,39 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                       style: const TextStyle(
                                         color: AppColors.muted,
                                       ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          if (activeLabel(p) != null)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 4),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 8,
+                                    height: 8,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: p['active_now'] == true
+                                          ? AppColors.ok
+                                          : AppColors.muted.withValues(
+                                              alpha: 0.5,
+                                            ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    activeLabel(p)!,
+                                    style: TextStyle(
+                                      color: p['active_now'] == true
+                                          ? AppColors.ok
+                                          : AppColors.muted,
+                                      fontWeight: p['active_now'] == true
+                                          ? FontWeight.w700
+                                          : FontWeight.w500,
+                                      fontSize: 13,
                                     ),
                                   ),
                                 ],

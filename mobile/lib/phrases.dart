@@ -3,6 +3,11 @@
 part of 'l10n.dart';
 
 const _phrases = <String, List<String>>{
+  'Active now': ['अभी सक्रिय', 'ఇప్పుడు యాక్టివ్'],
+  'Active {n} min ago': ['{n} मिनट पहले सक्रिय', '{n} నిమిషాల క్రితం యాక్టివ్'],
+  'Active {n} h ago': ['{n} घंटे पहले सक्रिय', '{n} గంటల క్రితం యాక్టివ్'],
+  'Active yesterday': ['कल सक्रिय', 'నిన్న యాక్టివ్'],
+  'Active {date}': ['{date} को सक्रिय', '{date}న యాక్టివ్'],
   'Apple did not return a sign-in token. Try again or use your mobile number.': ['Apple ने साइन-इन टोकन नहीं दिया। फिर कोशिश करें या अपना मोबाइल नंबर इस्तेमाल करें।', 'Apple సైన్-ఇన్ టోకెన్ ఇవ్వలేదు. మళ్లీ ప్రయత్నించండి లేదా మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
   'Apple sign-in did not finish. Try again or use your mobile number.': ['Apple साइन-इन पूरा नहीं हुआ। फिर कोशिश करें या अपना मोबाइल नंबर इस्तेमाल करें।', 'Apple సైన్-ఇన్ పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి లేదా మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
   'Apple sign-in is not available on this device. Use your mobile number.': ['इस डिवाइस पर Apple साइन-इन उपलब्ध नहीं है। अपना मोबाइल नंबर इस्तेमाल करें।', 'ఈ పరికరంలో Apple సైన్-ఇన్ అందుబాటులో లేదు. మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
