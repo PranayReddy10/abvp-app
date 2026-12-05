@@ -89,6 +89,7 @@ export interface Hub extends GuideSummary {
   open_tickets: number
   campus_map?: CampusMap | null
   /** The bed this person was given: hostel, room and its guide page (Pramukh to call). */
+  my_pickup?: MyPickup | null
   my_room?: { stay: string; room: string; address: string | null; checked_in: boolean; item: GuideItem | null } | null
 }
 
@@ -131,4 +132,12 @@ export interface Delegate {
   }
   prefill: { full_name: string | null; first_name?: string | null; surname?: string | null; mobile?: string | null; email?: string | null; responsibility?: string | null; gender: string | null; prant: string | null; institution: string | null }
   options: { prants: string[]; arrival_points: string[]; modes: { key: string; label: string }[]; food: { key: string; label: string }[] }
+}
+
+export interface MyPickup {
+  status: 'waiting' | 'assigned' | 'picked_up'
+  arrival_point: string | null; arriving_at: string | null
+  vehicle: { name: string; number: string | null; pickup_point: string | null; pickup_item_id: number | null; map_url: string | null; departs_at: string | null; incharge_name: string | null; incharge_phone: string | null } | null
+  volunteer: { name: string; phone: string | null } | null
+  note: string | null
 }

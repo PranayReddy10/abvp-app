@@ -301,6 +301,20 @@ class ConferenceDashboardTest extends TestCase
         $tid = \App\Models\EventTravel::where('user_id', $driver->id)->value('id');
         $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $van->id, 'travel_ids' => [$tid]])->assertOk();
         $this->assertTrue((bool) \App\Models\EventTravel::find($tid)->needs_pickup);
+
+        // The delegate sees their pickup at the top of the guide and of Transport.
+        Sanctum::actingAs($flyer);
+        $this->getJson("/api/v1/events/{$event->id}/guide")->assertJsonPath('data.my_pickup.status', 'waiting')
+            ->assertJsonPath('data.my_pickup.arrival_point', 'RGI Airport');
+        $van->update(['vehicle_number' => 'TS09AB1234', 'pickup_point' => 'Gate 2', 'driver_name' => 'Suresh', 'driver_phone' => '9000000011']);
+        Sanctum::actingAs($admin);
+        $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $van->id, 'travel_ids' => [\App\Models\EventTravel::where('user_id', $flyer->id)->value('id')]])->assertOk();
+        Sanctum::actingAs($flyer);
+        $this->getJson("/api/v1/events/{$event->id}/guide/arrival")->assertOk()
+            ->assertJsonPath('meta.my_pickup.status', 'assigned')
+            ->assertJsonPath('meta.my_pickup.vehicle.number', 'TS09AB1234')
+            ->assertJsonPath('meta.my_pickup.vehicle.pickup_point', 'Gate 2')
+            ->assertJsonPath('meta.my_pickup.vehicle.incharge_name', 'Suresh');
     }
 
     public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void

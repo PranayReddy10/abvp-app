@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, KIND, Orbs, Reveal, Skeleton, fmtDate, grad, telHref, useCountdown, waHref } from '../components/ui'
-import type { Contact, Delegate, GuideItem, Hub } from '../types'
+import type { Contact, Delegate, GuideItem, Hub, MyPickup } from '../types'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
 
@@ -51,6 +51,7 @@ export function GuideHub() {
         </div>
       </section>
       <div className="wrap" style={{ marginTop: -60, position: 'relative', zIndex: 3 }}>
+        {hub.my_pickup && <Reveal><PickupCard p={hub.my_pickup} onClick={() => navigate(`/guide/${id}/arrival`)} /></Reveal>}
         <Reveal>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', cursor: 'pointer' }} onClick={() => navigate(`/guide/${id}/stay`)}>
             <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay') }}><Icon name="bed" size={26} /></span>
@@ -216,7 +217,8 @@ export function GuideSection() {
   const allowed = !!dele.data?.registration
   const { data, error } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
   // The Campus section starts with the campus map.
-  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay') ? `/events/${id}/guide` : null)
+  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay' || kind === 'arrival') ? `/events/${id}/guide` : null)
+  const myPickup = kind === 'arrival' ? campus.data?.my_pickup ?? null : null
   const myRoom = kind === 'stay' ? campus.data?.my_room ?? null : null
   const roomLead = myRoom?.item?.contacts.find((c) => c.is_lead)
   const [open, setOpen] = useState<GuideItem | null>(null)
@@ -374,6 +376,7 @@ export function GuideSection() {
             <Icon name="arrow" />
           </Link>
         )}
+        {myPickup && <PickupCard p={myPickup} />}
         {myRoom && (
           <div className="card my-room" style={{ marginBottom: 22, cursor: myRoom.item ? 'pointer' : undefined }} onClick={() => myRoom.item && setOpen(myRoom.item)}>
             <span className="tile ic" style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay'), flex: 'none' }}><Icon name="bed" size={24} /></span>
@@ -402,6 +405,33 @@ export function GuideSection() {
 const IST = 'Asia/Kolkata'
 const istDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
 const istTime = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
+/** "Your pickup": the vehicle coming for this delegate, where to wait and whom to call. */
+function PickupCard({ p, onClick }: { p: MyPickup; onClick?: () => void }) {
+  const v = p.vehicle
+  const call = v?.incharge_phone ? { name: v.incharge_name ?? 'In charge', phone: v.incharge_phone } : p.volunteer?.phone ? { name: p.volunteer.name, phone: p.volunteer.phone } : null
+  const when = (iso: string) => `${istDayLabel(iso)}, ${istTime(iso)}`
+  return (
+    <div className="card my-room" style={{ marginBottom: 16, cursor: onClick ? 'pointer' : undefined }} onClick={onClick}>
+      <span className="tile ic" style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', color: '#fff', background: grad('arrival'), flex: 'none' }}><Icon name="bus" size={24} /></span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <small style={{ color: KIND.arrival?.b, fontWeight: 800, letterSpacing: '.06em' }}>YOUR PICKUP{p.status === 'picked_up' ? ' · PICKED UP' : ''}</small>
+        {v ? <>
+          <div style={{ fontWeight: 800, fontSize: 19 }}>{v.name}{v.number && <span className="mono" style={{ fontSize: 15, marginLeft: 8, padding: '2px 8px', borderRadius: 6, background: 'var(--soft, rgba(0,0,0,.06))' }}>{v.number}</span>}</div>
+          <div className="muted">{[v.pickup_point && `Wait at ${v.pickup_point}`, v.departs_at && `leaves ${when(v.departs_at)}`].filter(Boolean).join(' · ')}</div>
+          {v.incharge_name && <div className="muted">In charge: <b style={{ color: 'var(--ink)' }}>{v.incharge_name}</b>{v.incharge_phone ? ` · ${v.incharge_phone}` : ''}</div>}
+          {v.map_url && <a href={v.map_url} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} style={{ fontSize: 14, fontWeight: 700 }}>Open pickup point on map</a>}
+        </> : <>
+          <div style={{ fontWeight: 800, fontSize: 19 }}>A vehicle will pick you up</div>
+          <div className="muted">{[p.arrival_point && `From ${p.arrival_point}`, p.arriving_at && when(p.arriving_at)].filter(Boolean).join(' · ')}. The vehicle and where to wait will show here once it is given.</div>
+        </>}
+        {p.volunteer && <div className="muted">Volunteer: <b style={{ color: 'var(--ink)' }}>{p.volunteer.name}</b>{p.volunteer.phone ? ` · ${p.volunteer.phone}` : ''}</div>}
+        {p.note && <div className="muted">{p.note}</div>}
+      </div>
+      {call && <a className="call" href={telHref(call.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${call.name}`}><Icon name="phone" size={18} /></a>}
+    </div>
+  )
+}
+
 const istDayLabel = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso))
 
 /** Sessions day by day: Day 1, Day 2… tabs, then each time slot with the programme, the hall and who is addressing. */

@@ -46,6 +46,7 @@ class GuideController extends Controller
             'signed_in' => $user !== null,
             // The hostel this person was given a bed in comes first, then the others for their prant.
             'my_room' => $myRoom,
+            'my_pickup' => $user ? self::myPickup($event, $user->id) : null,
             'my_stays' => collect($myRoom['item'] ?? null ? [$myRoom['item']] : [])->merge($myRegion
                 ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')
                     ->when($myRoom['item'] ?? null, fn ($q) => $q->whereKeyNot($myRoom['item']['id']))
@@ -80,8 +81,39 @@ class GuideController extends Controller
         return $this->ok($out->values(), meta: [
             'kind' => $kind,
             'my_room' => $kind === 'stay' && $user ? self::myRoom($event, $user->id) : null,
+            'my_pickup' => $kind === 'arrival' && $user ? self::myPickup($event, $user->id) : null,
             'regions' => $kind === 'stay' ? $out->filter(fn ($i) => $i['region'])->groupBy('region')->map(fn ($g, $r) => ['region' => $r, 'count' => $g->count()])->sortKeys()->values() : null,
         ]);
+    }
+
+    /**
+     * The vehicle coming for this person: which one, its number, where to wait, when it leaves and
+     * the karyakarta in charge. Before a vehicle is given, says a pickup is arranged. Null when no
+     * pickup is needed (own vehicle) or no travel details were given.
+     */
+    public static function myPickup(Event $event, int $userId): ?array
+    {
+        $t = \App\Models\EventTravel::where('event_id', $event->id)->where('user_id', $userId)->with('vehicle.pickupItem', 'pickupBy.profile')->first();
+        if (! $t || (! $t->needs_pickup && ! $t->vehicle_id)) {
+            return null;
+        }
+        $v = $t->vehicle;
+
+        return [
+            'status' => $t->pickup_status === 'picked_up' ? 'picked_up' : ($v ? 'assigned' : 'waiting'),
+            'arrival_point' => $t->arrival_point,
+            'arriving_at' => $t->arriving_at?->toIso8601String(),
+            'vehicle' => $v ? [
+                'name' => $v->name, 'number' => $v->vehicle_number,
+                'pickup_point' => $v->pickup_point, 'pickup_item_id' => $v->pickup_item_id,
+                'map_url' => $v->pickupItem?->map_url,
+                'departs_at' => $v->departs_at?->toIso8601String(),
+                'incharge_name' => $v->driver_name, 'incharge_phone' => $v->driver_phone,
+            ] : null,
+            // A transport volunteer named for this person (Admin → person → pickup).
+            'volunteer' => $t->pickupBy ? ['name' => $t->pickupBy->profile?->full_name ?: $t->pickupBy->name, 'phone' => $t->pickupBy->mobile] : null,
+            'note' => $t->pickup_note,
+        ];
     }
 
     /** @return string[] the prants a stay page is for */
