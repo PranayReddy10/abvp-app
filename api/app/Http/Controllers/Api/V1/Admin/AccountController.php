@@ -110,6 +110,7 @@ class AccountController extends Controller
             'last_login_at' => $user->last_login_at?->toIso8601String(),
             // Members stay signed in for weeks; this moves every time they use the app or website.
             'last_seen_at' => $user->last_seen_at?->toIso8601String(),
+            'active_now' => \App\Http\Controllers\Api\V1\DirectoryController::activity($user)['active_now'],
             'profile' => $user->profile ? new ProfileResource($user->profile) : null,
             'application' => $user->application ? [
                 'status' => $user->application->status,

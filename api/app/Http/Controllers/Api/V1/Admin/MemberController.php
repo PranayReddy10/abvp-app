@@ -97,6 +97,7 @@ class MemberController extends Controller
                 'signed_up_at' => $u->created_at?->toIso8601String(),
                 'last_login_at' => $u->last_login_at?->toIso8601String(),
                 'last_seen_at' => $u->last_seen_at?->toIso8601String(),
+                'active_now' => \App\Http\Controllers\Api\V1\DirectoryController::activity($u)['active_now'],
                 'status' => $u->status,
             ]),
             meta: ['page' => $page->currentPage(), 'total' => $page->total(), 'last_page' => $page->lastPage()],

@@ -12,7 +12,7 @@ import { useFetch } from '../useFetch'
 interface Account {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; area: string | null
   institution: string | null; occupation: string | null; membership: string; member_id: string | null; profile_id: number | null
-  delegate: boolean; signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; status: string
+  delegate: boolean; signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; status: string
   verified?: boolean; photo_url?: string | null
 }
 
@@ -65,7 +65,7 @@ function Accounts() {
                     <td>{[a.institution, a.occupation].filter(Boolean).join(' · ') || <span className="muted">–</span>}</td>
                     <td>{a.status === 'suspended' && <div><span className="pill bad" style={{ marginBottom: 4 }}>Blocked</span></div>}<span className="mono" style={{ fontSize: 12.5 }}>{a.member_id ?? '–'}</span>{a.delegate && <div><span className="pill info" style={{ marginTop: 4 }}>Delegate</span></div>}</td>
                     <td>{fmtDate(a.signed_up_at)}</td>
-                    <td title={a.last_login_at ? `Last sign-in ${fmtDate(a.last_login_at)} ${fmtTime(a.last_login_at)}` : 'Never signed in'}>{latest(a.last_login_at, a.last_seen_at) ? fmtAgo(latest(a.last_login_at, a.last_seen_at)) : <span className="muted">–</span>}</td>
+                    <td title={a.last_login_at ? `Last sign-in ${fmtDate(a.last_login_at)} ${fmtTime(a.last_login_at)}` : 'Never signed in'}>{a.active_now ? <span className="active-now">Active now</span> : latest(a.last_login_at, a.last_seen_at) ? fmtAgo(latest(a.last_login_at, a.last_seen_at)) : <span className="muted">–</span>}</td>
                   </tr>
                 )
               })}
@@ -89,7 +89,7 @@ function Accounts() {
 interface AccountDetail {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; occupation: string | null
   gender: string | null; institution: string | null; status: string; has_password: boolean; google_linked: boolean; apple_linked?: boolean; mobile_verified: boolean
-  signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; profile: Profile | null
+  signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; profile: Profile | null
   application: { status: string; submitted_at: string | null; decision_note: string | null; office: string | null } | null
   roles: { label: string; org_unit: string }[]; events: { title: string; starts_at: string | null; kind: string; status: string }[]
   posts: number; can_manage: boolean; can_edit?: boolean; verified?: boolean; verified_at?: string | null
@@ -191,7 +191,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
       {p?.bio && <div className="dl"><span>About</span><b style={{ fontWeight: 500 }}>{p.bio}</b></div>}
       <div className="dl"><span>Sign-in</span><b>{[data.has_password ? 'Password' : null, data.google_linked ? 'Google' : null, data.apple_linked ? 'Apple' : null, 'SMS code'].filter(Boolean).join(' · ')}</b></div>
       <div className="dl"><span>Signed up</span><b>{fmtDate(data.signed_up_at)}</b></div>
-      <div className="dl"><span>Last sign-in · last active</span><b>{data.last_login_at ? `${fmtDate(data.last_login_at)} ${fmtTime(data.last_login_at)}` : 'never'} · {fmtAgo(latest(data.last_login_at, data.last_seen_at))}</b></div>
+      <div className="dl"><span>Last sign-in · last active</span><b>{data.last_login_at ? `${fmtDate(data.last_login_at)} ${fmtTime(data.last_login_at)}` : 'never'} · {data.active_now ? <span className="active-now">Active now</span> : `active ${fmtAgo(latest(data.last_login_at, data.last_seen_at))}`}</b></div>
       <div className="dl"><span>Events</span>{data.events.length === 0 ? <b>–</b> : data.events.map((e, i) => <b key={i}>{e.title} <span className="muted">({e.kind}, {e.status})</span></b>)}</div>
       <div className="dl"><span>Community posts</span><b>{data.posts}</b></div>
       {data.delegate && <DelegateBox id={id} d={data.delegate} canEdit={!!data.can_edit} onSaved={() => { reload(); onChanged() }} />}

@@ -146,6 +146,17 @@ class DirectoryController extends Controller
             'works_with_you' => $workContact,
             'social' => FeedController::counts($p->user, $viewer),
             'date_of_birth' => $canSee('date_of_birth') ? $p->date_of_birth?->toDateString() : null,
+        ] + self::activity($p->user);
+    }
+
+    /** Last sign-in or use of the app/website; "active now" within the last 10 minutes. */
+    public static function activity(User $u): array
+    {
+        $last = collect([$u->last_login_at, $u->last_seen_at])->filter()->max();
+
+        return [
+            'last_active_at' => $last?->toIso8601String(),
+            'active_now' => $last !== null && $last->gte(now()->subMinutes(10)),
         ];
     }
 }

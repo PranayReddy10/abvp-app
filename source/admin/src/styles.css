@@ -912,3 +912,7 @@ a.chip { text-decoration: none; color: inherit }
 .prant-options { display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden }
 .prant-options button { text-align: left; padding: 8px 12px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--ink) }
 .prant-options button:hover { background: color-mix(in srgb, var(--saffron) 10%, transparent) }
+
+/* Members: seen in the last 10 minutes. */
+.active-now { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 700; white-space: nowrap; }
+.active-now::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
