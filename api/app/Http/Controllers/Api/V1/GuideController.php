@@ -47,9 +47,10 @@ class GuideController extends Controller
             // The hostel this person was given a bed in comes first, then the others for their prant.
             'my_room' => $myRoom,
             'my_stays' => collect($myRoom['item'] ?? null ? [$myRoom['item']] : [])->merge($myRegion
-                ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')->where('region', $myRegion)
+                ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')
                     ->when($myRoom['item'] ?? null, fn ($q) => $q->whereKeyNot($myRoom['item']['id']))
                     ->with('contacts.user.profile')->orderBy('sort')->get()
+                    ->filter(fn ($i) => in_array($myRegion, self::regionsOf($i), true))
                     ->map(fn ($i) => GuidePresenter::item($i, $event))
                 : [])->values(),
             'campus_map' => GuidePresenter::campusMap($event),
@@ -69,12 +70,24 @@ class GuideController extends Controller
             ->orderBy('sort')->orderBy('id')->get();
 
         $user = $request->user('sanctum');
+        $out = $items->map(fn ($i) => GuidePresenter::item($i, $event));
+        if ($kind === 'stay') {
+            // A hostel shared by several prants is listed under each of them, so every prant's page
+            // (web and app alike filter by "region") shows it.
+            $out = $out->flatMap(fn ($i) => array_map(fn ($r) => ['region' => $r] + $i, $i['regions'] ?: [null]));
+        }
 
-        return $this->ok($items->map(fn ($i) => GuidePresenter::item($i, $event))->values(), meta: [
+        return $this->ok($out->values(), meta: [
             'kind' => $kind,
             'my_room' => $kind === 'stay' && $user ? self::myRoom($event, $user->id) : null,
-            'regions' => $kind === 'stay' ? $items->groupBy('region')->map(fn ($g, $r) => ['region' => $r, 'count' => $g->count()])->sortKeys()->values() : null,
+            'regions' => $kind === 'stay' ? $out->filter(fn ($i) => $i['region'])->groupBy('region')->map(fn ($g, $r) => ['region' => $r, 'count' => $g->count()])->sortKeys()->values() : null,
         ]);
+    }
+
+    /** @return string[] the prants a stay page is for */
+    public static function regionsOf(GuideItem $i): array
+    {
+        return $i->regions ?: ($i->region ? [$i->region] : []);
     }
 
     /** "Your stay: Boys Hostel, Room 4" with the hostel's guide page (Pramukh, map), when a bed was given. */

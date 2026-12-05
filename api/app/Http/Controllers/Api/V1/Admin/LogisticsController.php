@@ -44,8 +44,10 @@ class LogisticsController extends Controller
                 'allocated' => $allocated->count(),
                 'checked_in' => RoomAllocation::where('event_id', $event->id)->whereNotNull('checked_in_at')->whereNull('checked_out_at')->count(),
                 'waiting' => $needStay->diff($allocated)->count(),
+                // Prants to choose from for each hostel: ABVP's prants plus any state added under Areas.
+                'prants' => array_values(array_unique([...config('abvp.prants'), ...\App\Models\OrgUnit::where('type', 'state')->where('is_active', true)->pluck('name')->all()])),
                 'places' => $stays->map(fn ($s) => [
-                    'id' => $s->id, 'name' => $s->name, 'address' => $s->address, 'for_gender' => $s->for_gender,
+                    'id' => $s->id, 'name' => $s->name, 'address' => $s->address, 'for_gender' => $s->for_gender, 'prants' => $s->prants ?? [],
                     'beds' => $s->rooms->sum('capacity'),
                     'used' => $s->rooms->sum(fn ($r) => $r->allocations->whereNull('checked_out_at')->count()),
                     'rooms' => $s->rooms->map(fn ($r) => [
@@ -90,11 +92,14 @@ class LogisticsController extends Controller
             'room_prefix' => ['required', 'string', 'max:20'],
             'room_count' => ['required', 'integer', 'min:1', 'max:500'],
             'beds_per_room' => ['required', 'integer', 'min:1', 'max:200'],
+            'prants' => ['nullable', 'array', 'max:40'],
+            'prants.*' => ['nullable', 'string', 'max:80'],
         ]);
+        $data['prants'] = self::cleanPrants($data['prants'] ?? []);
         $this->guard($request, $event);
 
         $stay = DB::transaction(function () use ($event, $data) {
-            $stay = EventStay::create(['event_id' => $event->id] + collect($data)->only(['name', 'address', 'map_url', 'for_gender'])->all());
+            $stay = EventStay::create(['event_id' => $event->id] + collect($data)->only(['name', 'address', 'map_url', 'for_gender', 'prants'])->all());
             for ($i = 1; $i <= $data['room_count']; $i++) {
                 EventRoom::create(['stay_id' => $stay->id, 'name' => trim($data['room_prefix']).' '.$i, 'capacity' => $data['beds_per_room']]);
             }
@@ -103,6 +108,41 @@ class LogisticsController extends Controller
         });
 
         return $this->ok(['id' => $stay->id, 'beds' => $data['room_count'] * $data['beds_per_room']], 201);
+    }
+
+    /** Rename a hostel, change who stays there, or choose the prants it houses. */
+    public function updateStay(Request $request, Event $event, EventStay $stay)
+    {
+        $this->guard($request, $event);
+        abort_unless($stay->event_id === $event->id, 404);
+        $data = $request->validate([
+            'name' => ['sometimes', 'required', 'string', 'max:120'],
+            'address' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'map_url' => ['sometimes', 'nullable', 'url:https', 'max:500'],
+            'for_gender' => ['sometimes', 'required', 'in:any,female,male'],
+            'prants' => ['sometimes', 'nullable', 'array', 'max:40'],
+            'prants.*' => ['nullable', 'string', 'max:80'],
+        ]);
+        if (array_key_exists('prants', $data)) {
+            $data['prants'] = self::cleanPrants($data['prants'] ?? []);
+        }
+        $stay->update($data);
+
+        return $this->ok(['id' => $stay->id, 'prants' => $stay->prants ?? []]);
+    }
+
+    /** @return string[]|null trimmed, without blanks or repeats */
+    private static function cleanPrants(array $prants): ?array
+    {
+        $out = [];
+        foreach ($prants as $p) {
+            $p = trim((string) $p);
+            if ($p !== '' && ! in_array(mb_strtolower($p), array_map('mb_strtolower', $out), true)) {
+                $out[] = $p;
+            }
+        }
+
+        return $out ?: null;
     }
 
     public function deleteStay(Request $request, Event $event, EventStay $stay)

@@ -190,6 +190,45 @@ class ConferenceDashboardTest extends TestCase
         $this->assertNull(GuideItem::find($guide['id']));
     }
 
+    public function test_a_hostel_is_for_several_prants_chosen_under_stay(): void
+    {
+        $event = $this->event();
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        $rahul = $this->person('+919876500101', 'Rahul Sharma');
+        $this->register($event, $rahul, 'Karnataka', 'male', false);
+        \App\Models\EventTravel::where('event_id', $event->id)->update(['needs_stay' => true]);
+
+        Sanctum::actingAs($admin);
+        // A general hostel first, then one kept for two prants.
+        $this->postJson("/api/v1/admin/events/{$event->id}/stays", ['name' => 'Hall A', 'for_gender' => 'any', 'room_prefix' => 'Room', 'room_count' => 1, 'beds_per_room' => 4])->assertCreated();
+        $stayId = $this->postJson("/api/v1/admin/events/{$event->id}/stays", ['name' => 'South Hostel', 'for_gender' => 'any', 'room_prefix' => 'Room', 'room_count' => 1, 'beds_per_room' => 4,
+            'prants' => ['Telangana', ' Telangana ', 'Andhra Pradesh', '']])->assertCreated()->json('data.id');
+        $place = collect($this->getJson("/api/v1/admin/events/{$event->id}/logistics")->assertOk()->json('data.stay.places'))->firstWhere('id', $stayId);
+        $this->assertSame(['Telangana', 'Andhra Pradesh'], $place['prants']);
+
+        // Changing the prants later reaches the guide page.
+        $this->patchJson("/api/v1/admin/events/{$event->id}/stays/{$stayId}", ['prants' => ['Telangana', 'Karnataka']])->assertOk();
+        $guide = collect($this->getJson("/api/v1/admin/events/{$event->id}/guide")->json('data.items'))->firstWhere('stay_id', $stayId);
+        $this->assertSame(['Telangana', 'Karnataka'], $guide['stay']['prants']);
+        $this->assertSame(['Telangana', 'Karnataka'], $guide['regions']);
+        // The guide editor cannot change a linked hostel's prants, and does not ask for one.
+        $this->patchJson("/api/v1/admin/guide-items/{$guide['id']}", ['title' => 'South Hostel', 'region' => 'Kerala'])->assertOk();
+        $this->assertSame('Telangana', GuideItem::find($guide['id'])->region);
+
+        // Delegates find it under each prant.
+        $section = $this->getJson("/api/v1/events/{$event->id}/guide/stay")->assertOk();
+        $this->assertEqualsCanonicalizing(['Telangana', 'Karnataka'], collect($section->json('data'))->where('id', $guide['id'])->pluck('region')->all());
+        $this->assertEqualsCanonicalizing(['Karnataka', 'Telangana'], collect($section->json('meta.regions'))->pluck('region')->all());
+
+        // Automatic allocation puts Rahul (Karnataka) in the hostel kept for Karnataka, not the first free one.
+        $this->postJson("/api/v1/admin/events/{$event->id}/stays/auto-allocate")->assertOk()->assertJsonPath('data.allocated', 1);
+        $this->assertSame($stayId, \App\Models\RoomAllocation::where('user_id', $rahul->id)->first()->room->stay_id);
+
+        Sanctum::actingAs($rahul);
+        $this->assertSame([$guide['id']], collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.my_stays'))->pluck('id')->all());
+    }
+
     public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void
     {
         $event = $this->event();

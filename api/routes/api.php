@@ -350,6 +350,7 @@ Route::prefix('v1')->group(function () {
             Route::post('settings/storage/copy', [Admin\SettingsController::class, 'copyToSpaces']);
             Route::post('settings/storage/free-local', [Admin\SettingsController::class, 'freeLocal']);
             Route::post('events/{event}/stays', [Admin\LogisticsController::class, 'storeStay']);
+            Route::patch('events/{event}/stays/{stay}', [Admin\LogisticsController::class, 'updateStay']);
             Route::delete('events/{event}/stays/{stay}', [Admin\LogisticsController::class, 'deleteStay']);
             Route::post('events/{event}/rooms/{room}/allocate', [Admin\LogisticsController::class, 'allocate']);
             Route::post('events/{event}/stays/auto-allocate', [Admin\LogisticsController::class, 'autoAllocate']);

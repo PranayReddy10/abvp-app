@@ -63,11 +63,21 @@ class LogisticsService
             'allocations as used' => fn ($q) => $q->whereNull('checked_out_at'),
         ])->orderBy('stay_id')->orderBy('id')->get();
 
+        $prants = \App\Models\EventRegistration::where('event_id', $event->id)->whereIn('user_id', $waiting->pluck('user_id'))
+            ->get(['user_id', 'details'])->mapWithKeys(fn ($r) => [$r->user_id => $r->details['prant'] ?? null]);
+
         $allocated = 0;
         $left = [];
         foreach ($waiting as $t) {
             $gender = $t->user->profile?->gender;
-            $room = $rooms->first(fn ($r) => $r->used < $r->capacity && ($r->stay->for_gender === 'any' || $r->stay->for_gender === $gender));
+            $fits = fn ($r) => $r->used < $r->capacity && ($r->stay->for_gender === 'any' || $r->stay->for_gender === $gender);
+            // Prefer a hostel kept for this person's prant; otherwise any hostel with a free bed
+            // that is not kept for other prants, then any free bed at all.
+            $prant = mb_strtolower((string) ($prants[$t->user_id] ?? ''));
+            $for = fn ($r) => array_map('mb_strtolower', $r->stay->prants ?? []);
+            $room = ($prant !== '' ? $rooms->first(fn ($r) => $fits($r) && in_array($prant, $for($r), true)) : null)
+                ?? $rooms->first(fn ($r) => $fits($r) && $for($r) === [])
+                ?? $rooms->first($fits);
             if (! $room) {
                 $left[] = $t->user->profile?->full_name ?: $t->user->name;
                 continue;

@@ -12,7 +12,7 @@ interface Item {
   map_url: string | null; lat: number | null; lng: number | null; distance_km: number | null; distance_is_road: boolean
   travel_time: string | null; photo_urls: string[]; contacts: Contact[]
   videos?: Video[]
-  stay_id?: number | null; stay?: { name: string; for_gender: string; rooms: number; beds: number }
+  stay_id?: number | null; stay?: { name: string; for_gender: string; prants: string[]; rooms: number; beds: number }; regions?: string[]
   starts_at?: string | null; ends_at?: string | null; speakers?: Speaker[]
 }
 interface Speaker { name: string; role: string | null }
@@ -130,13 +130,13 @@ export default function GuideTab({ id }: { id: number }) {
               <button key={i.id} className="gi" onClick={() => setEditing({ item: i, draft: toDraft(i) })} style={{ ['--gi' as string]: i.color ?? 'var(--saffron)' }}>
                 {i.photo_urls[0] ? <img src={i.photo_urls[0]} alt="" /> : <span className="gi-bar" />}
                 <span className="gi-body">
-                  {i.region && <span className="gi-region">{i.region}</span>}
+                  {(i.stay ? i.stay.prants.length > 0 : !!i.region) && <span className="gi-region">{i.stay ? i.stay.prants.join(' · ') : i.region}</span>}
                   <b>{i.title}</b>
                   {i.subtitle && <span className="muted">{i.subtitle}</span>}
                   {i.location && <span className="gi-loc">📍 {i.location}</span>}
                   <span className="gi-meta">
                     {i.stay && <span className="pill info" title="Rooms and beds are managed under Logistics → Stay">🔗 {i.stay.rooms} rooms · {i.stay.beds} beds</span>}
-                    {i.kind === 'stay' && !i.region && <span className="pill warn">Choose the prant</span>}
+                    {i.kind === 'stay' && (i.stay ? i.stay.prants.length === 0 : !i.region) && <span className="pill warn">{i.stay ? 'Choose prants in Logistics → Stay' : 'Choose the prant'}</span>}
                     {i.kind === 'stay' && !i.contacts.some((c) => c.is_lead) && <span className="pill warn">Add the Pramukh</span>}
                     {i.contacts.filter((c) => c.is_lead).map((c) => <span key={c.id} className="pill info">★ {c.name}</span>)}
                     {i.contacts.length > 0 && <span className="pill mute">{i.contacts.length} contact{i.contacts.length === 1 ? '' : 's'}</span>}
@@ -434,10 +434,18 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
           {item?.stay && (
             <div className="notice" style={{ margin: 0 }}>
               🔗 Linked to <b>Logistics → Stay</b>: {item.stay.rooms} rooms, {item.stay.beds} beds{item.stay.for_gender !== 'any' ? ` (${item.stay.for_gender === 'female' ? 'women' : 'men'} only)` : ''}.
-              Delegates given a bed here see this page as <b>Your stay</b>. Add the prant, Pramukh, photos and map here; rooms and beds are managed under Logistics.
+              Delegates given a bed here see this page as <b>Your stay</b>. Add the Pramukh, photos and map here; prants, rooms and beds are managed under Logistics.
             </div>
           )}
-          {d.kind === 'stay' && (
+          {d.kind === 'stay' && item?.stay && (
+            <div className="field"><label>Prants</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                {item.stay.prants.length ? item.stay.prants.map((p) => <span key={p} className="pill">{p}</span>) : <span className="pill warn">None chosen yet</span>}
+                <span className="muted" style={{ fontSize: 12 }}>Chosen under Logistics → Stay</span>
+              </div>
+            </div>
+          )}
+          {d.kind === 'stay' && !item?.stay && (
             <div className="field"><label htmlFor="gi-region">Prant (state) *</label>
               <input id="gi-region" className="input" list="prants" required value={d.region ?? ''} onChange={(e) => set({ region: e.target.value })} placeholder="Konkan (Mumbai)" />
               <datalist id="prants">{prants.map((p) => <option key={p} value={p} />)}</datalist>

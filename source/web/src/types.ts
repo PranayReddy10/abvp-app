@@ -56,6 +56,7 @@ export interface GuideItem {
   title: string
   subtitle: string | null
   region: string | null
+  regions?: string[]
   description: string | null
   location: string | null
   landmark: string | null

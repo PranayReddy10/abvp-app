@@ -41,7 +41,7 @@ class GuideController extends Controller
             'kinds' => GuidePresenter::kinds(),
             'prants' => config('abvp.prants'),
             'items' => $items->map(fn ($i) => GuidePresenter::item($i, $event) + ($i->stay ? ['stay' => [
-                'name' => $i->stay->name, 'for_gender' => $i->stay->for_gender,
+                'name' => $i->stay->name, 'for_gender' => $i->stay->for_gender, 'prants' => $i->stay->prants ?? [],
                 'rooms' => $i->stay->rooms->count(), 'beds' => (int) $i->stay->rooms->sum('capacity'),
             ]] : []))->values(),
         ]);
@@ -243,7 +243,7 @@ class GuideController extends Controller
             'kind' => [$item ? 'sometimes' : 'required', Rule::in(array_keys(config('abvp.guide_kinds')))],
             'title' => ['required', 'string', 'max:120'],
             'subtitle' => ['nullable', 'string', 'max:160'],
-            'region' => ['nullable', Rule::requiredIf(($request->input('kind') ?? $item?->kind) === 'stay'), 'string', 'max:80'],
+            'region' => ['nullable', Rule::requiredIf(($request->input('kind') ?? $item?->kind) === 'stay' && ! $item?->stay_id), 'string', 'max:80'],
             'description' => ['nullable', 'string', 'max:5000'],
             'location' => ['nullable', 'string', 'max:160'],
             'landmark' => ['nullable', 'string', 'max:160'],
@@ -274,6 +274,9 @@ class GuideController extends Controller
 
         $contacts = $data['contacts'] ?? [];
         unset($data['contacts']);
+        if ($item?->stay_id) {
+            unset($data['region']); // a linked hostel's prants are chosen under Logistics → Stay
+        }
         $data['tags'] = array_values(array_filter($data['tags'] ?? [])) ?: null;
         $data['steps'] = array_values(array_filter($data['steps'] ?? [])) ?: null;
         // Times are typed in India time ("2026-12-24T10:00"); store them in UTC like every other time.

@@ -21,6 +21,7 @@ class GuidePresenter
             'title' => $i->title,
             'subtitle' => $i->subtitle,
             'region' => $i->region,
+            'regions' => $i->regions ?: ($i->region ? [$i->region] : []),
             'description' => $i->description,
             'location' => $i->location,
             'landmark' => $i->landmark,

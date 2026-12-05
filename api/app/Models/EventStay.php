@@ -11,7 +11,12 @@ class EventStay extends Model
 {
     protected $table = 'event_stays';
 
-    protected $fillable = ['event_id', 'name', 'address', 'map_url', 'for_gender'];
+    protected $fillable = ['event_id', 'name', 'address', 'map_url', 'for_gender', 'prants'];
+
+    protected function casts(): array
+    {
+        return ['prants' => 'array'];
+    }
 
     public function user(): BelongsTo
     {
@@ -31,7 +36,7 @@ class EventStay extends Model
 
     /**
      * Added once under Logistics → Stay, the hostel also gets its Accommodation page in the guide.
-     * Organisers then add the prant, Pramukh, photos and map there. Renaming keeps both in step.
+     * The prants are chosen here too. Organisers then add the Pramukh, photos and map there. Renaming keeps both in step.
      */
     protected static function booted(): void
     {
@@ -39,10 +44,14 @@ class EventStay extends Model
             GuideItem::create([
                 'event_id' => $s->event_id, 'stay_id' => $s->id, 'kind' => 'stay', 'title' => $s->name,
                 'location' => $s->address, 'map_url' => $s->map_url,
+                'region' => $s->prants[0] ?? null, 'regions' => $s->prants ?: null,
                 'sort' => (int) GuideItem::where('event_id', $s->event_id)->where('kind', 'stay')->max('sort') + 1,
             ]);
         });
         static::updated(function (EventStay $s) {
+            if ($s->wasChanged('prants')) {
+                $s->guideItem?->update(['region' => $s->prants[0] ?? null, 'regions' => $s->prants ?: null]);
+            }
             $s->guideItem?->update(array_filter([
                 'title' => $s->wasChanged('name') ? $s->name : null,
                 'location' => $s->wasChanged('address') ? $s->address : null,

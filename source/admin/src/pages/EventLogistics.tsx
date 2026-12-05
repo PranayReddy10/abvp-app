@@ -8,8 +8,8 @@ import { useFetch } from '../useFetch'
 interface Overview {
   participants: number
   stay: {
-    beds: number; allocated: number; checked_in: number; waiting: number
-    places: { id: number; name: string; address: string | null; for_gender: string; beds: number; used: number
+    beds: number; allocated: number; checked_in: number; waiting: number; prants: string[]
+    places: { id: number; name: string; address: string | null; for_gender: string; prants: string[]; beds: number; used: number
       rooms: { id: number; name: string; capacity: number; people: { allocation_id: number; name: string; member_id: string | null; checked_in: boolean }[] }[] }[]
   }
   meals: { id: number; name: string; starts_at: string; ends_at: string; location: string | null; served: number; entitled: number }[]
@@ -78,14 +78,37 @@ export default function LogisticsTab({ id, title, startsAt }: { id: number; titl
 
 type Act = (fn: () => Promise<string | void>) => Promise<void>
 
+/** Choose one or more prants: type to search the list, Enter or click to add, × to remove. */
+function PrantPicker({ value, options, onChange, idFor }: { value: string[]; options: string[]; onChange: (v: string[]) => void; idFor: string }) {
+  const [q, setQ] = useState('')
+  const has = (p: string) => value.some((v) => v.toLowerCase() === p.toLowerCase())
+  const add = (p: string) => { p = p.trim(); if (p && !has(p)) onChange([...value, p]); setQ('') }
+  const matches = q ? options.filter((p) => !has(p) && p.toLowerCase().includes(q.toLowerCase())).slice(0, 8) : []
+  return (
+    <div className="prant-picker">
+      {value.length > 0 && <div className="prant-chips">{value.map((p) => (
+        <span key={p} className="prant-chip">{p}<button type="button" aria-label={`Remove ${p}`} onClick={() => onChange(value.filter((v) => v !== p))}>×</button></span>
+      ))}</div>}
+      <input id={idFor} className="input" value={q} placeholder={value.length ? 'Add another prant' : 'Type a prant, e.g. Telangana'}
+        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); add(matches[0] ?? q) } }} />
+      {matches.length > 0 && <div className="prant-options">{matches.map((p) => <button type="button" key={p} onClick={() => add(p)}>{p}</button>)}</div>}
+    </div>
+  )
+}
+
 function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
   const [f, setF] = useState({ name: '', address: '', for_gender: 'any', room_prefix: 'Room', room_count: '10', beds_per_room: '4' })
+  const [prants, setPrants] = useState<string[]>([])
+  const [editing, setEditing] = useState<{ id: number; prants: string[] } | null>(null)
   const [assign, setAssign] = useState<Record<number, string>>({})
 
   const add = (e: FormEvent) => { e.preventDefault(); act(async () => {
-    const r = await api.post<{ beds: number }>(`/admin/events/${id}/stays`, { ...f, room_count: Number(f.room_count), beds_per_room: Number(f.beds_per_room) })
-    setF({ ...f, name: '', address: '' }); return `Added ${r.data.beds} beds.`
+    const r = await api.post<{ beds: number }>(`/admin/events/${id}/stays`, { ...f, prants, room_count: Number(f.room_count), beds_per_room: Number(f.beds_per_room) })
+    setF({ ...f, name: '', address: '' }); setPrants([]); return `Added ${r.data.beds} beds.`
   }) }
+  const savePrants = () => editing && act(async () => {
+    await api.patch(`/admin/events/${id}/stays/${editing.id}`, { prants: editing.prants }); setEditing(null); return 'Prants saved.'
+  })
 
   return (
     <div className="grid2">
@@ -95,12 +118,24 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
             const r = await api.post<{ allocated: number; left_without: string[] }>(`/admin/events/${id}/stays/auto-allocate`)
             return `Gave rooms to ${r.data.allocated} people.${r.data.left_without.length ? ` No bed left for: ${r.data.left_without.join(', ')}.` : ''}`
           })}>Allocate rooms automatically</button></div>
-        <p className="muted">Automatic allocation fills rooms for everyone who asked for a stay, keeps people from the same unit together, and follows each place's women/men rule. Everyone is notified of their room.</p>
+        <p className="muted">Automatic allocation fills rooms for everyone who asked for a stay, puts each prant in the hostels chosen for it, keeps people from the same unit together, and follows each place's women/men rule. Everyone is notified of their room.</p>
         {o.stay.places.length === 0 && <Empty>No places yet. Add a hostel or hall on the right.</Empty>}
         {o.stay.places.map((p) => (
           <div key={p.id} style={{ display: 'grid', gap: 8 }}>
             <div className="page-head"><b>{p.name} <span className="muted" style={{ fontWeight: 500 }}>· {GENDER[p.for_gender]} · {p.used}/{p.beds} beds</span></b>
               <button className="btn small danger" onClick={() => act(async () => { await api.del(`/admin/events/${id}/stays/${p.id}`) })}>Remove place</button></div>
+            {editing?.id === p.id ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                <PrantPicker idFor={`pp-${p.id}`} value={editing.prants} options={o.stay.prants} onChange={(v) => setEditing({ id: p.id, prants: v })} />
+                <div className="toolbar"><button className="btn primary small" onClick={savePrants}>Save prants</button><button className="btn small ghost" onClick={() => setEditing(null)}>Cancel</button></div>
+              </div>
+            ) : (
+              <div className="prant-chips">
+                <span className="muted" style={{ fontSize: 13 }}>Prants:</span>
+                {p.prants.length ? p.prants.map((x) => <span key={x} className="prant-chip">{x}</span>) : <span className="pill warn">No prant chosen</span>}
+                <button className="btn small" onClick={() => setEditing({ id: p.id, prants: p.prants })}>{p.prants.length ? 'Change' : 'Choose prants'}</button>
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8 }}>
               {p.rooms.map((r) => (
                 <div key={r.id} className="post" style={{ gap: 6, borderColor: r.people.length >= r.capacity ? 'var(--line)' : 'var(--saffron)' }}>
@@ -126,9 +161,11 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
       </section>
       <form className="card" onSubmit={add}>
         <h3>Add a place to stay</h3>
-        <p className="muted" style={{ margin: 0, fontSize: 13 }}>It also appears in the guide under <b>Accommodation</b>. Add its prant, Pramukh, photos and map there.</p>
+        <p className="muted" style={{ margin: 0, fontSize: 13 }}>It also appears in the guide under <b>Accommodation</b>, listed under each prant you choose. Add its Pramukh, photos and map there.</p>
         <div className="field"><label htmlFor="sn">Name</label><input id="sn" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Girls Hostel 3, Kakatiya University" /></div>
         <div className="field"><label htmlFor="sa">Address</label><input id="sa" className="input" value={f.address} onChange={(e) => setF({ ...f, address: e.target.value })} /></div>
+        <div className="field"><label htmlFor="spr">Prants staying here <span className="muted" style={{ fontWeight: 500 }}>(one or more)</span></label>
+          <PrantPicker idFor="spr" value={prants} options={o.stay.prants} onChange={setPrants} /></div>
         <div className="field"><label htmlFor="sg">Who stays here</label><select id="sg" className="input" value={f.for_gender} onChange={(e) => setF({ ...f, for_gender: e.target.value })}><option value="any">Everyone</option><option value="female">Women only</option><option value="male">Men only</option></select></div>
         <div className="row2">
           <div className="field"><label htmlFor="sp">Room name</label><input id="sp" className="input" required value={f.room_prefix} onChange={(e) => setF({ ...f, room_prefix: e.target.value })} /></div>

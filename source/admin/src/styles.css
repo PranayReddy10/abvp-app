@@ -902,3 +902,13 @@ a.chip { text-decoration: none; color: inherit }
 @media (max-width: 1000px) { .tasks-layout { grid-template-columns: 1fr } .task-form { position: static } }
 .task-table td:first-child { min-width: 170px }
 .task-dept > .btn, .task-people > .btn { justify-self: start }
+
+/* Prant picker (Logistics → Stay) */
+.prant-picker { display: grid; gap: 6px; position: relative }
+.prant-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.prant-chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--saffron) 14%, transparent); color: var(--ink); font-size: 13px; font-weight: 600 }
+.prant-chip button { border: 0; background: none; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; padding: 0 0 0 2px }
+.prant-chip button:hover { color: var(--danger, #c62828) }
+.prant-options { display: grid; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); overflow: hidden }
+.prant-options button { text-align: left; padding: 8px 12px; border: 0; background: none; font: inherit; cursor: pointer; color: var(--ink) }
+.prant-options button:hover { background: color-mix(in srgb, var(--saffron) 10%, transparent) }
