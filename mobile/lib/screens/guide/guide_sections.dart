@@ -55,6 +55,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   bool _locating = false;
   String? _day; // sessions: the day shown (YYYY-MM-DD, India time)
   Json? _campusMap; // Campus section: the map of the whole place, shown first
+  Json? _myRoom; // Accommodation: the bed this person was given
 
   GuideKind get k => kindOf(widget.kind);
 
@@ -70,6 +71,11 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         '/events/${widget.event['id']}/guide/${widget.kind}',
       );
       Json? map;
+      Json? room;
+      if (widget.kind == 'stay') {
+        final mr = r['meta']?['my_room'];
+        room = mr is Map ? mr.cast<String, dynamic>() : null;
+      }
       if (widget.kind == 'facility') {
         final hub = await widget.session.api.get(
           '/events/${widget.event['id']}/guide',
@@ -80,6 +86,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       if (!mounted) return;
       setState(() {
         _campusMap = map;
+        _myRoom = room;
         _items = (r['data'] as List).cast<Json>();
         _regions = ((r['meta']?['regions'] as List?) ?? []).cast<Json>();
         _error = null;
@@ -262,6 +269,26 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
               sliver: SliverList.list(
                 children: [
+                  if (_myRoom != null && widget.region == null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: _MyRoomCard(
+                        room: _myRoom!,
+                        onOpen: _myRoom!['item'] is Map
+                            ? () => Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => GuideItemScreen(
+                                    session: widget.session,
+                                    event: widget.event,
+                                    item: (_myRoom!['item'] as Map)
+                                        .cast<String, dynamic>(),
+                                  ),
+                                ),
+                              )
+                            : null,
+                      ),
+                    ),
                   if (_campusMap != null)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 16),
@@ -1062,6 +1089,91 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
 }
 
 /// One hall (or room) with its emergency lead members, ready to call.
+/// "Your stay: Boys Hostel · Room 4" with the Pramukh to call, at the top of Accommodation.
+class _MyRoomCard extends StatelessWidget {
+  const _MyRoomCard({required this.room, this.onOpen});
+  final Json room;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = kindOf('stay');
+    final item = room['item'];
+    final lead = item is Map
+        ? ((item['contacts'] as List?) ?? [])
+              .cast<Map>()
+              .where((c) => c['is_lead'] == true)
+              .firstOrNull
+        : null;
+    final sub = [
+      room['address'],
+      if (lead != null) '${t('Pramukh')}: ${lead['name']}',
+    ].whereType<String>().join(' · ');
+    return Material(
+      color: AppColors.surface,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 50,
+                height: 50,
+                decoration: BoxDecoration(
+                  gradient: k.gradient,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Icon(k.icon, color: Colors.white),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '${tr('guide.yourStay')}${room['checked_in'] == true ? ' · ✓' : ''}',
+                      style: TextStyle(
+                        color: k.b,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                        letterSpacing: 0.8,
+                      ),
+                    ),
+                    Text(
+                      '${room['stay']} · ${room['room']}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
+                    ),
+                    if (sub.isNotEmpty)
+                      Text(
+                        sub,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 13,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (lead?['phone'] != null)
+                ContactActions(phone: lead!['phone'] as String),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _HallCard extends StatelessWidget {
   const _HallCard({required this.item, required this.onTap});
   final Json item;

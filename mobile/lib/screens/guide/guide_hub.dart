@@ -470,6 +470,9 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   child: FadeSlideIn(
                     index: 2,
                     child: _MyStay(
+                      room: hub['my_room'] is Map
+                          ? (hub['my_room'] as Map).cast<String, dynamic>()
+                          : null,
                       stays: myStays,
                       region: hub['my_region'] as String?,
                       onFind: () => _openSection(sections.first),
@@ -728,16 +731,23 @@ class _MyStay extends StatelessWidget {
     required this.region,
     required this.onFind,
     required this.onOpen,
+    this.room,
   });
   final List<Json> stays;
   final String? region;
+
+  /// The bed this person was given: hostel, room and its guide page.
+  final Json? room;
   final VoidCallback onFind;
   final ValueChanged<Json> onOpen;
 
   @override
   Widget build(BuildContext context) {
     final k = kindOf('stay');
-    final stay = stays.firstOrNull;
+    final roomItem = room?['item'];
+    final stay = roomItem is Map
+        ? roomItem.cast<String, dynamic>()
+        : stays.firstOrNull;
     final lead = stay == null
         ? null
         : (stay['contacts'] as List)
@@ -758,7 +768,7 @@ class _MyStay extends StatelessWidget {
           ),
         ],
       ),
-      child: stay == null
+      child: stay == null && room == null
           ? Pressable(
               onTap: onFind,
               child: Row(
@@ -799,7 +809,7 @@ class _MyStay extends StatelessWidget {
               ),
             )
           : Pressable(
-              onTap: () => onOpen(stay),
+              onTap: () => stay != null ? onOpen(stay) : onFind(),
               child: Row(
                 children: [
                   Container(
@@ -817,7 +827,9 @@ class _MyStay extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          '${tr('guide.yourStay')} · ${(region ?? '').toUpperCase()}',
+                          room != null
+                              ? '${tr('guide.yourStay')}${room!['checked_in'] == true ? ' · ✓' : ''}'
+                              : '${tr('guide.yourStay')} · ${(region ?? '').toUpperCase()}',
                           style: TextStyle(
                             color: k.b,
                             fontWeight: FontWeight.w800,
@@ -826,7 +838,9 @@ class _MyStay extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          stay['title'] as String,
+                          room != null
+                              ? '${room!['stay']} · ${room!['room']}'
+                              : stay!['title'] as String,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -836,7 +850,7 @@ class _MyStay extends StatelessWidget {
                         ),
                         Text(
                           [
-                            stay['location'],
+                            room?['address'] ?? stay?['location'],
                             if (lead != null)
                               tr('guide.lead', {
                                 'name': lead['name'] as String,
