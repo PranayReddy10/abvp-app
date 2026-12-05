@@ -164,7 +164,7 @@ export default function SignInSettings() {
               <div className="field">
                 <label htmlFor="sa-sender">Sender ID (optional)</label>
                 <input id="sa-sender" className="input mono" autoComplete="off" maxLength={11} value={saSender} onChange={(e) => setSaSender(e.target.value.trim())} placeholder="e.g. ABVPCN" />
-                <small className="muted">Leave empty to use your SMS Alert account's default sender. With DLT registration, enter your approved header.</small>
+                <small className="muted">Leave empty to use SMS Alert's demo sender <code>CVDEMO</code>. With DLT registration, enter your approved header.</small>
               </div>
               <div className="field">
                 <label htmlFor="sa-text">OTP message (optional)</label>

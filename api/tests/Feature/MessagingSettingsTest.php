@@ -77,7 +77,7 @@ class MessagingSettingsTest extends TestCase
         Http::fake(['www.smsalert.co.in/*' => Http::sequence()->push(['status' => 'success', 'description' => ['batchid' => '0']])->push(['status' => 'success', 'description' => ['batchid' => '1']])->push(['status' => 'error', 'description' => 'Invalid Sender'])]);
         $this->app->forgetInstance(SmsSender::class);
         $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876544444'])->assertOk();
-        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://www.smsalert.co.in/api/push.json') && ! isset($r['sender'])
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://www.smsalert.co.in/api/push.json') && $r->method() === 'POST' && $r['sender'] === 'CVDEMO'
             && str_contains($r['text'], 'is your ABVP Connect verification code'));
         $this->putJson('/api/v1/admin/settings/sign-in', ['smsalert_sender' => 'ABVPCN', 'smsalert_text' => '{otp} is your ABVP Connect login code.'])->assertOk();
 
