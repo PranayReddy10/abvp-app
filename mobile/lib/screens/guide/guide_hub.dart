@@ -13,6 +13,7 @@ import '../conference/delegate_form.dart' show DelegateFormScreen;
 import 'support_screen.dart';
 import '../../analytics.dart';
 import 'guide_widgets.dart';
+import 'campus_map_screen.dart';
 
 /// "26 Dec · Starts in 45 days" or "Day 2 · Live now".
 (String, bool) guideWhen(Json event) {
@@ -487,6 +488,30 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   ),
                 ),
               ),
+              if (hub['campus_map'] is Map)
+                Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                    child: FadeSlideIn(
+                      index: 3,
+                      child: _CampusMapCard(
+                        map: (hub['campus_map'] as Map).cast<String, dynamic>(),
+                        onOpen: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => CampusMapScreen(
+                              session: widget.session,
+                              event: event,
+                              map: (hub['campus_map'] as Map)
+                                  .cast<String, dynamic>(),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.session.me != null)
                 Transform.translate(
                   offset: const Offset(0, -28),
@@ -714,6 +739,87 @@ class _Tile extends StatelessWidget {
                   fontWeight: FontWeight.w600,
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "See the whole conference place": opens the campus map.
+class _CampusMapCard extends StatelessWidget {
+  const _CampusMapCard({required this.map, required this.onOpen});
+  final Json map;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final pins = (map['pins'] as List?)?.length ?? 0;
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      elevation: 2,
+      shadowColor: Colors.black26,
+      borderRadius: BorderRadius.circular(22),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onOpen,
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: SizedBox(
+                  width: 92,
+                  height: 66,
+                  child: Image.network(
+                    map['url'] as String,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Container(
+                      color: AppColors.saffron.withValues(alpha: 0.12),
+                      child: const Icon(
+                        Icons.map_rounded,
+                        color: AppColors.saffron,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      t('CAMPUS MAP'),
+                      style: const TextStyle(
+                        color: AppColors.saffron,
+                        fontWeight: FontWeight.w800,
+                        fontSize: 11.5,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      t('See the whole conference place'),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      t('{n} places marked', {'n': pins}),
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: Theme.of(context).hintColor,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right_rounded),
             ],
           ),
         ),
