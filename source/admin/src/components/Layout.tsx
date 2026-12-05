@@ -63,6 +63,7 @@ export default function Layout() {
         {can('events.manage') && <><h6>Events</h6><Item to="/conference-team" icon="members" label="Conference team" /><Item to="/events" icon="events" label="Events" /></>}
         <h6>Organisation work</h6>
         {can('meetings.schedule') && <Item to="/meetings" icon="meetings" label="Meetings" />}
+        {can('notifications.send') && <Item to="/notify" icon="bell" label="Send notification" />}
         {can('circulars.issue') && <Item to="/circulars" icon="circulars" label="Circulars" />}
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}

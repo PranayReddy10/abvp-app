@@ -17,7 +17,7 @@ class AppNotification extends Model
     }
 
     /** Insert the same notification for many users in small batches (shared-hosting friendly). */
-    public static function sendMany(iterable $userIds, string $type, string $title, ?string $body = null, array $data = []): void
+    public static function sendMany(iterable $userIds, string $type, string $title, ?string $body = null, array $data = [], bool $push = true): void
     {
         $now = now();
         collect($userIds)->unique()->chunk(500)->each(function ($chunk) use ($type, $title, $body, $data, $now) {
@@ -31,6 +31,8 @@ class AppNotification extends Model
             ])->values()->all());
         });
         // The same message as a push notification, so it reaches phones with the app closed.
-        \App\Services\Push::later($userIds, $title, $body, $data + ['type' => $type]);
+        if ($push) {
+            \App\Services\Push::later($userIds, $title, $body, $data + ['type' => $type]);
+        }
     }
 }

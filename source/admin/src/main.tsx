@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import Analytics from './pages/Analytics'
 import Approvals from './pages/Approvals'
+import Notify from './pages/Notify'
 import Circulars from './pages/Circulars'
 import EventDetail from './pages/EventDetail'
 import Events from './pages/Events'
@@ -44,6 +45,7 @@ function App() {
         <Route path="events" element={<Events />} />
         <Route path="events/:id" element={<EventDetail />} />
         <Route path="circulars" element={<Circulars />} />
+        <Route path="notify" element={<Notify />} />
         <Route path="reports" element={<Reports />} />
         <Route path="updates" element={<VibhagUpdates />} />
         <Route path="moderation" element={<Moderation />} />

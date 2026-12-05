@@ -317,6 +317,9 @@ Route::prefix('v1')->group(function () {
             Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');
             Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
             Route::put('site-status', [Admin\SiteStatusController::class, 'update']);
+            Route::get('broadcasts', [Admin\BroadcastController::class, 'index']);
+            Route::post('broadcasts/preview', [Admin\BroadcastController::class, 'preview']);
+            Route::post('broadcasts', [Admin\BroadcastController::class, 'store'])->middleware('throttle:10,60');
             Route::get('app-links', [Admin\AppLinksController::class, 'show']);
             Route::put('app-links', [Admin\AppLinksController::class, 'update']);
             Route::get('seo', [Admin\SeoController::class, 'show']);

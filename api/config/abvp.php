@@ -58,6 +58,7 @@ return [
         // Phase 2. A role tied to one Vibhag only works for that Vibhag.
         'meetings.schedule' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
         'circulars.issue' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
+        'notifications.send' => ['super_admin', 'national_admin', 'state_admin', 'district_admin'],
         'vibhag.post' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
         'reports.view' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'vibhag_admin'],
         // Phase 3
@@ -85,6 +86,7 @@ return [
         'events.manage' => ['Events', 'Manage events', 'Events, conference guide, conference team, duties, logistics and help desk.'],
         'meetings.schedule' => ['Organisation work', 'Schedule meetings', 'Create meetings and invite members.'],
         'circulars.issue' => ['Organisation work', 'Send circulars', 'Send circulars to members.'],
+        'notifications.send' => ['Organisation work', 'Send notifications', 'Send a notification (phone push + in-app) to members in their area.'],
         'reports.view' => ['Organisation work', 'See activity reports', 'Read activity reports from units.'],
         'vibhag.post' => ['Organisation work', 'Vibhag updates', 'Post updates to Vibhag spaces.'],
         'org.manage' => ['Setup', 'Manage areas', 'Add and edit states, districts and units.'],
