@@ -25,6 +25,7 @@ import '../meeting_screen.dart';
 import '../search_screen.dart';
 import '../../analytics.dart';
 import '../notifications_screen.dart';
+import '../my_vehicles.dart' show MyVehiclesCard;
 
 typedef Json = Map<String, dynamic>;
 
@@ -151,6 +152,8 @@ class ConferenceHome extends StatelessWidget {
                     ],
                     const SizedBox(height: 18),
                     const FadeSlideIn(index: 3, child: _Thought()),
+                    // Only for the karyakarta in charge of a vehicle: its passengers.
+                    MyVehiclesCard(session: session),
                     if (d.places.isNotEmpty) ...[
                       const SizedBox(height: 22),
                       FadeSlideIn(
