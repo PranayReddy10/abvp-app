@@ -85,7 +85,9 @@ class DelegateController extends Controller
         if ($new) {
             $data['full_name'] = trim($data['first_name'].' '.$data['surname']);
         }
-        $data += ['needs_pickup' => false, 'needs_stay' => true];
+        // Everyone arriving by train, bus, flight or other is picked up; only people in their own vehicle are not.
+        $data['needs_pickup'] = $data['mode'] !== 'own' && ($data['needs_pickup'] ?? true);
+        $data += ['needs_stay' => true];
         $user = $request->user();
 
         [$reg, $travel] = DB::transaction(function () use ($data, $event, $user) {
@@ -113,12 +115,17 @@ class DelegateController extends Controller
             ];
             $reg->save();
 
-            $travel = EventTravel::updateOrCreate(['event_id' => $event->id, 'user_id' => $user->id], [
+            $travel = EventTravel::firstOrNew(['event_id' => $event->id, 'user_id' => $user->id]);
+            $travel->fill([
                 'mode' => $data['mode'], 'reference' => $data['reference'] ?? null,
                 'arriving_at' => Carbon::parse($data['arriving_at'])->utc(), 'arrival_point' => $data['arrival_point'],
                 'departing_at' => isset($data['departing_at']) ? Carbon::parse($data['departing_at'])->utc() : null,
                 'needs_pickup' => $data['needs_pickup'], 'needs_stay' => $data['needs_stay'], 'notes' => $data['notes'] ?? null,
             ]);
+            if (! $data['needs_pickup'] && $travel->pickup_status !== 'picked_up') {
+                $travel->fill(['vehicle_id' => null, 'pickup_status' => 'none']);
+            }
+            $travel->save();
 
             // Remember the basics for next time.
             foreach (['gender', 'prant', 'institution', 'email'] as $f) {

@@ -274,6 +274,35 @@ class ConferenceDashboardTest extends TestCase
         $this->assertSame('Kiran', $v['Van 2']['incharge_name']);
     }
 
+    public function test_everyone_is_picked_up_unless_they_come_in_their_own_vehicle(): void
+    {
+        $event = $this->event();
+        $form = fn (User $u, string $mode) => [
+            'first_name' => explode(' ', $u->name)[0], 'surname' => 'X', 'mobile' => substr($u->mobile, -10), 'gender' => 'male', 'prant' => 'Telangana',
+            'responsibility' => 'Karyakarta', 'mode' => $mode, 'arrival_point' => 'RGI Airport',
+            'arriving_at' => now()->addDays(9)->toIso8601String(), 'departing_at' => now()->addDays(12)->toIso8601String(),
+        ];
+        $flyer = $this->person('+919876500101', 'Rahul Sharma');
+        $driver = $this->person('+919876500102', 'Kiran Rao');
+        // The website form does not send needs_pickup.
+        Sanctum::actingAs($flyer);
+        $this->putJson("/api/v1/events/{$event->id}/delegate", $form($flyer, 'flight'))->assertCreated();
+        Sanctum::actingAs($driver);
+        $this->putJson("/api/v1/events/{$event->id}/delegate", $form($driver, 'own') + ['needs_pickup' => true])->assertCreated();
+
+        $this->assertTrue((bool) \App\Models\EventTravel::where('user_id', $flyer->id)->value('needs_pickup'));
+        $this->assertFalse((bool) \App\Models\EventTravel::where('user_id', $driver->id)->value('needs_pickup'));
+
+        // Organisers can still put anyone in a vehicle.
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        Sanctum::actingAs($admin);
+        $van = EventVehicle::create(['event_id' => $event->id, 'name' => 'Van 1', 'capacity' => 8]);
+        $tid = \App\Models\EventTravel::where('user_id', $driver->id)->value('id');
+        $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $van->id, 'travel_ids' => [$tid]])->assertOk();
+        $this->assertTrue((bool) \App\Models\EventTravel::find($tid)->needs_pickup);
+    }
+
     public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void
     {
         $event = $this->event();

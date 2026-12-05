@@ -285,11 +285,11 @@ function TransportSection({ id, title, o, act }: { id: number; title: string; o:
           <thead><tr><th /><th>Person</th><th>Arriving</th><th>How</th><th>Pickup</th><th>Room</th></tr></thead>
           <tbody>{rows?.map((r) => (
             <tr key={r.id}>
-              <td>{r.needs_pickup && r.pickup_status !== 'picked_up' && <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.id] : picked.filter((x) => x !== r.id))} />}</td>
+              <td>{r.pickup_status !== 'picked_up' && !r.vehicle && <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r.id)} onChange={(e) => setPicked(e.target.checked ? [...picked, r.id] : picked.filter((x) => x !== r.id))} />}</td>
               <td><b>{r.name}</b><div className="muted" style={{ fontSize: 12 }}>{r.from} · <span className="mono">{r.mobile}</span></div></td>
               <td style={{ whiteSpace: 'nowrap' }}>{r.arriving_at ? fmtTime(r.arriving_at) : '–'}<div className="muted" style={{ fontSize: 12 }}>{r.arrival_point}</div></td>
               <td>{MODE[r.mode]}{r.reference ? <div className="muted" style={{ fontSize: 12 }}>{r.reference}</div> : null}</td>
-              <td>{!r.needs_pickup ? <span className="muted">Not needed</span> : r.pickup_status === 'picked_up' ? <span className="pill ok">Picked up</span>
+              <td>{!r.needs_pickup ? <span className="muted">{r.mode === 'own' ? 'Own vehicle' : 'Not needed'}</span> : r.pickup_status === 'picked_up' ? <span className="pill ok">Picked up</span>
                 : r.vehicle ? <span style={{ whiteSpace: 'nowrap' }}>{r.vehicle} <button className="btn small" onClick={() => run(async () => { await api.post(`/admin/events/${id}/arrivals/${r.id}/picked-up`) })}>Picked up</button></span>
                 : <span className="pill warn">No vehicle</span>}</td>
               <td>{r.room ?? (r.needs_stay ? <span className="pill warn">Needs room</span> : '–')}</td>

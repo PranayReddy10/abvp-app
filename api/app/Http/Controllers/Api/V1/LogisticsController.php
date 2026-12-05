@@ -94,6 +94,9 @@ class LogisticsController extends Controller
             }
         }
 
+        if ($data['mode'] === 'own') {
+            $data['needs_pickup'] = false; // coming in their own vehicle
+        }
         $travel = EventTravel::firstOrNew(['event_id' => $event->id, 'user_id' => $request->user()->id]);
         if (! ($data['needs_pickup'] ?? false) && $travel->pickup_status !== 'picked_up') {
             $data['vehicle_id'] = null;

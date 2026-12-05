@@ -152,7 +152,8 @@ export default function Delegate() {
 
         <Step n={3} t="How you are coming" />
         <div className="seg">{data.options.modes.map((o) => <button type="button" key={o.key} className={f.mode === o.key ? 'on' : ''} onClick={() => set({ mode: o.key })}>{o.label}</button>)}</div>
-        {!f.mode && <small className="muted">Choose one</small>}
+        {!f.mode ? <small className="muted">Choose one</small>
+          : <small className="muted">{f.mode === 'own' ? 'No pickup is arranged for people coming in their own vehicle.' : 'A volunteer vehicle will pick you up from your arrival place. You will be told which vehicle and where to wait.'}</small>}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 10, flexWrap: 'wrap' }}>
           {reg && <Link to={`/guide/${id}`} className="btn ghost">Cancel</Link>}

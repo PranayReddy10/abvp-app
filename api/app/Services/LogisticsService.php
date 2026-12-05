@@ -129,7 +129,8 @@ class LogisticsService
             }
 
             return EventTravel::where('event_id', $event->id)->whereIn('id', $travelIds)
-                ->update(['vehicle_id' => $v->id, 'pickup_status' => 'assigned']);
+                // Organisers may put anyone in a vehicle; that person then needs the pickup.
+                ->update(['vehicle_id' => $v->id, 'pickup_status' => 'assigned', 'needs_pickup' => true]);
         });
     }
 }
