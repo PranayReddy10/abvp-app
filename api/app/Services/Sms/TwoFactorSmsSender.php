@@ -8,7 +8,8 @@ use RuntimeException;
 
 /**
  * Sends OTPs through 2Factor.in (custom OTP): GET /API/V1/{key}/SMS/{mobile}/{otp}/{template}.
- * The template name is optional; with none 2Factor uses its default DLT-approved OTP template.
+ * The template name is required: without an approved OTP SMS template 2Factor delivers the
+ * code as a voice call, so we never send without one.
  */
 class TwoFactorSmsSender implements SmsSender
 {
@@ -20,12 +21,12 @@ class TwoFactorSmsSender implements SmsSender
         $key = $this->key ?? $saved['api_key'];
         $template = $this->template ?? $saved['template'];
 
-        if (! $key) {
-            throw new RuntimeException('2Factor is not configured.');
+        if (! $key || ! $template) {
+            throw new RuntimeException('2Factor needs the API key and the OTP SMS template name (without a template it calls instead of texting).');
         }
         $digits = preg_replace('/\D/', '', $mobile);
         $url = 'https://2factor.in/API/V1/'.rawurlencode($key).'/SMS/'.$digits.'/'.$code
-            .($template ? '/'.rawurlencode($template) : '');
+            .'/'.rawurlencode($template);
 
         $response = Http::timeout(10)->get($url);
         if ($response->json('Status') !== 'Success') {

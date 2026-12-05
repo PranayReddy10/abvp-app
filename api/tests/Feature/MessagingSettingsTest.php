@@ -67,6 +67,9 @@ class MessagingSettingsTest extends TestCase
         Sanctum::actingAs($this->admin());
         $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'twofactor'])
             ->assertStatus(422)->assertJsonPath('error.code', 'TWOFACTOR_INCOMPLETE');
+        // A key without a template would make 2Factor call instead of text: refused.
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'twofactor', 'twofactor_key' => 'abcd-1234-efgh-5678'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'TWOFACTOR_INCOMPLETE');
         $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'twofactor', 'twofactor_key' => 'abcd-1234-efgh-5678', 'twofactor_template' => 'ABVPOTP'])
             ->assertOk()->assertJsonPath('data.sms_driver', 'twofactor')->assertJsonPath('data.twofactor.has_key', true)
             ->assertJsonPath('data.twofactor.template', 'ABVPOTP');

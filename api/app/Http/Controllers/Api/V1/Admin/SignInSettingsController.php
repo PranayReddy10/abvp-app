@@ -86,8 +86,12 @@ class SignInSettingsController extends Controller
                     throw new ApiException('MSG91_INCOMPLETE', 'Enter the MSG91 auth key and the DLT-approved OTP template ID.', 422);
                 }
             }
-            if ($data['sms_driver'] === 'twofactor' && ! (($data['twofactor_key'] ?? null) ?: SignInSettings::twoFactor()['api_key'])) {
-                throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key.', 422);
+            if ($data['sms_driver'] === 'twofactor') {
+                $tf = SignInSettings::twoFactor();
+                $tpl = array_key_exists('twofactor_template', $data) ? trim((string) $data['twofactor_template']) : $tf['template'];
+                if (! (($data['twofactor_key'] ?? null) ?: $tf['api_key']) || ! $tpl) {
+                    throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key and the OTP SMS template name. Without a template 2Factor sends a voice call instead of an SMS.', 422);
+                }
             }
             $values['sms.driver'] = $data['sms_driver'];
         }
@@ -135,11 +139,12 @@ class SignInSettingsController extends Controller
         if ($request->input('driver') === 'twofactor') {
             $saved = SignInSettings::twoFactor();
             $key = $request->input('twofactor_key') ?: $saved['api_key'];
-            if (! $key) {
-                throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key.', 422);
+            $tpl = $request->input('twofactor_template') ?: $saved['template'];
+            if (! $key || ! $tpl) {
+                throw new ApiException('TWOFACTOR_INCOMPLETE', 'Enter the 2Factor API key and the OTP SMS template name. Without a template 2Factor sends a voice call instead of an SMS.', 422);
             }
             try {
-                (new TwoFactorSmsSender($key, $request->input('twofactor_template') ?: $saved['template']))->sendOtp($mobile, (string) random_int(100000, 999999));
+                (new TwoFactorSmsSender($key, $tpl))->sendOtp($mobile, (string) random_int(100000, 999999));
             } catch (\Throwable $e) {
                 throw new ApiException('SMS_TEST_FAILED', '2Factor did not accept the message: '.str($e->getMessage())->limit(160), 422);
             }

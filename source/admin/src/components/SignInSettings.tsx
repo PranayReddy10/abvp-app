@@ -95,7 +95,7 @@ export default function SignInSettings() {
             <label className={`choice ${driver === 'twofactor' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'twofactor'} onChange={() => setDriver('twofactor')} />
               <b>SMS through 2Factor</b>
-              <span className="muted">Real SMS through 2factor.in. Needs a 2Factor API key; uses its OTP template.</span>
+              <span className="muted">Real SMS through 2factor.in. Needs a 2Factor API key and an approved OTP SMS template.</span>
             </label>
             <label className={`choice ${driver === 'log' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'log'} onChange={() => setDriver('log')} />
@@ -132,15 +132,15 @@ export default function SignInSettings() {
                   placeholder={data.twofactor?.has_key ? `Saved (${data.twofactor.key_hint}) – type only to replace` : 'From 2factor.in → Dashboard → API key'} />
               </div>
               <div className="field">
-                <label htmlFor="tf-tpl">OTP template name (optional)</label>
-                <input id="tf-tpl" className="input" autoComplete="off" value={tfTemplate} onChange={(e) => setTfTemplate(e.target.value.trim())} placeholder="Leave empty for 2Factor's default OTP template" />
-                <small className="muted">The name of your DLT-approved OTP template in 2Factor (SMS → Templates).</small>
+                <label htmlFor="tf-tpl">OTP SMS template name</label>
+                <input id="tf-tpl" className="input" autoComplete="off" value={tfTemplate} onChange={(e) => setTfTemplate(e.target.value.trim())} placeholder="e.g. ABVPOTP" />
+                <small className="muted">Required. Without an approved OTP SMS template 2Factor sends a <b>voice call</b> instead of a text. Create it in the 2Factor dashboard (SMS → OTP templates) with your DLT-registered sender ID and template, wait for approval, then type its exact name here.</small>
               </div>
               <div className="field">
                 <label htmlFor="tf-test">Send a test SMS to</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input id="tf-test" className="input" inputMode="tel" placeholder="98480 12345" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
-                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!tfKey && !data.twofactor?.has_key)} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
+                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!tfKey && !data.twofactor?.has_key) || !tfTemplate} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
                 </div>
               </div>
             </div>
