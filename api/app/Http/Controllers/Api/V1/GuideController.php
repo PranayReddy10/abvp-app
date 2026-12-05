@@ -46,7 +46,6 @@ class GuideController extends Controller
             'signed_in' => $user !== null,
             // The hostel this person was given a bed in comes first, then the others for their prant.
             'my_room' => $myRoom,
-            'my_pickup' => $user ? self::myPickup($event, $user->id) : null,
             'my_stays' => collect($myRoom['item'] ?? null ? [$myRoom['item']] : [])->merge($myRegion
                 ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')
                     ->when($myRoom['item'] ?? null, fn ($q) => $q->whereKeyNot($myRoom['item']['id']))

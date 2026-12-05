@@ -51,7 +51,6 @@ export function GuideHub() {
         </div>
       </section>
       <div className="wrap" style={{ marginTop: -60, position: 'relative', zIndex: 3 }}>
-        {hub.my_pickup && <Reveal><PickupCard p={hub.my_pickup} onClick={() => navigate(`/guide/${id}/arrival`)} /></Reveal>}
         <Reveal>
           <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', cursor: 'pointer' }} onClick={() => navigate(`/guide/${id}/stay`)}>
             <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay') }}><Icon name="bed" size={26} /></span>
@@ -215,10 +214,10 @@ export function GuideSection() {
   // Like the hub: signed-in delegates only.
   const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
   const allowed = !!dele.data?.registration
-  const { data, error } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
+  const { data, error, meta } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
   // The Campus section starts with the campus map.
-  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay' || kind === 'arrival') ? `/events/${id}/guide` : null)
-  const myPickup = kind === 'arrival' ? campus.data?.my_pickup ?? null : null
+  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay') ? `/events/${id}/guide` : null)
+  const myPickup = kind === 'arrival' ? (meta.my_pickup as MyPickup | null | undefined) ?? null : null
   const myRoom = kind === 'stay' ? campus.data?.my_room ?? null : null
   const roomLead = myRoom?.item?.contacts.find((c) => c.is_lead)
   const [open, setOpen] = useState<GuideItem | null>(null)
@@ -406,12 +405,12 @@ const IST = 'Asia/Kolkata'
 const istDay = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: IST, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(iso))
 const istTime = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 /** "Your pickup": the vehicle coming for this delegate, where to wait and whom to call. */
-function PickupCard({ p, onClick }: { p: MyPickup; onClick?: () => void }) {
+function PickupCard({ p }: { p: MyPickup }) {
   const v = p.vehicle
   const call = v?.incharge_phone ? { name: v.incharge_name ?? 'In charge', phone: v.incharge_phone } : p.volunteer?.phone ? { name: p.volunteer.name, phone: p.volunteer.phone } : null
   const when = (iso: string) => `${istDayLabel(iso)}, ${istTime(iso)}`
   return (
-    <div className="card my-room" style={{ marginBottom: 16, cursor: onClick ? 'pointer' : undefined }} onClick={onClick}>
+    <div className="card my-room" style={{ marginBottom: 16 }}>
       <span className="tile ic" style={{ width: 52, height: 52, borderRadius: 16, display: 'grid', placeItems: 'center', color: '#fff', background: grad('arrival'), flex: 'none' }}><Icon name="bus" size={24} /></span>
       <div style={{ flex: 1, minWidth: 0 }}>
         <small style={{ color: KIND.arrival?.b, fontWeight: 800, letterSpacing: '.06em' }}>YOUR PICKUP{p.status === 'picked_up' ? ' · PICKED UP' : ''}</small>

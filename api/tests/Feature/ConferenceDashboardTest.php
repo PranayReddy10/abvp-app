@@ -302,10 +302,10 @@ class ConferenceDashboardTest extends TestCase
         $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $van->id, 'travel_ids' => [$tid]])->assertOk();
         $this->assertTrue((bool) \App\Models\EventTravel::find($tid)->needs_pickup);
 
-        // The delegate sees their pickup at the top of the guide and of Transport.
+        // The delegate sees their pickup at the top of Transport.
         Sanctum::actingAs($flyer);
-        $this->getJson("/api/v1/events/{$event->id}/guide")->assertJsonPath('data.my_pickup.status', 'waiting')
-            ->assertJsonPath('data.my_pickup.arrival_point', 'RGI Airport');
+        $this->getJson("/api/v1/events/{$event->id}/guide/arrival")->assertJsonPath('meta.my_pickup.status', 'waiting')
+            ->assertJsonPath('meta.my_pickup.arrival_point', 'RGI Airport');
         $van->update(['vehicle_number' => 'TS09AB1234', 'pickup_point' => 'Gate 2', 'driver_name' => 'Suresh', 'driver_phone' => '9000000011']);
         Sanctum::actingAs($admin);
         $this->postJson("/api/v1/admin/events/{$event->id}/arrivals/assign", ['vehicle_id' => $van->id, 'travel_ids' => [\App\Models\EventTravel::where('user_id', $flyer->id)->value('id')]])->assertOk();

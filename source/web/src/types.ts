@@ -89,7 +89,6 @@ export interface Hub extends GuideSummary {
   open_tickets: number
   campus_map?: CampusMap | null
   /** The bed this person was given: hostel, room and its guide page (Pramukh to call). */
-  my_pickup?: MyPickup | null
   my_room?: { stay: string; room: string; address: string | null; checked_in: boolean; item: GuideItem | null } | null
 }
 
