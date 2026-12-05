@@ -228,7 +228,7 @@ class AccountMeScreen extends StatelessWidget {
                                 ? tr('me.passwordChange')
                                 : tr('me.passwordSet'),
                           ),
-                          subtitle: Text(tr('me.passwordHint')),
+                          subtitle: Text(me.passwordHint),
                           onTap: () => showPasswordSheet(context, session),
                         ),
                         ListTile(

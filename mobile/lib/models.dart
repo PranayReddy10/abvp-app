@@ -1,3 +1,5 @@
+import 'l10n.dart';
+
 class OrgUnit {
   OrgUnit({
     required this.id,
@@ -131,6 +133,15 @@ class Me {
       ((json['missing'] as List?) ?? const []).cast<String>();
   bool get isGuest => json['is_guest'] == true;
   bool get hasPassword => json['has_password'] == true;
+  bool get googleLinked => json['google_linked'] == true;
+  bool get appleLinked => json['apple_linked'] == true;
+
+  /// The hint under "Set a password": Google/Apple users learn they can add a password too.
+  String get passwordHint => !hasPassword && (googleLinked || appleLinked)
+      ? tr('me.passwordHintLinked', {
+          'via': [if (googleLinked) 'Google', if (appleLinked) 'Apple'].join(' / '),
+        })
+      : tr('me.passwordHint');
   String? get email => json['email'] as String?;
   bool get canCheckIn => json['can_check_in'] == true;
   bool get isAdmin =>

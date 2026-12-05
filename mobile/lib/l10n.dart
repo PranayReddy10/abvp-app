@@ -133,6 +133,11 @@ const _t = <String, Map<String, String>>{
     'hi': 'पासवर्ड बदलें',
     'te': 'పాస్‌వర్డ్ మార్చండి',
   },
+  'me.passwordHintLinked': {
+    'en': 'You sign in with {via}. Set a password to also sign in with your mobile number and password.',
+    'hi': 'आप {via} से साइन इन करते हैं। मोबाइल नंबर और पासवर्ड से भी साइन इन करने के लिए पासवर्ड बनाएँ।',
+    'te': 'మీరు {via}తో సైన్ ఇన్ చేస్తారు. మొబైల్ నంబర్, పాస్‌వర్డ్‌తో కూడా సైన్ ఇన్ చేయడానికి పాస్‌వర్డ్ పెట్టుకోండి.',
+  },
   'me.passwordHint': {
     'en': 'Sign in with your mobile number and password when SMS is slow.',
     'hi': 'SMS देर से आए तो मोबाइल नंबर और पासवर्ड से साइन इन करें।',

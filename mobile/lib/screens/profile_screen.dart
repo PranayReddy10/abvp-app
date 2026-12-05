@@ -329,7 +329,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 me.hasPassword ? tr('me.passwordChange') : tr('me.passwordSet'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-              subtitle: Text(tr('me.passwordHint')),
+              subtitle: Text(me.passwordHint),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () async {
                 await showPasswordSheet(context, widget.session);
