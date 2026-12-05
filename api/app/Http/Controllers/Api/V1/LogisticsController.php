@@ -30,7 +30,7 @@ class LogisticsController extends Controller
         $user = $request->user();
         $this->guardParticipant($user, $event);
 
-        $travel = EventTravel::where('event_id', $event->id)->where('user_id', $user->id)->with('vehicle')->first();
+        $travel = EventTravel::where('event_id', $event->id)->where('user_id', $user->id)->with('vehicle', 'pickupBy.profile')->first();
         $alloc = RoomAllocation::where('event_id', $event->id)->where('user_id', $user->id)->with('room.stay')->first();
         $served = MealServing::whereIn('meal_session_id', MealSession::where('event_id', $event->id)->select('id'))
             ->where('user_id', $user->id)->pluck('served_at', 'meal_session_id');
@@ -50,6 +50,13 @@ class LogisticsController extends Controller
                 'departs_at' => $travel->vehicle->departs_at?->toIso8601String(),
                 'driver_name' => $travel->vehicle->driver_name,
                 'driver_phone' => $travel->vehicle->driver_phone,
+                'picked_up' => $travel->pickup_status === 'picked_up',
+            ] : null,
+            // The transport volunteer coming to pick them up, and how.
+            'pickup' => $travel && ($travel->pickupBy || $travel->pickup_note) ? [
+                'name' => $travel->pickupBy ? ($travel->pickupBy->profile?->full_name ?: $travel->pickupBy->name) : null,
+                'mobile' => $travel->pickupBy?->mobile,
+                'note' => $travel->pickup_note,
                 'picked_up' => $travel->pickup_status === 'picked_up',
             ] : null,
             'meals' => MealSession::where('event_id', $event->id)->orderBy('starts_at')->get()->map(fn ($m) => [

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { deletePost } from '../api'
 import { AccountCard } from './Members'
+import PersonConference, { useConference } from '../components/PersonConference'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { VerifiedBadge } from '../components/icons'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
@@ -32,6 +33,9 @@ export default function Person() {
   const { id } = useParams()
   const nav = useNavigate()
   const [tab, setTab] = useState<'posts' | 'followers' | 'following'>('posts')
+  const [view, setView] = useState<'profile' | 'conference' | 'community'>(() => (['conference', 'community'].includes(window.location.hash.slice(1)) ? window.location.hash.slice(1) as 'conference' | 'community' : 'profile'))
+  const conf = useConference(id)
+  const go = (v: typeof view) => { setView(v); window.history.replaceState(null, '', v === 'profile' ? window.location.pathname : `#${v}`) }
   const { data: d, error, reload } = useFetch<Detail>(`/admin/accounts/${id}`)
   const list = useFetch<PostRow[] | PersonRow[]>(`/admin/accounts/${id}/social?tab=${tab}`)
   const [delErr, setDelErr] = useState<unknown>(null)
@@ -69,6 +73,19 @@ export default function Person() {
         </div>
       </section>
 
+      <PersonSummary conf={conf.data} roles={d.roles} events={d.events} onOpen={go} />
+
+      <div className="chips person-tabs" role="tablist" aria-label="Sections">
+        {([['profile', '👤 Profile'], ['conference', '🎪 Conference'], ['community', '💬 Community']] as const).map(([k, l]) => (
+          <button key={k} role="tab" aria-selected={view === k} className={`chip ${view === k ? 'on' : ''}`} onClick={() => go(k)}>{l}</button>
+        ))}
+      </div>
+
+      {view === 'conference' && <PersonConference userId={d.user_id} conf={conf} onChanged={reload} />}
+
+      {view === 'profile' && <AccountCard key={d.user_id} id={d.user_id} embedded onChanged={() => { reload(); conf.reload() }} onClose={() => nav('/members')} />}
+
+      {view === 'community' && <>
       <section className="person-stats">
         <button className={`card ${tab === 'posts' ? 'on' : ''}`} onClick={() => setTab('posts')}><b>{fmtNum(d.posts)}</b><span>Posts</span></button>
         <button className={`card ${tab === 'followers' ? 'on' : ''}`} onClick={() => setTab('followers')}><b>{fmtNum(d.followers ?? 0)}</b><span>Followers</span></button>
@@ -76,9 +93,7 @@ export default function Person() {
         <div className="card"><b>{fmtNum(d.likes_received ?? 0)}</b><span>Likes received</span></div>
       </section>
 
-      <div className="grid2 person-grid">
-        <AccountCard key={d.user_id} id={d.user_id} embedded onChanged={reload} onClose={() => nav('/members')} />
-
+      <div>
         <section className="card">
           <div className="chips" role="tablist" style={{ marginBottom: 12 }}>
             {(['posts', 'followers', 'following'] as const).map((t) => (
@@ -120,6 +135,37 @@ export default function Person() {
           ))}
         </section>
       </div>
+      </>}
     </main>
+  )
+}
+
+/**
+ * Everything about the person at a glance, each part a link: responsibilities, events,
+ * delegate status, stay, pickup and volunteer teams.
+ */
+function PersonSummary({ conf, roles, events, onOpen }: {
+  conf: import('../components/PersonConference').Conf | null
+  roles: { label: string; org_unit: string }[]
+  events: { title: string; starts_at: string | null; kind: string; status: string }[]
+  onOpen: (v: 'profile' | 'conference' | 'community') => void
+}) {
+  const r = conf?.registration
+  const t = conf?.travel
+  const tiles: [string, string, string, () => void][] = []
+  if (conf) {
+    tiles.push(['🎫', 'Delegate', r ? (r.on_list ? (r.checked_in_at ? 'Arrived' : 'On the list') : 'Off the list') : 'Not registered', () => onOpen('conference')])
+    tiles.push(['🛏', 'Stay', conf.stay ? `${conf.stay.place} · ${conf.stay.room}` : t?.needs_stay ? 'Needs a bed' : '–', () => onOpen('conference')])
+    tiles.push(['🚐', 'Pickup', t?.pickup_status === 'picked_up' ? 'Picked up' : t?.pickup_by ? `By ${t.pickup_by.name}` : t?.vehicle ? t.vehicle.name : t?.needs_pickup ? 'Needs pickup' : '–', () => onOpen('conference')])
+    if (conf.teams.length || conf.pickup_duties.length) tiles.push(['🙌', 'Volunteer', [conf.teams.map((x) => x.name).join(', '), conf.pickup_duties.length ? `picks up ${conf.pickup_duties.length}` : ''].filter(Boolean).join(' · '), () => onOpen('conference')])
+  }
+  return (
+    <section className="person-summary">
+      {tiles.map(([ic, k, v, f]) => (
+        <button key={k} className="card ps-tile" onClick={f}><span className="ps-ic" aria-hidden>{ic}</span><span><small>{k}</small><b>{v}</b></span></button>
+      ))}
+      {roles.length > 0 && <div className="card ps-tile"><span className="ps-ic" aria-hidden>🏷</span><span><small>Responsibilities</small><b>{roles.map((x) => `${x.label}, ${x.org_unit}`).join(' · ')}</b></span></div>}
+      {events.length > 0 && <Link to="/events" className="card ps-tile"><span className="ps-ic" aria-hidden>📅</span><span><small>Events</small><b>{events.slice(0, 3).map((e) => e.title).join(' · ')}{events.length > 3 ? ` +${events.length - 3}` : ''}</b></span></Link>}
+    </section>
   )
 }

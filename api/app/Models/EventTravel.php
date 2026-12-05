@@ -10,7 +10,7 @@ class EventTravel extends Model
 {
     protected $table = 'event_travel';
 
-    protected $fillable = ['event_id', 'user_id', 'mode', 'reference', 'arriving_at', 'arrival_point', 'departing_at', 'needs_pickup', 'needs_stay', 'vehicle_id', 'pickup_status', 'picked_up_at', 'notes'];
+    protected $fillable = ['event_id', 'user_id', 'mode', 'reference', 'arriving_at', 'arrival_point', 'departing_at', 'needs_pickup', 'needs_stay', 'vehicle_id', 'pickup_by_user_id', 'pickup_note', 'pickup_status', 'picked_up_at', 'notes'];
 
     protected function casts(): array
     {
@@ -25,6 +25,11 @@ class EventTravel extends Model
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
+    }
+
+    public function pickupBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'pickup_by_user_id');
     }
 
     public function vehicle(): BelongsTo

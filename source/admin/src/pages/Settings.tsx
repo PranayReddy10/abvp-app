@@ -24,7 +24,17 @@ interface StorageSettings {
 interface CopyResult { total: number; done: number; copied: number; skipped: number; failed: string[]; finished: boolean }
 
 /** Super admin settings: where photos and attachments are stored, and how people sign in. */
+const SECTIONS = [
+  ['storage', '🗄', 'Storage', 'Photos and files: this server or DigitalOcean'],
+  ['signin', '🔐', 'Sign-in & members', 'How people sign in, Google, membership'],
+  ['website', '🌐', 'Website & SEO', 'Analytics, search engines, app store links'],
+  ['status', '📣', 'Status & notifications', 'Maintenance / coming soon, push'],
+] as const
+type Section = (typeof SECTIONS)[number][0]
+
 export default function Settings() {
+  const [sec, setSecState] = useState<Section>(() => (SECTIONS.find(([k]) => `#${k}` === window.location.hash)?.[0] ?? 'storage'))
+  const setSec = (k: Section) => { setSecState(k); window.history.replaceState(null, '', `#${k}`); window.scrollTo({ top: 0 }) }
   const { data, error, reload } = useFetch<StorageSettings>('/admin/settings/storage')
   const [driver, setDriver] = useState<'local' | 'spaces'>('local')
   const [form, setForm] = useState({ region: 'blr1', bucket: '', key: '', secret: '' })
@@ -112,7 +122,16 @@ export default function Settings() {
           <p className="muted" style={{ margin: '4px 0 0' }}>Only super admins see this page.</p>
         </div>
       </div>
-      <div className="grid2">
+      <div className="settings-layout">
+      <nav className="settings-nav" aria-label="Settings sections">
+        {SECTIONS.map(([k, ic, label, hint]) => (
+          <button key={k} className={sec === k ? 'on' : ''} aria-current={sec === k ? 'page' : undefined} onClick={() => setSec(k)}>
+            <span className="sn-ic" aria-hidden>{ic}</span><span><b>{label}</b><small>{hint}</small></span>
+          </button>
+        ))}
+      </nav>
+      <div className="settings-body">
+      {sec === 'storage' && <div className="grid2">
         <form className="card settings-card" onSubmit={(e) => run('save', e)}>
           <div className="settings-head">
             <div>
@@ -215,22 +234,11 @@ export default function Settings() {
           {freed && <p className="muted" style={{ fontSize: 13, margin: 0 }}>{freed}</p>}
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copy moves 25 files at a time, so it is safe on shared hosting; files already in the Space are skipped. “Free up server space” deletes a server file only after finding the same file in the Space.</p>
         </section>
+      </div>}
+      {sec === 'signin' && <div className="settings-stack"><SignInSettings /><GoogleSettings /><MembershipSetting /></div>}
+      {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
+      {sec === 'status' && <div className="settings-stack"><SiteStatusSettings /><PushSettings /></div>}
       </div>
-      <div className="grid2" style={{ marginTop: 18 }}>
-        <SignInSettings />
-        <MembershipSetting />
-      </div>
-      <div className="grid2" style={{ marginTop: 18 }}>
-        <WebsiteSettings />
-        <GoogleSettings />
-      </div>
-      <div className="grid2" style={{ marginTop: 18 }}>
-        <SiteStatusSettings />
-        <PushSettings />
-      </div>
-      <div className="grid2" style={{ marginTop: 18 }}>
-        <SeoSettings />
-        <AppLinksSettings />
       </div>
     </main>
   )

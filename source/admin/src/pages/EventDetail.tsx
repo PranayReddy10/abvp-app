@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, useSearchParams, Link } from 'react-router-dom'
 import { api, qs } from '../api'
 import { Columns, downloadCsv, HBars, Split } from '../components/charts'
 import { VerifiedBadge } from '../components/icons'
@@ -20,7 +20,7 @@ interface Live {
   duties: Record<string, number>; help_open: number; help_medical_open: number
   logistics: { beds: number; beds_used: number; pickups_pending: number; meal_now: { name: string; served: number } | null; sharing_location: number }
 }
-interface RegRow { id: number; name: string; kind: string; member_id: string | null; verified?: boolean; mobile: string | null; place: string | null; status: string; registered_at: string; checked_in_at: string | null; gate: string | null; method: string | null }
+interface RegRow { id: number; user_id: number | null; name: string; kind: string; member_id: string | null; verified?: boolean; mobile: string | null; place: string | null; status: string; registered_at: string; checked_in_at: string | null; gate: string | null; method: string | null }
 interface Staff { id: number; role: string; name: string | null; member_id: string | null }
 
 const TABS = ['Live', 'Guide', 'Duties', 'Logistics', 'Help desk', 'Announcements', 'Registrations', 'Guests and team', 'Details'] as const
@@ -30,7 +30,8 @@ const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digi
 
 export default function EventDetail() {
   const { id } = useParams()
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Live')
+  const [params] = useSearchParams()
+  const [tab, setTab] = useState<(typeof TABS)[number]>(() => (TABS as readonly string[]).includes(params.get('tab') ?? '') ? params.get('tab') as (typeof TABS)[number] : 'Live')
   const { data: e, error, reload } = useFetch<Detail>(`/admin/events/${id}`)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState<unknown>(null)
@@ -189,7 +190,7 @@ function RegistrationsTab({ id, title, onChange }: { id: number; title: string; 
           <tbody>
             {data?.map((r) => (
               <tr key={r.id}>
-                <td><b className="name-badge">{r.name}{r.verified && <VerifiedBadge />}</b>{r.kind === 'guest' && <span className="pill info" style={{ marginLeft: 6 }}>Guest</span>}<div className="mono muted" style={{ fontSize: 12 }}>{[r.member_id, r.mobile].filter(Boolean).join(' · ')}</div></td>
+                <td><b className="name-badge">{r.user_id ? <Link to={`/people/${r.user_id}#conference`}>{r.name}</Link> : r.name}{r.verified && <VerifiedBadge />}</b>{r.kind === 'guest' && <span className="pill info" style={{ marginLeft: 6 }}>Guest</span>}<div className="mono muted" style={{ fontSize: 12 }}>{[r.member_id, r.mobile].filter(Boolean).join(' · ')}</div></td>
                 <td>{r.place ?? '–'}</td>
                 <td><Pill status={REG_STATUS[r.status]} label={REG_LABEL[r.status]} /></td>
                 <td>{fmtDate(r.registered_at)}</td>
@@ -207,6 +208,9 @@ function RegistrationsTab({ id, title, onChange }: { id: number; title: string; 
                         if (reason === null) return
                         act(() => api.post(`/admin/events/${id}/registrations/${r.id}/remove`, { reason: reason.trim() || null }))
                       }}>Remove</button>
+                  )}
+                  {['cancelled', 'rejected'].includes(r.status) && (
+                    <button className="btn small good" title="Undo: put back on the list" onClick={() => act(() => api.post(`/admin/events/${id}/registrations/${r.id}/restore`))}>Put back</button>
                   )}
                 </td>
               </tr>

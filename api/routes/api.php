@@ -223,6 +223,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('accounts/{user}/photo', [Admin\AccountController::class, 'removePhoto']);
             Route::post('accounts/{user}/verify', [Admin\AccountController::class, 'verify']);
             Route::put('accounts/{user}/delegate', [Admin\AccountController::class, 'delegate']);
+            Route::get('accounts/{user}/conference', [Admin\PersonConferenceController::class, 'show']);
+            Route::post('accounts/{user}/conference/registration', [Admin\PersonConferenceController::class, 'registration']);
+            Route::put('accounts/{user}/conference/stay', [Admin\PersonConferenceController::class, 'stay']);
+            Route::put('accounts/{user}/conference/pickup', [Admin\PersonConferenceController::class, 'pickup']);
             Route::post('accounts/{user}/block', [Admin\AccountController::class, 'block']);
             Route::delete('accounts/{user}', [Admin\AccountController::class, 'destroy']);
             Route::get('members/{profile}', [Admin\MemberController::class, 'show']);
@@ -261,6 +265,7 @@ Route::prefix('v1')->group(function () {
             Route::get('events/{event}/registrations', [Admin\EventController::class, 'registrations']);
             Route::post('events/{event}/registrations/{registration}/decide', [Admin\EventController::class, 'decide']);
             Route::post('events/{event}/registrations/{registration}/remove', [Admin\EventController::class, 'removeRegistration']);
+            Route::post('events/{event}/registrations/{registration}/restore', [Admin\EventController::class, 'restoreRegistration']);
             Route::post('events/{event}/guests', [Admin\EventController::class, 'inviteGuest']);
             Route::get('events/{event}/staff', [Admin\EventController::class, 'staff']);
             Route::post('events/{event}/staff', [Admin\EventController::class, 'addStaff']);

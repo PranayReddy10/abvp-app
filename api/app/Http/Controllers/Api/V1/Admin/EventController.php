@@ -171,6 +171,7 @@ class EventController extends Controller
 
         return $this->ok($page->getCollection()->map(fn (Reg $r) => [
             'id' => $r->id,
+            'user_id' => $r->user_id,
             'name' => $r->displayName(),
             'kind' => $r->kind,
             'member_id' => $r->user?->profile?->member_id,
@@ -219,6 +220,22 @@ class EventController extends Controller
         if ($registration->user_id) {
             AppNotification::sendMany([$registration->user_id], 'event_registration_decided', "Removed from: {$event->title}",
                 $data['reason'] ?? 'The organisers removed your registration. Contact the help desk if this is a mistake.', ['event_id' => $event->id]);
+        }
+
+        return $this->ok(['status' => $registration->status]);
+    }
+
+    /** Undo a removal or a rejection: back on the list, and they are told. */
+    public function restoreRegistration(Request $request, Event $event, Reg $registration)
+    {
+        $this->guard($request, $event);
+        abort_unless($registration->event_id === $event->id, 404);
+        if (! in_array($registration->status, [Reg::CANCELLED, Reg::REJECTED], true)) {
+            throw new ApiException('ALREADY_ON_LIST', 'This person is already on the list.');
+        }
+        $registration->update(['status' => Reg::REGISTERED, 'decision_note' => null]);
+        if ($registration->user_id) {
+            AppNotification::sendMany([$registration->user_id], 'event_registration_decided', "Confirmed: {$event->title}", 'The organisers put you back on the list.', ['event_id' => $event->id]);
         }
 
         return $this->ok(['status' => $registration->status]);
