@@ -20,7 +20,7 @@ class NotificationsScreen extends StatelessWidget {
     'call_request' || 'call_reply' => Icons.videocam_outlined,
     'meeting_cancelled' => Icons.event_busy_outlined,
     'action_item' => Icons.task_alt,
-    'circular_reminder' => Icons.campaign_outlined,
+    'circular_reminder' || 'broadcast' => Icons.campaign_outlined,
     'post_comment' => Icons.chat_bubble_outline,
     'post_repost' => Icons.repeat,
     'post_hidden' => Icons.visibility_off_outlined,
