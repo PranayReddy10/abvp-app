@@ -8,10 +8,13 @@ use RuntimeException;
 
 /**
  * Sends OTPs through SMS Alert (smsalert.co.in): GET /api/push.json?apikey&sender&mobileno&text.
- * The text must match a DLT-approved template word for word; {otp} is replaced with the code.
+ * Sender ID and message are optional: without a sender the account's default is used, without a
+ * message DEFAULT_TEXT. With DLT registration they must match the approved header and template.
  */
 class SmsAlertSender implements SmsSender
 {
+    public const DEFAULT_TEXT = '{otp} is your ABVP Connect verification code. Do not share it with anyone.';
+
     public function __construct(private ?string $key = null, private ?string $sender = null, private ?string $text = null) {}
 
     public function sendOtp(string $mobile, string $code): void
@@ -20,18 +23,21 @@ class SmsAlertSender implements SmsSender
         $key = $this->key ?? $saved['api_key'];
         $sender = $this->sender ?? $saved['sender'];
         $text = $this->text ?? $saved['text'];
-
-        if (! $key || ! $sender || ! $text || ! str_contains($text, '{otp}')) {
-            throw new RuntimeException('SMS Alert needs the API key, sender ID and the approved message with {otp}.');
+        if (! $text || ! str_contains($text, '{otp}')) {
+            $text = self::DEFAULT_TEXT;
         }
 
-        $response = Http::timeout(10)->get('https://www.smsalert.co.in/api/push.json', [
+        if (! $key) {
+            throw new RuntimeException('SMS Alert needs the API key.');
+        }
+
+        $response = Http::timeout(10)->get('https://www.smsalert.co.in/api/push.json', array_filter([
             'apikey' => $key,
-            'sender' => $sender,
+            'sender' => $sender ?: null,
             // Indian numbers, 10 digits.
             'mobileno' => substr(preg_replace('/\D/', '', $mobile), -10),
             'text' => str_replace('{otp}', $code, $text),
-        ]);
+        ]));
 
         if ($response->json('status') !== 'success') {
             $why = $response->json('description');

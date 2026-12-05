@@ -71,7 +71,16 @@ class MessagingSettingsTest extends TestCase
             'smsalert_text' => '{otp} is your ABVP Connect login code.'])
             ->assertOk()->assertJsonPath('data.sms_driver', 'smsalert')->assertJsonPath('data.smsalert.sender', 'ABVPCN')->assertJsonPath('data.smsalert.has_key', true);
 
-        Http::fake(['www.smsalert.co.in/*' => Http::sequence()->push(['status' => 'success', 'description' => ['batchid' => '1']])->push(['status' => 'error', 'description' => 'Invalid Sender'])]);
+        // Sender and message are optional (no DLT registration yet).
+        $this->putJson('/api/v1/admin/settings/sign-in', ['sms_driver' => 'smsalert', 'smsalert_sender' => '', 'smsalert_text' => ''])
+            ->assertOk()->assertJsonPath('data.smsalert.sender', null);
+        Http::fake(['www.smsalert.co.in/*' => Http::sequence()->push(['status' => 'success', 'description' => ['batchid' => '0']])->push(['status' => 'success', 'description' => ['batchid' => '1']])->push(['status' => 'error', 'description' => 'Invalid Sender'])]);
+        $this->app->forgetInstance(SmsSender::class);
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876544444'])->assertOk();
+        Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://www.smsalert.co.in/api/push.json') && ! isset($r['sender'])
+            && str_contains($r['text'], 'is your ABVP Connect verification code'));
+        $this->putJson('/api/v1/admin/settings/sign-in', ['smsalert_sender' => 'ABVPCN', 'smsalert_text' => '{otp} is your ABVP Connect login code.'])->assertOk();
+
         $this->app->forgetInstance(SmsSender::class);
         $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876533333'])->assertOk();
         Http::assertSent(fn ($r) => str_starts_with($r->url(), 'https://www.smsalert.co.in/api/push.json') && $r['mobileno'] === '9876533333'

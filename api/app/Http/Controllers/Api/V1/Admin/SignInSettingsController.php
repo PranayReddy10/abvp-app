@@ -107,10 +107,10 @@ class SignInSettingsController extends Controller
                 $sa = SignInSettings::smsAlert();
                 $pick = fn ($f, $k) => array_key_exists($f, $data) ? trim((string) $data[$f]) : $sa[$k];
                 $text = $pick('smsalert_text', 'text');
-                if (! (($data['smsalert_key'] ?? null) ?: $sa['api_key']) || ! $pick('smsalert_sender', 'sender') || ! $text) {
-                    throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key, sender ID and the approved OTP message.', 422);
+                if (! (($data['smsalert_key'] ?? null) ?: $sa['api_key'])) {
+                    throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key.', 422);
                 }
-                if (! str_contains($text, '{otp}')) {
+                if ($text && ! str_contains($text, '{otp}')) {
                     throw new ApiException('SMSALERT_TEXT', 'Put {otp} in the message where the code goes.', 422);
                 }
             }
@@ -170,8 +170,11 @@ class SignInSettingsController extends Controller
             $key = $request->input('smsalert_key') ?: $saved['api_key'];
             $sender = $request->input('smsalert_sender') ?: $saved['sender'];
             $text = $request->input('smsalert_text') ?: $saved['text'];
-            if (! $key || ! $sender || ! $text || ! str_contains($text, '{otp}')) {
-                throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key, sender ID and the approved OTP message with {otp}.', 422);
+            if (! $key) {
+                throw new ApiException('SMSALERT_INCOMPLETE', 'Enter the SMS Alert API key.', 422);
+            }
+            if ($text && ! str_contains($text, '{otp}')) {
+                throw new ApiException('SMSALERT_TEXT', 'Put {otp} in the message where the code goes.', 422);
             }
             try {
                 (new SmsAlertSender($key, $sender, $text))->sendOtp($mobile, (string) random_int(100000, 999999));
@@ -179,7 +182,7 @@ class SignInSettingsController extends Controller
                 throw new ApiException('SMS_TEST_FAILED', 'SMS Alert did not accept the message: '.str($e->getMessage())->limit(160), 422);
             }
 
-            return $this->ok(['message' => 'Test SMS sent to '.Mobile::mask($mobile).'. If it does not arrive in a minute, check that the message matches your DLT template word for word.']);
+            return $this->ok(['message' => 'Test SMS sent to '.Mobile::mask($mobile).'. If it does not arrive in a minute, check the SMS Alert dashboard (delivery report) – without DLT registration some operators block SMS.']);
         }
         if ($request->input('driver') === 'twofactor') {
             $saved = SignInSettings::twoFactor();

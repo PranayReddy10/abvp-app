@@ -104,7 +104,7 @@ export default function SignInSettings() {
             <label className={`choice ${driver === 'smsalert' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'smsalert'} onChange={() => setDriver('smsalert')} />
               <b>SMS through SMS Alert</b>
-              <span className="muted">Real SMS through smsalert.co.in. Needs the API key, a DLT sender ID and the approved OTP message.</span>
+              <span className="muted">Real SMS through smsalert.co.in. Only the API key is needed; sender ID and message are optional.</span>
             </label>
             <label className={`choice ${driver === 'log' ? 'on' : ''}`}>
               <input type="radio" name="sms" checked={driver === 'log'} onChange={() => setDriver('log')} />
@@ -162,21 +162,21 @@ export default function SignInSettings() {
                   placeholder={data.smsalert?.has_key ? `Saved (${data.smsalert.key_hint}) – type only to replace` : 'From SMS Alert → Developers / API key'} />
               </div>
               <div className="field">
-                <label htmlFor="sa-sender">Sender ID</label>
+                <label htmlFor="sa-sender">Sender ID (optional)</label>
                 <input id="sa-sender" className="input mono" autoComplete="off" maxLength={11} value={saSender} onChange={(e) => setSaSender(e.target.value.trim())} placeholder="e.g. ABVPCN" />
-                <small className="muted">The DLT-approved sender ID (header) shown in your SMS Alert account.</small>
+                <small className="muted">Leave empty to use your SMS Alert account's default sender. With DLT registration, enter your approved header.</small>
               </div>
               <div className="field">
-                <label htmlFor="sa-text">OTP message</label>
-                <textarea id="sa-text" className="input" rows={3} value={saText} onChange={(e) => setSaText(e.target.value)} placeholder="{otp} is your ABVP Connect login code. Do not share it with anyone." />
-                <small className="muted">Must match your DLT-approved template <b>word for word</b>; write <code>{'{otp}'}</code> where the template has its variable.</small>
+                <label htmlFor="sa-text">OTP message (optional)</label>
+                <textarea id="sa-text" className="input" rows={3} value={saText} onChange={(e) => setSaText(e.target.value)} placeholder="{otp} is your ABVP Connect verification code. Do not share it with anyone." />
+                <small className="muted">Leave empty for the message shown above. With DLT registration it must match your approved template word for word; <code>{'{otp}'}</code> is replaced with the code.</small>
                 {saText && !saText.includes('{otp}') && <small className="bad-text">Add {'{otp}'} where the code goes.</small>}
               </div>
               <div className="field">
                 <label htmlFor="sa-test">Send a test SMS to</label>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <input id="sa-test" className="input" inputMode="tel" placeholder="98480 12345" value={testTo} onChange={(e) => setTestTo(e.target.value)} />
-                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!saKey && !data.smsalert?.has_key) || !saSender || !saText.includes('{otp}')} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
+                  <button type="button" className="btn" disabled={!!busy || testTo.replace(/\D/g, '').length < 10 || (!saKey && !data.smsalert?.has_key) || (!!saText && !saText.includes('{otp}'))} onClick={test}>{busy === 'test' ? 'Sending…' : 'Send test'}</button>
                 </div>
               </div>
             </div>
