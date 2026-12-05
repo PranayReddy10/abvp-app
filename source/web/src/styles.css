@@ -702,3 +702,44 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 @media (min-width: 900px) { .app-banner { display: none } }
 @media print { .app-banner { display: none } }
 .store-badges.center { justify-content: center; margin-top: 10px }
+
+/* Campus map */
+.campus-card { display: flex; align-items: center; gap: 16px; margin-top: 16px; color: inherit; text-decoration: none; overflow: hidden; padding: 12px 18px 12px 12px }
+.campus-card img { width: 120px; height: 80px; object-fit: cover; border-radius: 14px; flex: none; background: var(--bg) }
+.campus-card-text { flex: 1; display: grid; gap: 2px; min-width: 0 }
+.campus-card-text small { color: var(--deep); font-weight: 800; letter-spacing: .06em; font-size: 12px }
+.campus-card-text b { font-size: 18px; font-weight: 800 }
+.campus-page { padding-top: 100px; padding-bottom: 60px }
+.campus-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 7px }
+.campus-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start }
+.campus-frame { position: relative; width: 100%; margin: 0 auto; overflow: hidden; border-radius: 20px; background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--line); touch-action: none; cursor: grab; user-select: none }
+.campus-frame:active { cursor: grabbing }
+.campus-layer { position: absolute; inset: 0; transform-origin: 0 0; will-change: transform }
+.campus-layer img { width: 100%; height: 100%; object-fit: fill; display: block; pointer-events: none }
+.campus-pin { position: absolute; transform-origin: 50% 100%; display: grid; justify-items: center; gap: 3px; background: none; border: 0; padding: 0; cursor: pointer; z-index: 1 }
+.campus-pin i { width: 30px; height: 30px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pin); border: 2.5px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.35); display: grid; place-items: center; color: #fff }
+.campus-pin i svg { transform: rotate(45deg) }
+.campus-pin span { order: -1; background: rgba(20,22,31,.88); color: #fff; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 8px; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis }
+.campus-pin.hot { z-index: 2 }
+.campus-pin.hot i { outline: 3px solid var(--saffron); outline-offset: 2px; animation: campus-bounce .6s var(--ease) }
+@keyframes campus-bounce { 0%, 100% { translate: 0 0 } 40% { translate: 0 -8px } }
+.campus-zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 6px; z-index: 3 }
+.campus-zoom button { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--surface); box-shadow: 0 2px 8px rgba(0,0,0,.18); font-size: 20px; font-weight: 700; cursor: pointer; display: grid; place-items: center; color: var(--ink) }
+.campus-side { display: grid; gap: 10px }
+.campus-places { display: grid; gap: 6px; max-height: 64vh; overflow-y: auto; padding-right: 2px }
+.campus-places > button { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); border-radius: 14px; padding: 9px 10px; cursor: pointer; color: var(--ink); font: inherit }
+.campus-places > button.on { box-shadow: inset 0 0 0 2px var(--saffron); background: var(--soft) }
+.campus-places b { display: block; font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.campus-places small { display: block; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.campus-ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: #fff; flex: none }
+.campus-more { color: var(--muted); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 8px }
+.campus-more:hover { background: var(--bg); color: var(--ink) }
+@media (max-width: 860px) {
+  .campus-chips { flex-wrap: nowrap; overflow-x: auto; margin-left: -16px !important; margin-right: -16px !important; padding: 0 16px 4px; scrollbar-width: none }
+  .campus-chips .chip-btn { flex: none; height: 38px; padding: 0 14px; font-size: 14px }
+  .campus-pin span { font-size: 11px; max-width: 120px }
+  .campus-layout { grid-template-columns: 1fr }
+  .campus-places { max-height: none }
+  .campus-card img { width: 84px; height: 64px }
+}
+@media (prefers-reduced-motion: reduce) { .campus-pin.hot i { animation: none } }

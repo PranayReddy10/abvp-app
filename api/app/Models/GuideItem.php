@@ -8,11 +8,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GuideItem extends Model
 {
-    protected $fillable = ['event_id', 'kind', 'title', 'subtitle', 'region', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort'];
+    protected $fillable = ['event_id', 'kind', 'title', 'subtitle', 'region', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort', 'map_x', 'map_y'];
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'speakers' => 'array', 'tags' => 'array', 'steps' => 'array', 'photos' => 'array', 'videos' => 'array', 'lat' => 'float', 'lng' => 'float', 'distance_km' => 'float'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'speakers' => 'array', 'tags' => 'array', 'steps' => 'array', 'photos' => 'array', 'videos' => 'array', 'lat' => 'float', 'lng' => 'float', 'distance_km' => 'float', 'map_x' => 'float', 'map_y' => 'float'];
     }
 
     public function event(): BelongsTo

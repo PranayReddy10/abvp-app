@@ -853,3 +853,34 @@ a.chip { text-decoration: none; color: inherit }
 .notify-history article { border-top: 1px solid var(--line); padding: 12px 0; display: grid; gap: 4px }
 .notify-history article:first-child { border-top: 0 }
 @media (max-width: 900px) { .notify-grid { grid-template-columns: minmax(0, 1fr) } .notify-preview { position: static } }
+
+/* Conference dashboard */
+.dash { display: grid; gap: 16px }
+.dash .grid2 { align-items: start }
+.dash h4.sub { margin: 0 0 8px; font-size: 13px; color: var(--muted); font-weight: 700 }
+.dash th.num, .dash td.num { text-align: right; font-variant-numeric: tabular-nums }
+.dash .warn-text { color: var(--warn); font-weight: 700 }
+.dash thead th { position: sticky; top: 0; background: var(--surface); z-index: 1 }
+.dash-list { display: grid; gap: 14px }
+.dash-row { display: grid; gap: 6px }
+.meter { height: 8px; border-radius: 99px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden }
+.meter i { display: block; height: 100%; background: var(--ok); border-radius: 99px }
+.meter i.near { background: var(--warn) }
+.meter i.full { background: var(--bad) }
+
+/* Campus map editor */
+.campus { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 16px; align-items: start }
+.campus-stage { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: var(--surface-2); user-select: none }
+.campus-stage img { display: block; width: 100%; height: auto }
+.campus-stage.placing { cursor: crosshair; outline: 3px solid var(--saffron); outline-offset: -3px }
+.campus-pin { position: absolute; transform: translate(-50%, -100%); display: grid; justify-items: center; gap: 2px; pointer-events: auto; background: none; border: 0; padding: 0; cursor: pointer }
+.campus-pin i { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--pin, var(--saffron)); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); display: grid; place-items: center }
+.campus-pin i b { transform: rotate(45deg); color: #fff; font-size: 11px; font-style: normal }
+.campus-pin span { background: rgba(20,22,31,.86); color: #fff; font-size: 11.5px; font-weight: 600; padding: 2px 7px; border-radius: 6px; white-space: nowrap; max-width: 160px; overflow: hidden; text-overflow: ellipsis }
+.campus-pin.on i { outline: 3px solid var(--saffron); outline-offset: 2px }
+.campus-list { display: grid; gap: 6px; max-height: 520px; overflow-y: auto }
+.campus-list button { display: flex; gap: 8px; align-items: center; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 7px 10px; cursor: pointer; color: var(--ink); font: inherit; font-size: 13.5px }
+.campus-list button.on { border-color: var(--saffron); background: var(--saffron-soft) }
+.campus-list button small { margin-left: auto; color: var(--muted); font-size: 11.5px; white-space: nowrap }
+.campus-list .dot { width: 10px; height: 10px; border-radius: 50%; flex: none }
+@media (max-width: 900px) { .campus { grid-template-columns: 1fr } }

@@ -33,6 +33,8 @@ class GuidePresenter
             'map_url' => $i->map_url,
             'lat' => $i->lat,
             'lng' => $i->lng,
+            'map_x' => $i->map_x,
+            'map_y' => $i->map_y,
             'distance_km' => $distance,
             'distance_is_road' => $source === 'road',
             'travel_time' => $i->travel_time,
@@ -103,6 +105,27 @@ class GuidePresenter
             'title' => $v['title'] ?? null,
             'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
             'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
+        ];
+    }
+
+    /** The campus map picture and every place pinned on it, or null when there is no map. */
+    public static function campusMap(Event $event): ?array
+    {
+        if (! $event->campus_map_path) {
+            return null;
+        }
+        $kinds = config('abvp.guide_kinds');
+
+        return [
+            'url' => \App\Support\MediaUrl::make('media.campusMap', ['event' => $event->id], $event->campus_map_path, 720),
+            'width' => $event->campus_map_w,
+            'height' => $event->campus_map_h,
+            'pins' => GuideItem::where('event_id', $event->id)->whereNotNull('map_x')->whereNotNull('map_y')
+                ->orderBy('kind')->orderBy('sort')->get(['id', 'kind', 'title', 'location', 'color', 'map_x', 'map_y'])
+                ->map(fn ($i) => [
+                    'id' => $i->id, 'kind' => $i->kind, 'title' => $i->title, 'location' => $i->location, 'color' => $i->color,
+                    'section' => $kinds[$i->kind]['title'] ?? $i->kind, 'x' => $i->map_x, 'y' => $i->map_y,
+                ])->values()->all(),
         ];
     }
 

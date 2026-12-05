@@ -52,6 +52,8 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('index')->middleware('signed')->name('media.postVideo');
     Route::get('media/events/{event}/cover', [MediaController::class, 'eventCover'])
         ->middleware('signed')->name('media.event');
+    Route::get('media/events/{event}/campus-map', [MediaController::class, 'campusMap'])
+        ->middleware('signed')->name('media.campusMap');
     Route::get('media/guide/{item}/{index}', [MediaController::class, 'guide'])
         ->whereNumber('index')->middleware('signed')->name('media.guide');
 
@@ -292,12 +294,17 @@ Route::prefix('v1')->group(function () {
             Route::get('events/{event}/announcements', [Admin\OperationsController::class, 'announcements']);
             Route::post('events/{event}/announcements', [Admin\OperationsController::class, 'announce']);
             Route::get('events/{event}/logistics', [Admin\LogisticsController::class, 'overview']);
+            Route::get('events/{event}/dashboard', [Admin\ConferenceDashboardController::class, 'show']);
+            Route::get('events/{event}/dashboard/export', [Admin\ConferenceDashboardController::class, 'export'])->middleware('throttle:30,1');
             Route::post('events/{event}/cover', [Admin\EventController::class, 'cover']);
             Route::delete('events/{event}/cover', [Admin\EventController::class, 'removeCover']);
             Route::get('events/{event}/guide', [Admin\GuideController::class, 'index']);
             Route::put('events/{event}/guide/settings', [Admin\GuideController::class, 'settings']);
             Route::post('events/{event}/guide/items', [Admin\GuideController::class, 'store']);
             Route::post('events/{event}/guide/reorder', [Admin\GuideController::class, 'reorder']);
+            Route::post('events/{event}/guide/campus-map', [Admin\GuideController::class, 'uploadCampusMap']);
+            Route::delete('events/{event}/guide/campus-map', [Admin\GuideController::class, 'removeCampusMap']);
+            Route::put('guide-items/{item}/pin', [Admin\GuideController::class, 'pin']);
             Route::patch('guide-items/{item}', [Admin\GuideController::class, 'update']);
             Route::delete('guide-items/{item}', [Admin\GuideController::class, 'destroy']);
             Route::post('guide-items/{item}/photos', [Admin\GuideController::class, 'addPhoto']);

@@ -85,6 +85,15 @@ export interface Hub extends GuideSummary {
   my_stays: GuideItem[]
   signed_in: boolean
   open_tickets: number
+  campus_map?: CampusMap | null
+}
+
+/** A picture of the whole conference place with guide places pinned on it (x, y: % from left and top). */
+export interface CampusMap {
+  url: string
+  width: number | null
+  height: number | null
+  pins: { id: number; kind: string; title: string; location: string | null; color: string | null; section: string; x: number; y: number }[]
 }
 
 export interface Help {

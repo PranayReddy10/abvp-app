@@ -47,6 +47,7 @@ class GuideController extends Controller
                 ? GuideItem::where('event_id', $event->id)->where('kind', 'stay')->where('region', $myRegion)->with('contacts.user.profile')->orderBy('sort')->get()
                     ->map(fn ($i) => GuidePresenter::item($i, $event))->values()
                 : [],
+            'campus_map' => GuidePresenter::campusMap($event),
             'open_tickets' => $user ? HelpRequest::where('event_id', $event->id)->where('raised_by', $user->id)->whereNotIn('status', ['resolved', 'closed'])->count() : 0,
             'help_categories' => collect(HelpRequest::CATEGORIES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
         ]);

@@ -7,6 +7,7 @@ import { Login, Signup } from './pages/Auth'
 import Community from './pages/Community'
 import Delegate from './pages/Delegate'
 import { GuideHub, GuideSection } from './pages/Guide'
+import CampusMapPage from './pages/CampusMap'
 import Home from './pages/Home'
 import Me from './pages/Me'
 import Profile from './pages/Profile'
@@ -31,6 +32,7 @@ createRoot(document.getElementById('root')!).render(
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="guide/:id" element={<GuideHub />} />
+            <Route path="guide/:id/map" element={<CampusMapPage />} />
             <Route path="guide/:id/:kind" element={<GuideSection />} />
             <Route path="conference/:id/register" element={<Delegate />} />
             <Route path="support/:id" element={<Support />} />

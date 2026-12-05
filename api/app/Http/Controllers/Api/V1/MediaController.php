@@ -33,6 +33,11 @@ class MediaController extends Controller
         return $this->stream($event->cover_path);
     }
 
+    public function campusMap(\App\Models\Event $event)
+    {
+        return $this->stream($event->campus_map_path);
+    }
+
     public function guide(\App\Models\GuideItem $item, int $index)
     {
         return $this->stream($item->photos[$index] ?? null);

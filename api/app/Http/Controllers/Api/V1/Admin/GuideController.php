@@ -37,6 +37,7 @@ class GuideController extends Controller
                 'starts_at' => $event->starts_at->toIso8601String(),
                 'ends_at' => $event->ends_at->toIso8601String(),
             ],
+            'campus_map' => GuidePresenter::campusMap($event),
             'kinds' => GuidePresenter::kinds(),
             'prants' => config('abvp.prants'),
             'items' => $items->map(fn ($i) => GuidePresenter::item($i, $event))->values(),
@@ -112,6 +113,54 @@ class GuideController extends Controller
         }
 
         return $this->ok(['sorted' => count($data['ids'])]);
+    }
+
+    /** Campus map: one picture (a layout drawing, a plan or an aerial screenshot) of the whole place. */
+    public function uploadCampusMap(Request $request, Event $event)
+    {
+        $this->guard($request, $event);
+        $request->validate(['map' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:8192', 'dimensions:min_width=400,min_height=300,max_width=8000,max_height=8000']],
+            ['map.max' => 'The map can be up to 8 MB.', 'map.dimensions' => 'Use a picture between 400×300 and 8000×8000 pixels.']);
+        $file = $request->file('map');
+        [$w, $h] = getimagesize($file->getRealPath()) ?: [null, null];
+        $disk = Storage::disk(config('abvp.media_disk'));
+        $old = $event->campus_map_path;
+        $path = $file->storeAs('guide/'.$event->id.'/map', Str::uuid().'.'.$file->extension(), ['disk' => config('abvp.media_disk'), 'visibility' => 'private']);
+        $event->forceFill(['campus_map_path' => $path, 'campus_map_w' => $w, 'campus_map_h' => $h])->save();
+        if ($old) {
+            $disk->delete($old);
+        }
+
+        return $this->index($request, $event);
+    }
+
+    public function removeCampusMap(Request $request, Event $event)
+    {
+        $this->guard($request, $event);
+        if ($event->campus_map_path) {
+            Storage::disk(config('abvp.media_disk'))->delete($event->campus_map_path);
+        }
+        $event->forceFill(['campus_map_path' => null, 'campus_map_w' => null, 'campus_map_h' => null])->save();
+        GuideItem::where('event_id', $event->id)->update(['map_x' => null, 'map_y' => null]);
+
+        return $this->index($request, $event);
+    }
+
+    /** Put a place on the campus map (x and y are % from the left and top), or take it off with nulls. */
+    public function pin(Request $request, GuideItem $item)
+    {
+        $event = $item->event;
+        $this->guard($request, $event);
+        $data = $request->validate([
+            'x' => ['nullable', 'numeric', 'between:0,100', 'required_with:y'],
+            'y' => ['nullable', 'numeric', 'between:0,100', 'required_with:x'],
+        ]);
+        if (isset($data['x']) && ! $event->campus_map_path) {
+            throw new ApiException('NO_MAP', 'Add the campus map first.', 422);
+        }
+        $item->forceFill(['map_x' => isset($data['x']) ? round($data['x'], 2) : null, 'map_y' => isset($data['y']) ? round($data['y'], 2) : null])->save();
+
+        return $this->ok(['id' => $item->id, 'map_x' => $item->map_x, 'map_y' => $item->map_y]);
     }
 
     public function addPhoto(Request $request, GuideItem $item)

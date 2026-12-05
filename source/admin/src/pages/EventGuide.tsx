@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../api'
 import { ErrorBox, Skeleton } from '../components/ui'
+import CampusMapEditor, { type CampusMap } from '../components/CampusMapEditor'
 import { useFetch } from '../useFetch'
 
 interface Contact { id?: number; name: string; role: string | null; phone: string | null; is_lead: boolean; member_id: string | null; verified?: boolean }
@@ -19,6 +20,7 @@ interface Kind { kind: string; title: string; hindi: string }
 interface Guide {
   settings: { guide_enabled: boolean; delegate_registration_open?: boolean; venue_lat: number | null; venue_lng: number | null; helpline_phone: string | null; starts_at?: string; ends_at?: string }
   kinds: Kind[]; prants: string[]; items: Item[]
+  campus_map: CampusMap | null
 }
 
 const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
@@ -88,7 +90,7 @@ export default function GuideTab({ id }: { id: number }) {
 
   if (!data) return <section className="card"><ErrorBox error={error} />{!error && <Skeleton rows={6} />}</section>
 
-  const k = data.kinds.find((x) => x.kind === kind)!
+  const k = data.kinds.find((x) => x.kind === kind) ?? data.kinds[0]
   const days = eventDays(data.settings.starts_at, data.settings.ends_at)
   return (
     <div className="guide-admin">
@@ -103,8 +105,16 @@ export default function GuideTab({ id }: { id: number }) {
             <span className="gk-count">{counts[x.kind] ?? 0}</span>
           </button>
         ))}
+        <button role="tab" aria-selected={kind === 'map'} className={`gk ${kind === 'map' ? 'on' : ''}`} onClick={() => { setKind('map'); setQ('') }}>
+          <span className="gk-emoji" aria-hidden="true">🗺️</span>
+          <span className="gk-text"><b>Campus map</b><small>परिसर मानचित्र</small></span>
+          <span className="gk-count">{data.campus_map ? data.campus_map.pins.length : '–'}</span>
+        </button>
       </div>
 
+      {kind === 'map' ? (
+        <CampusMapEditor eventId={id} map={data.campus_map} places={data.items} kinds={data.kinds} onChanged={(m) => { setMsg(m); reload() }} />
+      ) : (
       <section className="card">
         <div className="card-head">
           <div><h3>{EMOJI[kind]} {k.title} <span className="muted" style={{ fontWeight: 500 }}>· {k.hindi}</span></h3><p className="sub">{HINT[kind]}</p></div>
@@ -140,6 +150,7 @@ export default function GuideTab({ id }: { id: number }) {
           </div>
         )}
       </section>
+      )}
 
       {editing && (
         <Editor eventId={id} kinds={data.kinds} prants={data.prants} days={days} item={editing.item} initial={editing.draft}

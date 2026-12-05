@@ -66,6 +66,19 @@ export function GuideHub() {
             {lead?.phone ? <a className="call" href={telHref(lead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${lead.name}`}><Icon name="phone" size={18} /></a> : <Icon name="arrow" />}
           </div>
         </Reveal>
+        {hub.campus_map && (
+          <Reveal i={1}>
+            <Link to={`/guide/${id}/map`} className="card campus-card" aria-label="Open the campus map">
+              <img src={hub.campus_map.url} alt="" loading="lazy" />
+              <span className="campus-card-text">
+                <small>CAMPUS MAP · परिसर मानचित्र</small>
+                <b>See the whole conference place</b>
+                <span className="muted">{hub.campus_map.pins.length} places marked: halls, food, stay, offices and help points</span>
+              </span>
+              <Icon name="arrow" />
+            </Link>
+          </Reveal>
+        )}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
@@ -114,7 +127,7 @@ function Leads({ contacts, kind }: { contacts: Contact[]; kind: string }) {
   )
 }
 
-function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => void }) {
+export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => void }) {
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     window.addEventListener('keydown', k)
