@@ -469,22 +469,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: FadeSlideIn(
                     index: 2,
-                    child: Column(
-                      children: [
-                        if (hub['my_pickup'] is Map)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: MyPickupCard(
-                              pickup: (hub['my_pickup'] as Map).cast<String, dynamic>(),
-                              onTap: () => _openSection(
-                                sections.firstWhere(
-                                  (x) => x['kind'] == 'arrival',
-                                  orElse: () => sections.first,
-                                ),
-                              ),
-                            ),
-                          ),
-                        _MyStay(
+                    child: _MyStay(
                       room: hub['my_room'] is Map
                           ? (hub['my_room'] as Map).cast<String, dynamic>()
                           : null,
@@ -501,8 +486,6 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                           ),
                         ),
                       ),
-                    ),
-                      ],
                     ),
                   ),
                 ),
