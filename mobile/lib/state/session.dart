@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../l10n.dart';
 
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../api/api_client.dart';
 import '../config.dart';
@@ -51,6 +52,12 @@ class Session extends ChangeNotifier {
   /// Sign-in methods switched on by the super admin (Settings → Sign-in).
   bool otpEnabled = true;
   bool googleEnabled = false;
+
+  /// Sign in with Apple: switched on in the admin panel, shown on iPhone only.
+  bool appleEnabled = false;
+
+  /// Forgot password works when the server can send a code (SMS or email).
+  bool passwordResetEnabled = false;
   String? googleWebClientId;
   String? googleIosClientId;
 
@@ -59,6 +66,10 @@ class Session extends ChangeNotifier {
       final o = await api.get('/auth/options') as Map<String, dynamic>;
       otpEnabled = o['otp'] != false;
       googleEnabled = o['google'] == true;
+      appleEnabled = o['apple'] == true;
+      final reset = o['password_reset'];
+      passwordResetEnabled =
+          reset is Map && (reset['sms'] == true || reset['email'] == true);
       googleWebClientId = o['google_web_client_id'] as String?;
       googleIosClientId = o['google_ios_client_id'] as String?;
       notifyListeners();
@@ -91,6 +102,7 @@ class Session extends ChangeNotifier {
     required String mobile,
     String? password,
     String? googleLinkToken,
+    String linkVia = 'google',
     String? email,
     String? gender,
     int? orgUnitId,
@@ -108,7 +120,7 @@ class Session extends ChangeNotifier {
         'google_link_token': ?googleLinkToken,
       }) as Map<String, dynamic>,
     );
-    Analytics.signUp(googleLinkToken == null ? 'mobile' : 'google');
+    Analytics.signUp(googleLinkToken == null ? 'mobile' : linkVia);
   }
 
   /// Set a password, or change it (then [current] is required). Signs out other devices.
@@ -279,6 +291,68 @@ class Session extends ChangeNotifier {
       email: (data['email'] as String?) ?? account.email,
       name: (data['name'] as String?) ?? account.displayName,
     );
+  }
+
+  /// Sign in with Apple (iPhone). Returns null when signed in; otherwise the link token
+  /// (and email, when Apple shares a real one) for the one-time mobile verification.
+  /// Throws [SignInWithAppleAuthorizationException] with code canceled when closed.
+  Future<({String linkToken, String email, String? name})?>
+  signInWithApple() async {
+    final c = await SignInWithApple.getAppleIDCredential(
+      scopes: [
+        AppleIDAuthorizationScopes.email,
+        AppleIDAuthorizationScopes.fullName,
+      ],
+    );
+    final token = c.identityToken;
+    if (token == null) {
+      throw ApiException(
+        'APPLE_NO_TOKEN',
+        t('Apple did not return a sign-in token. Try again or use your mobile number.'),
+      );
+    }
+    // Apple gives the name only the first time; the server keeps it in the link.
+    final name = [
+      c.givenName,
+      c.familyName,
+    ].where((x) => (x ?? '').trim().isNotEmpty).join(' ');
+    final data = await api.post('/auth/apple', {
+      'identity_token': token,
+      'name': ?(name.isEmpty ? null : name),
+      'device_name': 'mobile',
+    });
+    if (data['linked'] == true) {
+      Analytics.login('apple');
+      await api.saveToken(data['token'] as String);
+      me = Me(data['user'] as Map<String, dynamic>);
+      notifyListeners();
+      return null;
+    }
+    return (
+      linkToken: data['link_token'] as String,
+      email: (data['email'] as String?) ?? '',
+      name: (data['name'] as String?) ?? (name.isEmpty ? null : name),
+    );
+  }
+
+  /// Forgot password: sends a 6-digit code by SMS (or email). Returns the server's message.
+  Future<String> forgotPassword(String login) async {
+    final data = await api.post('/auth/forgot-password', {'login': login});
+    return (data['message'] as String?) ?? '';
+  }
+
+  /// Sets a new password with the code, then signs in (other devices are signed out).
+  Future<void> resetPassword(String login, String code, String password) async {
+    await _signedIn(
+      await api.post('/auth/reset-password', {
+        'login': login,
+        'code': code,
+        'password': password,
+        'password_confirmation': password,
+        'device_name': 'mobile',
+      }) as Map<String, dynamic>,
+    );
+    Analytics.login('password_reset');
   }
 
   Future<void> refresh() async {

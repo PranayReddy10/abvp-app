@@ -174,6 +174,26 @@ const _t = <String, Map<String, String>>{
     'hi': 'दूसरा नंबर इस्तेमाल करें',
     'te': 'వేరే నంబర్ వాడండి',
   },
+  'signin.apple': {
+    'en': 'Sign in with Apple',
+    'hi': 'Apple से साइन इन करें',
+    'te': 'Appleతో సైన్ ఇన్ చేయండి',
+  },
+  'signin.appleLink': {
+    'en': 'Your Apple ID is new here. Verify your mobile number once to link it. Next time Apple signs you straight in.',
+    'hi': 'आपका Apple ID यहाँ नया है। इसे जोड़ने के लिए एक बार अपना मोबाइल नंबर सत्यापित करें। अगली बार Apple से सीधे साइन इन होगा।',
+    'te': 'మీ Apple ID ఇక్కడ కొత్తది. దాన్ని జోడించడానికి ఒకసారి మీ మొబైల్ నంబర్‌ను ధృవీకరించండి. తర్వాతిసారి Appleతో నేరుగా సైన్ ఇన్ అవుతారు.',
+  },
+  'signin.forgot': {
+    'en': 'Forgot password?',
+    'hi': 'पासवर्ड भूल गए?',
+    'te': 'పాస్‌వర్డ్ మర్చిపోయారా?',
+  },
+  'signin.forgotTitle': {
+    'en': 'Reset password',
+    'hi': 'पासवर्ड रीसेट करें',
+    'te': 'పాస్‌వర్డ్ రీసెట్ చేయండి',
+  },
   'signin.googleLink': {
     'en': 'Google account {email} is new here. Verify your mobile number once to link it. Next time Google signs you straight in.',
     'hi': 'Google खाता {email} यहाँ नया है। इसे जोड़ने के लिए एक बार अपना मोबाइल नंबर सत्यापित करें। अगली बार Google से सीधे साइन इन होगा।',

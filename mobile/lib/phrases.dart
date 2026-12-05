@@ -3,6 +3,17 @@
 part of 'l10n.dart';
 
 const _phrases = <String, List<String>>{
+  'Apple did not return a sign-in token. Try again or use your mobile number.': ['Apple ने साइन-इन टोकन नहीं दिया। फिर कोशिश करें या अपना मोबाइल नंबर इस्तेमाल करें।', 'Apple సైన్-ఇన్ టోకెన్ ఇవ్వలేదు. మళ్లీ ప్రయత్నించండి లేదా మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
+  'Apple sign-in did not finish. Try again or use your mobile number.': ['Apple साइन-इन पूरा नहीं हुआ। फिर कोशिश करें या अपना मोबाइल नंबर इस्तेमाल करें।', 'Apple సైన్-ఇన్ పూర్తి కాలేదు. మళ్లీ ప్రయత్నించండి లేదా మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
+  'Apple sign-in is not available on this device. Use your mobile number.': ['इस डिवाइस पर Apple साइन-इन उपलब्ध नहीं है। अपना मोबाइल नंबर इस्तेमाल करें।', 'ఈ పరికరంలో Apple సైన్-ఇన్ అందుబాటులో లేదు. మీ మొబైల్ నంబర్ ఉపయోగించండి.'],
+  'Enter your mobile number or email.': ['अपना मोबाइल नंबर या ईमेल डालें।', 'మీ మొబైల్ నంబర్ లేదా ఈమెయిల్ ఇవ్వండి.'],
+  'Enter the 6-digit code.': ['6 अंकों का कोड डालें।', '6 అంకెల కోడ్ ఇవ్వండి.'],
+  'Enter the code and choose a new password.': ['कोड डालें और नया पासवर्ड चुनें।', 'కోడ్ ఇచ్చి కొత్త పాస్‌వర్డ్ ఎంచుకోండి.'],
+  'Enter the mobile number (or email) of your account. We will send a 6-digit code to reset your password.': ['अपने खाते का मोबाइल नंबर (या ईमेल) डालें। पासवर्ड रीसेट करने के लिए हम 6 अंकों का कोड भेजेंगे।', 'మీ ఖాతా మొబైల్ నంబర్ (లేదా ఈమెయిల్) ఇవ్వండి. పాస్‌వర్డ్ రీసెట్ కోసం 6 అంకెల కోడ్ పంపుతాం.'],
+  'Mobile number or email': ['मोबाइल नंबर या ईमेल', 'మొబైల్ నంబర్ లేదా ఈమెయిల్'],
+  'Send code': ['कोड भेजें', 'కోడ్ పంపండి'],
+  'Set new password': ['नया पासवर्ड सेट करें', 'కొత్త పాస్‌వర్డ్ సెట్ చేయండి'],
+  'Send the code again': ['कोड फिर से भेजें', 'కోడ్ మళ్లీ పంపండి'],
   '1 hour': ['1 घंटा', '1 గంట'],
   '1 person': ['1 व्यक्ति', '1 వ్యక్తి'],
   '15 min': ['15 मिनट', '15 నిమిషాలు'],

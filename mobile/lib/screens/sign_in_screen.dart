@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 
 import '../api/api_client.dart';
 import '../state/session.dart';
@@ -10,6 +12,7 @@ import '../widgets/motion.dart';
 import '../widgets/area_picker.dart';
 import '../l10n.dart';
 import '../app_info.dart';
+import 'forgot_password_screen.dart';
 
 class SignInScreen extends StatefulWidget {
   const SignInScreen({super.key, required this.session});
@@ -37,6 +40,16 @@ class _SignInScreenState extends State<SignInScreen> {
   bool _googleHelp = false;
   bool _busy = false;
   ({String linkToken, String email, String? name})? _googleLink;
+
+  /// Which account the link above is for: 'google' or 'apple'.
+  String _linkVia = 'google';
+
+  /// Sign in with Apple: iPhone only, when switched on in the admin panel.
+  bool get _showApple =>
+      !kIsWeb &&
+      defaultTargetPlatform == TargetPlatform.iOS &&
+      widget.session.appleEnabled &&
+      _googleLink == null;
 
   /// Google sign-up onto a number that already has an account: its password, once.
   bool _needAccountPassword = false;
@@ -70,6 +83,7 @@ class _SignInScreenState extends State<SignInScreen> {
       if (link != null && mounted) {
         setState(() {
           _googleLink = link;
+          _linkVia = 'google';
           // With codes off a Google sign-up is just the details and the mobile – no password.
           if (!widget.session.otpEnabled) {
             _mode = 'create';
@@ -99,6 +113,71 @@ class _SignInScreenState extends State<SignInScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _apple() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _googleHelp = false;
+    });
+    try {
+      final link = await widget.session.signInWithApple();
+      if (link != null && mounted) {
+        setState(() {
+          _googleLink = link;
+          _linkVia = 'apple';
+          if (!widget.session.otpEnabled) {
+            _mode = 'create';
+            if (_name.text.isEmpty) _name.text = link.name ?? '';
+            if (_email.text.isEmpty) _email.text = link.email;
+          }
+        });
+      }
+    } on SignInWithAppleAuthorizationException catch (e) {
+      if (e.code != AuthorizationErrorCode.canceled && mounted) {
+        setState(
+          () => _error = t(
+            'Apple sign-in did not finish. Try again or use your mobile number.',
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = t(
+            'Apple sign-in is not available on this device. Use your mobile number.',
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _appleButton() => FilledButton.icon(
+    onPressed: _busy ? null : _apple,
+    style: FilledButton.styleFrom(
+      backgroundColor: Colors.black,
+      foregroundColor: Colors.white,
+      minimumSize: const Size.fromHeight(56),
+    ),
+    icon: const Icon(Icons.apple, size: 24),
+    label: Text(tr('signin.apple')),
+  );
+
+  Future<void> _forgot() async {
+    final done = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => ForgotPasswordScreen(
+          session: widget.session,
+          login: _mobile.text.trim(),
+        ),
+      ),
+    );
+    if (done == true && mounted) setState(() => _error = null);
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -258,7 +337,9 @@ class _SignInScreenState extends State<SignInScreen> {
             borderRadius: BorderRadius.circular(18),
           ),
           child: Text(
-            tr('signin.googleLink', {'email': _googleLink!.email}),
+            _linkVia == 'apple'
+                ? tr('signin.appleLink')
+                : tr('signin.googleLink', {'email': _googleLink!.email}),
             style: const TextStyle(
               color: AppColors.ok,
               fontWeight: FontWeight.w600,
@@ -295,7 +376,8 @@ class _SignInScreenState extends State<SignInScreen> {
               }),
         child: Text(_busy ? tr('signin.sending') : tr('signin.send')),
       ),
-      if (_googleLink == null && widget.session.googleEnabled) ...[
+      if (_googleLink == null &&
+          (widget.session.googleEnabled || _showApple)) ...[
         const SizedBox(height: 18),
         Row(
           children: [
@@ -307,17 +389,20 @@ class _SignInScreenState extends State<SignInScreen> {
             const Expanded(child: Divider()),
           ],
         ),
-        const SizedBox(height: 18),
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _google,
-          style: OutlinedButton.styleFrom(
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.ink,
-            minimumSize: const Size.fromHeight(56),
+        if (_showApple) ...[const SizedBox(height: 18), _appleButton()],
+        if (widget.session.googleEnabled) ...[
+          SizedBox(height: _showApple ? 12 : 18),
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _google,
+            style: OutlinedButton.styleFrom(
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.ink,
+              minimumSize: const Size.fromHeight(56),
+            ),
+            icon: const _GoogleMark(),
+            label: Text(tr('signin.google')),
           ),
-          icon: const _GoogleMark(),
-          label: Text(tr('signin.google')),
-        ),
+        ],
       ],
       const SizedBox(height: 18),
       Row(
@@ -484,6 +569,11 @@ class _SignInScreenState extends State<SignInScreen> {
                 : tr('signin.signIn'),
           ),
         ),
+        if (!creating && widget.session.passwordResetEnabled)
+          TextButton(
+            onPressed: _busy ? null : _forgot,
+            child: Text(tr('signin.forgot')),
+          ),
         if (creating)
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -518,6 +608,7 @@ class _SignInScreenState extends State<SignInScreen> {
             label: Text(tr('signin.google')),
           ),
         ],
+        if (_showApple) ...[const SizedBox(height: 10), _appleButton()],
       ],
     );
   }
@@ -562,6 +653,7 @@ class _SignInScreenState extends State<SignInScreen> {
               gender: _gender,
               orgUnitId: _unitId,
               googleLinkToken: _googleLink?.linkToken,
+              linkVia: _linkVia,
             )
           : widget.session.passwordLogin(_mobile.text, _password.text),
     );
