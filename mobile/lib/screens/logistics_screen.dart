@@ -66,6 +66,7 @@ class _LogisticsCardState extends State<LogisticsCard> {
     final text = Theme.of(context).textTheme;
     final stay = d['stay'] as Map<String, dynamic>?;
     final vehicle = d['vehicle'] as Map<String, dynamic>?;
+    final pickup = d['pickup'] as Map<String, dynamic>?;
     final travel = d['travel'] as Map<String, dynamic>?;
     final meals = (d['meals'] as List).cast<Map<String, dynamic>>();
 
@@ -142,6 +143,25 @@ class _LogisticsCardState extends State<LogisticsCard> {
                   Icons.directions_bus_outlined,
                   t('Pickup requested'),
                   t('You will be told which vehicle and where to wait.'),
+                ),
+              if (pickup != null)
+                line(
+                  Icons.person_pin_circle_outlined,
+                  pickup['name'] != null
+                      ? '${t('Picking you up')}: ${pickup['name']}'
+                      : t('Pickup'),
+                  [
+                    pickup['note'],
+                    pickup['picked_up'] == true ? 'picked up' : null,
+                  ].whereType<String>().join(' · '),
+                  trailing: pickup['mobile'] == null
+                      ? null
+                      : IconButton.filledTonal(
+                          icon: const Icon(Icons.call),
+                          onPressed: () => launchUrl(
+                            Uri.parse('tel:${pickup['mobile']}'),
+                          ),
+                        ),
                 ),
               if (stay != null)
                 line(
