@@ -8,6 +8,7 @@ use App\Models\AppNotification;
 use App\Models\Event;
 use App\Models\EventRoom;
 use App\Models\EventStay;
+use App\Models\GuideItem;
 use App\Models\EventTravel;
 use App\Models\EventVehicle;
 use App\Models\MealServing;
@@ -61,13 +62,18 @@ class LogisticsController extends Controller
             ],
             'meals' => MealSession::where('event_id', $event->id)->withCount('servings')->orderBy('starts_at')->get()->map(fn ($m) => [
                 'id' => $m->id, 'name' => $m->name, 'starts_at' => $m->starts_at->toIso8601String(), 'ends_at' => $m->ends_at->toIso8601String(),
-                'location' => $m->location, 'served' => $m->servings_count, 'entitled' => $entitled,
+                'location' => $m->location, 'place_id' => $m->guide_item_id, 'served' => $m->servings_count, 'entitled' => $entitled,
             ]),
-            'vehicles' => EventVehicle::where('event_id', $event->id)->withCount([
+            // The guide's Food places and Transport points, to choose from when adding a meal or a vehicle.
+            'food_places' => $this->places($event, 'food'),
+            'pickup_points' => $this->places($event, 'arrival'),
+            'vehicles' => EventVehicle::where('event_id', $event->id)->with('incharge.profile')->withCount([
                 'passengers', 'passengers as picked_up_count' => fn ($q) => $q->where('pickup_status', 'picked_up'),
             ])->orderBy('departs_at')->get()->map(fn ($v) => [
                 'id' => $v->id, 'name' => $v->name, 'capacity' => $v->capacity, 'pickup_point' => $v->pickup_point,
+                'pickup_id' => $v->pickup_item_id,
                 'departs_at' => $v->departs_at?->toIso8601String(), 'driver_name' => $v->driver_name, 'driver_phone' => $v->driver_phone,
+                ...$v->inchargeFields(),
                 'passengers' => $v->passengers_count, 'picked_up' => $v->picked_up_count,
             ]),
             'travel' => [
@@ -196,19 +202,48 @@ class LogisticsController extends Controller
 
     // ---- Food ----------------------------------------------------------------
 
+    /** A meal is served at one of the guide's Food places; a new place typed here is added to the guide. */
     public function storeMeal(Request $request, Event $event)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'starts_at' => ['required', 'date'],
             'ends_at' => ['required', 'date', 'after:starts_at'],
+            'place_id' => ['nullable', 'integer'],
             'location' => ['nullable', 'string', 'max:120'],
         ]);
         $this->guard($request, $event);
-        $m = MealSession::create(['event_id' => $event->id, 'name' => $data['name'], 'location' => $data['location'] ?? null,
+        $place = $this->guidePlace($event, 'food', $data['place_id'] ?? null, $data['location'] ?? null);
+        $m = MealSession::create(['event_id' => $event->id, 'name' => $data['name'], 'location' => $place?->title ?? ($data['location'] ?? null),
+            'guide_item_id' => $place?->id,
             'starts_at' => Carbon::parse($data['starts_at'])->utc(), 'ends_at' => Carbon::parse($data['ends_at'])->utc()]);
 
-        return $this->ok(['id' => $m->id], 201);
+        return $this->ok(['id' => $m->id, 'place_id' => $place?->id], 201);
+    }
+
+    /** @return array<int, array{id: int, title: string, location: ?string}> */
+    private function places(Event $event, string $kind): array
+    {
+        return GuideItem::where('event_id', $event->id)->where('kind', $kind)->orderBy('sort')->orderBy('id')
+            ->get(['id', 'title', 'location'])->map(fn ($i) => ['id' => $i->id, 'title' => $i->title, 'location' => $i->location])->all();
+    }
+
+    /** The chosen guide place, or the one with the typed name, made in the guide when it is new. */
+    private function guidePlace(Event $event, string $kind, ?int $id, ?string $typed): ?GuideItem
+    {
+        if ($id) {
+            return GuideItem::where('event_id', $event->id)->where('kind', $kind)->find($id)
+                ?? throw new ApiException('PLACE_NOT_FOUND', 'That place is not in this event\'s guide.', 422);
+        }
+        $typed = trim((string) $typed);
+        if ($typed === '') {
+            return null;
+        }
+        $found = GuideItem::where('event_id', $event->id)->where('kind', $kind)->get()
+            ->first(fn ($i) => mb_strtolower(trim($i->title)) === mb_strtolower($typed));
+
+        return $found ?? GuideItem::create(['event_id' => $event->id, 'kind' => $kind, 'title' => mb_substr($typed, 0, 120),
+            'sort' => (int) GuideItem::where('event_id', $event->id)->where('kind', $kind)->max('sort') + 1]);
     }
 
     public function deleteMeal(Request $request, Event $event, MealSession $meal)
@@ -230,18 +265,45 @@ class LogisticsController extends Controller
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60'],
             'capacity' => ['required', 'integer', 'min:1', 'max:200'],
+            'vehicle_number' => ['nullable', 'string', 'max:20'],
+            'pickup_id' => ['nullable', 'integer'],
             'pickup_point' => ['nullable', 'string', 'max:120'],
             'departs_at' => ['nullable', 'date'],
+            // The karyakarta in charge: a member ID or mobile finds them; or type a name and phone.
+            'incharge_member_id' => ['nullable', 'string', 'max:40'],
+            'incharge_name' => ['nullable', 'string', 'max:80'],
+            'incharge_phone' => ['nullable', 'string', 'regex:/^[0-9+ -]{3,20}$/'],
+            // Older admin screens and apps still send the driver fields.
             'driver_name' => ['nullable', 'string', 'max:80'],
             'driver_phone' => ['nullable', 'string', 'max:20'],
-        ]);
+        ], ['incharge_phone.regex' => 'Phone numbers use digits only.']);
         $this->guard($request, $event);
-        if (! empty($data['departs_at'])) {
-            $data['departs_at'] = Carbon::parse($data['departs_at'])->utc();
-        }
-        $v = EventVehicle::create($data + ['event_id' => $event->id]);
+        $pickup = $this->guidePlace($event, 'arrival', $data['pickup_id'] ?? null, $data['pickup_point'] ?? null);
 
-        return $this->ok(['id' => $v->id], 201);
+        $name = $data['incharge_name'] ?? $data['driver_name'] ?? null;
+        $phone = $data['incharge_phone'] ?? $data['driver_phone'] ?? null;
+        $userId = null;
+        if (! empty($data['incharge_member_id'])) {
+            $q = trim($data['incharge_member_id']);
+            $userId = \App\Models\MemberProfile::where('member_id', strtoupper($q))->value('user_id')
+                ?? (($m = \App\Support\Mobile::normalize($q)) ? User::where('mobile', $m)->value('id') : null);
+            $u = $userId ? User::with('profile')->find($userId) : null;
+            if (! $u || $u->status === 'deleted') {
+                throw new ApiException('NOT_FOUND', 'No member has this member ID or mobile.', 422);
+            }
+            $name = $name ?: ($u->profile?->full_name ?: $u->name);
+            $phone = $phone ?: $u->mobile;
+        }
+
+        $v = EventVehicle::create([
+            'event_id' => $event->id, 'name' => $data['name'], 'capacity' => $data['capacity'],
+            'vehicle_number' => isset($data['vehicle_number']) ? strtoupper(trim($data['vehicle_number'])) ?: null : null,
+            'pickup_point' => $pickup?->title ?? ($data['pickup_point'] ?? null), 'pickup_item_id' => $pickup?->id,
+            'departs_at' => ! empty($data['departs_at']) ? Carbon::parse($data['departs_at'])->utc() : null,
+            'driver_name' => $name, 'driver_phone' => $phone, 'incharge_user_id' => $userId,
+        ]);
+
+        return $this->ok(['id' => $v->id, 'pickup_id' => $pickup?->id, 'incharge_name' => $name], 201);
     }
 
     public function deleteVehicle(Request $request, Event $event, EventVehicle $vehicle)

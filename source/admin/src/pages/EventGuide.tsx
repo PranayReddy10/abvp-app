@@ -12,7 +12,7 @@ interface Item {
   map_url: string | null; lat: number | null; lng: number | null; distance_km: number | null; distance_is_road: boolean
   travel_time: string | null; photo_urls: string[]; contacts: Contact[]
   videos?: Video[]
-  stay_id?: number | null; stay?: { name: string; for_gender: string; prants: string[]; rooms: number; beds: number }; regions?: string[]
+  stay_id?: number | null; stay?: { name: string; for_gender: string; prants: string[]; rooms: number; beds: number }; regions?: string[]; meals?: { name: string; starts_at: string; ends_at: string }[]
   starts_at?: string | null; ends_at?: string | null; speakers?: Speaker[]
 }
 interface Speaker { name: string; role: string | null }
@@ -137,6 +137,7 @@ export default function GuideTab({ id }: { id: number }) {
                   <span className="gi-meta">
                     {i.stay && <span className="pill info" title="Rooms and beds are managed under Logistics → Stay">🔗 {i.stay.rooms} rooms · {i.stay.beds} beds</span>}
                     {i.kind === 'stay' && (i.stay ? i.stay.prants.length === 0 : !i.region) && <span className="pill warn">{i.stay ? 'Choose prants in Logistics → Stay' : 'Choose the prant'}</span>}
+                    {(i.meals?.length ?? 0) > 0 && <span className="pill info" title="Meals are added under Logistics → Food">🔗 {i.meals!.length} meal{i.meals!.length === 1 ? '' : 's'}</span>}
                     {i.kind === 'stay' && !i.contacts.some((c) => c.is_lead) && <span className="pill warn">Add the Pramukh</span>}
                     {i.contacts.filter((c) => c.is_lead).map((c) => <span key={c.id} className="pill info">★ {c.name}</span>)}
                     {i.contacts.length > 0 && <span className="pill mute">{i.contacts.length} contact{i.contacts.length === 1 ? '' : 's'}</span>}

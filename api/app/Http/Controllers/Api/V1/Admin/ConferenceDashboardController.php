@@ -87,8 +87,8 @@ class ConferenceDashboardController extends Controller
                 ...collect($d['stays'])->map(fn ($s) => [$s['name'], $s['for_gender'], $s['rooms'], $s['beds'], $s['used'], $s['checked_in'], $s['free']]),
             ]],
             'vehicles' => ['name' => 'Vehicles', 'rows' => [
-                ['Vehicle', 'Pickup point', 'Leaves', 'Driver', 'Driver phone', 'Seats', 'Assigned', 'Picked up', 'Seats left'],
-                ...collect($d['vehicles'])->map(fn ($v) => [$v['name'], $v['pickup_point'], $t($v['departs_at']), $v['driver_name'], $v['driver_phone'], $v['capacity'], $v['assigned'], $v['picked_up'], $v['left']]),
+                ['Vehicle', 'Vehicle number', 'Pickup point', 'Leaves', 'Karyakarta in charge', 'Phone', 'Seats', 'Assigned', 'Picked up', 'Seats left'],
+                ...collect($d['vehicles'])->map(fn ($v) => [$v['name'], $v['vehicle_number'], $v['pickup_point'], $t($v['departs_at']), $v['driver_name'], $v['driver_phone'], $v['capacity'], $v['assigned'], $v['picked_up'], $v['left']]),
             ]],
             'pickups' => ['name' => 'Pickups waiting', 'rows' => [
                 ['Name', 'Member ID', 'State', 'Mobile', 'Arriving', 'Arrival point', 'Travel', 'Train / bus / flight no.', 'Vehicle', 'Picked up by', 'Note'],
@@ -201,7 +201,7 @@ class ConferenceDashboardController extends Controller
 
             return [
                 'id' => $v->id, 'name' => $v->name, 'pickup_point' => $v->pickup_point, 'departs_at' => $v->departs_at?->toIso8601String(),
-                'driver_name' => $v->driver_name, 'driver_phone' => $v->driver_phone, 'capacity' => (int) $v->capacity,
+                'driver_name' => $v->driver_name, 'driver_phone' => $v->driver_phone, 'vehicle_number' => $v->vehicle_number, 'capacity' => (int) $v->capacity,
                 'assigned' => $on->count(), 'picked_up' => $on->where('pickup_status', 'picked_up')->count(), 'left' => max(0, (int) $v->capacity - $on->count()),
             ];
         })->values();

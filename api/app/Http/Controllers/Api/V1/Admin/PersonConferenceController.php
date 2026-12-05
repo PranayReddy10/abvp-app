@@ -185,6 +185,7 @@ class PersonConferenceController extends Controller
                     'name' => $travel->vehicle->name, 'pickup_point' => $travel->vehicle->pickup_point,
                     'departs_at' => $travel->vehicle->departs_at?->toIso8601String(),
                     'driver_name' => $travel->vehicle->driver_name, 'driver_phone' => $travel->vehicle->driver_phone,
+                    'vehicle_number' => $travel->vehicle->vehicle_number,
                 ] : null,
                 'pickup_by' => $person($travel->pickupBy),
                 'pickup_note' => $travel->pickup_note,

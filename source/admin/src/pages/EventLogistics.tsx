@@ -12,11 +12,38 @@ interface Overview {
     places: { id: number; name: string; address: string | null; for_gender: string; prants: string[]; beds: number; used: number
       rooms: { id: number; name: string; capacity: number; people: { allocation_id: number; name: string; member_id: string | null; checked_in: boolean }[] }[] }[]
   }
-  meals: { id: number; name: string; starts_at: string; ends_at: string; location: string | null; served: number; entitled: number }[]
-  vehicles: { id: number; name: string; capacity: number; pickup_point: string | null; departs_at: string | null; driver_name: string | null; driver_phone: string | null; passengers: number; picked_up: number }[]
+  meals: { id: number; name: string; starts_at: string; ends_at: string; location: string | null; place_id: number | null; served: number; entitled: number }[]
+  food_places: Place[]
+  pickup_points: Place[]
+  vehicles: { id: number; name: string; vehicle_number: string | null; capacity: number; pickup_point: string | null; departs_at: string | null
+    incharge_name: string | null; incharge_phone: string | null; incharge_member_id: string | null; passengers: number; picked_up: number }[]
   travel: { submitted: number; need_pickup: number; pickup_unassigned: number; picked_up: number }
   locations: { name: string; purpose: string; expires_at: string; last_seen: string | null; map_url: string | null; accuracy_m: number | null }[]
 }
+interface Place { id: number; title: string; location: string | null }
+const NEW = 'new'
+
+/** Pick one of the guide's places, or type a new one (it is then added to the guide). */
+function PlacePick({ idFor, places, value, typed, onChange, newLabel, placeholder }: {
+  idFor: string; places: Place[]; value: string; typed: string; onChange: (value: string, typed: string) => void; newLabel: string; placeholder: string
+}) {
+  const typing = value === NEW || places.length === 0
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      {places.length > 0 && (
+        <select id={idFor} className="input" value={value} onChange={(e) => onChange(e.target.value, '')}>
+          <option value="">Not set</option>
+          {places.map((p) => <option key={p.id} value={p.id}>{p.title}{p.location ? ` · ${p.location}` : ''}</option>)}
+          <option value={NEW}>+ {newLabel}</option>
+        </select>
+      )}
+      {typing && <input id={places.length ? undefined : idFor} className="input" value={typed} onChange={(e) => onChange(places.length ? NEW : '', e.target.value)} placeholder={placeholder} aria-label={newLabel} />}
+    </div>
+  )
+}
+
+interface Found { user_id: number; name: string; mobile: string | null; member_id: string | null; area: string | null }
+
 interface Arrival {
   id: number; name: string; mobile: string; from: string | null; mode: string; reference: string | null; arriving_at: string | null
   arrival_point: string | null; needs_pickup: boolean; needs_stay: boolean; vehicle: string | null; pickup_status: string; room: string | null; notes: string | null
@@ -179,11 +206,12 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
 }
 
 function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: Act; startsAt: string }) {
-  const [f, setF] = useState({ name: '', location: '', starts_at: local(startsAt), hours: '2' })
+  const [f, setF] = useState({ name: '', place: '', location: '', starts_at: local(startsAt), hours: '2' })
   const add = (e: FormEvent) => { e.preventDefault(); act(async () => {
     const s = new Date(f.starts_at)
-    await api.post(`/admin/events/${id}/meal-sessions`, { name: f.name, location: f.location || null, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + Number(f.hours) * 3600000).toISOString() })
-    setF({ ...f, name: '' }); return 'Meal added. Food counter volunteers pick it in Gate check-in.'
+    const placeId = f.place && f.place !== NEW ? Number(f.place) : null
+    await api.post(`/admin/events/${id}/meal-sessions`, { name: f.name, place_id: placeId, location: placeId ? null : f.location || null, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + Number(f.hours) * 3600000).toISOString() })
+    setF({ ...f, name: '' }); return 'Meal added. It shows on the place\'s Food page in the guide; counter volunteers pick it in Gate check-in.'
   }) }
   return (
     <div className="grid2">
@@ -200,7 +228,9 @@ function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: A
       <form className="card" onSubmit={add}>
         <h3>Add a meal</h3>
         <div className="field"><label htmlFor="mn">Name</label><input id="mn" className="input" required value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} placeholder="Day 1 Lunch" /></div>
-        <div className="field"><label htmlFor="ml2">Where</label><input id="ml2" className="input" value={f.location} onChange={(e) => setF({ ...f, location: e.target.value })} placeholder="Dining hall B" /></div>
+        <div className="field"><label htmlFor="ml2">Where</label>
+          <PlacePick idFor="ml2" places={o.food_places} value={f.place} typed={f.location} onChange={(place, location) => setF({ ...f, place, location })} newLabel="New food place" placeholder="Dining hall B" />
+          <small className="muted">From the guide's <b>Food</b> section. A new place is added there, and each Food page shows its meal times.</small></div>
         <div className="row2">
           <div className="field"><label htmlFor="ms2">Starts</label><input id="ms2" type="datetime-local" className="input" required value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} /></div>
           <div className="field"><label htmlFor="mh">Hours</label><select id="mh" className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })}>{['1', '2', '3'].map((h) => <option key={h} value={h}>{h}</option>)}</select></div>
@@ -216,7 +246,18 @@ function TransportSection({ id, title, o, act }: { id: number; title: string; o:
   const { data: rows, reload } = useFetch<Arrival[]>(`/admin/events/${id}/arrivals${qs({ filter })}`)
   const [picked, setPicked] = useState<number[]>([])
   const [vehicle, setVehicle] = useState('')
-  const [v, setV] = useState({ name: '', capacity: '40', pickup_point: '', departs_at: '', driver_name: '', driver_phone: '' })
+  const [v, setV] = useState({ name: '', vehicle_number: '', capacity: '40', pickup: '', pickup_point: '', departs_at: '', incharge_name: '', incharge_phone: '' })
+  const [who, setWho] = useState('')
+  const [found, setFound] = useState<Found | null>(null)
+  const [findMsg, setFindMsg] = useState('')
+  async function findPerson() {
+    if (who.trim().length < 4) return
+    setFindMsg(''); setFound(null)
+    try {
+      const r = await api.get<Found>(`/admin/people/lookup?q=${encodeURIComponent(who.trim())}`)
+      setFound(r.data); setV((x) => ({ ...x, incharge_name: r.data.name, incharge_phone: r.data.mobile ?? '' }))
+    } catch (x) { setFindMsg(x instanceof Error ? x.message : 'Not found') }
+  }
 
   const run = (fn: () => Promise<string | void>) => act(async () => { const m = await fn(); reload(); return m })
 
@@ -261,24 +302,44 @@ function TransportSection({ id, title, o, act }: { id: number; title: string; o:
           <h3>Vehicles</h3>
           {o.vehicles.length === 0 && <Empty>No vehicles yet.</Empty>}
           <div className="history">{o.vehicles.map((x) => (
-            <div key={x.id}><span><b>{x.name}</b></span><span>{x.passengers}/{x.capacity} · {x.picked_up} picked up{x.pickup_point ? ` · ${x.pickup_point}` : ''}{x.departs_at ? ` · ${fmtTime(x.departs_at)}` : ''}{x.driver_name ? ` · ${x.driver_name} ${x.driver_phone ?? ''}` : ''}</span></div>
+            <div key={x.id}><span><b>{x.name}</b></span><span>{x.passengers}/{x.capacity} · {x.picked_up} picked up{x.pickup_point ? ` · ${x.pickup_point}` : ''}{x.departs_at ? ` · ${fmtTime(x.departs_at)}` : ''}</span>
+              {(x.vehicle_number || x.incharge_name) && <span className="muted" style={{ fontSize: 12 }}>{x.vehicle_number && <span className="mono">{x.vehicle_number}</span>}{x.vehicle_number && x.incharge_name ? ' · ' : ''}{x.incharge_name && <>In charge: {x.incharge_name}{x.incharge_phone && <> · <a href={`tel:${x.incharge_phone}`}>{x.incharge_phone}</a></>}</>}</span>}</div>
           ))}</div>
         </section>
         <form className="card" onSubmit={(e) => { e.preventDefault(); act(async () => {
-          await api.post(`/admin/events/${id}/vehicles`, { ...v, capacity: Number(v.capacity), departs_at: v.departs_at ? new Date(v.departs_at).toISOString() : null })
-          setV({ ...v, name: '' }); return 'Vehicle added.'
+          const pickupId = v.pickup && v.pickup !== NEW ? Number(v.pickup) : null
+          await api.post(`/admin/events/${id}/vehicles`, {
+            name: v.name, vehicle_number: v.vehicle_number || null, capacity: Number(v.capacity),
+            pickup_id: pickupId, pickup_point: pickupId ? null : v.pickup_point || null,
+            departs_at: v.departs_at ? new Date(v.departs_at).toISOString() : null,
+            incharge_member_id: found?.member_id ?? (who.trim() || null), incharge_name: v.incharge_name || null, incharge_phone: v.incharge_phone || null,
+          })
+          setV({ ...v, name: '', vehicle_number: '', incharge_name: '', incharge_phone: '' }); setWho(''); setFound(null); return 'Vehicle added.'
         }) }}>
           <h3>Add a vehicle</h3>
           <div className="row2">
             <div className="field"><label htmlFor="vn">Name</label><input id="vn" className="input" required value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} placeholder="Bus 1" /></div>
             <div className="field"><label htmlFor="vc">Seats</label><input id="vc" type="number" min={1} className="input" required value={v.capacity} onChange={(e) => setV({ ...v, capacity: e.target.value })} /></div>
           </div>
-          <div className="field"><label htmlFor="vp">Pickup point</label><input id="vp" className="input" value={v.pickup_point} onChange={(e) => setV({ ...v, pickup_point: e.target.value })} placeholder="Warangal station, exit 2" /></div>
+          <div className="field"><label htmlFor="vno">Vehicle number <span className="muted" style={{ fontWeight: 500 }}>(optional)</span></label><input id="vno" className="input mono" value={v.vehicle_number} onChange={(e) => setV({ ...v, vehicle_number: e.target.value.toUpperCase() })} placeholder="TS 09 AB 1234" maxLength={20} /></div>
+          <div className="field"><label htmlFor="vp">Pickup point</label>
+            <PlacePick idFor="vp" places={o.pickup_points} value={v.pickup} typed={v.pickup_point} onChange={(pickup, pickup_point) => setV({ ...v, pickup, pickup_point })} newLabel="New pickup point" placeholder="Warangal station, exit 2" />
+            <small className="muted">From the guide's <b>Transport</b> section. A new point is added there.</small></div>
           <div className="field"><label htmlFor="vd">Leaves at</label><input id="vd" type="datetime-local" className="input" value={v.departs_at} onChange={(e) => setV({ ...v, departs_at: e.target.value })} /></div>
-          <div className="row2">
-            <div className="field"><label htmlFor="vdn">Driver</label><input id="vdn" className="input" value={v.driver_name} onChange={(e) => setV({ ...v, driver_name: e.target.value })} /></div>
-            <div className="field"><label htmlFor="vdp">Driver phone</label><input id="vdp" className="input" value={v.driver_phone} onChange={(e) => setV({ ...v, driver_phone: e.target.value })} /></div>
-          </div>
+          <fieldset className="field" style={{ border: 0, padding: 0, margin: 0, display: 'grid', gap: 6 }}>
+            <label htmlFor="vw">Karyakarta in charge</label>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input id="vw" className="input mono" value={who} onChange={(e) => { setWho(e.target.value); setFound(null); setFindMsg('') }}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); findPerson() } }} placeholder="Member ID or mobile" />
+              <button type="button" className="btn small" disabled={who.trim().length < 4} onClick={findPerson}>Find</button>
+            </div>
+            {found && <small style={{ color: 'var(--ok, #1c9c6b)' }}>✓ {found.name}{found.area ? ` · ${found.area}` : ''}</small>}
+            {findMsg && <small className="muted">{findMsg}</small>}
+            <div className="row2">
+              <input className="input" aria-label="In-charge name" value={v.incharge_name} onChange={(e) => setV({ ...v, incharge_name: e.target.value })} placeholder="Or type the name" />
+              <input className="input" aria-label="In-charge phone" inputMode="tel" value={v.incharge_phone} onChange={(e) => setV({ ...v, incharge_phone: e.target.value })} placeholder="and phone" />
+            </div>
+          </fieldset>
           <div><button className="btn primary">Add vehicle</button></div>
         </form>
       </div>

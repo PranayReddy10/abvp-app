@@ -229,6 +229,51 @@ class ConferenceDashboardTest extends TestCase
         $this->assertSame([$guide['id']], collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.my_stays'))->pluck('id')->all());
     }
 
+    public function test_meals_and_vehicles_use_the_guide_places_and_a_karyakarta_in_charge(): void
+    {
+        $event = $this->event();
+        $admin = $this->person('+919876500109', 'State admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+        $suresh = $this->person('+919876500105', 'Suresh Rao');
+        Sanctum::actingAs($admin);
+
+        $hall = GuideItem::create(['event_id' => $event->id, 'kind' => 'food', 'title' => 'Annapurna Hall']);
+        $station = GuideItem::create(['event_id' => $event->id, 'kind' => 'arrival', 'title' => 'Secunderabad Station']);
+        $o = $this->getJson("/api/v1/admin/events/{$event->id}/logistics")->assertOk()->json('data');
+        $this->assertSame('Annapurna Hall', $o['food_places'][0]['title']);
+        $this->assertSame('Secunderabad Station', $o['pickup_points'][0]['title']);
+
+        // A meal at a guide place shows on that Food page; a new place typed in is added to the guide.
+        $start = now()->addDays(10)->setTime(7, 0);
+        $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'Day 1 Breakfast', 'place_id' => $hall->id,
+            'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHours(2)->toIso8601String()])->assertCreated();
+        $newId = $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'Day 1 Lunch', 'location' => 'Dining Hall B',
+            'starts_at' => $start->copy()->setTime(12, 30)->toIso8601String(), 'ends_at' => $start->copy()->setTime(14, 30)->toIso8601String()])->assertCreated()->json('data.place_id');
+        $this->assertSame('food', GuideItem::find($newId)->kind);
+        $food = collect($this->getJson("/api/v1/events/{$event->id}/guide/food")->assertOk()->json('data'))->keyBy('title');
+        $this->assertSame('Day 1 Breakfast', $food['Annapurna Hall']['meals'][0]['name']);
+        $this->assertSame('Day 1 Lunch', $food['Dining Hall B']['meals'][0]['name']);
+        $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'X', 'place_id' => $station->id,
+            'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHour()->toIso8601String()])->assertStatus(422);
+
+        // A vehicle leaves from a Transport point and is looked after by a karyakarta found by member ID.
+        $this->postJson("/api/v1/admin/events/{$event->id}/vehicles", ['name' => 'Bus 1', 'capacity' => 40, 'vehicle_number' => 'ts 09 ab 1234',
+            'pickup_id' => $station->id, 'incharge_member_id' => $suresh->profile->member_id])->assertCreated();
+        // Or by a name and phone typed in.
+        $this->postJson("/api/v1/admin/events/{$event->id}/vehicles", ['name' => 'Van 2', 'capacity' => 8,
+            'incharge_name' => 'Kiran', 'incharge_phone' => '9000000011'])->assertCreated();
+        $this->postJson("/api/v1/admin/events/{$event->id}/vehicles", ['name' => 'Van 3', 'capacity' => 8, 'incharge_member_id' => 'ABVP-NOPE-1'])->assertStatus(422);
+
+        $v = collect($this->getJson("/api/v1/admin/events/{$event->id}/logistics")->json('data.vehicles'))->keyBy('name');
+        $this->assertSame('TS 09 AB 1234', $v['Bus 1']['vehicle_number']);
+        $this->assertSame('Secunderabad Station', $v['Bus 1']['pickup_point']);
+        $this->assertSame($station->id, $v['Bus 1']['pickup_id']);
+        $this->assertSame('Suresh Rao', $v['Bus 1']['incharge_name']);
+        $this->assertSame($suresh->mobile, $v['Bus 1']['incharge_phone']);
+        $this->assertSame($suresh->profile->member_id, $v['Bus 1']['incharge_member_id']);
+        $this->assertSame('Kiran', $v['Van 2']['incharge_name']);
+    }
+
     public function test_tasks_go_to_conference_team_members_and_report_to_the_pramukh(): void
     {
         $event = $this->event();

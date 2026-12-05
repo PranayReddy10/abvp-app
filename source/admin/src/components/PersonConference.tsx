@@ -11,7 +11,7 @@ export interface Conf {
   travel: {
     mode: string | null; reference: string | null; arriving_at: string | null; arrival_point: string | null; departing_at: string | null
     needs_pickup: boolean; needs_stay: boolean; vehicle_id: number | null
-    vehicle: { name: string; pickup_point: string | null; departs_at: string | null; driver_name: string | null; driver_phone: string | null } | null
+    vehicle: { name: string; pickup_point: string | null; departs_at: string | null; driver_name: string | null; driver_phone: string | null; vehicle_number?: string | null } | null
     pickup_by: Person | null; pickup_note: string | null; pickup_status: string; picked_up_at: string | null; notes: string | null
   } | null
   stay: { room_id: number; place: string; room: string; address: string | null; map_url: string | null; checked_in: boolean; checked_out: boolean } | null
@@ -141,7 +141,7 @@ export default function PersonConference({ userId, conf, onChanged }: { userId: 
         {(t?.pickup_by || t?.vehicle) && (
           <div className="pc-now">
             {t.vehicle && <b>🚐 {t.vehicle.name}{t.vehicle.pickup_point ? ` · ${t.vehicle.pickup_point}` : ''}{t.vehicle.departs_at ? ` · leaves ${when(t.vehicle.departs_at)}` : ''}</b>}
-            {t.vehicle?.driver_name && <span className="muted">Driver {t.vehicle.driver_name}{t.vehicle.driver_phone && <> · <a href={`tel:${t.vehicle.driver_phone}`}>{t.vehicle.driver_phone}</a></>}</span>}
+            {t.vehicle?.driver_name && <span className="muted">{t.vehicle.vehicle_number ? `${t.vehicle.vehicle_number} · ` : ''}In charge: {t.vehicle.driver_name}{t.vehicle.driver_phone && <> · <a href={`tel:${t.vehicle.driver_phone}`}>{t.vehicle.driver_phone}</a></>}</span>}
             {t.pickup_by && <b>🙋 <Link to={`/people/${t.pickup_by.user_id}`}>{t.pickup_by.name}</Link> <span className="muted">· <a href={`tel:${t.pickup_by.mobile}`}>{t.pickup_by.mobile}</a></span></b>}
             {t.pickup_note && <span className="muted">{t.pickup_note}</span>}
           </div>

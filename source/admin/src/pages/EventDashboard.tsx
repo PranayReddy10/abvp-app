@@ -17,7 +17,7 @@ interface Dash {
   arrival_points: { point: string; count: number }[]
   modes: { mode: string; count: number }[]
   stays: { id: number; name: string; for_gender: string; rooms: number; beds: number; used: number; checked_in: number; free: number }[]
-  vehicles: { id: number; name: string; pickup_point: string | null; departs_at: string | null; driver_name: string | null; driver_phone: string | null; capacity: number; assigned: number; picked_up: number; left: number }[]
+  vehicles: { id: number; name: string; pickup_point: string | null; departs_at: string | null; driver_name: string | null; driver_phone: string | null; vehicle_number?: string | null; capacity: number; assigned: number; picked_up: number; left: number }[]
   pickups: { user_id: number | null; name: string; member_id: string | null; state: string | null; mobile: string | null; arriving_at: string | null; arrival_point: string | null; mode: string | null; reference: string | null; vehicle: string | null; pickup_by: string | null; pickup_by_mobile: string | null; note: string | null; assigned: boolean }[]
   updated_at: string
 }
@@ -177,7 +177,7 @@ export default function EventDashboard({ id, title }: { id: number; title: strin
                 const pct = v.capacity ? Math.round((v.assigned / v.capacity) * 100) : 0
                 return (
                   <div key={v.id} className="dash-row">
-                    <div><b>{v.name}</b><small className="muted">{v.pickup_point ? ` · ${v.pickup_point}` : ''}{v.departs_at ? ` · leaves ${timeFmt.format(new Date(v.departs_at))}` : ''}{v.driver_name ? ` · ${v.driver_name}` : ''}</small></div>
+                    <div><b>{v.name}</b><small className="muted">{v.pickup_point ? ` · ${v.pickup_point}` : ''}{v.departs_at ? ` · leaves ${timeFmt.format(new Date(v.departs_at))}` : ''}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}{v.driver_name ? ` · in charge ${v.driver_name}` : ''}</small></div>
                     <div className="meter" aria-label={`${pct}% of seats assigned`}><i style={{ width: `${Math.min(100, pct)}%` }} className={pct >= 100 ? 'full' : pct >= 85 ? 'near' : ''} /></div>
                     <small><b>{fmtNum(v.left)}</b> seats left of {fmtNum(v.capacity)} · {fmtNum(v.picked_up)} picked up</small>
                   </div>

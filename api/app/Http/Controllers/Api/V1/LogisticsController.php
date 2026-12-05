@@ -50,6 +50,10 @@ class LogisticsController extends Controller
                 'departs_at' => $travel->vehicle->departs_at?->toIso8601String(),
                 'driver_name' => $travel->vehicle->driver_name,
                 'driver_phone' => $travel->vehicle->driver_phone,
+                // The karyakarta in charge of the vehicle (same person as driver_name for older apps).
+                'vehicle_number' => $travel->vehicle->vehicle_number,
+                'incharge_name' => $travel->vehicle->driver_name,
+                'incharge_phone' => $travel->vehicle->driver_phone,
                 'picked_up' => $travel->pickup_status === 'picked_up',
             ] : null,
             // The transport volunteer coming to pick them up, and how.
