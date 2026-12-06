@@ -2470,6 +2470,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           session: widget.session,
                           memberId: widget.memberId,
                           list: list,
+                          name: name,
+                          followers: followers,
+                          following: social['following'] as int?,
                         ),
                       ),
                     ),
@@ -2896,129 +2899,440 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
 
 /// Followers or following of a member, like Instagram: tap a person to open them,
 /// follow back from the list.
+/// Followers and Following of a member: a saffron header with their name, a switch between the
+/// two lists (with counts), search, and a card per person with Follow / Following.
 class FollowListScreen extends StatefulWidget {
   const FollowListScreen({
     super.key,
     required this.session,
     required this.memberId,
     required this.list,
+    this.name,
+    this.followers,
+    this.following,
   });
   final Session session;
   final String memberId;
   final String list; // followers | following
+  final String? name;
+  final int? followers;
+  final int? following;
 
   @override
   State<FollowListScreen> createState() => _FollowListScreenState();
 }
 
 class _FollowListScreenState extends State<FollowListScreen> {
-  List<Map<String, dynamic>>? _rows;
-  String? _error;
+  late String _list = widget.list;
+  final Map<String, List<Map<String, dynamic>>> _rows = {};
+  final Map<String, String> _errors = {};
+  final _q = TextEditingController();
+  final Set<String> _busy = {};
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(_list);
+    _q.addListener(() => setState(() {}));
   }
 
-  Future<void> _load() async {
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load(String list) async {
     try {
       final r = await widget.session.api.get(
-        '/members/${widget.memberId}/${widget.list}',
+        '/members/${widget.memberId}/$list',
       ) as List;
-      if (mounted) setState(() => _rows = r.cast<Map<String, dynamic>>());
+      if (mounted) {
+        setState(() {
+          _rows[list] = r.cast<Map<String, dynamic>>();
+          _errors.remove(list);
+        });
+      }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (mounted) setState(() => _errors[list] = e.message);
     }
   }
 
+  void _switch(String list) {
+    if (list == _list) return;
+    setState(() => _list = list);
+    if (!_rows.containsKey(list)) _load(list);
+  }
+
   Future<void> _toggle(Map<String, dynamic> r) async {
+    final id = r['member_id'] as String;
+    setState(() => _busy.add(id));
     try {
-      final res = await widget.session.api.post(
-        '/members/${r['member_id']}/follow',
-      ) as Map<String, dynamic>;
-      setState(() => r['is_following'] = res['following'] == true);
+      final res = await widget.session.api.post('/members/$id/follow')
+          as Map<String, dynamic>;
+      if (mounted) setState(() => r['is_following'] = res['following'] == true);
     } on ApiException catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(e.message)));
       }
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
     }
   }
 
+  int? _count(String list) =>
+      _rows[list]?.length ??
+      (list == 'followers' ? widget.followers : widget.following);
+
   @override
   Widget build(BuildContext context) {
-    final rows = _rows;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          widget.list == 'followers' ? t('Followers') : t('Following'),
+    final top = MediaQuery.paddingOf(context).top;
+    final self = widget.session.me?.profile?.memberId == widget.memberId;
+    final who = self
+        ? t('You')
+        : (widget.name?.isNotEmpty == true ? widget.name! : widget.memberId);
+    final rows = _rows[_list];
+    final error = _errors[_list];
+    final q = _q.text.trim().toLowerCase();
+    final shown = rows
+        ?.where(
+          (r) =>
+              q.isEmpty ||
+              '${r['name']} ${r['member_id'] ?? ''} ${r['place'] ?? ''}'
+                  .toLowerCase()
+                  .contains(q),
+        )
+        .toList();
+
+    Widget tab(String list, String label) {
+      final on = _list == list;
+      final n = _count(list);
+      return Expanded(
+        child: GestureDetector(
+          onTap: () => _switch(list),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.symmetric(vertical: 10),
+            decoration: BoxDecoration(
+              color: on ? Colors.white : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                Text(
+                  n == null ? '–' : '$n',
+                  style: TextStyle(
+                    fontFamily: 'Anek',
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: on ? AppColors.saffronDeep : Colors.white,
+                  ),
+                ),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w700,
+                    color: on ? AppColors.saffronInk : Colors.white70,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
-      ),
-      body: _error != null
-          ? ListView(
-              padding: const EdgeInsets.all(20),
-              children: [ErrorBanner(_error!)],
-            )
-          : rows == null
-          ? const Padding(
-              padding: EdgeInsets.all(20),
-              child: SkeletonList(rows: 5),
-            )
-          : rows.isEmpty
-          ? Center(
-              child: Text(
-                widget.list == 'followers'
-                    ? t('No followers yet')
-                    : t('Not following anyone yet'),
-                style: const TextStyle(color: AppColors.muted),
+      );
+    }
+
+    final Widget body;
+    if (error != null) {
+      body = ListView(
+        padding: const EdgeInsets.all(20),
+        children: [ErrorBanner(error)],
+      );
+    } else if (shown == null) {
+      body = const Padding(
+        padding: EdgeInsets.all(20),
+        child: SkeletonList(rows: 6),
+      );
+    } else if (shown.isEmpty) {
+      body = ListView(
+        padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),
+        children: [
+          Center(
+            child: Container(
+              width: 84,
+              height: 84,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.saffronSoft,
               ),
-            )
-          : RefreshIndicator(
-              onRefresh: _load,
-              child: ListView.separated(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                itemCount: rows.length,
-                separatorBuilder: (_, _) => const Divider(height: 1),
-                itemBuilder: (_, i) {
-                  final r = rows[i];
-                  return ListTile(
-                    onTap: () => openMember(
-                      context,
-                      widget.session,
-                      r['member_id'] as String,
-                    ),
-                    leading: Initials(
-                      r['name'] as String,
-                      photoUrl: r['photo_url'] as String?,
-                      size: 44,
-                    ),
-                    title: NameWithBadge(
-                      r['name'] as String,
-                      verified: r['verified'] == true,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    subtitle: Text(
-                      [
-                        r['member_id'],
-                        r['place'],
-                      ].whereType<String>().join(' · '),
-                    ),
-                    trailing: r['is_me'] == true
-                        ? null
-                        : r['is_following'] == true
-                        ? OutlinedButton(
-                            onPressed: () => _toggle(r),
-                            child: Text(t('Following')),
-                          )
-                        : FilledButton(
-                            onPressed: () => _toggle(r),
-                            child: Text(t('Follow')),
-                          ),
-                  );
-                },
+              child: Icon(
+                q.isNotEmpty
+                    ? Icons.search_off_rounded
+                    : _list == 'followers'
+                    ? Icons.group_outlined
+                    : Icons.person_add_alt_1_outlined,
+                size: 38,
+                color: AppColors.saffron,
               ),
             ),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            q.isNotEmpty
+                ? t('No one matches your search')
+                : _list == 'followers'
+                ? t('No followers yet')
+                : t('Not following anyone yet'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            q.isNotEmpty
+                ? t('Try another name, member ID or place.')
+                : _list == 'followers'
+                ? t('When members follow, they appear here.')
+                : t('Find karyakartas in the directory and follow them to see their posts.'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, height: 1.35),
+          ),
+        ],
+      );
+    } else {
+      body = RefreshIndicator(
+        onRefresh: () => _load(_list),
+        child: ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+          itemCount: shown.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 10),
+          itemBuilder: (_, i) => FadeSlideIn(
+            index: i < 10 ? i : 10,
+            child: _PersonCard(
+              row: shown[i],
+              busy: _busy.contains(shown[i]['member_id']),
+              onOpen: () => openMember(
+                context,
+                widget.session,
+                shown[i]['member_id'] as String,
+              ),
+              onToggle: () => _toggle(shown[i]),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Scaffold(
+      backgroundColor: AppColors.ground,
+      body: Column(
+        children: [
+          Container(
+            padding: EdgeInsets.fromLTRB(12, top + 8, 16, 16),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFF59A4C), AppColors.saffron, Color(0xFFB8430A)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: t('Back'),
+                      color: Colors.white,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                    Expanded(
+                      child: Text(
+                        who,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Anek',
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Row(
+                    children: [
+                      tab('followers', t('Followers')),
+                      const SizedBox(width: 4),
+                      tab('following', t('Following')),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _q,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: t('Search by name, member ID or place'),
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _q.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: t('Clear'),
+                            icon: const Icon(Icons.close_rounded),
+                            onPressed: _q.clear,
+                          ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide.none,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(child: body),
+        ],
+      ),
+    );
+  }
+}
+
+/// One person in Followers / Following: photo, name with tick, member ID, place and Follow.
+class _PersonCard extends StatelessWidget {
+  const _PersonCard({
+    required this.row,
+    required this.busy,
+    required this.onOpen,
+    required this.onToggle,
+  });
+  final Map<String, dynamic> row;
+  final bool busy;
+  final VoidCallback onOpen;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final r = row;
+    final following = r['is_following'] == true;
+    final place = r['place'] as String?;
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onOpen,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.line),
+          ),
+          child: Row(
+            children: [
+              Initials(
+                r['name'] as String,
+                photoUrl: r['photo_url'] as String?,
+                size: 50,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NameWithBadge(
+                      r['name'] as String,
+                      verified: r['verified'] == true,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15.5,
+                      ),
+                    ),
+                    if (r['member_id'] != null)
+                      Text(
+                        r['member_id'] as String,
+                        style: const TextStyle(
+                          color: AppColors.saffronInk,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.3,
+                        ),
+                      ),
+                    if (place != null && place.isNotEmpty)
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.place_outlined,
+                            size: 13,
+                            color: AppColors.muted,
+                          ),
+                          const SizedBox(width: 3),
+                          Expanded(
+                            child: Text(
+                              place,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (r['is_me'] == true)
+                StatusPill(
+                  t('You'),
+                  color: AppColors.saffronInk,
+                  background: AppColors.saffronSoft,
+                )
+              else
+                SizedBox(
+                  height: 36,
+                  child: following
+                      ? OutlinedButton(
+                          onPressed: busy ? null : onToggle,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.ink,
+                            side: const BorderSide(color: AppColors.line),
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(horizontal: 14),
+                          ),
+                          child: Text(t('Following ✓')),
+                        )
+                      : FilledButton(
+                          onPressed: busy ? null : onToggle,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.saffron,
+                            shape: const StadiumBorder(),
+                            padding: const EdgeInsets.symmetric(horizontal: 18),
+                          ),
+                          child: Text(t('Follow')),
+                        ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
