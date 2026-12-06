@@ -110,7 +110,6 @@ export default function CampusMapPage() {
   if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}/map`} replace />
   if (error || dele.error) return <div className="page wrap"><ErrorBox error={error ?? dele.error} /></div>
   if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={320} /></div>
-  if (!dele.data.registration) return <Navigate to={`/conference/${id}/register`} replace />
   if (!map) return <Navigate to={`/guide/${id}/facility`} replace />
 
   const ratio = map.width && map.height ? `${map.width} / ${map.height}` : '16 / 10'

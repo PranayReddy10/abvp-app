@@ -70,6 +70,7 @@ Route::prefix('v1')->group(function () {
         Route::get('events/{event}/teams', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'tree']);
         Route::get('public/events/{event}', [EventController::class, 'publicShow']);
         Route::get('guide/prants', [GuideController::class, 'prants']);
+        Route::get('thought-for-today', [\App\Http\Controllers\Api\V1\ThoughtController::class, 'today']);
         Route::get('events/{event}/guide', [GuideController::class, 'hub']);
         Route::get('events/{event}/guide/{kind}', [GuideController::class, 'section']);
         // One search box (signed-in users get more) and the website's public settings.
@@ -329,6 +330,10 @@ Route::prefix('v1')->group(function () {
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
             Route::post('settings/health', Admin\HealthController::class)->middleware('throttle:10,1');
+            Route::get('thoughts', [Admin\ThoughtController::class, 'index']);
+            Route::post('thoughts', [Admin\ThoughtController::class, 'store']);
+            Route::put('thoughts/{thought}', [Admin\ThoughtController::class, 'update']);
+            Route::delete('thoughts/{thought}', [Admin\ThoughtController::class, 'destroy']);
             Route::get('settings/mail', [Admin\MailSettingsController::class, 'show']);
             Route::put('settings/mail', [Admin\MailSettingsController::class, 'update']);
             Route::post('settings/mail/test', [Admin\MailSettingsController::class, 'test'])->middleware('throttle:5,10');

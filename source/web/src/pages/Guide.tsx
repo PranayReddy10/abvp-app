@@ -13,6 +13,9 @@ function When({ starts, ends }: { starts: string; ends: string }) {
   return <span className="chip" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}>{live ? <><span className="live-dot" style={{ marginRight: 8 }} />Live now</> : `${fmtDate(starts)} · in ${c.d} days`}</span>
 }
 
+/** Sections that need the delegate form first. */
+const FORM_KINDS = ['stay', 'arrival']
+
 export function GuideHub() {
   useSeo({ title: 'Conference guide', description: 'Stay, transport, food, sessions, gallery and help for delegates of the ABVP Rashtriya Adhiveshan.', noindex: true })
   const { id } = useParams()
@@ -20,13 +23,23 @@ export function GuideHub() {
   const { data: hub, error } = useFetch<Hub>(`/events/${id}/guide`)
   const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
   const navigate = useNavigate()
-  // As in the app: the guide opens after the delegate form is in.
+  const [closed, setClosed] = useState(false)
+  // Everyone sees the guide. Accommodation and Transport are for delegates: those ask for the form first.
   if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}`} replace />
   if (error) return <div className="page wrap"><ErrorBox error={error} /></div>
   if (dele.error) return <div className="page wrap"><ErrorBox error={dele.error} /></div>
   if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
-  if (!dele.data.registration) return <Navigate to={`/conference/${id}/register`} replace />
+  const registered = !!dele.data.registration
   const e = hub.event
+  function open(kind: string) {
+    if (kind === 'support') return navigate(`/support/${id}`)
+    if (!registered && FORM_KINDS.includes(kind)) {
+      if (dele.data?.open) navigate(`/conference/${id}/register?next=${kind}`)
+      else setClosed(true)
+      return
+    }
+    navigate(`/guide/${id}/${kind}`)
+  }
   const room = hub.my_room ?? null
   const stay = room?.item ?? hub.my_stays[0]
   const lead = stay?.contacts.find((c) => c.is_lead)
@@ -44,15 +57,15 @@ export function GuideHub() {
             <h1 style={{ fontSize: 'clamp(34px, 5vw, 58px)', fontWeight: 800 }}>{e.title}</h1>
             <p style={{ display: 'flex', gap: 8, opacity: .9 }}><Icon name="pin" /> {e.venue}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <span className="chip" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}><Icon name="check" size={15} />&nbsp;Registered as delegate</span>
-              {dele.data.open && <Link to={`/conference/${e.id}/register?edit=1`} className="btn sm" style={{ background: '#fff', color: 'var(--deep)' }}><Icon name="edit" size={16} /> Edit my delegate form</Link>}
+              {registered && <span className="chip" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}><Icon name="check" size={15} />&nbsp;Registered as delegate</span>}
+              {registered && dele.data.open && <Link to={`/conference/${e.id}/register?edit=1`} className="btn sm" style={{ background: '#fff', color: 'var(--deep)' }}><Icon name="edit" size={16} /> Edit my delegate form</Link>}
             </div>
           </motion.div>
         </div>
       </section>
       <div className="wrap" style={{ marginTop: -60, position: 'relative', zIndex: 3 }}>
         <Reveal>
-          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', cursor: 'pointer' }} onClick={() => navigate(`/guide/${id}/stay`)}>
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap', cursor: 'pointer' }} onClick={() => open('stay')}>
             <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: grad('stay') }}><Icon name="bed" size={26} /></span>
             <div style={{ flex: 1, minWidth: 200 }}>
               {room ? <>
@@ -74,7 +87,7 @@ export function GuideHub() {
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
-            <motion.button key={s.kind} className="tile" onClick={() => navigate(s.kind === 'support' ? `/support/${id}` : `/guide/${id}/${s.kind}`)}
+            <motion.button key={s.kind} className="tile" onClick={() => open(s.kind)}
               initial={{ opacity: 0, scale: .9, y: 16 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={{ delay: .1 + i * .05, type: 'spring', stiffness: 260, damping: 22 }}
               style={s.kind === 'emergency' ? { background: '#FFF4F4' } : undefined}>
               <span className="top">
@@ -86,6 +99,16 @@ export function GuideHub() {
           ))}
         </div>
       </div>
+      {closed && (
+        <div className="overlay center" onMouseDown={(ev) => { if (ev.target === ev.currentTarget) setClosed(false) }}>
+          <motion.div className="card dialog" initial={{ scale: .92, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} role="dialog" aria-label="Registration closed">
+            <span className="ic" style={{ background: 'linear-gradient(135deg, #FF6363, #C81E1E)' }}><Icon name="clock" size={26} /></span>
+            <h2>Delegate registration is closed</h2>
+            <p className="muted">Accommodation and transport are for registered delegates. Registration is not open right now – please check again soon, or call the helpline.</p>
+            <button className="btn dark" onClick={() => setClosed(false)}>OK</button>
+          </motion.div>
+        </div>
+      )}
     </div>
   )
 }
@@ -211,9 +234,9 @@ export function GuideSection() {
   useSeo({ title: 'Conference guide', noindex: true })
   const { id, kind = 'stay' } = useParams()
   const { me, loading } = useAuth()
-  // Like the hub: signed-in delegates only.
+  // Accommodation and Transport are for delegates (the form first); every other section is open to all.
   const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
-  const allowed = !!dele.data?.registration
+  const allowed = !!dele.data && (!!dele.data.registration || !FORM_KINDS.includes(kind))
   const { data, error, meta } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
   // The Campus section starts with the campus map.
   const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay') ? `/events/${id}/guide` : null)
@@ -239,7 +262,7 @@ export function GuideSection() {
   if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}/${kind}`} replace />
   if (dele.error) return <div className="page wrap"><ErrorBox error={dele.error} /></div>
   if (!dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
-  if (!allowed) return <Navigate to={`/conference/${id}/register`} replace />
+  if (!allowed) return <Navigate to={dele.data.open ? `/conference/${id}/register?next=${kind}` : `/guide/${id}`} replace />
 
   let body
   if (error) body = <ErrorBox error={error} />

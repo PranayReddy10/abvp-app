@@ -55,9 +55,11 @@ export default function Delegate() {
   const reg = data.registration
   const e = data.event
   const editing = params.get('edit') === '1'
+  // Opened from Accommodation or Transport: go back there once the form is in.
+  const next = ['stay', 'arrival'].includes(params.get('next') ?? '') ? `/guide/${id}/${params.get('next')}` : `/guide/${id}`
 
   // Registered: the guide is the place to be.
-  if (reg && !editing && !done) return <Navigate to={`/guide/${id}`} replace />
+  if (reg && !editing && !done) return <Navigate to={next} replace />
 
   const header = (
     <div className="banner" style={{ background: 'linear-gradient(135deg, #F6A04D, #E3620C 45%, #B84C04)' }}>
@@ -80,7 +82,7 @@ export default function Delegate() {
             <h2>Delegate registration is closed</h2>
             <p className="muted">{reg ? 'Your form is in, but it cannot be changed now. Call the helpline if something is wrong.' : 'Registration is not open right now. Please check again soon, or call the helpline.'}</p>
           </div>
-          <Link to={reg ? `/guide/${id}` : '/me'} className="btn dark">{reg ? 'Open the guide' : 'Back'}</Link>
+          <Link to={`/guide/${id}`} className="btn dark">Open the guide</Link>
         </div>
       </div>
     )
@@ -99,7 +101,7 @@ export default function Delegate() {
       })
       track('delegate_register', { edit: !!reg })
       setDone(true)
-      setTimeout(() => nav(`/guide/${id}`), 1500)
+      setTimeout(() => nav(next), 1500)
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 
