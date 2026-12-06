@@ -10,6 +10,7 @@ import GoogleSettings from '../components/GoogleSettings'
 import AppleSettings from '../components/AppleSettings'
 import MailSettings from '../components/MailSettings'
 import TwoStepSettings from '../components/TwoStepSettings'
+import HealthCheck from '../components/HealthCheck'
 import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
 import AppLinksSettings from '../components/AppLinksSettings'
@@ -32,6 +33,7 @@ const SECTIONS = [
   ['signin', '🔐', 'Sign-in & members', 'How people sign in, Google, membership'],
   ['website', '🌐', 'Website & SEO', 'Analytics, search engines, app store links'],
   ['status', '📣', 'Status & notifications', 'Maintenance / coming soon, push'],
+  ['health', '🩺', 'Health check', 'Is everything working? Check now'],
 ] as const
 type Section = (typeof SECTIONS)[number][0]
 
@@ -241,6 +243,7 @@ export default function Settings() {
       {sec === 'signin' && <div className="settings-stack"><SignInSettings /><TwoStepSettings /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
       {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><SiteStatusSettings /><PushSettings /></div>}
+      {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}
       </div>
       </div>
     </main>

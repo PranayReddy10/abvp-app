@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://abvpconnect.org/</loc><lastmod>2026-12-05</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
-  <url><loc>https://abvpconnect.org/events</loc><lastmod>2026-12-05</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
-  <url><loc>https://abvpconnect.org/community</loc><lastmod>2026-12-05</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://abvpconnect.org/conference/team</loc><lastmod>2026-12-05</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
-  <url><loc>https://abvpconnect.org/privacy</loc><lastmod>2026-12-05</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://abvpconnect.org/terms</loc><lastmod>2026-12-05</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://abvpconnect.org/delete-account</loc><lastmod>2026-12-05</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://abvpconnect.org/child-safety</loc><lastmod>2026-12-05</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://abvpconnect.org/support/1</loc><lastmod>2026-12-05</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://abvpconnect.org/</loc><lastmod>2026-12-06</lastmod><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://abvpconnect.org/events</loc><lastmod>2026-12-06</lastmod><changefreq>daily</changefreq><priority>0.8</priority></url>
+  <url><loc>https://abvpconnect.org/community</loc><lastmod>2026-12-06</lastmod><changefreq>hourly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://abvpconnect.org/conference/team</loc><lastmod>2026-12-06</lastmod><changefreq>daily</changefreq><priority>0.6</priority></url>
+  <url><loc>https://abvpconnect.org/privacy</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://abvpconnect.org/terms</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://abvpconnect.org/delete-account</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://abvpconnect.org/child-safety</loc><lastmod>2026-12-06</lastmod><changefreq>monthly</changefreq><priority>0.3</priority></url>
+  <url><loc>https://abvpconnect.org/support/1</loc><lastmod>2026-12-06</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
 </urlset>

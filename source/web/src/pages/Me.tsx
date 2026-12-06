@@ -69,6 +69,7 @@ export default function Me() {
               {registered && <span><Icon name="ticket" size={14} /> Delegate</span>}
               {team && <span><Icon name="heart" size={14} /> Volunteer</span>}
               <span><Icon name="check" size={14} /> {verified ? 'Verified member' : 'Member'}</span>
+              {me.mobile_verified && <span title="Signed in with a code on this mobile"><Icon name="phone" size={14} /> Mobile verified</span>}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

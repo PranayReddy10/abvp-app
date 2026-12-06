@@ -26,6 +26,7 @@ class MeResource extends JsonResource
             'gender' => $this->gender,
             'is_member' => $this->isApprovedMember(),
             'has_password' => $this->password !== null,
+            'mobile_verified' => $this->mobile_verified_at !== null,
             'google_linked' => $this->google_id !== null,
             'apple_linked' => $this->apple_id !== null,
             // Details still to fill after signing up (Google sign-up gives only name and email):

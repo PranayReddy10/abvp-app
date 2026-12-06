@@ -916,3 +916,14 @@ a.chip { text-decoration: none; color: inherit }
 /* Members: seen in the last 10 minutes. */
 .active-now { display: inline-flex; align-items: center; gap: 6px; color: var(--ok); font-weight: 700; white-space: nowrap; }
 .active-now::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ok) 20%, transparent); }
+
+/* Settings → Health check */
+.health-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.health-list li { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--ok-soft); }
+.health-list li.warn { background: var(--warn-soft); }
+.health-list li.bad { background: var(--bad-soft); }
+.health-list li > span:last-child { display: grid; gap: 2px; min-width: 0; }
+.health-list small { color: var(--muted, inherit); font-size: 13px; overflow-wrap: anywhere; }
+.health-list .h-ic { flex: none; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 13px; background: var(--ok); }
+.health-list li.warn .h-ic { background: var(--warn); }
+.health-list li.bad .h-ic { background: var(--bad); }

@@ -11,7 +11,7 @@ import { useSeo } from '../seo'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
-  member_id: string; full_name: string; verified: boolean; photo_url: string | null
+  member_id: string; full_name: string; verified: boolean; mobile_verified?: boolean; photo_url: string | null
   org_unit?: string | null; place?: string | null; bio: string | null
   institution?: string | null; course?: string | null; mobile?: string | null; email?: string | null
   vibhags?: string[]
@@ -118,7 +118,7 @@ export default function Person() {
         </button>
         <div className="ig-info">
           <div className="ig-name">
-            <h1>{p.full_name}{p.verified && <Tick size={22} />}</h1>
+            <h1>{p.full_name}{p.verified && <Tick size={22} />}{p.mobile_verified && <span className="mobile-ok" title="Signed in with a code on this mobile">✓ Mobile verified</span>}</h1>
             <div className="ig-actions">
               {isMe && <Link className="btn sm" to="/me/edit">Edit profile</Link>}
               {signedIn && !isMe && <button className={`btn sm ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}

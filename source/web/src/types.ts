@@ -9,6 +9,7 @@ export interface Me {
   gender: string | null
   is_member: boolean
   has_password?: boolean
+  mobile_verified?: boolean
   google_linked?: boolean
   apple_linked?: boolean
   missing?: string[]

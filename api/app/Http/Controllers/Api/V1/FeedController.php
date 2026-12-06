@@ -60,7 +60,8 @@ class FeedController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate([
-            'body' => ['nullable', 'required_without_all:photos,repost_of_id,video,video_url', 'string', 'max:2000'],
+            // Blue-tick members can write longer posts.
+            'body' => ['nullable', 'required_without_all:photos,repost_of_id,video,video_url', 'string', 'max:'.($request->user()?->profile?->isVerified() ? 5000 : 2000)],
             'audience' => ['required', 'in:members,area,vibhag'],
             'vibhag_id' => ['nullable', 'required_if:audience,vibhag', 'integer', 'exists:vibhags,id'],
             'repost_of_id' => ['nullable', 'integer', 'exists:posts,id'],
@@ -104,7 +105,9 @@ class FeedController extends Controller
             $videos[] = ['url' => $data['video_url']];
         }
 
+        // Blue-tick (verified) members are trusted: their posts go live without waiting for approval.
         $needsApproval = Post::approvalRequired() && Post::canHoldForApproval()
+            && ! $viewer->profile?->isVerified()
             && ! app(\App\Services\AccessControl::class)->can($viewer, 'feed.moderate');
 
         $post = DB::transaction(function () use ($data, $viewer, $photos, $videos, $original, $needsApproval) {
@@ -248,7 +251,9 @@ class FeedController extends Controller
         }
 
         // Enough people objecting hides it until an admin looks.
-        if ($post->fresh()->reports_count >= Post::AUTO_HIDE_REPORTS && ! $post->hidden_at && ! $post->reviewed_at) {
+        // Blue-tick members' posts need twice as many reports before they are hidden.
+        $limit = $post->author?->profile?->isVerified() ? Post::AUTO_HIDE_REPORTS * 2 : Post::AUTO_HIDE_REPORTS;
+        if ($post->fresh()->reports_count >= $limit && ! $post->hidden_at && ! $post->reviewed_at) {
             $post->forceFill(['hidden_at' => now(), 'hidden_reason' => 'Hidden after several reports, waiting for review'])->save();
         }
 

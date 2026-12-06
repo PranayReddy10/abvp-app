@@ -168,7 +168,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
 
       <div className="verify-box">
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <span style={{ flex: 1, minWidth: 180 }}>{data.verified ? <>Blue tick given{data.verified_at ? ` on ${fmtDate(data.verified_at)}` : ''}. Their name shows with ✓ everywhere.</> : 'Check their details and photo, then give the blue tick.'}</span>
+          <span style={{ flex: 1, minWidth: 180 }}>{data.verified ? <>Blue tick given{data.verified_at ? ` on ${fmtDate(data.verified_at)}` : ''}. Their name shows with ✓ everywhere.</> : 'Check their details and photo, then give the blue tick. Blue-tick members post in the community without waiting for approval, can write longer posts, show first in the directory, and need twice the reports before a post is hidden.'}</span>
           {data.verified
             ? <button className="btn small" disabled={busy} onClick={() => verify(false)}>Remove blue tick</button>
             : <button className="btn small primary" disabled={busy} onClick={() => verify(true)}>✓ Verify (blue tick)</button>}
@@ -182,7 +182,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
         )}
       </div>
       {editing && <EditDetails id={id} data={data} onSaved={() => { setEditing(false); reload(); onChanged() }} />}
-      <div className="dl"><span>Mobile</span><b className="mono"><a href={`tel:${data.mobile}`}>{data.mobile}</a>{data.mobile_verified ? ' · verified' : ' · not verified'}</b></div>
+      <div className="dl"><span>Mobile</span><b className="mono"><a href={`tel:${data.mobile}`}>{data.mobile}</a>{data.mobile_verified ? ' · mobile verified (code)' : ' · mobile not verified'}</b></div>
       <div className="dl"><span>Email</span><b>{data.email ?? '–'}</b></div>
       <div className="dl"><span>Area</span><b>{p?.org_unit?.label ?? data.prant ?? '–'}</b></div>
       <div className="dl"><span>Date of birth · gender</span><b>{[p?.date_of_birth ? fmtDate(p.date_of_birth) : null, data.gender].filter(Boolean).join(' · ') || '–'}</b></div>

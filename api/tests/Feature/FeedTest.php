@@ -235,6 +235,19 @@ class FeedTest extends TestCase
         $this->getJson("/api/v1/admin/events/$id")->assertJsonPath('data.cover_url', fn ($u) => str_contains($u, '/media/events/'));
     }
 
+    public function test_blue_tick_members_post_without_waiting_and_can_write_longer_posts(): void
+    {
+        \App\Models\Setting::putMany(['community.approval_required' => '1']);
+        $plain = $this->member('Plain');
+        $blue = $this->member('Blue');
+        $blue->profile->forceFill(['verified_at' => now()])->save();
+
+        $this->createPost($plain, ['body' => 'Hello'])->assertCreated()->assertJsonPath('data.pending', true);
+        $this->createPost($blue, ['body' => 'Hello'])->assertCreated()->assertJsonPath('data.pending', false);
+        $this->createPost($plain, ['body' => str_repeat('a', 3000)])->assertStatus(422);
+        $this->createPost($blue, ['body' => str_repeat('a', 3000)])->assertCreated();
+    }
+
     public function test_posts_wait_for_approval_when_switched_on_and_admins_post_directly(): void
     {
         $admin = $this->member('Hyderabad admin');

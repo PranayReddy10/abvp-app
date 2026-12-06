@@ -56,6 +56,8 @@ class DirectoryController extends Controller
         $query = MemberProfile::where('membership_status', MemberProfile::STATUS_APPROVED)
             ->where('user_id', '!=', $viewer->id)
             ->with('orgUnit', 'user.responsibilities')
+            // Blue-tick members first.
+            ->orderByRaw('verified_at is null')
             ->orderBy('full_name');
 
         if ($q = $request->input('q')) {
@@ -146,6 +148,8 @@ class DirectoryController extends Controller
             'works_with_you' => $workContact,
             'social' => FeedController::counts($p->user, $viewer),
             'date_of_birth' => $canSee('date_of_birth') ? $p->date_of_birth?->toDateString() : null,
+            // Signed in with a code on this mobile once – not the blue tick, which only admins give.
+            'mobile_verified' => $p->user->mobile_verified_at !== null,
         ] + self::activity($p->user);
     }
 
