@@ -3,6 +3,8 @@
 part of 'l10n.dart';
 
 const _phrases = <String, List<String>>{
+  'Rate the app': ['ऐप को रेट करें', 'యాప్‌కు రేటింగ్ ఇవ్వండి'],
+  'Tell others what you think on the store': ['स्टोर पर अपनी राय बताएँ', 'స్టోర్‌లో మీ అభిప్రాయం చెప్పండి'],
   'Active now': ['अभी सक्रिय', 'ఇప్పుడు యాక్టివ్'],
   'Active {n} min ago': ['{n} मिनट पहले सक्रिय', '{n} నిమిషాల క్రితం యాక్టివ్'],
   'Active {n} h ago': ['{n} घंटे पहले सक्रिय', '{n} గంటల క్రితం యాక్టివ్'],

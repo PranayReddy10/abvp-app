@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../rate_app.dart';
 import '../api/api_client.dart';
 import '../state/session.dart';
 import '../l10n.dart';
@@ -380,6 +381,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(
+                Icons.star_rate_rounded,
+                color: AppColors.saffron,
+              ),
+              title: Text(
+                t('Rate the app'),
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
+              subtitle: Text(t('Tell others what you think on the store')),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => RateApp.openStore(widget.session),
+            ),
+          ),
+          const SizedBox(height: 16),
           Card(child: AccountLegal(session: widget.session)),
           const SizedBox(height: 24),
           OutlinedButton(

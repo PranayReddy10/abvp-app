@@ -11,6 +11,7 @@ import '../models.dart';
 import '../analytics.dart';
 import 'location_sharer.dart';
 import '../push.dart';
+import '../rate_app.dart';
 
 enum SessionStage {
   loading,
@@ -144,6 +145,9 @@ class Session extends ChangeNotifier {
   /// Live / maintenance / coming soon (Admin → Settings → Site status).
   Map<String, dynamic>? siteStatus;
 
+  /// Play Store / App Store links from Admin → Settings → App links (for "Rate the app").
+  Map<String, dynamic>? appLinks;
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -155,6 +159,7 @@ class Session extends ChangeNotifier {
     try {
       final site = await api.get('/site') as Map<String, dynamic>;
       siteStatus = (site['status'] as Map?)?.cast<String, dynamic>();
+      appLinks = (site['apps'] as Map?)?.cast<String, dynamic>();
       notifyListeners();
     } catch (_) {
       // Offline: keep the app open.
@@ -183,6 +188,8 @@ class Session extends ChangeNotifier {
     if (me != null) {
       _pushDone = true;
       PushNotifications.register(this);
+      // Now and then, ask happy regular users to rate the app.
+      RateApp.maybeAsk(this);
     }
   }
 

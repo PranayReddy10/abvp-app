@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../rate_app.dart';
 import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
@@ -251,6 +252,14 @@ class AccountMeScreen extends StatelessWidget {
                             context,
                             save: (c) => session.api.writeCache('lang', c),
                           ),
+                        ),
+                        ListTile(
+                          leading: const Icon(Icons.star_rate_rounded),
+                          title: Text(t('Rate the app')),
+                          subtitle: Text(
+                            t('Tell others what you think on the store'),
+                          ),
+                          onTap: () => RateApp.openStore(session),
                         ),
                         AccountLegal(session: session),
                         ListTile(
