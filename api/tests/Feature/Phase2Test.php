@@ -133,15 +133,34 @@ class Phase2Test extends TestCase
         Sanctum::actingAs($ravi);
 
         $this->postJson('/api/v1/meetings', $this->meetingPayload())->assertStatus(403);
-
-        $call = $this->postJson('/api/v1/meetings', $this->meetingPayload([
+        $payload = $this->meetingPayload([
             'kind' => 'call', 'title' => 'Tree plantation plan', 'link' => 'https://zoom.us/j/123',
             'org_unit_id' => null, 'vibhag_id' => null, 'member_ids' => [$kiran->profile->member_id],
-        ]))->assertCreated()->assertJsonPath('data.provider', 'zoom');
+        ]);
+
+        // Video calls are off until the member turns them on in their settings.
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertOk()->assertJsonPath('data.allow_calls', false);
+        $this->postJson('/api/v1/meetings', $payload)->assertStatus(403)->assertJsonPath('error.code', 'CALLS_OFF');
+        Sanctum::actingAs($kiran);
+        $this->putJson('/api/v1/me/privacy', ['allow_calls' => true])->assertOk()->assertJsonPath('data.allow_calls', true);
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.allow_calls', true);
+
+        $call = $this->postJson('/api/v1/meetings', $payload)->assertCreated()->assertJsonPath('data.provider', 'zoom');
 
         Sanctum::actingAs($kiran);
         $this->postJson('/api/v1/meetings/'.$call->json('data.id').'/rsvp', ['rsvp' => 'going'])->assertOk()->assertJsonPath('data.my_rsvp', 'going');
         $this->assertSame(1, AppNotification::where('user_id', $ravi->id)->where('type', 'call_reply')->count());
+
+        // "Show when I'm active": on by default; turned off, others see no last active.
+        $kiran->forceFill(['last_seen_at' => now()])->save();
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.active_now', true)
+            ->assertJsonMissingPath('data.mobile_verified');
+        Sanctum::actingAs($kiran);
+        $this->putJson('/api/v1/me/privacy', ['show_activity' => false])->assertOk()->assertJsonPath('data.show_activity', false);
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.active_now', false)->assertJsonPath('data.last_active_at', null);
     }
 
     public function test_join_records_attendance_but_not_too_early(): void

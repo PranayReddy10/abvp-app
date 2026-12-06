@@ -40,6 +40,8 @@ class ProfileResource extends JsonResource
             'links' => $this->links ?? [],
             'privacy' => collect(config('abvp.privacy_defaults'))->keys()
                 ->mapWithKeys(fn ($f) => [$f => $this->privacyFor($f)]),
+            'show_activity' => $this->showsActivity(),
+            'allow_calls' => $this->allowsCalls(),
             'membership_status' => $this->membership_status,
             'verified' => $this->isVerified(),
             'social' => \App\Http\Controllers\Api\V1\FeedController::counts($this->user),

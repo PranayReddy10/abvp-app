@@ -101,7 +101,15 @@ class ProfileController extends Controller
         $levels = config('abvp.privacy_levels');
         $fields = array_keys(config('abvp.privacy_defaults'));
 
-        $data = $request->validate(collect($fields)->mapWithKeys(fn ($f) => [$f => ['sometimes', Rule::in($levels)]])->all());
+        $data = $request->validate(collect($fields)->mapWithKeys(fn ($f) => [$f => ['sometimes', Rule::in($levels)]])->all() + [
+            'show_activity' => ['sometimes', 'boolean'],
+            'allow_calls' => ['sometimes', 'boolean'],
+        ]);
+        foreach (['show_activity', 'allow_calls'] as $k) {
+            if (array_key_exists($k, $data)) {
+                $data[$k] = (bool) $data[$k];
+            }
+        }
 
         $profile = $request->user()->profile ?? throw new ApiException('PROFILE_REQUIRED', 'Create your profile first.');
         $profile->privacy = array_merge($profile->privacy ?? [], $data);

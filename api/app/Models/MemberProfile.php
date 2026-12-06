@@ -49,6 +49,18 @@ class MemberProfile extends Model
         return $this->verified_at !== null && $this->membership_status === self::STATUS_APPROVED;
     }
 
+    /** Others see when I was last active, unless I turn it off (on by default). */
+    public function showsActivity(): bool
+    {
+        return (bool) ($this->privacy['show_activity'] ?? true);
+    }
+
+    /** Members may schedule a video call with me only if I turn it on (off by default). */
+    public function allowsCalls(): bool
+    {
+        return (bool) ($this->privacy['allow_calls'] ?? false);
+    }
+
     public function privacyFor(string $field): string
     {
         return $this->privacy[$field] ?? config("abvp.privacy_defaults.$field", 'nobody');

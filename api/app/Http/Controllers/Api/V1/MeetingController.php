@@ -71,6 +71,10 @@ class MeetingController extends Controller
             if (count($data['member_ids'] ?? []) !== 1) {
                 throw new ApiException('ONE_PERSON_CALL', 'A call is with exactly one member. Choose who to call.');
             }
+            $callee = \App\Models\MemberProfile::where('member_id', $data['member_ids'][0])->first();
+            if (! $callee?->allowsCalls()) {
+                throw new ApiException('CALLS_OFF', 'This member has not turned on video calls.', 403);
+            }
             $data['org_unit_id'] = null;
             $data['vibhag_id'] = null;
         } else {

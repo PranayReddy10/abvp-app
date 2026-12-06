@@ -82,6 +82,7 @@ class DirectoryController extends Controller
             'place' => $p->orgUnit?->name,
             'roles' => $p->user->responsibilities->whereNull('ends_on')->map(fn ($r) => $r->title)->values(),
             'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
+            'allow_calls' => $p->allowsCalls(),
         ]), meta: ['page' => $page->currentPage(), 'last_page' => $page->lastPage()]);
     }
 
@@ -148,9 +149,9 @@ class DirectoryController extends Controller
             'works_with_you' => $workContact,
             'social' => FeedController::counts($p->user, $viewer),
             'date_of_birth' => $canSee('date_of_birth') ? $p->date_of_birth?->toDateString() : null,
-            // Signed in with a code on this mobile once – not the blue tick, which only admins give.
-            'mobile_verified' => $p->user->mobile_verified_at !== null,
-        ] + self::activity($p->user);
+            // Video call button: only for people who turned calls on in their settings.
+            'allow_calls' => $p->allowsCalls(),
+        ] + ($p->showsActivity() ? self::activity($p->user) : ['last_active_at' => null, 'active_now' => false]);
     }
 
     /** Last sign-in or use of the app/website; "active now" within the last 10 minutes. */
