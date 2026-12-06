@@ -35,6 +35,8 @@ Route::prefix('v1')->group(function () {
     Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,10');
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10');
     Route::post('auth/apple', [AuthController::class, 'apple'])->middleware('throttle:20,1');
+    Route::post('auth/two-step', [AuthController::class, 'twoStep'])->middleware('throttle:10,10');
+    Route::post('auth/two-step/resend', [AuthController::class, 'twoStepResend'])->middleware('throttle:4,10');
 
     // Lookups for the application form
     Route::get('org/units', [OrganisationController::class, 'units']);
@@ -210,7 +212,7 @@ Route::prefix('v1')->group(function () {
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
         Route::post('qr/verify', [DirectoryController::class, 'verifyQr']);
 
-        Route::prefix('admin')->group(function () {
+        Route::prefix('admin')->middleware(\App\Http\Middleware\AdminTwoStepGate::class)->group(function () {
             Route::get('dashboard', Admin\DashboardController::class);
 
             Route::get('applications', [Admin\ApplicationController::class, 'index']);

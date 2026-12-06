@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\MeResource;
 use App\Models\User;
+use App\Services\AdminTwoStep;
 use App\Services\AppleIdToken;
 use App\Services\GoogleIdToken;
 use App\Services\OtpService;
@@ -356,8 +357,14 @@ class AuthController extends Controller
         return ['google_linked' => ($link['provider'] ?? null) === 'google', 'apple_linked' => ($link['provider'] ?? null) === 'apple'];
     }
 
-    private function issue(Request $request, User $user, bool $isNew, array $extra = [], bool $verified = true, string $method = 'sms_code')
+    private function issue(Request $request, User $user, bool $isNew, array $extra = [], bool $verified = true, string $method = 'sms_code', bool $secondStepDone = false)
     {
+        // Two-step sign-in for admins: a password/Google/Apple sign-in to the admin panel asks for a code first.
+        // Elsewhere (the app, the website) the token simply cannot use admin routes.
+        $needsCode = ! $secondStepDone && in_array($method, AdminTwoStep::NEEDS_CODE, true) && AdminTwoStep::appliesTo($user);
+        if ($needsCode && $request->input('device_name') === 'admin-web' && ($channels = AdminTwoStep::channels($user)) !== []) {
+            return $this->twoStepChallenge($request, $user, $method, $channels);
+        }
         Security::recordLogin($request, $user, $isNew ? 'signup' : $method);
         $user->forceFill([
             'mobile_verified_at' => $user->mobile_verified_at ?? ($verified ? now() : null),
@@ -366,7 +373,7 @@ class AuthController extends Controller
         // Extras that must never stop someone signing in: a problem here is logged, not shown.
         rescue(fn () => app(\App\Services\AccountIds::class)->ensure($user), null, true);
         rescue(fn () => \App\Models\EventTeamMember::linkUser($user), null, true); // conference roles entered by phone
-        $token = $user->createToken($request->input('device_name', 'app'), ['*'], now()->addDays(60));
+        $token = $user->createToken($request->input('device_name', 'app'), $needsCode ? ['member'] : ['*'], now()->addDays(60));
 
         return $this->ok([
             'token' => $token->plainTextToken,
@@ -399,6 +406,72 @@ class AuthController extends Controller
 
         return ['provider' => ($data['provider'] ?? 'google') === 'apple' ? 'apple' : 'google', 'sub' => (string) $data['sub'],
             'email' => (string) ($data['email'] ?? ''), 'name' => $data['name'] ?? null, 'private_email' => (bool) ($data['private_email'] ?? false)];
+    }
+
+    /** Password (or Google/Apple) was right: send the code and hand back a short-lived challenge. */
+    private function twoStepChallenge(Request $request, User $user, string $method, array $channels)
+    {
+        $via = $channels[0];
+        $sentTo = AdminTwoStep::send($user, $via);
+        Security::recordLogin($request, $user, $method, true, 'two_step_code_sent_'.$via);
+
+        return $this->ok([
+            'two_step' => true,
+            'challenge' => Crypt::encryptString(json_encode(['uid' => $user->id, 'method' => $method, 'exp' => now()->addMinutes(10)->timestamp])),
+            'via' => $via,
+            'sent_to' => $sentTo,
+            'channels' => $channels,
+            'message' => 'Enter the 6-digit code we sent to '.$sentTo.'.',
+        ]);
+    }
+
+    /** @return array{0: User, 1: string} */
+    private function readChallenge(Request $request): array
+    {
+        $data = rescue(fn () => json_decode(Crypt::decryptString((string) $request->input('challenge')), true), null, false);
+        if (! is_array($data) || ($data['exp'] ?? 0) < now()->timestamp) {
+            throw new ApiException('TWO_STEP_EXPIRED', 'This sign-in has expired. Sign in again.', 422);
+        }
+        $user = User::find($data['uid'] ?? 0);
+        if (! $user || $user->status !== 'active') {
+            throw new ApiException('TWO_STEP_EXPIRED', 'This sign-in has expired. Sign in again.', 422);
+        }
+
+        return [$user, (string) ($data['method'] ?? 'password')];
+    }
+
+    /** Second step: the code from SMS or email. */
+    public function twoStep(Request $request)
+    {
+        $request->validate([
+            'challenge' => ['required', 'string', 'max:2000'],
+            'code' => ['required', 'digits:'.config('abvp.otp.length')],
+            'device_name' => ['nullable', 'string', 'max:60'],
+        ]);
+        [$user, $method] = $this->readChallenge($request);
+        try {
+            $this->otp->verify($user->mobile, (string) $request->input('code'), force: true);
+        } catch (ApiException $e) {
+            Security::recordLogin($request, $user, $method, false, 'two_step_'.strtolower($e->errorCode));
+            throw $e;
+        }
+
+        return $this->issue($request, $user, false, verified: false, method: $method.'_two_step', secondStepDone: true);
+    }
+
+    /** Send the code again, or the other way (SMS ↔ email). */
+    public function twoStepResend(Request $request)
+    {
+        $request->validate(['challenge' => ['required', 'string', 'max:2000'], 'via' => ['nullable', 'in:sms,email']]);
+        [$user] = $this->readChallenge($request);
+        $channels = AdminTwoStep::channels($user);
+        $via = in_array($request->input('via'), $channels, true) ? $request->input('via') : ($channels[0] ?? null);
+        if (! $via) {
+            throw new ApiException('TWO_STEP_UNAVAILABLE', 'No way to send a code is set up. Ask a super admin.', 503);
+        }
+        $sentTo = AdminTwoStep::send($user, $via);
+
+        return $this->ok(['via' => $via, 'sent_to' => $sentTo, 'channels' => $channels, 'message' => 'A new code was sent to '.$sentTo.'.']);
     }
 
     /** Mobile (or email) and password. Only accounts that have set a password; mainly admins in the admin panel. */

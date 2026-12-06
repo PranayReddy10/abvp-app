@@ -4,6 +4,9 @@ import { useAuth } from '../auth'
 import type { Me } from '../types'
 import { ErrorBox } from '../components/ui'
 
+interface TwoStep { challenge: string; via: 'sms' | 'email'; sent_to: string; channels: ('sms' | 'email')[]; message: string }
+type SignInReply = { token?: string; user?: Me; two_step?: boolean } & Partial<TwoStep>
+
 export default function Login() {
   const { signIn } = useAuth()
   const [mode, setMode] = useState<'password' | 'code'>('password')
@@ -22,6 +25,9 @@ export default function Login() {
   const [resetMsg, setResetMsg] = useState('')
   const [pw1, setPw1] = useState('')
   const [pw2, setPw2] = useState('')
+  // Two-step sign-in (Settings → Sign-in): after the password or Google, a code by SMS or email.
+  const [two, setTwo] = useState<TwoStep | null>(null)
+  const [twoCode, setTwoCode] = useState('')
   useEffect(() => {
     api.get<{ otp: boolean; google_web_client_id?: string | null }>('/auth/options').then((r) => {
       setOtpOn(r.data.otp); if (!r.data.otp) setMode('password')
@@ -41,14 +47,39 @@ export default function Login() {
     signIn(t, user)
   }
 
+  /** A sign-in reply: either signed in, or the second step (code) is needed. */
+  async function handle(r: SignInReply) {
+    if (r.two_step && r.challenge) { setTwo({ challenge: r.challenge, via: r.via ?? 'sms', sent_to: r.sent_to ?? '', channels: r.channels ?? [], message: r.message ?? '' }); setTwoCode(''); return }
+    if (r.token && r.user) await finish(r.token, r.user)
+  }
+
+  async function verifyTwo(e: FormEvent) {
+    e.preventDefault()
+    if (!two) return
+    setBusy(true); setError(null)
+    try {
+      const r = await api.post<{ token: string; user: Me }>('/auth/two-step', { challenge: two.challenge, code: twoCode, device_name: 'admin-web' })
+      await finish(r.data.token, r.data.user)
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+
+  async function resendTwo(via?: 'sms' | 'email') {
+    if (!two) return
+    setBusy(true); setError(null)
+    try {
+      const r = await api.post<{ via: 'sms' | 'email'; sent_to: string; channels: ('sms' | 'email')[]; message: string }>('/auth/two-step/resend', { challenge: two.challenge, via })
+      setTwo({ ...two, ...r.data })
+    } catch (err) { setError(err) } finally { setBusy(false) }
+  }
+
   // Google Identity Services button, when a client ID is configured.
   useEffect(() => {
     if (!clientId || link || sentTo) return
     const onCredential = async ({ credential }: { credential: string }) => {
       setBusy(true); setError(null)
       try {
-        const r = await api.post<{ linked: boolean; token?: string; user?: Me; link_token?: string; email?: string }>('/auth/google', { id_token: credential, device_name: 'admin-web' })
-        if (r.data.linked && r.data.token && r.data.user) await finish(r.data.token, r.data.user)
+        const r = await api.post<SignInReply & { linked: boolean; link_token?: string; email?: string }>('/auth/google', { id_token: credential, device_name: 'admin-web' })
+        if (r.data.linked) await handle(r.data)
         else if (r.data.link_token) setLink({ token: r.data.link_token, email: r.data.email ?? '' })
       } catch (err) { setError(err) } finally { setBusy(false) }
     }
@@ -79,8 +110,8 @@ export default function Login() {
     e.preventDefault()
     setBusy(true); setError(null)
     try {
-      const r = await api.post<{ token: string; user: Me }>('/auth/password', { login: mobile, password, device_name: 'admin-web' })
-      await finish(r.data.token, r.data.user)
+      const r = await api.post<SignInReply>('/auth/password', { login: mobile, password, device_name: 'admin-web' })
+      await handle(r.data)
     } catch (err) { setError(err) } finally { setBusy(false) }
   }
 
@@ -124,13 +155,30 @@ export default function Login() {
         <ErrorBox error={error} />
         {link && <div className="notice" role="status">Google account {link.email} is new here. Verify your mobile once to link it – next time Google signs you straight in.</div>}
         {note && !link && <div className="hint-box" role="status">{note}</div>}
-        {!sentTo && !link && otpOn && !reset && (
+        {!sentTo && !link && otpOn && !reset && !two && (
           <div className="login-tabs" role="tablist" aria-label="How to sign in">
             <button type="button" role="tab" aria-selected={mode === 'password'} className={mode === 'password' ? 'on' : ''} onClick={() => { setMode('password'); setError(null) }}>Password</button>
             <button type="button" role="tab" aria-selected={mode === 'code'} className={mode === 'code' ? 'on' : ''} onClick={() => { setMode('code'); setError(null) }}>Code on mobile</button>
           </div>
         )}
-        {reset === 'ask' ? (
+        {two ? (
+          <form onSubmit={verifyTwo} style={{ display: 'grid', gap: 12 }}>
+            <h3 style={{ margin: 0 }}>Two-step sign-in</h3>
+            <div className="hint-box" role="status">{two.message || `Enter the 6-digit code sent to ${two.sent_to}.`}</div>
+            <div className="field">
+              <label htmlFor="tc">Code</label>
+              <input id="tc" className="input mono" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus
+                style={{ fontSize: 22, letterSpacing: 8, textAlign: 'center' }} value={twoCode} onChange={(e) => setTwoCode(e.target.value.replace(/\D/g, ''))} required />
+            </div>
+            <button className="btn primary" disabled={busy || twoCode.length !== 6}>{busy ? 'Checking…' : 'Verify and sign in'}</button>
+            <div style={{ display: 'flex', gap: 14, justifyContent: 'center', flexWrap: 'wrap', fontSize: 14, fontWeight: 600 }}>
+              <a href="#" onClick={(e) => { e.preventDefault(); if (!busy) resendTwo(two.via) }}>Send again</a>
+              {two.channels.includes('email') && two.via !== 'email' && <a href="#" onClick={(e) => { e.preventDefault(); if (!busy) resendTwo('email') }}>Send by email instead</a>}
+              {two.channels.includes('sms') && two.via !== 'sms' && <a href="#" onClick={(e) => { e.preventDefault(); if (!busy) resendTwo('sms') }}>Send by SMS instead</a>}
+              <a href="#" onClick={(e) => { e.preventDefault(); setTwo(null); setError(null) }}>Cancel</a>
+            </div>
+          </form>
+        ) : reset === 'ask' ? (
           <form onSubmit={askReset} style={{ display: 'grid', gap: 12 }}>
             <h3 style={{ margin: 0 }}>Reset your password</h3>
             <div className="field">

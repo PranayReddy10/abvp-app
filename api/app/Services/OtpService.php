@@ -26,14 +26,14 @@ class OtpService
     }
 
     /** "Forgot password" by email: the code belongs to the account's mobile, but is emailed. */
-    public function sendByEmail(string $mobile, string $email, string $name): void
+    public function sendByEmail(string $mobile, string $email, string $name, string $purpose = 'reset your password'): void
     {
         $code = $this->store($mobile);
         try {
             \Illuminate\Support\Facades\Mail::raw(
-                "Namaste {$name},\n\nYour ABVP Connect code to reset your password is {$code}.\n"
+                "Namaste {$name},\n\nYour ABVP Connect code to {$purpose} is {$code}.\n"
                 .'It works for '.config('abvp.otp.ttl_minutes')." minutes. If you did not ask for it, ignore this email.\n\nABVP Connect",
-                fn ($m) => $m->to($email)->subject("{$code} is your ABVP Connect password reset code"),
+                fn ($m) => $m->to($email)->subject("{$code} is your ABVP Connect code"),
             );
         } catch (\Throwable $e) {
             report($e);

@@ -49,6 +49,8 @@ class SignInSettingsController extends Controller
                 return ['sender' => $sa['sender'], 'text' => $sa['text'], 'key_hint' => $k ? substr($k, 0, 4).'…'.substr($k, -4) : null, 'has_key' => (bool) $k];
             })(),
             'membership_needs_approval' => SignInSettings::membershipNeedsApproval(),
+            'admin_two_step' => \App\Services\AdminTwoStep::enabled(),
+            'two_step_channels' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
             'admins_with_password' => \App\Models\User::whereNotNull('password')
                 ->whereHas('roleAssignments')->count(),
         ]);
@@ -71,6 +73,7 @@ class SignInSettingsController extends Controller
             'google_web_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'apple_on' => ['sometimes', 'boolean'],
+            'admin_two_step' => ['sometimes', 'boolean'],
             // The iPhone app's bundle ID, e.g. org.abvpconnect.app
             'apple_bundle_id' => ['sometimes', 'nullable', 'string', 'max:155', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
         ], [
@@ -149,6 +152,12 @@ class SignInSettingsController extends Controller
                 throw new ApiException('APPLE_BUNDLE_ID', 'Enter the iPhone app\'s bundle ID before switching on Sign in with Apple.', 422);
             }
             $values['apple.enabled'] = $data['apple_on'] ? '1' : '0';
+        }
+        if (array_key_exists('admin_two_step', $data)) {
+            if ($data['admin_two_step'] && ! SignInSettings::smsReady() && ! SignInSettings::mailReady()) {
+                throw new ApiException('TWO_STEP_NO_CHANNEL', 'Set up SMS (MSG91, 2Factor or SMS Alert) or Email (SMTP) first, so the code can reach admins.', 422);
+            }
+            $values['security.admin_two_step'] = $data['admin_two_step'] ? '1' : '0';
         }
         if (array_key_exists('membership_needs_approval', $data)) {
             $values['membership.needs_approval'] = $data['membership_needs_approval'] ? '1' : '0';
