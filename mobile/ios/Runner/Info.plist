@@ -6,6 +6,8 @@
 	<string>Only when you choose to share your location with event coordinators, for the time you pick.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take your membership photo.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Save conference gallery photos to your Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Choose your membership photo.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

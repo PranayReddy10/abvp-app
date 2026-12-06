@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:gal/gal.dart';
+import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -2266,7 +2268,7 @@ class _InfoRow extends StatelessWidget {
   );
 }
 
-/// Full-screen photos: swipe between them, pinch to zoom.
+/// Full-screen photos: swipe left and right between them, pinch to zoom, download to the phone.
 class _PhotoViewer extends StatefulWidget {
   const _PhotoViewer({required this.photos, required this.start});
   final List<String> photos;
@@ -2279,6 +2281,48 @@ class _PhotoViewer extends StatefulWidget {
 class _PhotoViewerState extends State<_PhotoViewer> {
   late final PageController _page = PageController(initialPage: widget.start);
   late int _at = widget.start;
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _page.dispose();
+    super.dispose();
+  }
+
+  void _go(int d) => _page.animateToPage(
+    (_at + d).clamp(0, widget.photos.length - 1),
+    duration: const Duration(milliseconds: 300),
+    curve: Curves.easeOutCubic,
+  );
+
+  /// Saves the photo on screen to the phone's gallery (Photos on iPhone).
+  Future<void> _download() async {
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _saving = true);
+    try {
+      if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(t('Allow access to Photos to save this photo.'))),
+        );
+        return;
+      }
+      final r = await http.get(Uri.parse(widget.photos[_at]));
+      if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      await Gal.putImageBytes(
+        r.bodyBytes,
+        name: 'abvp-${DateTime.now().millisecondsSinceEpoch}',
+      );
+      messenger.showSnackBar(
+        SnackBar(content: Text(t('Saved to your gallery.'))),
+      );
+    } catch (_) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(t('Could not save the photo. Try again.'))),
+      );
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -2287,8 +2331,26 @@ class _PhotoViewerState extends State<_PhotoViewer> {
       backgroundColor: Colors.black,
       foregroundColor: Colors.white,
       title: Text('${_at + 1} / ${widget.photos.length}'),
+      actions: [
+        IconButton(
+          tooltip: t('Download'),
+          onPressed: _saving ? null : _download,
+          icon: _saving
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.download_rounded),
+        ),
+      ],
     ),
-    body: PageView.builder(
+    body: Stack(
+      children: [
+        PageView.builder(
       controller: _page,
       itemCount: widget.photos.length,
       onPageChanged: (i) => setState(() => _at = i),
@@ -2301,6 +2363,32 @@ class _PhotoViewerState extends State<_PhotoViewer> {
           ),
         ),
       ),
+    ),
+        if (widget.photos.length > 1) ...[
+          if (_at > 0)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: _arrow(Icons.chevron_left_rounded, () => _go(-1)),
+            ),
+          if (_at < widget.photos.length - 1)
+            Align(
+              alignment: Alignment.centerRight,
+              child: _arrow(Icons.chevron_right_rounded, () => _go(1)),
+            ),
+        ],
+      ],
+    ),
+  );
+
+  Widget _arrow(IconData icon, VoidCallback onTap) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: IconButton.filled(
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white24,
+        foregroundColor: Colors.white,
+      ),
+      onPressed: onTap,
+      icon: Icon(icon, size: 30),
     ),
   );
 }
