@@ -53,7 +53,6 @@ class PublicCommunityController extends Controller
             'member_id' => $profile->member_id,
             'full_name' => $profile->full_name,
             'verified' => $profile->isVerified(),
-            'mobile_verified' => $profile->user?->mobile_verified_at !== null,
             'photo_url' => $this->photo($profile),
             // District, not the exact unit or college.
             'place' => ($profile->orgUnit?->ancestorOfType('district') ?? $profile->orgUnit)?->name,
