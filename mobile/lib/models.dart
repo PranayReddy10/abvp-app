@@ -133,6 +133,7 @@ class Me {
       ((json['missing'] as List?) ?? const []).cast<String>();
   bool get isGuest => json['is_guest'] == true;
   bool get hasPassword => json['has_password'] == true;
+  bool get mobileVerified => json['mobile_verified'] == true;
   bool get googleLinked => json['google_linked'] == true;
   bool get appleLinked => json['apple_linked'] == true;
 

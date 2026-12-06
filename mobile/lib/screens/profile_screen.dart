@@ -166,6 +166,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     p.verified
                         ? const VerifiedBadge(label: true)
                         : StatusPill.forStatus(p.status),
+                    if (widget.session.me?.mobileVerified == true)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: StatusPill(
+                          t('Mobile verified'),
+                          color: AppColors.ok,
+                          background: AppColors.okSoft,
+                        ),
+                      ),
                   ],
                 ),
               ),

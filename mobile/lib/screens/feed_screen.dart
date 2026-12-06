@@ -2664,6 +2664,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 ],
                               ),
                             ),
+                          if (p['mobile_verified'] == true)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: StatusPill(
+                                t('Mobile verified'),
+                                color: AppColors.ok,
+                                background: AppColors.okSoft,
+                              ),
+                            ),
                           if (p['works_with_you'] == true)
                             Padding(
                               padding: const EdgeInsets.only(top: 6),
