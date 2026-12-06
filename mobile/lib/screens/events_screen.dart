@@ -600,8 +600,10 @@ class _EventScreenState extends State<EventScreen> {
                   icon: const Icon(Icons.qr_code_2),
                   label: Text(t('Show my pass')),
                 ),
+              // The conference is joined through the delegate form, never this button.
               if (!cancelled &&
                   !active &&
+                  e['delegate_form'] != true &&
                   e['eligible'] == true &&
                   e['registration_open'] == true)
                 FilledButton(
