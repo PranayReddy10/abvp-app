@@ -72,8 +72,10 @@ class RateApp {
     } catch (_) {
       // Fall back to the saved link below.
     }
-    final link = (ios ? session.appLinks?['ios'] : session.appLinks?['android']) as String? ??
-        'https://play.google.com/store/apps/details?id=com.abvp.connect';
+    final links = session.appLinks ?? const <String, dynamic>{};
+    final saved = links[ios ? 'ios' : 'android'] as String?;
+    final link =
+        saved ?? 'https://play.google.com/store/apps/details?id=com.abvp.connect';
     await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
   }
 }
