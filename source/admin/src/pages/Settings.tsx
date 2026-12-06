@@ -14,7 +14,6 @@ import HealthCheck from '../components/HealthCheck'
 import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
 import AppLinksSettings from '../components/AppLinksSettings'
-import ThoughtSettings from '../components/ThoughtSettings'
 import SiteStatusSettings from '../components/SiteStatusSettings'
 
 interface StorageSettings {
@@ -32,7 +31,7 @@ interface CopyResult { total: number; done: number; copied: number; skipped: num
 const SECTIONS = [
   ['storage', '🗄', 'Storage', 'Photos and files: this server or DigitalOcean'],
   ['signin', '🔐', 'Sign-in & members', 'How people sign in, Google, membership'],
-  ['website', '🌐', 'Website & app', 'Thought for today, analytics, search engines, app store links'],
+  ['website', '🌐', 'Website & SEO', 'Analytics, search engines, app store links'],
   ['status', '📣', 'Status & notifications', 'Maintenance / coming soon, push'],
   ['health', '🩺', 'Health check', 'Is everything working? Check now'],
 ] as const
@@ -242,7 +241,7 @@ export default function Settings() {
         </section>
       </div>}
       {sec === 'signin' && <div className="settings-stack"><SignInSettings /><TwoStepSettings /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
-      {sec === 'website' && <div className="settings-stack"><ThoughtSettings /><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
+      {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><SiteStatusSettings /><PushSettings /></div>}
       {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}
       </div>

@@ -6,6 +6,7 @@ const P = {
   members: 'M16 20v-1a4 4 0 00-4-4H6a4 4 0 00-4 4v1M9 11a4 4 0 100-8 4 4 0 000 8M22 20v-1a4 4 0 00-3-3.9M16 3.1a4 4 0 010 7.8',
   events: 'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 012 2v14a2 2 0 01-2 2H5a2 2 0 01-2-2V6a2 2 0 012-2z',
   meetings: 'M15 10l5-3v10l-5-3M3 6h12v12H3z',
+  quote: 'M7 7h4v4c0 3-2 5-4 6M15 7h4v4c0 3-2 5-4 6',
   circulars: 'M3 11l15-6v14L3 13zM7 12v5a2 2 0 004 0v-3',
   reports: 'M4 4h16v16H4zM8 9h8M8 13h8M8 17h5',
   updates: 'M4 6h16M4 12h16M4 18h10',

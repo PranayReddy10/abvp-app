@@ -65,6 +65,7 @@ export default function Layout() {
         {can('meetings.schedule') && <Item to="/meetings" icon="meetings" label="Meetings" />}
         {can('notifications.send') && <Item to="/notify" icon="bell" label="Send notification" />}
         {can('circulars.issue') && <Item to="/circulars" icon="circulars" label="Circulars" />}
+        {can('settings.manage') && <Item to="/thoughts" icon="quote" label="Thought for today" />}
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}
         {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={dash?.reported_posts} />}

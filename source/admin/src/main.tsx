@@ -7,6 +7,7 @@ import Analytics from './pages/Analytics'
 import Approvals from './pages/Approvals'
 import Notify from './pages/Notify'
 import Circulars from './pages/Circulars'
+import Thoughts from './pages/Thoughts'
 import EventDetail from './pages/EventDetail'
 import Events from './pages/Events'
 import Meetings from './pages/Meetings'
@@ -45,6 +46,7 @@ function App() {
         <Route path="events" element={<Events />} />
         <Route path="events/:id" element={<EventDetail />} />
         <Route path="circulars" element={<Circulars />} />
+        <Route path="thoughts" element={<Thoughts />} />
         <Route path="notify" element={<Notify />} />
         <Route path="reports" element={<Reports />} />
         <Route path="updates" element={<VibhagUpdates />} />
