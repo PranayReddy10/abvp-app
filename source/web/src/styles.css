@@ -765,3 +765,13 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 
 /* "Mobile verified": signed in with an SMS code. Not the blue tick, which only admins give. */
 .mobile-ok { display: inline-flex; align-items: center; margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); font-size: 12px; font-weight: 700; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
+
+/* In place of the timer while the conference is on */
+.conf-now { display: grid; gap: 10px; min-width: 0; max-width: 520px }
+.conf-now-head { display: flex; gap: 10px; align-items: center; font-weight: 800; font-size: 20px }
+.conf-slot { display: grid; gap: 2px; padding: 12px 16px; border-radius: 18px; background: var(--conf-slot, rgba(255,255,255,.14)); color: inherit; text-decoration: none; backdrop-filter: blur(6px) }
+.conf-slot small { font-weight: 800; letter-spacing: .06em; text-transform: uppercase; opacity: .8; font-size: 11.5px }
+.conf-slot b { font-size: 17px }
+.conf-slot span { opacity: .8; font-size: 13.5px }
+.conf-slot:hover { filter: brightness(1.05) }
+.me-conf .conf-now { --conf-slot: #FFF1E3; color: var(--ink) }

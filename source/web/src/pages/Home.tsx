@@ -4,6 +4,7 @@ import { useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../auth'
 import { useConference } from '../components/Layout'
+import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
 import { useSeo } from '../seo'
 import { Icon, KIND, Orbs, Reveal, Tilt, fmtDate, grad, useCountdown } from '../components/ui'
 
@@ -13,10 +14,14 @@ const words = (s: string, delay = 0) => s.split(' ').map((w, i) => (
     transition={{ duration: .7, delay: delay + i * .07, ease: [.2, .7, .2, 1] }}>{w}</motion.span>
 ))
 
-function Countdown({ iso }: { iso: string }) {
+/** "Starts in" and the timer until the first day; then which day, the session now and next; after it, a thank-you. */
+function Countdown({ id, iso, ends }: { id: number; iso: string; ends: string }) {
+  const { phase, data } = useConferenceNow(id, iso, ends)
   const c = useCountdown(iso)
-  if (c.done) return <div style={{ display: 'flex', gap: 10, alignItems: 'center', fontWeight: 800, fontSize: 20 }}><span className="live-dot" /> Happening now</div>
+  if (phase !== 'before') return <ConferenceNow eventId={id} data={data} phase={phase} />
   return (
+    <>
+    <b style={{ opacity: .85 }}>Starts in</b>
     <div className="countdown" aria-label={`${c.d} days ${c.h} hours to go`}>
       {[[c.d, 'Days'], [c.h, 'Hours'], [c.m, 'Minutes'], [c.s, 'Seconds']].map(([v, l]) => (
         <div key={l}>
@@ -25,6 +30,7 @@ function Countdown({ iso }: { iso: string }) {
         </div>
       ))}
     </div>
+    </>
   )
 }
 
@@ -106,8 +112,7 @@ export default function Home() {
                     </div>
                   </div>
                   <div style={{ display: 'grid', gap: 14, justifyItems: 'start' }}>
-                    <b style={{ opacity: .85 }}>Starts in</b>
-                    <Countdown iso={e.starts_at} />
+                    <Countdown id={e.id} iso={e.starts_at} ends={e.ends_at} />
                     {e.helpline && <a href={`tel:${e.helpline}`} className="btn glass sm"><Icon name="phone" size={16} /> Helpline {e.helpline}</a>}
                   </div>
                 </div>

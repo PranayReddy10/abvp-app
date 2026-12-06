@@ -4,6 +4,7 @@ import { nameOf, useAuth } from '../auth'
 import { useConference } from '../components/Layout'
 import { MySeva } from './Team'
 import MyVehicles from '../components/MyVehicles'
+import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
 import { Avatar, Icon, Orbs, Skeleton, Tick, fmtDate, useCountdown } from '../components/ui'
 import type { Delegate } from '../types'
 import { useSeo } from '../seo'
@@ -16,9 +17,11 @@ const THOUGHTS: [string, string][] = [
   ['The nation is built one student at a time.', 'ABVP'],
 ]
 
-function Count({ iso }: { iso: string }) {
+/** The timer until the first day; then which day, the session now and next; after it, a thank-you. */
+function Count({ id, iso, ends }: { id: number; iso: string; ends: string }) {
+  const { phase, data } = useConferenceNow(id, iso, ends)
   const c = useCountdown(iso)
-  if (c.done) return <div className="me-count"><div style={{ gridColumn: '1 / -1' }}><b>Live</b><span>Happening now</span></div></div>
+  if (phase !== 'before') return <ConferenceNow eventId={id} data={data} phase={phase} />
   return (
     <div className="me-count">
       {[[c.d, 'Days'], [c.h, 'Hours'], [c.m, 'Minutes'], [c.s, 'Seconds']].map(([v, l]) => (
@@ -83,7 +86,7 @@ export default function Me() {
             <h2>{e.title}</h2>
             <p className="muted">{fmtDate(e.starts_at)} – {fmtDate(e.ends_at)} · {e.venue}</p>
           </div>
-          <Count iso={e.starts_at} />
+          <Count id={e.id} iso={e.starts_at} ends={e.ends_at} />
         </motion.div>
       )}
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\EventRegistration;
 use App\Models\MemberProfile;
+use App\Models\GuideItem;
 use App\Models\OrgUnit;
 use App\Models\RoleAssignment;
 use App\Models\User;
@@ -130,6 +131,41 @@ class GuideTest extends TestCase
             ->assertJsonPath('data.0.contacts.0.phone', $lead->mobile)
             ->assertJsonPath('data.0.contacts.1.phone', '9000000002');
         $this->getJson("/api/v1/events/{$event->id}/guide/nonsense")->assertNotFound();
+    }
+
+    public function test_home_card_says_which_day_and_the_session_now_and_next(): void
+    {
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-26 11:00', 'Asia/Kolkata'));
+        $e = $this->conference($this->admin());
+        // Starts at 10 AM on 25 Dec, ends 6 PM on 27 Dec (India time): three days, today is day 2.
+        $e->forceFill([
+            'guide_enabled' => true,
+            'starts_at' => \Illuminate\Support\Carbon::parse('2026-12-25 10:00', 'Asia/Kolkata')->utc(),
+            'ends_at' => \Illuminate\Support\Carbon::parse('2026-12-27 18:00', 'Asia/Kolkata')->utc(),
+        ])->save();
+        $at = fn ($t) => \Illuminate\Support\Carbon::parse($t, 'Asia/Kolkata')->utc();
+        GuideItem::create(['event_id' => $e->id, 'kind' => 'session', 'title' => 'Opening', 'starts_at' => $at('2026-12-25 10:00'), 'ends_at' => $at('2026-12-25 12:00')]);
+        GuideItem::create(['event_id' => $e->id, 'kind' => 'session', 'title' => 'Plenary', 'location' => 'Main hall', 'starts_at' => $at('2026-12-26 10:30'), 'ends_at' => $at('2026-12-26 12:30')]);
+        GuideItem::create(['event_id' => $e->id, 'kind' => 'session', 'title' => 'Workshop', 'starts_at' => $at('2026-12-26 14:00')]);
+
+        $this->getJson("/api/v1/events/{$e->id}/now")->assertOk()
+            ->assertJsonPath('data.phase', 'live')->assertJsonPath('data.day', 2)->assertJsonPath('data.days', 3)
+            ->assertJsonPath('data.now.0.title', 'Plenary')->assertJsonPath('data.now.0.location', 'Main hall')
+            ->assertJsonPath('data.next.title', 'Workshop');
+
+        // From midnight of the first day it is live, even before the opening time.
+        $this->travelTo($at('2026-12-25 07:00'));
+        $this->getJson("/api/v1/events/{$e->id}/now")->assertJsonPath('data.phase', 'live')->assertJsonPath('data.day', 1)
+            ->assertJsonPath('data.now', [])->assertJsonPath('data.next.title', 'Opening');
+        $this->travelTo($at('2026-12-24 23:00'));
+        $this->getJson("/api/v1/events/{$e->id}/now")->assertJsonPath('data.phase', 'before');
+
+        // After it ends: over, and still listed for a day for the thank-you.
+        $this->travelTo($at('2026-12-27 20:00'));
+        $this->getJson("/api/v1/events/{$e->id}/now")->assertJsonPath('data.phase', 'over')->assertJsonPath('data.next', null);
+        $this->getJson('/api/v1/guide/events')->assertJsonPath('data.0.event.id', $e->id);
+        $this->travelTo($at('2026-12-28 20:00'));
+        $this->getJson('/api/v1/guide/events')->assertJsonCount(0, 'data');
     }
 
     public function test_anyone_can_open_the_guide_once_it_is_switched_on(): void

@@ -14,11 +14,11 @@ use Illuminate\Support\Facades\URL;
 /** The conference guide: stay, transport, food, offices and more, with whom to call. Public. */
 class GuideController extends Controller
 {
-    /** Events whose guide is switched on and that have not ended. Open to everyone. */
+    /** Events whose guide is switched on and that have not ended (or ended within a day, for the thank-you). Open to everyone. */
     public function myEvents(Request $request)
     {
         $rows = Event::where('guide_enabled', true)->where('status', 'published')
-            ->where('ends_at', '>', now())->orderBy('starts_at')->get();
+            ->where('ends_at', '>', now()->subDay())->orderBy('starts_at')->get();
 
         return $this->ok($rows->map(fn (Event $e) => $this->summary($e)));
     }
@@ -56,6 +56,39 @@ class GuideController extends Controller
             'campus_map' => GuidePresenter::campusMap($event),
             'open_tickets' => $user ? HelpRequest::where('event_id', $event->id)->where('raised_by', $user->id)->whereNotIn('status', ['resolved', 'closed'])->count() : 0,
             'help_categories' => collect(HelpRequest::CATEGORIES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
+        ]);
+    }
+
+    /**
+     * What the Home card shows instead of the timer: before, live (from midnight of the first day,
+     * India time) or over; which day of how many; the sessions going on now and the next one.
+     */
+    public function now(Event $event)
+    {
+        $this->guard($event);
+        $tz = 'Asia/Kolkata';
+        $now = now();
+        $firstDay = $event->starts_at->copy()->timezone($tz)->startOfDay();
+        $lastDay = $event->ends_at->copy()->timezone($tz)->startOfDay();
+        $today = $now->copy()->timezone($tz)->startOfDay();
+        $phase = $now->gte($event->ends_at) ? 'over' : ($now->lt($firstDay) ? 'before' : 'live');
+
+        $sessions = GuideItem::where('event_id', $event->id)->where('kind', 'session')->whereNotNull('starts_at')
+            ->orderBy('starts_at')->get(['id', 'title', 'subtitle', 'location', 'starts_at', 'ends_at']);
+        $card = fn (GuideItem $s) => [
+            'id' => $s->id, 'title' => $s->title, 'subtitle' => $s->subtitle, 'location' => $s->location,
+            'starts_at' => $s->starts_at->toIso8601String(), 'ends_at' => $s->ends_at?->toIso8601String(),
+        ];
+        // A session without an end time is taken as running for an hour.
+        $running = $phase === 'live' ? $sessions->filter(fn ($s) => $s->starts_at->lte($now) && $now->lt($s->ends_at ?? $s->starts_at->copy()->addHour())) : collect();
+        $next = $phase === 'over' ? null : $sessions->first(fn ($s) => $s->starts_at->gt($now));
+
+        return $this->ok([
+            'phase' => $phase,
+            'day' => $phase === 'live' ? (int) $firstDay->diffInDays($today) + 1 : null,
+            'days' => (int) $firstDay->diffInDays($lastDay) + 1,
+            'now' => $running->map($card)->values(),
+            'next' => $next ? $card($next) : null,
         ]);
     }
 

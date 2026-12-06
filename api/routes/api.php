@@ -72,6 +72,7 @@ Route::prefix('v1')->group(function () {
         Route::get('guide/prants', [GuideController::class, 'prants']);
         Route::get('thought-for-today', [\App\Http\Controllers\Api\V1\ThoughtController::class, 'today']);
         Route::get('events/{event}/guide', [GuideController::class, 'hub']);
+        Route::get('events/{event}/now', [GuideController::class, 'now']);
         Route::get('events/{event}/guide/{kind}', [GuideController::class, 'section']);
         // One search box (signed-in users get more) and the website's public settings.
         Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search']);
