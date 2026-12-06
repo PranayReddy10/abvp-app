@@ -149,7 +149,9 @@ class ConferenceHome extends StatelessWidget {
                         ),
                       )
                     else ...[
-                      FadeSlideIn(child: _Countdown(conf: d.conference!)),
+                      FadeSlideIn(
+                        child: _Countdown(session: session, conf: d.conference!),
+                      ),
                       const SizedBox(height: 18),
                       FadeSlideIn(
                         index: 2,
@@ -678,9 +680,11 @@ Future<void> _registrationClosed(BuildContext context, Session session) {
   );
 }
 
-/// The conference with a live countdown: days, hours, minutes and seconds ticking.
+/// The conference with a live countdown: days, hours, minutes and seconds ticking. From the first
+/// day (India time): which day it is, the session on now and the next one. After it: a thank-you.
 class _Countdown extends StatefulWidget {
-  const _Countdown({required this.conf});
+  const _Countdown({required this.session, required this.conf});
+  final Session session;
   final Json conf;
 
   @override
@@ -689,13 +693,100 @@ class _Countdown extends StatefulWidget {
 
 class _CountdownState extends State<_Countdown> {
   Timer? _tick;
+  int _ticks = 0;
+
+  /// GET /events/{id}/now: phase, day, days, now (sessions) and next.
+  Json? _now;
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(
-      const Duration(seconds: 1),
-      (_) => mounted ? setState(() {}) : null,
+    _loadNow();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      if (++_ticks % 60 == 0) _loadNow();
+      setState(() {});
+    });
+  }
+
+  Future<void> _loadNow() async {
+    try {
+      final r = await widget.session.api.get(
+        '/events/${widget.conf['id']}/now',
+      ) as Json?;
+      if (mounted) setState(() => _now = r);
+    } catch (_) {
+      // The dates alone still give the timer, live or thank-you.
+    }
+  }
+
+  void _openGuide() => Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) =>
+          GuideHub(session: widget.session, eventId: widget.conf['id'] as int),
+    ),
+  );
+
+  Widget _slot(String label, Json s, {bool now = false}) {
+    final ends = s['ends_at'] as String?;
+    final sub = [
+      s['location'] as String?,
+      if (now && ends != null) '${t('till')} ${_ist(ends, 'h:mm a')}',
+    ].whereType<String>().where((x) => x.isNotEmpty).join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Material(
+        color: AppColors.saffronSoft,
+        borderRadius: BorderRadius.circular(16),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: _openGuide,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label.toUpperCase(),
+                        style: const TextStyle(
+                          fontSize: 10.5,
+                          letterSpacing: 1,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.saffronDeep,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        s['title'] as String? ?? '',
+                        style: const TextStyle(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (sub.isNotEmpty)
+                        Text(
+                          sub,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.chevron_right_rounded,
+                  color: AppColors.saffronDeep,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 
@@ -712,8 +803,20 @@ class _CountdownState extends State<_Countdown> {
     final end = DateTime.parse(conf['ends_at'] as String);
     final now = DateTime.now();
     final left = start.difference(now);
-    final live = now.isAfter(start) && now.isBefore(end);
-    final over = now.isAfter(end);
+    final phase = _now?['phase'] as String?;
+    final over = phase == 'over' || now.isAfter(end);
+    final live = !over && (phase == 'live' || now.isAfter(start));
+    final day = _now?['day'] as int?;
+    final days = _now?['days'] as int?;
+    final running = ((_now?['now'] as List?) ?? const []).cast<Json>();
+    final next = _now?['next'] as Json?;
+    String nextLabel(Json s) {
+      final at = s['starts_at'] as String;
+      final today = _ist(DateTime.now().toIso8601String(), 'yyyy-MM-dd');
+      return _ist(at, 'yyyy-MM-dd') == today
+          ? '${t('Next')} · ${_ist(at, 'h:mm a')}'
+          : '${t('Next')} · ${_ist(at, 'EEE, h:mm a')}';
+    }
     Widget unit(int v, String label) => Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -818,7 +921,7 @@ class _CountdownState extends State<_Countdown> {
               t('Thank you for being part of it.'),
               style: TextStyle(fontWeight: FontWeight.w700),
             )
-          else if (live)
+          else if (live) ...[
             Container(
               padding: const EdgeInsets.symmetric(vertical: 12),
               alignment: Alignment.center,
@@ -829,15 +932,19 @@ class _CountdownState extends State<_Countdown> {
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Text(
-                t('● Happening now'),
+                day != null && days != null
+                    ? '● ${t('Day {n} of {m}', {'n': day, 'm': days})} · ${t('Happening now')}'
+                    : t('● Happening now'),
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
                   fontSize: 16,
                 ),
               ),
-            )
-          else
+            ),
+            for (final s in running) _slot(t('Now'), s, now: true),
+            if (next != null) _slot(nextLabel(next), next),
+          ] else
             Row(
               children: [
                 unit(left.inDays, t('DAYS')),
