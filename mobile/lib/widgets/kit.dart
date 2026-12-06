@@ -325,11 +325,4 @@ class DashedLine extends StatelessWidget {
   );
 }
 
-String greeting() {
-  final h = DateTime.now().hour;
-  return h < 12
-      ? tr('home.morning')
-      : h < 17
-      ? tr('home.afternoon')
-      : tr('home.evening');
-}
+String greeting() => t('Namaste');

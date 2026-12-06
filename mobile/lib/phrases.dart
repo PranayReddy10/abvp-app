@@ -1239,4 +1239,17 @@ const _phrases = <String, List<String>>{
   'Check again': ['फिर से देखें', 'మళ్ళీ చూడండి'],
   'Admin sign-in': ['एडमिन साइन-इन', 'అడ్మిన్ సైన్-ఇన్'],
   'View': ['देखें', 'చూడండి'],
+  'Stay, transport, food, sessions and help': [
+    'निवास, यातायात, भोजन, सत्र और सहायता',
+    'వసతి, రవాణా, భోజనం, సెషన్లు మరియు సహాయం',
+  ],
+  'Accommodation and transport are for registered delegates. The form opens here as soon as registration starts.':
+      [
+        'निवास और यातायात पंजीकृत प्रतिनिधियों के लिए हैं। पंजीकरण शुरू होते ही फ़ॉर्म यहाँ खुलेगा।',
+        'వసతి మరియు రవాణా నమోదైన ప్రతినిధుల కోసం. నమోదు మొదలైన వెంటనే ఫారం ఇక్కడ తెరుచుకుంటుంది.',
+      ],
+  'Fill the delegate form to see your accommodation and transport.': [
+    'अपना निवास और यातायात देखने के लिए प्रतिनिधि फ़ॉर्म भरें।',
+    'మీ వసతి మరియు రవాణా చూడటానికి ప్రతినిధి ఫారం నింపండి.',
+  ],
 };

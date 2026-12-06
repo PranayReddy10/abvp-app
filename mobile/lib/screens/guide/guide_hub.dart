@@ -70,6 +70,10 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
   Json? _hub;
   String? _error;
 
+  /// GET /events/{id}/delegate for a signed-in member: whether the form is in, and whether it is open.
+  Json? _delegate;
+  bool get _registered => _delegate?['registration'] != null;
+
   @override
   void initState() {
     super.initState();
@@ -81,7 +85,22 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
       final h = await widget.session.api.get(
         '/events/${widget.eventId}/guide',
       ) as Json;
-      if (mounted) setState(() => _hub = h);
+      Json? d;
+      if (widget.session.me != null) {
+        try {
+          d = await widget.session.api.get(
+            '/events/${widget.eventId}/delegate',
+          ) as Json?;
+        } on ApiException {
+          d = null;
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _hub = h;
+          _delegate = d;
+        });
+      }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -117,7 +136,63 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
     }
   }
 
-  void _openSection(Json s) {
+  /// Accommodation and Transport are for delegates: a signed-in member who has not filled the
+  /// delegate form fills it here first. Every other section is open to everyone.
+  Future<bool> _formFirst() async {
+    if (widget.session.me == null || _registered) return true;
+    final d = _delegate;
+    if (d == null || d['open'] != true) {
+      await showDialog<void>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(
+            Icons.event_busy_rounded,
+            size: 36,
+            color: AppColors.saffron,
+          ),
+          title: Text(t('Delegate registration is not open yet')),
+          content: Text(
+            t(
+              'Accommodation and transport are for registered delegates. The form opens here as soon as registration starts.',
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(t('OK')),
+            ),
+          ],
+        ),
+      );
+      return false;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          t('Fill the delegate form to see your accommodation and transport.'),
+        ),
+      ),
+    );
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DelegateFormScreen(
+          session: widget.session,
+          eventId: widget.eventId,
+          data: d,
+        ),
+      ),
+    );
+    if (saved != true || !mounted) return false;
+    await _load();
+    return _registered;
+  }
+
+  Future<void> _openSection(Json s) async {
+    if (const {'stay', 'arrival'}.contains(s['kind']) && !await _formFirst()) {
+      return;
+    }
+    if (!mounted) return;
     final hub = _hub!;
     if (s['kind'] == 'support' && hub['signed_in'] != true) {
       // No account: the help desk still takes the ticket with name and mobile.
@@ -476,21 +551,24 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                       stays: myStays,
                       region: hub['my_region'] as String?,
                       onFind: () => _openSection(sections.first),
-                      onOpen: (stay) => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => GuideItemScreen(
-                            session: widget.session,
-                            event: event,
-                            item: stay,
+                      onOpen: (stay) async {
+                        if (!await _formFirst() || !mounted) return;
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => GuideItemScreen(
+                              session: widget.session,
+                              event: event,
+                              item: stay,
+                            ),
                           ),
-                        ),
-                      ),
+                        );
+                      },
                     ),
                   ),
                 ),
               ),
-              if (widget.session.me != null)
+              if (widget.session.me != null && _registered)
                 Transform.translate(
                   offset: const Offset(0, -28),
                   child: Padding(

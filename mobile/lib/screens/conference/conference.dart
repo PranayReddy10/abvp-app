@@ -52,7 +52,11 @@ class _HomeData {
     this.tree, [
     this.delegate,
     this.posts = const [],
+    this.thought,
   ]);
+
+  /// GET /thought-for-today: the admin's thought for today, or null for our own.
+  final Json? thought;
 
   /// The newest community posts, for the strip on Home.
   final List<Json> posts;
@@ -98,7 +102,13 @@ Future<_HomeData> _loadHome(Session session) async {
   } on ApiException {
     posts = [];
   }
-  return _HomeData(conf, seva, tree, delegate, posts);
+  Json? thought;
+  try {
+    thought = await session.api.get('/thought-for-today') as Json?;
+  } on ApiException {
+    thought = null;
+  }
+  return _HomeData(conf, seva, tree, delegate, posts, thought);
 }
 
 /// Home: a saffron header with me in it, the conference with a live countdown, quick actions,
@@ -151,7 +161,7 @@ class ConferenceHome extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 18),
-                    const FadeSlideIn(index: 3, child: _Thought()),
+                    FadeSlideIn(index: 3, child: _Thought(custom: d.thought)),
                     // Only for the karyakarta in charge of a vehicle: its passengers.
                     MyVehiclesCard(session: session),
                     if (d.places.isNotEmpty) ...[
@@ -310,12 +320,7 @@ class _HomeHeaderState extends State<_HomeHeader>
     final name = p?.fullName.isNotEmpty == true
         ? p!.fullName
         : (me?.name ?? '');
-    final hour = DateTime.now().hour;
-    final hello = hour < 12
-        ? t('Good morning')
-        : hour < 17
-        ? t('Good afternoon')
-        : t('Good evening');
+    final hello = t('Namaste');
     final chips = <(IconData, String)>[
       if (widget.data.isDelegate) (Icons.badge_rounded, t('Delegate')),
       for (final pl in widget.data.places.take(2))
@@ -595,6 +600,17 @@ Future<void> _openDelegate(
 }) async {
   final conf = data.conference!;
   final id = conf['id'] as int;
+  // Everyone opens the guide; it asks for the delegate form only at Accommodation and Transport.
+  if (!edit && conf['guide_enabled'] == true) {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GuideHub(session: session, eventId: id),
+      ),
+    );
+    await onChanged();
+    return;
+  }
   if (!data.isDelegate || edit) {
     final d = data.delegate;
     if (d == null || (!data.isDelegate && d['open'] != true)) {
@@ -930,6 +946,8 @@ class _SideTiles extends StatelessWidget {
           t('Delegate'),
           data.isDelegate
               ? t('Registered ✓ · open guide')
+              : data.conference?['guide_enabled'] == true
+              ? t('Stay, transport, food, sessions and help')
               : t('Fill the delegate form'),
           data.isDelegate ? Icons.verified_rounded : Icons.badge_rounded,
           const [Color(0xFFF59A4C), Color(0xFFC24F06)],
@@ -959,9 +977,10 @@ class _SideTiles extends StatelessWidget {
   }
 }
 
-/// A thought for the day – a new one each day.
+/// A thought for the day: the admin's one for today if set, otherwise ours – a new one each day.
 class _Thought extends StatelessWidget {
-  const _Thought();
+  const _Thought({this.custom});
+  final Json? custom;
 
   static List<(String, String)> get _thoughts => [
     (
@@ -988,7 +1007,10 @@ class _Thought extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = DateTime.now().difference(DateTime(2026)).inDays;
-    final (text, by) = _thoughts[day % _thoughts.length];
+    final own = (custom?['text'] as String?)?.trim() ?? '';
+    final (text, by) = own.isNotEmpty
+        ? (own, (custom?['by'] as String?)?.trim() ?? '')
+        : _thoughts[day % _thoughts.length];
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
@@ -1037,6 +1059,7 @@ class _Thought extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 4),
+                if (by.isNotEmpty)
                 Text(
                   '— $by',
                   style: const TextStyle(
