@@ -6,6 +6,7 @@ import { Avatar, ErrorBox, Icon, KIND, Orbs, Reveal, Skeleton, fmtDate, grad, te
 import type { Contact, Delegate, GuideItem, Hub, MyPickup } from '../types'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
+import Lightbox from '../components/Lightbox'
 
 function When({ starts, ends }: { starts: string; ends: string }) {
   const c = useCountdown(starts)
@@ -249,7 +250,7 @@ export function GuideSection() {
   const [tag, setTag] = useState<string | null>(null)
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null)
   const [locErr, setLocErr] = useState(false)
-  const [photo, setPhoto] = useState<string | null>(null)
+  const [photo, setPhoto] = useState<{ photos: string[]; i: number; title: string } | null>(null)
   const k = KIND[kind] ?? KIND.stay
 
   const items = useMemo(() => data ?? [], [data])
@@ -303,7 +304,7 @@ export function GuideSection() {
               </div>
             )}
             <div className="gal-photos">
-              {a.photo_urls.map((u, i) => <motion.button key={u} className="gal-photo" onClick={() => setPhoto(u)} initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * .03 }}><img src={u} alt="" loading="lazy" /></motion.button>)}
+              {a.photo_urls.map((u, i) => <motion.button key={u} className="gal-photo" onClick={() => setPhoto({ photos: a.photo_urls, i, title: a.title })} initial={{ opacity: 0, scale: .94 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * .03 }}><img src={u} alt="" loading="lazy" /></motion.button>)}
             </div>
           </section>
         ))}
@@ -413,12 +414,7 @@ export function GuideSection() {
         {body}
       </div>
       <AnimatePresence>{open && <ItemSheet item={open} onClose={() => setOpen(null)} />}</AnimatePresence>
-      <AnimatePresence>{photo && (
-        <motion.div className="gal-light" onClick={() => setPhoto(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.img src={photo} alt="" initial={{ scale: .92 }} animate={{ scale: 1 }} />
-          <button className="icon-btn" aria-label="Close" style={{ position: 'absolute', top: 20, right: 20 }}><Icon name="close" /></button>
-        </motion.div>
-      )}</AnimatePresence>
+      <AnimatePresence>{photo && <Lightbox photos={photo.photos} start={photo.i} title={photo.title} onClose={() => setPhoto(null)} />}</AnimatePresence>
     </div>
   )
 }
