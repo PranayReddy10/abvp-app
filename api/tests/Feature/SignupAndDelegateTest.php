@@ -108,6 +108,26 @@ class SignupAndDelegateTest extends TestCase
         $this->getJson("/api/v1/events/{$event->id}/delegate")->assertJsonPath('data.registration', null);
     }
 
+    public function test_only_a_sent_delegate_form_puts_someone_on_the_conference_list(): void
+    {
+        $event = $this->conference();
+        $user = User::create(['mobile' => '+919876500031', 'name' => 'Kiran']);
+        Sanctum::actingAs($user);
+
+        // The plain Register button is not for the conference: the form is.
+        $this->getJson("/api/v1/events/{$event->id}")->assertOk()->assertJsonPath('data.delegate_form', true);
+        $this->postJson("/api/v1/events/{$event->id}/register")->assertStatus(422)->assertJsonPath('error.code', 'USE_DELEGATE_FORM');
+
+        // An old entry made without the form does not count as registered.
+        EventRegistration::create(['event_id' => $event->id, 'user_id' => $user->id, 'kind' => 'member', 'status' => 'registered']);
+        $this->getJson("/api/v1/events/{$event->id}/delegate")->assertOk()->assertJsonPath('data.registration', null);
+
+        // Sending the form does.
+        $this->putJson("/api/v1/events/{$event->id}/delegate", $this->form())->assertOk()
+            ->assertJsonPath('data.status', 'registered');
+        $this->getJson("/api/v1/events/{$event->id}/delegate")->assertJsonPath('data.registration.details.prant', 'Delhi');
+    }
+
     public function test_closed_registration_and_full_events(): void
     {
         $closed = $this->conference(['delegate_registration_open' => false]);

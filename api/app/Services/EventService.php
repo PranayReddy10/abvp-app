@@ -40,6 +40,12 @@ class EventService
         return [false, 'Not open to you. This event is for '.$rules->map->describe()->implode(' or ').'.'];
     }
 
+    /** The conference people join through the delegate form, not the plain Register button. */
+    public static function usesDelegateForm(Event $event): bool
+    {
+        return $event->category === 'conference' && ($event->delegate_registration_open || $event->guide_enabled);
+    }
+
     public function register(User $user, Event $event): Reg
     {
         [$ok, $why] = $this->eligibility($user, $event);
@@ -48,6 +54,10 @@ class EventService
         }
         if (! $event->registrationOpen()) {
             throw new ApiException('REGISTRATION_CLOSED', 'Registration for this event is not open.');
+        }
+        // The conference with a delegate form (or guide): a place comes only with the form, once it is sent.
+        if (self::usesDelegateForm($event)) {
+            throw new ApiException('USE_DELEGATE_FORM', 'Fill the delegate form to register for the conference.', 422);
         }
 
         return DB::transaction(function () use ($user, $event) {

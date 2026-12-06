@@ -86,6 +86,7 @@ class EventController extends Controller
             'cover_url' => $e->cover_path ? \App\Support\MediaUrl::make('media.event', ['event' => $e->id], $e->cover_path, 1440) : null,
             'guide_enabled' => (bool) $e->guide_enabled,
             'delegate_registration_open' => (bool) $e->delegate_registration_open,
+            'delegate_form' => \App\Services\EventService::usesDelegateForm($e),
             'registration_open' => $e->registrationOpen(),
         ];
     }
@@ -172,6 +173,7 @@ class EventController extends Controller
             'status' => $e->status,
             'guide_enabled' => (bool) $e->guide_enabled,
             'delegate_registration_open' => (bool) $e->delegate_registration_open,
+            'delegate_form' => \App\Services\EventService::usesDelegateForm($e),
             'eligible' => $eligible,
             'eligibility' => $why,
             'registration_open' => $e->registrationOpen(),

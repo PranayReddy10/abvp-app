@@ -17,7 +17,7 @@ interface EventCard {
 }
 interface EventDetail extends EventCard {
   description: string | null; instructions?: string | null; requires_approval?: boolean; waitlist_position?: number | null
-  contact?: { name: string; phone: string | null } | null; venue_map_url?: string | null; helpline?: string | null
+  contact?: { name: string; phone: string | null } | null; venue_map_url?: string | null; helpline?: string | null; delegate_form?: boolean
 }
 
 const CAT_COLOR: Record<string, [string, string]> = {
@@ -262,7 +262,7 @@ export function EventPage() {
                 {e.delegate_registration_open && <Link to={`/conference/${e.id}/register`} className="btn primary block">Register as delegate</Link>}
                 {!e.delegate_registration_open && e.eligibility && <p className="muted">{e.eligibility}</p>}
                 {e.seats_left != null && <p className="muted">{e.seats_left} seat{e.seats_left === 1 ? '' : 's'} left</p>}
-                {e.eligible && e.registration_open && !e.delegate_registration_open && <button className="btn primary block" disabled={busy} onClick={() => act(`/events/${e.id}/register`)}>{busy ? 'Registering…' : 'Register'}</button>}
+                {e.eligible && e.registration_open && !e.delegate_registration_open && !e.delegate_form && <button className="btn primary block" disabled={busy} onClick={() => act(`/events/${e.id}/register`)}>{busy ? 'Registering…' : 'Register'}</button>}
               </>
             )}
             {e.guide_enabled && isDelegate && <Link to={`/guide/${e.id}`} className="btn block">Open the conference guide</Link>}

@@ -152,6 +152,7 @@ class PersonConferenceController extends Controller
     private function present(Event $event, User $user): array
     {
         $reg = Reg::where('event_id', $event->id)->where('user_id', $user->id)->latest('id')->first();
+        $reg = $reg?->hasForm() ? $reg : null; // not on the list until the delegate form is sent
         $travel = EventTravel::where('event_id', $event->id)->where('user_id', $user->id)->with('vehicle', 'pickupBy.profile')->first();
         $alloc = RoomAllocation::where('event_id', $event->id)->where('user_id', $user->id)->with('room.stay')->first();
         $gender = $user->profile?->gender;

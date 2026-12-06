@@ -38,7 +38,8 @@ class DelegateController extends Controller
         return $this->ok([
             'event' => ['id' => $event->id, 'title' => $event->title, 'venue' => $event->venue, 'starts_at' => $event->starts_at->toIso8601String(), 'ends_at' => $event->ends_at->toIso8601String()],
             'open' => $event->delegate_registration_open && $event->ends_at->isFuture(),
-            'registration' => $reg && ! in_array($reg->status, [Reg::CANCELLED, Reg::REJECTED], true) ? $this->present($reg, $travel) : null,
+            // Opening the form is not registering: only a sent form counts.
+            'registration' => $reg && $reg->hasForm() && ! in_array($reg->status, [Reg::CANCELLED, Reg::REJECTED], true) ? $this->present($reg, $travel) : null,
             // Pre-fill from the sign-up details.
             'prefill' => $this->prefill($user),
             'options' => [

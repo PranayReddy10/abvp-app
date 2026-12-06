@@ -23,6 +23,12 @@ class EventRegistration extends Model
         return ['checked_in_at' => 'datetime', 'details' => 'array'];
     }
 
+    /** On the conference list only once the delegate form is sent (or an admin invited them as a guest). */
+    public function hasForm(): bool
+    {
+        return $this->kind === 'guest' || ! empty($this->details);
+    }
+
     public function event(): BelongsTo
     {
         return $this->belongsTo(Event::class);
