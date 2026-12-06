@@ -80,6 +80,12 @@ class Profile {
       List<String>.from(json['languages'] as List? ?? []);
   Map<String, String> get privacy =>
       Map<String, String>.from(json['privacy'] as Map? ?? {});
+
+  /// Others see when I was last active (on unless I turn it off).
+  bool get showActivity => json['show_activity'] != false;
+
+  /// Members can schedule a video call with me (off unless I turn it on).
+  bool get allowCalls => json['allow_calls'] == true;
   List<Vibhag> get vibhags => (json['vibhags'] as List? ?? [])
       .map((v) => Vibhag.fromJson(v as Map<String, dynamic>))
       .toList();

@@ -101,7 +101,9 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                                 r['place'],
                               ].whereType<String>().join(' · '),
                             ),
-                            trailing: IconButton.filledTonal(
+                            trailing: r['allow_calls'] != true
+                                ? null
+                                : IconButton.filledTonal(
                               tooltip: t('Schedule a call'),
                               icon: const Icon(Icons.videocam_outlined),
                               onPressed: () => Navigator.push(

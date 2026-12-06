@@ -2522,7 +2522,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               ),
                             ),
                           ),
-                          if (!self)
+                          // Only when this member turned on video calls in their settings.
+                          if (!self && p['allow_calls'] == true)
                             IconButton(
                               tooltip: t('Schedule a call'),
                               icon: const Icon(Icons.videocam_outlined),
@@ -2662,15 +2663,6 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                          if (p['mobile_verified'] == true)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 6),
-                              child: StatusPill(
-                                t('Mobile verified'),
-                                color: AppColors.ok,
-                                background: AppColors.okSoft,
                               ),
                             ),
                           if (p['works_with_you'] == true)

@@ -39,7 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   String? _message;
 
-  Future<void> _setPrivacy(String field, String level) async {
+  Future<void> _setPrivacy(String field, Object level) async {
     try {
       await widget.session.api.put('/me/privacy', {field: level});
       await widget.session.refresh();
@@ -308,6 +308,32 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   )
                   .toList(),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.circle, size: 14, color: AppColors.ok),
+                  title: Text(t('Show when I am active')),
+                  subtitle: Text(
+                    t('Others see "Active now" or when you were last active.'),
+                  ),
+                  value: p.showActivity,
+                  onChanged: (v) => _setPrivacy('show_activity', v),
+                ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.videocam_outlined),
+                  title: Text(t('Allow video calls')),
+                  subtitle: Text(
+                    t('Members see a video call button on your profile and can schedule a call with you.'),
+                  ),
+                  value: p.allowCalls,
+                  onChanged: (v) => _setPrivacy('allow_calls', v),
+                ),
+              ],
             ),
           ),
           if (me.profile?.memberId != null) ...[
