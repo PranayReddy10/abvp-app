@@ -2964,10 +2964,47 @@ class _TouristCard extends StatelessWidget {
 
 /// The exhibition as a story: our journey on a timeline, a tribute wall for the karyakartas who
 /// gave their lives, then the stalls and displays in the hall.
-class ExhibitionView extends StatelessWidget {
+class ExhibitionView extends StatefulWidget {
   const ExhibitionView({super.key, required this.items, required this.onOpen});
   final List<Json> items;
   final ValueChanged<Json> onOpen;
+
+  @override
+  State<ExhibitionView> createState() => _ExhibitionViewState();
+}
+
+class _ExhibitionViewState extends State<ExhibitionView> {
+  // Jump buttons at the top scroll to each part.
+  final _timelineKey = GlobalKey();
+  final _martyrsKey = GlobalKey();
+  final _showcaseKey = GlobalKey();
+
+  List<Json> get items => widget.items;
+  ValueChanged<Json> get onOpen => widget.onOpen;
+
+  void _jump(GlobalKey k) {
+    final c = k.currentContext;
+    if (c != null) {
+      Scrollable.ensureVisible(
+        c,
+        duration: const Duration(milliseconds: 450),
+        curve: Curves.easeOutCubic,
+        alignment: 0.02,
+      );
+    }
+  }
+
+  Widget _jumpChip(String label, GlobalKey k) => Padding(
+    padding: const EdgeInsets.only(right: 8),
+    child: ActionChip(
+      label: Text(label),
+      onPressed: () => _jump(k),
+      backgroundColor: Colors.white,
+      shape: const StadiumBorder(),
+      side: const BorderSide(color: AppColors.line),
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+    ),
+  );
 
   static const _pink = Color(0xFFB72F72);
   static const _gold = Color(0xFFF5B83D);
@@ -3025,10 +3062,27 @@ class ExhibitionView extends StatelessWidget {
         .where((i) => i['variant'] == null || i['variant'] == 'showcase')
         .toList();
 
+    final parts = [
+      if (timeline.isNotEmpty) ('📜 ${t('Our journey')} · ${timeline.length}', _timelineKey),
+      if (martyrs.isNotEmpty) ('🪔 ${t('Amar balidani')} · ${martyrs.length}', _martyrsKey),
+      if (showcase.isNotEmpty) ('🖼 ${t('Showcase')} · ${showcase.length}', _showcaseKey),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (parts.length > 1) ...[
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [for (final p in parts) _jumpChip(p.$1, p.$2)],
+            ),
+          ),
+          const SizedBox(height: 18),
+        ],
         if (timeline.isNotEmpty) ...[
+          SizedBox(key: _timelineKey, height: 0),
           _head(t('OUR JOURNEY · इतिहास'), appLang.value == 'en'
                 ? 'From ${timeline.first['region']} to today'
                 : '${timeline.first['region']} ${t('to today')}'),
@@ -3042,6 +3096,7 @@ class ExhibitionView extends StatelessWidget {
         ],
         if (martyrs.isNotEmpty) ...[
           Container(
+            key: _martyrsKey,
             padding: const EdgeInsets.fromLTRB(16, 26, 16, 24),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(28),
@@ -3079,6 +3134,7 @@ class ExhibitionView extends StatelessWidget {
           const SizedBox(height: 30),
         ],
         if (showcase.isNotEmpty) ...[
+          SizedBox(key: _showcaseKey, height: 0),
           _head(t('IN THE HALL · प्रदर्शनी'), t('Showcase')),
           const SizedBox(height: 14),
           ExhibitCarousel(items: showcase, onOpen: onOpen),
