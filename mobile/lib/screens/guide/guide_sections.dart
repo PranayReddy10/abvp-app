@@ -2717,7 +2717,7 @@ class _TouristPlacesState extends State<TouristPlaces> {
               index: i < 8 ? i : 8,
               child: _TouristCard(
                 item: list[i],
-                hero: i == 0,
+                hero: i == 0 && !_az && list[i]['distance_km'] != null,
                 onOpen: () => widget.onOpen(list[i]),
               ),
             ),
@@ -2774,7 +2774,7 @@ class _TouristCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              height: hero ? 240 : 190,
+              height: 190,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
@@ -2853,15 +2853,17 @@ class _TouristCard extends StatelessWidget {
                       children: [
                         if (hero)
                           Text(
-                            km != null ? t('NEAREST TO THE VENUE') : t('PLACE TO VISIT'),
+                            t('NEAREST TO THE VENUE'),
                             style: const TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800),
                           ),
                         Text(
                           item['title'] as String? ?? '',
-                          style: TextStyle(
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: hero ? 26 : 21,
+                            fontSize: 21,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
                           ),
@@ -2896,15 +2898,6 @@ class _TouristCard extends StatelessWidget {
                         fact(Icons.confirmation_number_outlined, '${item['landmark']}'),
                     ],
                   ),
-                  if (hero && item['description'] != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      item['description'] as String,
-                      maxLines: 3,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, height: 1.4),
-                    ),
-                  ],
                   if (tags.isNotEmpty) ...[
                     const SizedBox(height: 10),
                     Wrap(
