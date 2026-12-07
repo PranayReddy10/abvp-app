@@ -49,7 +49,7 @@ export default function TouristPlaces({ items, onOpen }: { items: GuideItem[]; o
 function Card({ item, onOpen, hero = false, i = 0 }: { item: GuideItem; onOpen: () => void; hero?: boolean; i?: number }) {
   const km = item.distance_km
   return (
-    <motion.article className={`tp-card ${hero ? 'hero' : ''}`} onClick={onOpen} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
+    <motion.article className={`tp-card ${hero ? 'tp-near' : ''}`} onClick={onOpen} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
       initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(i, 8) * .05 }} whileHover={{ y: -5 }}>
       <div className="tp-photo">
         {item.photo_urls[0] ? <img src={item.photo_urls[0]} alt="" loading="lazy" /> : <div className="tp-ph"><Icon name="temple" size={44} /></div>}
