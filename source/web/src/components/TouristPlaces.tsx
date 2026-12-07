@@ -25,7 +25,6 @@ export default function TouristPlaces({ items, onOpen }: { items: GuideItem[]; o
       </div>
     )
   }
-  const [first, ...rest] = list
 
   return (
     <div className="tp">
@@ -40,12 +39,9 @@ export default function TouristPlaces({ items, onOpen }: { items: GuideItem[]; o
         </div>
       </div>
 
-      {first && <Card item={first} onOpen={() => onOpen(first)} hero />}
-      {rest.length > 0 && (
-        <div className="tp-grid">
-          {rest.map((it, i) => <Card key={it.id} item={it} i={i} onOpen={() => onOpen(it)} />)}
-        </div>
-      )}
+      <div className="tp-grid">
+        {list.map((it, i) => <Card key={it.id} item={it} i={i} onOpen={() => onOpen(it)} hero={i === 0 && sort === 'near' && it.distance_km !== null} />)}
+      </div>
     </div>
   )
 }
@@ -56,12 +52,12 @@ function Card({ item, onOpen, hero = false, i = 0 }: { item: GuideItem; onOpen: 
     <motion.article className={`tp-card ${hero ? 'hero' : ''}`} onClick={onOpen} tabIndex={0} onKeyDown={(e) => { if (e.key === 'Enter') onOpen() }}
       initial={{ opacity: 0, y: 18 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: Math.min(i, 8) * .05 }} whileHover={{ y: -5 }}>
       <div className="tp-photo">
-        {item.photo_urls[0] ? <img src={item.photo_urls[0]} alt="" loading="lazy" /> : <div className="tp-ph"><Icon name="temple" size={hero ? 64 : 44} /></div>}
+        {item.photo_urls[0] ? <img src={item.photo_urls[0]} alt="" loading="lazy" /> : <div className="tp-ph"><Icon name="temple" size={44} /></div>}
         <div className="tp-shade" />
         {km !== null && <span className="tp-km"><Icon name="route" size={14} /> {km} km</span>}
         {item.photo_urls.length > 1 && <span className="tp-count">📷 {item.photo_urls.length}</span>}
         <div className="tp-title">
-          {hero && <small>{km !== null ? 'NEAREST TO THE VENUE' : 'PLACE TO VISIT'}</small>}
+          {hero && <small>NEAREST TO THE VENUE</small>}
           <h3>{item.title}</h3>
           {item.subtitle && <p>{item.subtitle}</p>}
         </div>
@@ -72,7 +68,6 @@ function Card({ item, onOpen, hero = false, i = 0 }: { item: GuideItem; onOpen: 
           {item.timings && <span><Icon name="calendar" size={15} /> {item.timings}</span>}
           {item.landmark && <span><Icon name="ticket" size={15} /> {item.landmark}</span>}
         </div>
-        {hero && item.description && <p className="tp-desc">{item.description}</p>}
         {item.tags.length > 0 && <div className="tp-tags">{item.tags.slice(0, 4).map((t) => <span key={t}>{t}</span>)}</div>}
         <div className="tp-actions">
           {item.directions_url && <a className="btn primary sm" href={item.directions_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="route" size={16} /> Directions</a>}
