@@ -1868,6 +1868,13 @@ class GuideItemScreen extends StatefulWidget {
 class _GuideItemScreenState extends State<GuideItemScreen> {
   int _photo = 0;
 
+  void _viewPhotos(List<String> photos, int at) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => _PhotoViewer(photos: photos, start: at),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final it = widget.item;
@@ -1968,10 +1975,13 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                     PageView.builder(
                       itemCount: photos.length,
                       onPageChanged: (i) => setState(() => _photo = i),
-                      itemBuilder: (_, i) => Image.network(
-                        photos[i],
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                      itemBuilder: (_, i) => GestureDetector(
+                        onTap: () => _viewPhotos(photos, i),
+                        child: Image.network(
+                          photos[i],
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
                       ),
                     ),
                   const DecoratedBox(
@@ -1988,13 +1998,70 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                       ),
                     ),
                   ),
-                  if (photos.length > 1)
+                  if (photos.isNotEmpty)
                     Positioned(
                       right: 16,
                       bottom: 52,
-                      child: GuideTag(
-                        '${_photo + 1} / ${photos.length}',
-                        onDark: true,
+                      child: Material(
+                        color: Colors.black.withValues(alpha: 0.55),
+                        borderRadius: BorderRadius.circular(999),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(999),
+                          onTap: () => _viewPhotos(photos, _photo),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.photo_library_outlined,
+                                  size: 16,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  photos.length > 1
+                                      ? '${_photo + 1} / ${photos.length}'
+                                      : t('View'),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (photos.length > 1)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 40,
+                      child: IgnorePointer(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            for (var i = 0; i < photos.length && i < 10; i++)
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                width: i == _photo ? 16 : 6,
+                                height: 6,
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(
+                                    alpha: i == _photo ? 1 : 0.55,
+                                  ),
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                          ],
+                        ),
                       ),
                     ),
                 ],
@@ -2175,6 +2242,38 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                   Text(
                     it['description'] as String,
                     style: const TextStyle(fontSize: 15.5, height: 1.55),
+                  ),
+                ],
+                if (photos.length > 1) ...[
+                  const SizedBox(height: 22),
+                  SectionTitle('${t('Photos')} · ${photos.length}'),
+                  const SizedBox(height: 10),
+                  GridView.builder(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    padding: EdgeInsets.zero,
+                    itemCount: photos.length,
+                    gridDelegate:
+                        const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 3,
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                    ),
+                    itemBuilder: (_, i) => ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: Material(
+                        color: Colors.black12,
+                        child: InkWell(
+                          onTap: () => _viewPhotos(photos, i),
+                          child: Image.network(
+                            photos[i],
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) =>
+                                const Icon(Icons.broken_image_outlined),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
                 if (steps.isNotEmpty) ...[
