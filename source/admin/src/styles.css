@@ -951,3 +951,12 @@ a.chip { text-decoration: none; color: inherit }
 .tp-picks { display: flex; flex-wrap: wrap; gap: 6px }
 .tp-pick { border: 1px solid #F0D79A; background: #FFFBF0; color: #8a5a00; border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer }
 .tp-pick.on { background: #F5B83D; border-color: #F5B83D; color: #3b2600; font-weight: 600 }
+
+/* Exhibition: pick timeline, martyr or showcase */
+.ex-types { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.ex-type { display: grid; gap: 2px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1.5px solid var(--line, #e7e2d9); background: var(--card, #fff); font: inherit; color: inherit; cursor: pointer }
+.ex-type small { font-size: 11.5px; color: var(--muted, #777); line-height: 1.3 }
+.ex-type.on { border-color: #B72F72; background: #FDEEF6 }
+@media (max-width: 560px) { .ex-types { grid-template-columns: 1fr } }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ex-type.on { background: rgba(183,47,114,.22) } }
+:root[data-theme="dark"] .ex-type.on { background: rgba(183,47,114,.22) }

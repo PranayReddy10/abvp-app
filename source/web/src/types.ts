@@ -56,6 +56,8 @@ export interface Contact { id: number; name: string; role: string | null; is_lea
 export interface GuideItem {
   id: number
   kind: string
+  /** Exhibition: timeline milestone, martyr or showcase stall. */
+  variant?: 'timeline' | 'martyr' | 'showcase' | null
   title: string
   subtitle: string | null
   region: string | null

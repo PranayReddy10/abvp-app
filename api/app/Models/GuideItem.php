@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class GuideItem extends Model
 {
-    protected $fillable = ['event_id', 'stay_id', 'kind', 'title', 'subtitle', 'region', 'regions', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort', 'map_x', 'map_y'];
+    protected $fillable = ['event_id', 'stay_id', 'kind', 'variant', 'title', 'subtitle', 'region', 'regions', 'description', 'location', 'landmark', 'color', 'timings', 'starts_at', 'ends_at', 'speakers', 'tags', 'steps', 'map_url', 'lat', 'lng', 'distance_km', 'travel_time', 'photos', 'videos', 'sort', 'map_x', 'map_y'];
 
     protected function casts(): array
     {

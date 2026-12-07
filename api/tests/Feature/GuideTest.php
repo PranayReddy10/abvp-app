@@ -207,6 +207,19 @@ class GuideTest extends TestCase
         $this->getJson("/api/v1/admin/events/{$event->id}/guide")->assertStatus(403);
     }
 
+    public function test_exhibition_items_are_timeline_martyr_or_showcase(): void
+    {
+        $admin = $this->admin();
+        $event = $this->conference($admin);
+        Sanctum::actingAs($admin);
+        $url = "/api/v1/admin/events/{$event->id}/guide/items";
+        $this->postJson($url, ['kind' => 'exhibit', 'variant' => 'martyr', 'title' => 'A Karyakarta', 'region' => '1950 – 1974'])
+            ->assertCreated()->assertJsonPath('data.variant', 'martyr')->assertJsonPath('data.region', '1950 – 1974');
+        $id = $this->postJson($url, ['kind' => 'exhibit', 'variant' => 'timeline', 'title' => 'ABVP founded', 'region' => '1949'])->json('data.id');
+        $this->postJson($url, ['kind' => 'exhibit', 'variant' => 'poster', 'title' => 'X'])->assertStatus(422);
+        $this->patchJson("/api/v1/admin/guide-items/{$id}", ['title' => 'ABVP founded', 'variant' => 'showcase'])->assertOk()->assertJsonPath('data.variant', 'showcase');
+    }
+
     public function test_photos_edit_reorder_and_delete(): void
     {
         $admin = $this->admin();

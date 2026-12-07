@@ -241,6 +241,8 @@ class GuideController extends Controller
     {
         $data = $request->validate([
             'kind' => [$item ? 'sometimes' : 'required', Rule::in(array_keys(config('abvp.guide_kinds')))],
+            // Exhibition: a dated milestone on the timeline, a martyr, or a showcase stall.
+            'variant' => ['nullable', Rule::in(['timeline', 'martyr', 'showcase'])],
             'title' => ['required', 'string', 'max:120'],
             'subtitle' => ['nullable', 'string', 'max:160'],
             'region' => ['nullable', Rule::requiredIf(($request->input('kind') ?? $item?->kind) === 'stay' && ! $item?->stay_id), 'string', 'max:80'],

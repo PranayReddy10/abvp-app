@@ -8,6 +8,7 @@ import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
 import Lightbox from '../components/Lightbox'
 import TouristPlaces from '../components/TouristPlaces'
+import Exhibition from '../components/Exhibition'
 
 function When({ starts, ends }: { starts: string; ends: string }) {
   const c = useCountdown(starts)
@@ -162,7 +163,7 @@ export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => v
           {photos.length > 0 && <button className="cover-photos" onClick={() => setView(0)}>📷 {photos.length === 1 ? 'View photo' : `View all ${photos.length} photos`}</button>}
           <button className="icon-btn" onClick={onClose} aria-label="Close" style={{ position: 'absolute', top: 16, right: 16, zIndex: 2, color: 'var(--ink)' }}><Icon name="close" /></button>
           <div>
-            {item.region && <small style={{ fontWeight: 800, letterSpacing: '.08em' }}>{item.region.toUpperCase()}</small>}
+            {item.region && <small style={{ fontWeight: 800, letterSpacing: '.08em' }}>{item.variant === 'martyr' ? `🪔 ${item.region}` : item.region.toUpperCase()}</small>}
             <h2 style={{ fontSize: 30, fontWeight: 800 }}>{item.title}</h2>
             {item.subtitle && <p style={{ opacity: .9 }}>{item.subtitle}</p>}
           </div>
@@ -350,6 +351,8 @@ export function GuideSection() {
     )
   } else if (kind === 'tourist') {
     body = <TouristPlaces items={items} onOpen={setOpen} />
+  } else if (kind === 'exhibit') {
+    body = <Exhibition items={items} onOpen={setOpen} />
   } else {
     let list = kind === 'stay' ? items.filter((i) => i.region === prant) : items
     const tags = [...new Set(items.flatMap((i) => i.tags))]
@@ -391,7 +394,7 @@ export function GuideSection() {
             <Link to={`/guide/${id}`} className="btn glass sm" style={{ marginBottom: 18 }}><Icon name="back" size={16} /> Guide</Link>
             <div className="hi" style={{ fontSize: 22, opacity: .85, fontWeight: 600 }}>{k.hindi}</div>
             <h1>{kind === 'stay' && prant ? prant : k.title}</h1>
-            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'session' ? `${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size || 1} day${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size === 1 ? '' : 's'} · ${items.length} session${items.length === 1 ? '' : 's'}` : kind === 'stay' && !prant ? `${prants.length} prants · ${new Set(items.map((i) => i.id)).size} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
+            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'session' ? `${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size || 1} day${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size === 1 ? '' : 's'} · ${items.length} session${items.length === 1 ? '' : 's'}` : kind === 'exhibit' ? 'Our history · those who gave their lives · our work' : kind === 'stay' && !prant ? `${prants.length} prants · ${new Set(items.map((i) => i.id)).size} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
           </div>
           <motion.span initial={{ scale: .6, rotate: -15, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }}
             style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }}><Icon name={k.icon} size={44} /></motion.span>

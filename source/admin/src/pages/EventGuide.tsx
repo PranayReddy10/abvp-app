@@ -7,7 +7,7 @@ import { useFetch } from '../useFetch'
 
 interface Contact { id?: number; name: string; role: string | null; phone: string | null; is_lead: boolean; member_id: string | null; verified?: boolean }
 interface Item {
-  id: number; kind: string; title: string; subtitle: string | null; region: string | null; description: string | null
+  id: number; kind: string; variant?: string | null; title: string; subtitle: string | null; region: string | null; description: string | null
   location: string | null; landmark: string | null; color: string | null; timings: string | null; tags: string[]; steps: string[]
   map_url: string | null; lat: number | null; lng: number | null; distance_km: number | null; distance_is_road: boolean
   travel_time: string | null; photo_urls: string[]; contacts: Contact[]
@@ -37,6 +37,13 @@ const HINT: Record<string, string> = {
   gallery: 'Event gallery: add an album (title + photos) for each day or programme. Delegates see it in the guide.',
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
 }
+
+const EXHIBIT_TYPES: [string, string, string][] = [
+  ['timeline', '📜 Timeline', 'A moment in our history, with its year'],
+  ['martyr', '🪔 Martyr', 'A karyakarta who gave their life'],
+  ['showcase', '🖼 Showcase', 'A stall, model or display in the hall'],
+]
+const EXHIBIT_LABEL: Record<string, string> = { timeline: '📜 Timeline', martyr: '🪔 Martyr', showcase: '🖼 Showcase' }
 
 const TOURIST_TAGS = ['Temple', 'Heritage', 'Fort', 'Museum', 'Lake', 'Nature', 'Park', 'Shopping', 'Food', 'Family']
 
@@ -161,6 +168,7 @@ export default function GuideTab({ id }: { id: number }) {
                   {i.subtitle && <span className="muted">{i.subtitle}</span>}
                   {i.location && <span className="gi-loc">📍 {i.location}</span>}
                   <span className="gi-meta">
+                    {i.kind === 'exhibit' && <span className="pill info">{EXHIBIT_LABEL[i.variant || 'showcase']}</span>}
                     {i.stay && <span className="pill info" title="Rooms and beds are managed under Logistics → Stay">🔗 {i.stay.rooms} rooms · {i.stay.beds} beds</span>}
                     {i.kind === 'stay' && (i.stay ? i.stay.prants.length === 0 : !i.region) && <span className="pill warn">{i.stay ? 'Choose prants in Logistics → Stay' : 'Choose the prant'}</span>}
                     {(i.meals?.length ?? 0) > 0 && <span className="pill info" title="Meals are added under Logistics → Food">🔗 {i.meals!.length} meal{i.meals!.length === 1 ? '' : 's'}</span>}
@@ -425,16 +433,17 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
     contacts: k !== 'gallery',
   }
   const tourist = k === 'tourist'
+  const ev = k === 'exhibit' ? (d.variant || 'showcase') : null
   const photoFirst = k === 'gallery' || k === 'exhibit' || k === 'tourist'
   const labels = {
-    title: k === 'gallery' ? 'Album name *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : tourist ? 'Place name *' : 'Name *',
-    sub: k === 'gallery' ? 'Date or programme' : k === 'exhibit' ? 'Theme – one line' : tourist ? 'Why visit – one line' : 'Short line',
-    about: k === 'gallery' ? 'About this album' : k === 'exhibit' ? 'What it is – the story visitors read' : tourist ? 'About the place – history, what to see' : 'About',
+    title: k === 'gallery' ? 'Album name *' : ev === 'martyr' ? 'Name *' : ev === 'timeline' ? 'What happened *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : tourist ? 'Place name *' : 'Name *',
+    sub: k === 'gallery' ? 'Date or programme' : ev === 'martyr' ? 'One line – where and why they gave their life' : ev === 'timeline' ? 'One line' : k === 'exhibit' ? 'Theme – one line' : tourist ? 'Why visit – one line' : 'Short line',
+    about: k === 'gallery' ? 'About this album' : ev === 'martyr' ? 'Their story' : ev === 'timeline' ? 'What happened – the story' : k === 'exhibit' ? 'What it is – the story visitors read' : tourist ? 'About the place – history, what to see' : 'About',
     where: k === 'exhibit' ? 'Hall and stall number' : k === 'session' ? 'Hall / stage' : tourist ? 'Area / address' : 'Where exactly',
   }
   const photoBlock = (
     <fieldset className="fs">
-      <legend>{k === 'gallery' ? 'Photos' : k === 'exhibit' ? 'Pictures of the exhibit' : tourist ? 'Photos – the first one is the cover' : 'Photos'}</legend>
+      <legend>{k === 'gallery' ? 'Photos' : ev === 'martyr' ? 'Photo – a clear portrait first' : ev === 'timeline' ? 'Photos from that time' : k === 'exhibit' ? 'Pictures of the exhibit' : tourist ? 'Photos – the first one is the cover' : 'Photos'}</legend>
       <div className="ph-grid">
         {photos.map((u, i) => (
           <div key={u} className="ph"><img src={u} alt={`Photo ${i + 1}`} /><button type="button" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>✕</button></div>
@@ -479,8 +488,25 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
               <datalist id="prants">{prants.map((p) => <option key={p} value={p} />)}</datalist>
             </div>
           )}
-          <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : 'Name'} /></div>
-          <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : tourist ? 'Iconic 16th-century monument' : 'One line under the name'} /></div>
+          {ev && (
+            <div className="field"><label>Type</label>
+              <div className="ex-types" role="radiogroup" aria-label="Exhibition type">
+                {EXHIBIT_TYPES.map(([v, l, hint]) => (
+                  <button key={v} type="button" role="radio" aria-checked={ev === v} className={`ex-type ${ev === v ? 'on' : ''}`} onClick={() => set({ variant: v })}>
+                    <b>{l}</b><small>{hint}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {(ev === 'timeline' || ev === 'martyr') && (
+            <div className="field"><label htmlFor="gi-year">{ev === 'timeline' ? 'Year *' : 'Life years'}</label>
+              <input id="gi-year" className="input" required={ev === 'timeline'} maxLength={80} value={d.region ?? ''} onChange={(e) => set({ region: e.target.value })} placeholder={ev === 'timeline' ? '1949, or 1975 – 77' : '1950 – 1974'} />
+              {ev === 'timeline' && <small className="muted">The timeline is put in order by this year, oldest first.</small>}
+            </div>
+          )}
+          <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : ev === 'timeline' ? 'ABVP is founded' : ev === 'martyr' ? 'Full name' : 'Name'} /></div>
+          <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : ev === 'martyr' ? 'Kerala · attacked while organising students' : ev === 'timeline' ? 'Students come together for national reconstruction' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : tourist ? 'Iconic 16th-century monument' : 'One line under the name'} /></div>
           {k === 'session' && (
             <fieldset className="fs">
               <legend>Day and time</legend>
