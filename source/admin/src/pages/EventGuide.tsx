@@ -38,6 +38,8 @@ const HINT: Record<string, string> = {
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
 }
 
+const TOURIST_TAGS = ['Temple', 'Heritage', 'Fort', 'Museum', 'Lake', 'Nature', 'Park', 'Shopping', 'Food', 'Family']
+
 type Draft = Omit<Item, 'id' | 'photo_urls' | 'distance_is_road' | 'tags' | 'steps' | 'lat' | 'lng' | 'distance_km' | 'starts_at' | 'ends_at' | 'speakers'> & {
   tags: string; steps: string; lat: string; lng: string; distance_km: string
   /** Sessions: the day (YYYY-MM-DD) and the slot (HH:MM), all India time. */
@@ -124,6 +126,30 @@ export default function GuideTab({ id }: { id: number }) {
           <div className="empty">Nothing here yet. Add the first one – delegates see it in the app straight away.</div>
         ) : kind === 'session' ? (
           <SessionDays list={list} days={days} onOpen={(i) => setEditing({ item: i, draft: toDraft(i) })} />
+        ) : kind === 'tourist' ? (
+          <div className="tpa-grid">
+            {[...list].sort((a, b) => (a.distance_km ?? 1e9) - (b.distance_km ?? 1e9)).map((i) => (
+              <button key={i.id} className="tpa" onClick={() => setEditing({ item: i, draft: toDraft(i) })}>
+                <span className="tpa-img">
+                  {i.photo_urls[0] ? <img src={i.photo_urls[0]} alt="" loading="lazy" /> : <span className="tpa-none">🛕<small>Add a cover photo</small></span>}
+                  {i.distance_km !== null && <span className="tpa-km">{i.distance_km} km</span>}
+                  {i.photo_urls.length > 1 && <span className="tpa-count">📷 {i.photo_urls.length}</span>}
+                  <span className="tpa-title"><b>{i.title}</b>{i.subtitle && <small>{i.subtitle}</small>}</span>
+                </span>
+                <span className="tpa-body">
+                  {i.travel_time && <span>🚌 {i.travel_time}</span>}
+                  {i.timings && <span>🕘 {i.timings}</span>}
+                  {i.landmark && <span>🎟 {i.landmark}</span>}
+                  {i.tags.length > 0 && <span className="tpa-tags">{i.tags.map((t) => <em key={t}>{t}</em>)}</span>}
+                  <span className="tpa-warn">
+                    {i.photo_urls.length === 0 && <span className="pill warn">No photo</span>}
+                    {i.lat === null && !i.map_url && <span className="pill warn">No map pin</span>}
+                    {!i.description && <span className="pill mute">No description</span>}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
         ) : (
           <div className="gi-grid">
             {list.map((i) => (
@@ -393,21 +419,22 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
   const show = {
     where: k !== 'gallery',
     timings: !['gallery', 'emergency', 'session'].includes(k),
-    landmark: !['gallery', 'exhibit', 'session', 'emergency', 'tourist'].includes(k),
+    landmark: !['gallery', 'exhibit', 'session', 'emergency'].includes(k),
     color: ['food', 'office', 'facility', 'stay', 'exhibit', 'session'].includes(k),
     tags: !['gallery', 'exhibit'].includes(k),
     contacts: k !== 'gallery',
   }
-  const photoFirst = k === 'gallery' || k === 'exhibit'
+  const tourist = k === 'tourist'
+  const photoFirst = k === 'gallery' || k === 'exhibit' || k === 'tourist'
   const labels = {
-    title: k === 'gallery' ? 'Album name *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : 'Name *',
-    sub: k === 'gallery' ? 'Date or programme' : k === 'exhibit' ? 'Theme – one line' : 'Short line',
-    about: k === 'gallery' ? 'About this album' : k === 'exhibit' ? 'What it is – the story visitors read' : 'About',
-    where: k === 'exhibit' ? 'Hall and stall number' : k === 'session' ? 'Hall / stage' : 'Where exactly',
+    title: k === 'gallery' ? 'Album name *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : tourist ? 'Place name *' : 'Name *',
+    sub: k === 'gallery' ? 'Date or programme' : k === 'exhibit' ? 'Theme – one line' : tourist ? 'Why visit – one line' : 'Short line',
+    about: k === 'gallery' ? 'About this album' : k === 'exhibit' ? 'What it is – the story visitors read' : tourist ? 'About the place – history, what to see' : 'About',
+    where: k === 'exhibit' ? 'Hall and stall number' : k === 'session' ? 'Hall / stage' : tourist ? 'Area / address' : 'Where exactly',
   }
   const photoBlock = (
     <fieldset className="fs">
-      <legend>{k === 'gallery' ? 'Photos' : k === 'exhibit' ? 'Pictures of the exhibit' : 'Photos'}</legend>
+      <legend>{k === 'gallery' ? 'Photos' : k === 'exhibit' ? 'Pictures of the exhibit' : tourist ? 'Photos – the first one is the cover' : 'Photos'}</legend>
       <div className="ph-grid">
         {photos.map((u, i) => (
           <div key={u} className="ph"><img src={u} alt={`Photo ${i + 1}`} /><button type="button" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>✕</button></div>
@@ -453,7 +480,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
             </div>
           )}
           <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : 'Name'} /></div>
-          <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : 'One line under the name'} /></div>
+          <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : tourist ? 'Iconic 16th-century monument' : 'One line under the name'} /></div>
           {k === 'session' && (
             <fieldset className="fs">
               <legend>Day and time</legend>
@@ -490,7 +517,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
             </fieldset>
           )}
           {photoFirst && photoBlock}
-          {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : 3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : ''} /></div>}
+          {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : 3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : tourist ? 'Built in 1591 by… Best seen in the evening when…' : ''} /></div>}
           {(show.where || show.timings) && <div className="row2">
             {show.where && <div className="field"><label htmlFor="gi-loc">{labels.where}</label><input id="gi-loc" className="input" value={d.location ?? ''} onChange={(e) => set({ location: e.target.value })} placeholder="Hall B, Stall 7, left of the stage" /></div>}
             {show.timings && <div className="field"><label htmlFor="gi-time">Timings</label>
@@ -499,7 +526,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
             </div>}
           </div>}
           {(show.landmark || show.color) && <div className="row2">
-            {show.landmark && <div className="field"><label htmlFor="gi-mark">How to spot it</label><input id="gi-mark" className="input" value={d.landmark ?? ''} onChange={(e) => set({ landmark: e.target.value })} placeholder="Green flag with a lotus" /></div>}
+            {show.landmark && <div className="field"><label htmlFor="gi-mark">{tourist ? 'Entry and tickets' : 'How to spot it'}</label><input id="gi-mark" className="input" value={d.landmark ?? ''} onChange={(e) => set({ landmark: e.target.value })} placeholder={tourist ? '₹25 Indians · Closed Friday' : 'Green flag with a lotus'} /></div>}
             {show.color && <div className="field"><label htmlFor="gi-color">Colour</label>
               <div className="color-row">
                 <input id="gi-color" type="color" value={d.color ?? '#E3620C'} onChange={(e) => set({ color: e.target.value.toUpperCase() })} />
@@ -507,7 +534,13 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
               </div>
             </div>}
           </div>}
-          {show.tags && <div className="field"><label htmlFor="gi-tags">Tags</label><input id="gi-tags" className="input" value={d.tags} onChange={(e) => set({ tags: e.target.value })} placeholder="Veg, Jain, Girls, 24x7 – separated by commas" /></div>}
+          {show.tags && <div className="field"><label htmlFor="gi-tags">{tourist ? 'Category' : 'Tags'}</label>
+            {tourist && <div className="tp-picks">{TOURIST_TAGS.map((t) => {
+              const cur = d.tags.split(',').map((x) => x.trim()).filter(Boolean)
+              const on = cur.some((x) => x.toLowerCase() === t.toLowerCase())
+              return <button type="button" key={t} className={`tp-pick ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => set({ tags: (on ? cur.filter((x) => x.toLowerCase() !== t.toLowerCase()) : [...cur, t]).join(', ') })}>{on ? '✓ ' : '+ '}{t}</button>
+            })}</div>}
+            <input id="gi-tags" className="input" value={d.tags} onChange={(e) => set({ tags: e.target.value })} placeholder={tourist ? 'Pick above or type, separated by commas' : 'Veg, Jain, Girls, 24x7 – separated by commas'} style={tourist ? { marginTop: 6 } : undefined} /></div>}
           {!photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} /></div>}
 
           {maps && (

@@ -7,6 +7,7 @@ import type { Contact, Delegate, GuideItem, Hub, MyPickup } from '../types'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
 import Lightbox from '../components/Lightbox'
+import TouristPlaces from '../components/TouristPlaces'
 
 function When({ starts, ends }: { starts: string; ends: string }) {
   const c = useCountdown(starts)
@@ -167,7 +168,7 @@ export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => v
           {item.tags.length > 0 && <div className="chips">{item.tags.map((t) => <span key={t} className="chip" style={{ background: `${accent}1f`, color: KIND[item.kind]?.b }}>{t}</span>)}</div>}
           <div className="info">
             {item.location && <div><Icon name="pin" /><span><small>Where</small><b>{item.location}</b></span></div>}
-            {item.landmark && <div><Icon name="eye" /><span><small>{item.kind === 'emergency' ? 'Note' : 'Look for'}</small><b>{item.color && <i style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: item.color, marginRight: 6 }} />}{item.landmark}</b></span></div>}
+            {item.landmark && <div><Icon name="eye" /><span><small>{item.kind === 'emergency' ? 'Note' : item.kind === 'tourist' ? 'Entry and tickets' : 'Look for'}</small><b>{item.color && <i style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: item.color, marginRight: 6 }} />}{item.landmark}</b></span></div>}
             {item.starts_at && <div><Icon name="clock" /><span><small>{istDayLabel(item.starts_at)}</small><b>{istTime(item.starts_at)}{item.ends_at ? ` – ${istTime(item.ends_at)}` : ''}</b></span></div>}
             {!item.starts_at && item.timings && <div><Icon name="clock" /><span><small>Timings</small><b>{item.timings}</b></span></div>}
             {(item.meals?.length ?? 0) > 0 && <div><Icon name="clock" /><span><small>Meal times</small><b>{item.meals!.map((m) => <span key={m.starts_at + m.name} style={{ display: 'block' }}>{m.name} · {istDayLabel(m.starts_at)}, {istTime(m.starts_at)} – {istTime(m.ends_at)}</span>)}</b></span></div>}
@@ -340,6 +341,8 @@ export function GuideSection() {
         </div>
       </>
     )
+  } else if (kind === 'tourist') {
+    body = <TouristPlaces items={items} onOpen={setOpen} />
   } else {
     let list = kind === 'stay' ? items.filter((i) => i.region === prant) : items
     const tags = [...new Set(items.flatMap((i) => i.tags))]

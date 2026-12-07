@@ -775,3 +775,42 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .conf-slot span { opacity: .8; font-size: 13.5px }
 .conf-slot:hover { filter: brightness(1.05) }
 .me-conf .conf-now { --conf-slot: #FFF1E3; color: var(--ink) }
+
+/* Tourist places */
+.tp { display: grid; gap: 22px }
+.tp-tools { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center }
+.tp-sort { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; box-shadow: var(--shadow) }
+.tp-sort button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-weight: 700; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px }
+.tp-sort button.on { background: linear-gradient(135deg, #F5B83D, #C07F00); color: #fff }
+.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 18px }
+.tp-card { background: var(--surface); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; outline: none }
+.tp-card:focus-visible { box-shadow: 0 0 0 3px #F5B83D }
+.tp-photo { position: relative; height: 220px; overflow: hidden; background: linear-gradient(135deg, #F5B83D, #C07F00) }
+.tp-card.hero .tp-photo { height: clamp(260px, 42vw, 380px) }
+.tp-photo img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ease) }
+.tp-card:hover .tp-photo img { transform: scale(1.05) }
+.tp-ph { position: absolute; inset: 0; display: grid; place-items: center; color: rgba(255,255,255,.75) }
+.tp-shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(20,12,0,.78)) }
+.tp-km, .tp-count { position: absolute; top: 14px; display: inline-flex; gap: 5px; align-items: center; padding: 6px 11px; border-radius: 999px; font-weight: 800; font-size: 13px; backdrop-filter: blur(8px) }
+.tp-km { left: 14px; background: rgba(255,255,255,.92); color: #8A5A00 }
+.tp-count { right: 14px; background: rgba(0,0,0,.45); color: #fff }
+.tp-title { position: absolute; left: 18px; right: 18px; bottom: 16px; color: #fff }
+.tp-title small { font-weight: 800; letter-spacing: .08em; font-size: 11.5px; opacity: .9 }
+.tp-title h3 { font-size: 22px; font-weight: 800; line-height: 1.15; text-shadow: 0 2px 12px rgba(0,0,0,.35) }
+.tp-card.hero .tp-title h3 { font-size: clamp(26px, 4vw, 38px) }
+.tp-title p { opacity: .92; margin-top: 2px }
+.tp-body { padding: 16px 18px 18px; display: grid; gap: 12px; flex: 1; align-content: start }
+.tp-facts { display: flex; flex-wrap: wrap; gap: 8px }
+.tp-facts span { display: inline-flex; gap: 6px; align-items: center; background: #FFF6E3; color: #6B4700; padding: 6px 10px; border-radius: 12px; font-size: 13.5px; font-weight: 600 }
+.tp-desc { color: var(--muted); line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.tp-tags { display: flex; flex-wrap: wrap; gap: 6px }
+.tp-tags span { font-size: 12.5px; font-weight: 700; color: #C07F00; border: 1.5px solid #F5D58E; padding: 3px 10px; border-radius: 999px }
+.tp-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto }
+.tp-empty { text-align: center; padding: 50px 20px; display: grid; gap: 8px; justify-items: center }
+.tp-empty span { font-size: 54px; width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center; background: #FFF1D6 }
+.tp-empty h3 { font-size: 22px; font-weight: 800 }
+@media (min-width: 900px) {
+  .tp-card.hero { flex-direction: row }
+  .tp-card.hero .tp-photo { flex: 1.4; height: auto; min-height: 340px }
+  .tp-card.hero .tp-body { flex: 1; padding: 26px }
+}
