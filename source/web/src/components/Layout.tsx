@@ -49,7 +49,8 @@ function Nav() {
         <Brand />
         <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Main">
           {conf && <NavLink to={`/guide/${conf.event.id}`}>Guide</NavLink>}
-          {conf && <NavLink to={`/conference/${conf.event.id}/register`}>Delegate</NavLink>}
+          {/* Everyone opens the guide; the form is asked for only at Accommodation and Transport. */}
+          {conf && <Link to={`/guide/${conf.event.id}`}>Delegate</Link>}
           <NavLink to="/conference/team">Volunteer</NavLink>
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/community">Community</NavLink>
