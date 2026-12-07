@@ -14,12 +14,12 @@ interface Dept { id: number; name: string; people: Person[] }
 interface Ghat { id: number; name: string; color: string | null; heads: Person[]; departments: Dept[]; counts: { departments: number; people: number } }
 interface Tree { event: { id: number; title: string; starts_at: string; ends_at: string; venue: string }; ghats: Ghat[]; signed_in: boolean }
 
-function PersonRow({ p, team, ghat }: { p: Person; team?: string; ghat?: string }) {
+function PersonRow({ p, team, ghat, head = false }: { p: Person; team?: string; ghat?: string; head?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
-    <div className="tm-person clickable" role="button" tabIndex={0} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(true) }}>
-      <Avatar name={p.name} src={p.photo_url} size={38} />
-      <div style={{ flex: 1, minWidth: 0 }}><b>{p.name}{p.verified && <Tick size={16} />}</b><div className="muted" style={{ fontSize: 13 }}>{p.role_label}</div></div>
+    <div className={`tm-person clickable ${head ? 'head' : ''}`} role="button" tabIndex={0} onClick={() => setOpen(true)} onKeyDown={(e) => { if (e.key === 'Enter') setOpen(true) }}>
+      <Avatar name={p.name} src={p.photo_url} size={head ? 46 : 38} />
+      <div style={{ flex: 1, minWidth: 0 }}><b>{p.name}{p.verified && <Tick size={16} />}</b><div className={head ? 'tm-role' : 'muted'} style={{ fontSize: 13 }}>{p.role_label}</div>{head && !p.mobile && <div className="muted" style={{ fontSize: 12.5 }}>No phone yet</div>}</div>
       {p.mobile && <>
         <a className="tm-act call" href={telHref(p.mobile)} onClick={(e) => e.stopPropagation()} aria-label={`Call ${p.name}`}><Icon name="phone" size={16} /></a>
         <a className="tm-act wa" href={waHref(p.mobile)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} aria-label={`WhatsApp ${p.name}`}>WA</a>
@@ -87,7 +87,7 @@ export default function Team() {
               <button className="icon-btn sm" style={{ position: 'absolute', right: 14, top: 14 }} onClick={() => setOpen(null)} aria-label="Close"><Icon name="close" size={18} /></button>
               <h2 style={{ fontSize: 26, fontWeight: 800 }}><span className="tm-dot" />{selected.name}</h2>
               <h3 className="tm-sub">Ghat heads</h3>
-              {selected.heads.map((p) => <PersonRow key={p.id} p={p} ghat={selected.name} />)}
+              {selected.heads.length > 0 && <div className="tm-heads-card">{selected.heads.map((p) => <PersonRow key={p.id} p={p} ghat={selected.name} head />)}</div>}
               <h3 className="tm-sub">Departments</h3>
               {selected.departments.map((d) => (
                 <div key={d.id} className="tm-dept">

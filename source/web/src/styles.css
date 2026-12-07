@@ -893,3 +893,11 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .sheet .cover img { z-index: 0 }
 .sheet .cover::after { z-index: 1 }
 .sheet .cover > :not(img) { z-index: 2 }
+
+/* Ghat heads: one card, everyone listed one below the other */
+.tm-heads-card { background: var(--surface); border: 1.5px solid color-mix(in srgb, var(--c) 28%, transparent); border-radius: 22px; box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--c) 45%, transparent); overflow: hidden }
+.tm-person.head { padding: 12px 14px; border-radius: 0 }
+.tm-person.head + .tm-person.head { border-top: 1px solid color-mix(in srgb, var(--c) 16%, transparent) }
+.tm-person.head b { font-size: 16px }
+.tm-role { color: var(--c); font-weight: 700 }
+.tm-person.head.clickable:hover { border-radius: 0 }
