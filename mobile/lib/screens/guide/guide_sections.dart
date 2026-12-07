@@ -341,7 +341,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       ),
       'arrival' => _arrivals(items),
       'food' || 'facility' || 'office' => _filtered(items),
-      'exhibit' => [ExhibitCarousel(items: items, onOpen: _open)],
+      'exhibit' => [ExhibitionView(items: items, onOpen: _open)],
       'tourist' => [TouristPlaces(items: items, onOpen: _open)],
       'session' => _sessions(items),
       'emergency' => _emergency(items),
@@ -2956,6 +2956,339 @@ class _TouristCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+
+/// The exhibition as a story: our journey on a timeline, a tribute wall for the karyakartas who
+/// gave their lives, then the stalls and displays in the hall.
+class ExhibitionView extends StatelessWidget {
+  const ExhibitionView({super.key, required this.items, required this.onOpen});
+  final List<Json> items;
+  final ValueChanged<Json> onOpen;
+
+  static const _pink = Color(0xFFB72F72);
+  static const _gold = Color(0xFFF5B83D);
+
+  static int _year(Json i) =>
+      int.tryParse(RegExp(r'\d{3,4}').firstMatch('${i['region'] ?? ''}')?.group(0) ?? '') ?? 9999;
+
+  Widget _head(String small, String title, {String? text, bool dark = false}) => Column(
+    crossAxisAlignment: dark ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+    children: [
+      Text(
+        small,
+        textAlign: dark ? TextAlign.center : TextAlign.start,
+        style: TextStyle(
+          color: dark ? _gold : _pink,
+          fontWeight: FontWeight.w800,
+          fontSize: 11.5,
+          letterSpacing: 1.1,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        title,
+        textAlign: dark ? TextAlign.center : TextAlign.start,
+        style: TextStyle(
+          fontFamily: 'Anek',
+          fontSize: 28,
+          fontWeight: FontWeight.w800,
+          height: 1.1,
+          color: dark ? Colors.white : AppColors.ink,
+        ),
+      ),
+      if (text != null) ...[
+        const SizedBox(height: 6),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xBFF6E9D8), height: 1.45),
+        ),
+      ],
+    ],
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final timeline = items.where((i) => i['variant'] == 'timeline').toList();
+    // A stable sort: same year keeps the order set in the admin panel.
+    final order = {for (var n = 0; n < timeline.length; n++) timeline[n]['id']: n};
+    timeline.sort((a, b) {
+      final c = _year(a).compareTo(_year(b));
+      return c != 0 ? c : order[a['id']]!.compareTo(order[b['id']]!);
+    });
+    final martyrs = items.where((i) => i['variant'] == 'martyr').toList();
+    final showcase = items
+        .where((i) => i['variant'] == null || i['variant'] == 'showcase')
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (timeline.isNotEmpty) ...[
+          _head(t('OUR JOURNEY · इतिहास'), appLang.value == 'en'
+                ? 'From ${timeline.first['region']} to today'
+                : '${timeline.first['region']} ${t('to today')}'),
+          const SizedBox(height: 18),
+          for (var i = 0; i < timeline.length; i++)
+            FadeSlideIn(
+              index: i < 8 ? i : 8,
+              child: _milestone(timeline[i], last: i == timeline.length - 1),
+            ),
+          const SizedBox(height: 30),
+        ],
+        if (martyrs.isNotEmpty) ...[
+          Container(
+            padding: const EdgeInsets.fromLTRB(16, 26, 16, 24),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(28),
+              gradient: const RadialGradient(
+                center: Alignment.topCenter,
+                radius: 1.4,
+                colors: [Color(0xFF3A2516), Color(0xFF140D08)],
+              ),
+            ),
+            child: Column(
+              children: [
+                _head(
+                  t('THEY GAVE THEIR LIVES · अमर बलिदानी'),
+                  t('We remember'),
+                  text: t('Karyakartas who gave everything for the nation and for students.'),
+                  dark: true,
+                ),
+                const SizedBox(height: 22),
+                LayoutBuilder(
+                  builder: (_, c) {
+                    final w = (c.maxWidth - 12) / 2;
+                    return Wrap(
+                      spacing: 12,
+                      runSpacing: 22,
+                      children: [
+                        for (final m in martyrs)
+                          SizedBox(width: w, child: _martyr(m)),
+                      ],
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 30),
+        ],
+        if (showcase.isNotEmpty) ...[
+          _head(t('IN THE HALL · प्रदर्शनी'), t('Showcase')),
+          const SizedBox(height: 14),
+          ExhibitCarousel(items: showcase, onOpen: onOpen),
+        ],
+      ],
+    );
+  }
+
+  Widget _milestone(Json it, {required bool last}) {
+    final photos = ((it['photo_urls'] as List?) ?? []).cast<String>();
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SizedBox(
+            width: 26,
+            child: Stack(
+              alignment: Alignment.topCenter,
+              children: [
+                Positioned(
+                  top: 0,
+                  bottom: last ? null : 0,
+                  height: last ? 30 : null,
+                  child: Container(width: 3, color: _pink.withValues(alpha: 0.45)),
+                ),
+                Positioned(
+                  top: 22,
+                  child: Container(
+                    width: 18,
+                    height: 18,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: _pink, width: 4),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => onOpen(it),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${it['region'] ?? ''}',
+                          style: const TextStyle(
+                            fontFamily: 'Anek',
+                            color: _pink,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        if (photos.isNotEmpty) ...[
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: AspectRatio(
+                              aspectRatio: 16 / 9,
+                              child: Image.network(
+                                photos.first,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFFDEEF6)),
+                              ),
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 10),
+                        Text(
+                          it['title'] as String? ?? '',
+                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25),
+                        ),
+                        if (it['subtitle'] != null) ...[
+                          const SizedBox(height: 3),
+                          Text(it['subtitle'] as String, style: const TextStyle(color: AppColors.muted)),
+                        ],
+                        if (it['description'] != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            it['description'] as String,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: AppColors.muted, height: 1.45, fontSize: 13.5),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            Text(
+                              t('Read more'),
+                              style: const TextStyle(color: _pink, fontWeight: FontWeight.w800, fontSize: 13.5),
+                            ),
+                            const SizedBox(width: 4),
+                            const Icon(Icons.arrow_forward_rounded, size: 16, color: _pink),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _martyr(Json m) {
+    final photos = ((m['photo_urls'] as List?) ?? []).cast<String>();
+    final name = (m['title'] as String? ?? '').trim();
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => onOpen(m),
+      child: Column(
+        children: [
+          SizedBox(
+            width: 108,
+            height: 108,
+            child: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: const LinearGradient(colors: [_gold, Color(0xFF8A5A00)]),
+                    boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.18), spreadRadius: 5)],
+                  ),
+                  child: ClipOval(
+                    child: SizedBox.expand(
+                      child: photos.isNotEmpty
+                          ? ColorFiltered(
+                              colorFilter: const ColorFilter.matrix(<double>[
+                                0.33, 0.59, 0.11, 0, 0,
+                                0.30, 0.55, 0.10, 0, 0,
+                                0.26, 0.48, 0.09, 0, 0,
+                                0, 0, 0, 1, 0,
+                              ]),
+                              child: Image.network(
+                                photos.first,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF2A1C12)),
+                              ),
+                            )
+                          : ColoredBox(
+                              color: const Color(0xFF2A1C12),
+                              child: Center(
+                                child: Text(
+                                  name.isEmpty ? '' : name[0],
+                                  style: const TextStyle(color: _gold, fontSize: 40, fontWeight: FontWeight.w800),
+                                ),
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: -2,
+                  bottom: 0,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF140D08),
+                      shape: BoxShape.circle,
+                      boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.55), blurRadius: 14)],
+                    ),
+                    child: const Text('🪔', style: TextStyle(fontSize: 16)),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            name,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+          if (m['region'] != null)
+            Text(
+              '${m['region']}',
+              style: const TextStyle(color: _gold, fontWeight: FontWeight.w700, fontSize: 12.5),
+            ),
+          if (m['subtitle'] != null) ...[
+            const SizedBox(height: 3),
+            Text(
+              m['subtitle'] as String,
+              textAlign: TextAlign.center,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Color(0xB3F6E9D8), fontSize: 12.5),
+            ),
+          ],
+        ],
       ),
     );
   }
