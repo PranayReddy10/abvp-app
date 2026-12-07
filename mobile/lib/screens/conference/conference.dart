@@ -2347,22 +2347,37 @@ class GhatScreen extends StatelessWidget {
               children: [
                 _Heading(t('Ghat heads')),
                 const SizedBox(height: 10),
-                SizedBox(
-                  height: 172,
-                  child: ListView.separated(
-                    padding: EdgeInsets.zero,
-                    scrollDirection: Axis.horizontal,
-                    itemCount: heads.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 10),
-                    itemBuilder: (context, i) => FadeSlideIn(
-                      index: i,
-                      child: _HeadCard(
-                        p: heads[i],
-                        color: c,
-                        team: ghat['name'] as String,
-                        session: session,
+                // Every head in one card, one below the other, so none is hidden off screen.
+                Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: c.withValues(alpha: 0.25)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: c.withValues(alpha: 0.10),
+                        blurRadius: 14,
+                        offset: const Offset(0, 6),
                       ),
-                    ),
+                    ],
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < heads.length; i++) ...[
+                        if (i > 0)
+                          Divider(height: 1, indent: 72, color: c.withValues(alpha: 0.15)),
+                        FadeSlideIn(
+                          index: i,
+                          child: _HeadRow(
+                            p: heads[i],
+                            color: c,
+                            team: ghat['name'] as String,
+                            session: session,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
                 if (canGhat) ...[
@@ -2536,13 +2551,9 @@ Color _deep(Color tint) {
 }
 
 /// One ghat head: Pramukh, Saha Pramukh or Palak.
-class _HeadCard extends StatelessWidget {
-  const _HeadCard({
-    required this.p,
-    required this.color,
-    this.team,
-    this.session,
-  });
+/// One ghat head as a row: photo, name and role, then call and WhatsApp.
+class _HeadRow extends StatelessWidget {
+  const _HeadRow({required this.p, required this.color, this.team, this.session});
   final Session? session;
   final Json p;
   final Color color;
@@ -2551,87 +2562,63 @@ class _HeadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final m = p['mobile'] as String?;
-    return Pressable(
+    return InkWell(
       onTap: () => showPersonSheet(context, p, team: team, session: session),
-      child: _card(m),
-    );
-  }
-
-  Widget _card(String? m) {
-    return Container(
-      width: 172,
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: color.withValues(alpha: 0.25)),
-        boxShadow: [
-          BoxShadow(
-            color: color.withValues(alpha: 0.10),
-            blurRadius: 14,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Initials(
-            p['name'] as String,
-            photoUrl: p['photo_url'] as String?,
-            size: 40,
-          ),
-          const SizedBox(height: 8),
-          Text.rich(
-            TextSpan(
-              text: p['name'] as String,
-              children: [
-                if (p['verified'] == true)
-                  const WidgetSpan(
-                    alignment: PlaceholderAlignment.middle,
-                    child: Padding(
-                      padding: EdgeInsets.only(left: 4),
-                      child: VerifiedBadge(size: 15),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            Initials(
+              p['name'] as String,
+              photoUrl: p['photo_url'] as String?,
+              size: 46,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text.rich(
+                    TextSpan(
+                      text: p['name'] as String,
+                      children: [
+                        if (p['verified'] == true)
+                          const WidgetSpan(
+                            alignment: PlaceholderAlignment.middle,
+                            child: Padding(
+                              padding: EdgeInsets.only(left: 4),
+                              child: VerifiedBadge(size: 15),
+                            ),
+                          ),
+                      ],
                     ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.2),
                   ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    t(p['role_label'] as String? ?? ''),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700),
+                  ),
+                  if (m == null)
+                    Text(
+                      t('No phone yet'),
+                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    ),
+                ],
+              ),
             ),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              height: 1.2,
-            ),
-          ),
-          Text(
-            t(p['role_label'] as String? ?? ''),
-            maxLines: 1,
-            style: TextStyle(
-              color: color,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const Spacer(),
-          if (m != null)
-            Row(
-              children: [
-                _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
-                const SizedBox(width: 8),
-                _RoundIcon(
-                  Icons.chat_rounded,
-                  const Color(0xFF25D366),
-                  () => _wa(m),
-                ),
-              ],
-            )
-          else
-            Text(
-              t('No phone yet'),
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-        ],
+            if (m != null) ...[
+              const SizedBox(width: 8),
+              _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
+              const SizedBox(width: 8),
+              _RoundIcon(Icons.chat_rounded, const Color(0xFF25D366), () => _wa(m)),
+            ],
+          ],
+        ),
       ),
     );
   }
