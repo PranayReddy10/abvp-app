@@ -814,3 +814,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
   .tp-card.hero .tp-photo { flex: 1.4; height: auto; min-height: 340px }
   .tp-card.hero .tp-body { flex: 1; padding: 26px }
 }
+
+/* Every photo of a place, tap to open full screen */
+.cover-photos { position: absolute !important; top: 16px; left: 16px; z-index: 2 !important; border: 0; border-radius: 999px; padding: 7px 14px; background: rgba(0,0,0,.6); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; backdrop-filter: blur(4px) }
+.cover-photos:hover { background: rgba(0,0,0,.78) }
+.sheet-photos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px }
+.sheet-photos button { padding: 0; border: 0; border-radius: 12px; overflow: hidden; aspect-ratio: 1; cursor: zoom-in; background: #eee }
+.sheet-photos img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .2s }
+.sheet-photos button:hover img { transform: scale(1.05) }
+.sheet .cover::after { pointer-events: none }

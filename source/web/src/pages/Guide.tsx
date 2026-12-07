@@ -145,18 +145,21 @@ function Leads({ contacts, kind }: { contacts: Contact[]; kind: string }) {
 }
 
 export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => void }) {
+  const [view, setView] = useState<number | null>(null)
+  const photos = item.photo_urls
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape' && view === null) onClose() }
     window.addEventListener('keydown', k)
     document.body.style.overflow = 'hidden'
     return () => { window.removeEventListener('keydown', k); document.body.style.overflow = '' }
-  }, [onClose])
+  }, [onClose, view])
   const accent = item.color ?? KIND[item.kind]?.a
   return (
     <motion.div className="overlay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
       <motion.aside className="sheet" role="dialog" aria-label={item.title} initial={{ x: 80, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 80, opacity: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 30 }}>
         <div className="cover" style={{ background: item.color ? `linear-gradient(135deg, ${item.color}, #14161F)` : grad(item.kind) }}>
-          {item.photo_urls[0] && <img src={item.photo_urls[0]} alt="" />}
+          {photos[0] && <img src={photos[0]} alt="" onClick={() => setView(0)} style={{ cursor: 'zoom-in' }} />}
+          {photos.length > 0 && <button className="cover-photos" onClick={() => setView(0)}>📷 {photos.length === 1 ? 'View photo' : `View all ${photos.length} photos`}</button>}
           <button className="icon-btn" onClick={onClose} aria-label="Close" style={{ position: 'absolute', top: 16, right: 16, zIndex: 2, color: 'var(--ink)' }}><Icon name="close" /></button>
           <div>
             {item.region && <small style={{ fontWeight: 800, letterSpacing: '.08em' }}>{item.region.toUpperCase()}</small>}
@@ -189,10 +192,14 @@ export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => v
               </div>
             </div>
           )}
-          {item.photo_urls.length > 1 && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>{item.photo_urls.slice(1).map((u) => <img key={u} src={u} alt="" style={{ borderRadius: 16, height: 140, width: '100%', objectFit: 'cover' }} />)}</div>}
+          {photos.length > 1 && <div>
+            <h3 style={{ fontSize: 20, fontWeight: 800, marginBottom: 12 }}>Photos · {photos.length}</h3>
+            <div className="sheet-photos">{photos.map((u, i) => <button key={u + i} onClick={() => setView(i)} aria-label={`Open photo ${i + 1} of ${photos.length}`}><img src={u} alt="" loading="lazy" /></button>)}</div>
+          </div>}
           {item.contacts.length > 0 && <><h3 style={{ fontSize: 20, fontWeight: 800 }}>{item.kind === 'emergency' ? 'Lead members' : 'Who to contact'}</h3><Leads contacts={item.contacts} kind={item.kind} /></>}
         </div>
       </motion.aside>
+      <AnimatePresence>{view !== null && <Lightbox photos={photos} start={view} title={item.title} onClose={() => setView(null)} />}</AnimatePresence>
     </motion.div>
   )
 }
