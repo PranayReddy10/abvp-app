@@ -1933,19 +1933,7 @@ Future<void> showPersonSheet(
   String? team,
   Session? session,
 }) {
-  // Someone with an ABVP Connect account: open their full profile page.
-  if (session != null && p['member_id'] is String) {
-    return Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => MemberProfileScreen(
-          session: session,
-          memberId: p['member_id'] as String,
-          mobile: p['mobile'] as String?,
-        ),
-      ),
-    );
-  }
+  // Everyone gets this card first; members also get View profile and Follow on it.
   final m = p['mobile'] as String?;
   final rc = _roleColor(p['role'] as String?);
   return showModalBottomSheet<void>(
@@ -2087,6 +2075,7 @@ Future<void> showPersonSheet(
                       _ProfileActions(
                         session: session,
                         memberId: p['member_id'] as String,
+                        mobile: m,
                       ),
                     ],
                     if (m != null) ...[
@@ -2144,9 +2133,10 @@ Future<void> showPersonSheet(
 
 /// Follow and View profile, for people who use the app.
 class _ProfileActions extends StatefulWidget {
-  const _ProfileActions({required this.session, required this.memberId});
+  const _ProfileActions({required this.session, required this.memberId, this.mobile});
   final Session session;
   final String memberId;
+  final String? mobile;
 
   @override
   State<_ProfileActions> createState() => _ProfileActionsState();
@@ -2208,6 +2198,7 @@ class _ProfileActionsState extends State<_ProfileActions> {
                   builder: (_) => MemberProfileScreen(
                     session: widget.session,
                     memberId: widget.memberId,
+                    mobile: widget.mobile,
                   ),
                 ),
               );
