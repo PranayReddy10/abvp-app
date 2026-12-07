@@ -342,7 +342,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       'arrival' => _arrivals(items),
       'food' || 'facility' || 'office' => _filtered(items),
       'exhibit' => [ExhibitCarousel(items: items, onOpen: _open)],
-      'tourist' => [ExhibitCarousel(items: items, onOpen: _open, tall: false)],
+      'tourist' => [TouristPlaces(items: items, onOpen: _open)],
       'session' => _sessions(items),
       'emergency' => _emergency(items),
       'gallery' => _gallery(items),
@@ -2056,8 +2056,12 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                         ),
                       if (it['landmark'] != null)
                         _InfoRow(
-                          Icons.visibility_rounded,
-                          tr('d.lookFor'),
+                          it['kind'] == 'tourist'
+                              ? Icons.confirmation_number_outlined
+                              : Icons.visibility_rounded,
+                          it['kind'] == 'tourist'
+                              ? t('Entry and tickets')
+                              : tr('d.lookFor'),
                           it['landmark'] as String,
                           accent,
                           swatch: it['color'] != null ? accent : null,
@@ -2504,4 +2508,363 @@ class _VideoBg extends StatelessWidget {
       child: Icon(Icons.movie_rounded, color: Colors.white54, size: 28),
     ),
   );
+}
+
+
+/// Tourist places: the nearest one as a big photo card, then the rest. Filter by kind of place
+/// (the tags), sort nearest first or A–Z, and open directions straight from a card.
+class TouristPlaces extends StatefulWidget {
+  const TouristPlaces({super.key, required this.items, required this.onOpen});
+  final List<Json> items;
+  final void Function(Json) onOpen;
+
+  @override
+  State<TouristPlaces> createState() => _TouristPlacesState();
+}
+
+class _TouristPlacesState extends State<TouristPlaces> {
+  String? _tag;
+  bool _az = false;
+
+  static const _gold = Color(0xFFF5B83D);
+  static const _deep = Color(0xFFC07F00);
+
+  @override
+  Widget build(BuildContext context) {
+    final items = widget.items;
+    final tags = <String>{
+      for (final i in items) ...((i['tags'] as List?) ?? []).cast<String>(),
+    }.toList();
+    final list = items
+        .where(
+          (i) =>
+              _tag == null ||
+              ((i['tags'] as List?) ?? []).cast<String>().contains(_tag),
+        )
+        .toList()
+      ..sort(
+        (a, b) => _az
+            ? (a['title'] as String).compareTo(b['title'] as String)
+            : ((a['distance_km'] as num?) ?? 1e9).compareTo(
+                (b['distance_km'] as num?) ?? 1e9,
+              ),
+      );
+
+    Widget chip(String label, bool on, VoidCallback tap) => Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: ChoiceChip(
+        label: Text(label),
+        selected: on,
+        onSelected: (_) => tap(),
+        selectedColor: _gold,
+        labelStyle: TextStyle(
+          fontWeight: FontWeight.w700,
+          color: on ? Colors.white : AppColors.ink,
+        ),
+        showCheckmark: false,
+        shape: const StadiumBorder(),
+        side: BorderSide(color: on ? _gold : AppColors.line),
+        backgroundColor: Colors.white,
+      ),
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 44,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              chip('${t('All')} · ${items.length}', _tag == null, () => setState(() => _tag = null)),
+              for (final tg in tags) chip(tg, _tag == tg, () => setState(() => _tag = tg)),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                _az ? t('A–Z') : t('Nearest first'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.muted,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              style: SegmentedButton.styleFrom(
+                selectedBackgroundColor: _gold,
+                selectedForegroundColor: Colors.white,
+                visualDensity: VisualDensity.compact,
+              ),
+              segments: [
+                ButtonSegment(value: false, icon: const Icon(Icons.near_me_rounded, size: 18), label: Text(t('Near'))),
+                ButtonSegment(value: true, icon: const Icon(Icons.sort_by_alpha_rounded, size: 18), label: Text(t('A–Z'))),
+              ],
+              selected: {_az},
+              onSelectionChanged: (v) => setState(() => _az = v.first),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (var i = 0; i < list.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: FadeSlideIn(
+              index: i < 8 ? i : 8,
+              child: _TouristCard(
+                item: list[i],
+                hero: i == 0,
+                onOpen: () => widget.onOpen(list[i]),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _TouristCard extends StatelessWidget {
+  const _TouristCard({required this.item, required this.hero, required this.onOpen});
+  final Json item;
+  final bool hero;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = ((item['photo_urls'] as List?) ?? []).cast<String>();
+    final km = item['distance_km'] as num?;
+    final tags = ((item['tags'] as List?) ?? []).cast<String>();
+    final directions = (item['directions_url'] ?? item['map_url']) as String?;
+    Widget fact(IconData icon, String text) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF6E3),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 15, color: const Color(0xFF8A5A00)),
+          const SizedBox(width: 5),
+          Flexible(
+            child: Text(
+              text,
+              style: const TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFF6B4700),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(26),
+      clipBehavior: Clip.antiAlias,
+      elevation: 0,
+      child: InkWell(
+        onTap: onOpen,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              height: hero ? 240 : 190,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (photos.isNotEmpty)
+                    Image.network(
+                      photos.first,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFF5B83D)),
+                    )
+                  else
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [Color(0xFFF5B83D), Color(0xFFC07F00)],
+                        ),
+                      ),
+                      child: Center(
+                        child: Icon(Icons.temple_hindu_rounded, size: 64, color: Colors.white70),
+                      ),
+                    ),
+                  const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0.35, 1],
+                        colors: [Colors.transparent, Color(0xC7140C00)],
+                      ),
+                    ),
+                  ),
+                  if (km != null)
+                    Positioned(
+                      left: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.94),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.route_rounded, size: 14, color: Color(0xFF8A5A00)),
+                            const SizedBox(width: 4),
+                            Text(
+                              '$km km',
+                              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A5A00), fontSize: 12.5),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  if (photos.length > 1)
+                    Positioned(
+                      right: 12,
+                      top: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.black45,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          '📷 ${photos.length}',
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  Positioned(
+                    left: 16,
+                    right: 16,
+                    bottom: 14,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (hero)
+                          Text(
+                            km != null ? t('NEAREST TO THE VENUE') : t('PLACE TO VISIT'),
+                            style: const TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800),
+                          ),
+                        Text(
+                          item['title'] as String? ?? '',
+                          style: TextStyle(
+                            fontFamily: 'Anek',
+                            color: Colors.white,
+                            fontSize: hero ? 26 : 21,
+                            fontWeight: FontWeight.w800,
+                            height: 1.1,
+                          ),
+                        ),
+                        if (item['subtitle'] != null)
+                          Text(
+                            item['subtitle'] as String,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (item['travel_time'] != null)
+                        fact(Icons.schedule_rounded, '${item['travel_time']}'),
+                      if (item['timings'] != null)
+                        fact(Icons.door_front_door_outlined, '${item['timings']}'),
+                      if (item['landmark'] != null)
+                        fact(Icons.confirmation_number_outlined, '${item['landmark']}'),
+                    ],
+                  ),
+                  if (hero && item['description'] != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      item['description'] as String,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: AppColors.muted, height: 1.4),
+                    ),
+                  ],
+                  if (tags.isNotEmpty) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final tg in tags.take(4))
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: const Color(0xFFF5D58E), width: 1.5),
+                            ),
+                            child: Text(
+                              tg,
+                              style: const TextStyle(color: Color(0xFFC07F00), fontWeight: FontWeight.w700, fontSize: 12),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      if (directions != null) ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFC07F00),
+                              minimumSize: const Size(0, 44),
+                              shape: const StadiumBorder(),
+                            ),
+                            onPressed: () => openUrl(directions),
+                            icon: const Icon(Icons.directions_rounded, size: 20),
+                            label: Text(t('Directions')),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size(0, 44),
+                            shape: const StadiumBorder(),
+                            foregroundColor: AppColors.ink,
+                            side: const BorderSide(color: AppColors.line),
+                          ),
+                          onPressed: onOpen,
+                          child: Text(t('Details')),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
