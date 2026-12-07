@@ -777,13 +777,12 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .me-conf .conf-now { --conf-slot: #FFF1E3; color: var(--ink) }
 
 /* Tourist places */
-.tp { display: grid; gap: 22px }
 .tp { display: grid; gap: 18px; min-width: 0 }
 .tp-tools { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center }
 .tp-sort { display: inline-flex; background: var(--surface); border-radius: 999px; padding: 4px; box-shadow: var(--shadow) }
 .tp-sort button { border: 0; background: none; padding: 8px 14px; border-radius: 999px; font-weight: 700; color: var(--muted); cursor: pointer; font: inherit; font-size: 14px }
 .tp-sort button.on { background: linear-gradient(135deg, #F5B83D, #C07F00); color: #fff }
-.tp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 18px }
+.tp-grid { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 18px }
 .tp-card { background: var(--surface); border-radius: 28px; overflow: hidden; box-shadow: var(--shadow); cursor: pointer; display: flex; flex-direction: column; outline: none }
 .tp-card:focus-visible { box-shadow: 0 0 0 3px #F5B83D }
 .tp-photo { position: relative; height: 220px; overflow: hidden; background: linear-gradient(135deg, #F5B83D, #C07F00) }
@@ -808,11 +807,6 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .tp-empty { text-align: center; padding: 50px 20px; display: grid; gap: 8px; justify-items: center }
 .tp-empty span { font-size: 54px; width: 100px; height: 100px; border-radius: 50%; display: grid; place-items: center; background: #FFF1D6 }
 .tp-empty h3 { font-size: 22px; font-weight: 800 }
-@media (min-width: 900px) {
-  .tp-card.hero { flex-direction: row }
-  .tp-card.hero .tp-photo { flex: 1.4; height: auto; min-height: 340px }
-  .tp-card.hero .tp-body { flex: 1; padding: 26px }
-}
 
 /* Every photo of a place, tap to open full screen */
 .cover-photos { position: absolute !important; top: 16px; left: 16px; z-index: 2 !important; border: 0; border-radius: 999px; padding: 7px 14px; background: rgba(0,0,0,.6); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; backdrop-filter: blur(4px) }
