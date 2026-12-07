@@ -51,7 +51,7 @@ export default function Lightbox({ photos, start, title, onClose }: { photos: st
         <span>{i + 1} / {n}</span>
         <div style={{ display: 'flex', gap: 8 }}>
           <button className="btn sm" onClick={download} disabled={saving} style={{ background: '#fff', color: 'var(--ink)' }}><Icon name="download" size={16} /> {saving ? 'Saving…' : 'Download'}</button>
-          <button className="icon-btn" aria-label="Close" onClick={onClose}><Icon name="close" /></button>
+          <button className="icon-btn gal-close" aria-label="Close" title="Close (Esc)" onClick={onClose}><Icon name="close" /></button>
         </div>
       </div>
       <AnimatePresence initial={false} custom={dir} mode="popLayout">
