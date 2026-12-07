@@ -3316,6 +3316,8 @@ class _PersonCard extends StatelessWidget {
                             side: const BorderSide(color: AppColors.line),
                             shape: const StadiumBorder(),
                             padding: const EdgeInsets.symmetric(horizontal: 14),
+                            // The theme makes buttons full width; in a row that breaks the layout.
+                            minimumSize: const Size(0, 36),
                           ),
                           child: Text(t('Following ✓')),
                         )
@@ -3325,6 +3327,7 @@ class _PersonCard extends StatelessWidget {
                             backgroundColor: AppColors.saffron,
                             shape: const StadiumBorder(),
                             padding: const EdgeInsets.symmetric(horizontal: 18),
+                            minimumSize: const Size(0, 36),
                           ),
                           child: Text(t('Follow')),
                         ),

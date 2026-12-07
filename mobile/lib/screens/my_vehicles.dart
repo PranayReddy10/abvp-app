@@ -281,10 +281,13 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                         const SizedBox(width: 4),
                         p['picked_up'] == true
                             ? OutlinedButton(
+                                // Not full width (the theme's default) – it sits in a row.
+                                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
                                 onPressed: _busy == p['id'] ? null : () => _mark(p),
                                 child: Text('✓ ${t('Picked up')}'),
                               )
                             : FilledButton(
+                                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
                                 onPressed: _busy == p['id'] ? null : () => _mark(p),
                                 child: Text(t('Picked up')),
                               ),
