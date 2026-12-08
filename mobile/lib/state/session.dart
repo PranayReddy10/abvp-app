@@ -66,13 +66,19 @@ class Session extends ChangeNotifier {
     try {
       final o = await api.get('/auth/options') as Map<String, dynamic>;
       otpEnabled = o['otp'] != false;
-      googleEnabled = o['google'] == true;
+      googleWebClientId = o['google_web_client_id'] as String?;
+      googleIosClientId = o['google_ios_client_id'] as String?;
+      // On iPhone Google needs its own client ID (and the matching URL scheme in
+      // ios/Flutter/Google.xcconfig); without it the button would only show an error.
+      googleEnabled =
+          o['google'] == true &&
+          (kIsWeb ||
+              defaultTargetPlatform != TargetPlatform.iOS ||
+              (googleIosClientId ?? '').isNotEmpty);
       appleEnabled = o['apple'] == true;
       final reset = o['password_reset'];
       passwordResetEnabled =
           reset is Map && (reset['sms'] == true || reset['email'] == true);
-      googleWebClientId = o['google_web_client_id'] as String?;
-      googleIosClientId = o['google_ios_client_id'] as String?;
       notifyListeners();
     } catch (_) {
       // Offline or older server: keep codes on.
