@@ -1,0 +1,6 @@
+// Google sign-in on iPhone. Paste the start of the iOS OAuth client ID here, without
+// ".apps.googleusercontent.com". For 1234567890-abc123.apps.googleusercontent.com write:
+//   GOOGLE_IOS_CLIENT = 1234567890-abc123
+// Put the full ID in the admin panel too (Settings > Google sign-in > iOS client ID): the two must match.
+// Left empty, the app hides the Google button on iPhone.
+GOOGLE_IOS_CLIENT =
