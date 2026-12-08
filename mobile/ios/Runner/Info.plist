@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Only when you choose to share your location with event coordinators, for the time you pick.</string>
+	<string>ABVP Connect uses your location to show the conference help desk nearest to you, and – only when you choose – to share your location with event coordinators for the time you pick.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take your membership photo.</string>
+	<string>ABVP Connect uses the camera to take your profile photo and photos for posts and activity reports.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Save conference gallery photos to your Photos.</string>
+	<string>ABVP Connect saves conference gallery photos you download to your Photos.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose your membership photo.</string>
+	<string>ABVP Connect needs your photos to choose a profile photo and pictures for posts and activity reports.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
