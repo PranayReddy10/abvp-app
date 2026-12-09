@@ -74,6 +74,10 @@ class ModerationController extends Controller
             'restore', 'approve' => $post->forceFill(['hidden_at' => null, 'hidden_by' => null, 'hidden_reason' => null, 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []) + (Post::canReject() ? ['rejected_at' => null] : []))->save(),
             'dismiss' => $post->forceFill(['reviewed_at' => now()])->save(),
         };
+        // A post that waited for approval goes live now: it appears at the top of the feed.
+        if ($wasPending && in_array($data['action'], ['approve', 'restore'], true) && Post::hasPublishedAt()) {
+            $post->markPublished();
+        }
         if ($data['action'] === 'hide') {
             AppNotification::sendMany([$post->user_id], 'post_hidden', $wasPending ? 'Your post was not approved' : 'One of your posts was hidden', $data['reason'], ['post_id' => $post->id]);
         }

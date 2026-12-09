@@ -16,6 +16,11 @@ class Post extends Model
 
     protected static function booted(): void
     {
+        static::created(function (Post $post) {
+            if (self::hasPublishedAt()) {
+                $post->markPublished();
+            }
+        });
         // A deleted post takes its photos and video files with it.
         static::deleted(function (Post $post) {
             $files = [...($post->photos ?? []), ...collect($post->videos ?? [])->pluck('path')->filter()->all()];
@@ -48,7 +53,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime'];
+        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     public function author(): BelongsTo
@@ -107,6 +112,43 @@ class Post extends Model
             $this->hidden_by !== null => 'hidden',
             default => 'review',
         };
+    }
+
+    /** Whether posts.published_at / feed_seq exist (the 2026_12_10 migration has run). */
+    public static function hasPublishedAt(): bool
+    {
+        return self::$hasPublished ??= \Illuminate\Support\Facades\Schema::hasColumn('posts', 'feed_seq');
+    }
+
+    private static ?bool $hasPublished = null;
+
+    /** Goes live now: newest in the feed (used when a post is created and when an admin approves it). */
+    public function markPublished(): void
+    {
+        $at = now();
+        $this->forceFill(['published_at' => $at, 'feed_seq' => $at->getTimestampMs() * 1000 + $this->id % 1000])->saveQuietly();
+    }
+
+    /** When it went live: approval time for posts that waited, otherwise when it was written. */
+    public function shownAt(): \Illuminate\Support\Carbon
+    {
+        return $this->published_at ?? $this->created_at;
+    }
+
+    /** Newest first by when posts went live; `before` is the cursor from the previous page. */
+    public function scopeNewestFirst(Builder $q, ?int $before = null): Builder
+    {
+        if (! self::hasPublishedAt()) {
+            return $q->when($before, fn ($w) => $w->where('id', '<', $before))->latest('id');
+        }
+
+        return $q->when($before, fn ($w) => $w->where('feed_seq', '<', $before))->orderByDesc('feed_seq')->orderByDesc('id');
+    }
+
+    /** The cursor for the page after this post. */
+    public function cursor(): int
+    {
+        return self::hasPublishedAt() && $this->feed_seq ? (int) $this->feed_seq : $this->id;
     }
 
     public static function canHoldForApproval(): bool

@@ -73,10 +73,10 @@ class PublicCommunityController extends Controller
         $profile = $this->profile($memberId);
         $posts = self::publicPosts()->where('user_id', $profile->user_id)
             ->where(fn ($q) => $q->whereNull('repost_of_id')->orWhereNotNull('body')) // own posts, not plain reposts
-            ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))
-            ->with('author.profile.orgUnit', 'original.author.profile')->latest('id')->limit(24)->get();
+            ->newestFirst($request->integer('before') ?: null)
+            ->with('author.profile.orgUnit', 'original.author.profile')->limit(24)->get();
 
-        return $this->ok($posts->map(fn (Post $p) => $this->present($p))->values(), meta: ['next_before' => $posts->count() === 24 ? $posts->last()->id : null]);
+        return $this->ok($posts->map(fn (Post $p) => $this->present($p))->values(), meta: ['next_before' => $posts->count() === 24 ? $posts->last()->cursor() : null]);
     }
 
     /** Public post and profile addresses for the website's sitemap. */
@@ -119,7 +119,7 @@ class PublicCommunityController extends Controller
             'likes' => $p->likes_count,
             'comments' => $p->comments_count,
             'reposts' => $p->reposts_count,
-            'at' => $p->created_at->toIso8601String(),
+            'at' => $p->shownAt()->toIso8601String(),
             'share_url' => ShareController::SITE.'/community/post/'.$p->id,
         ];
         $orig = $p->original;

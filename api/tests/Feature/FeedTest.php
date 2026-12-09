@@ -328,6 +328,8 @@ class FeedTest extends TestCase
         // An admin's own post goes live straight away.
         $this->createPost($admin, ['body' => 'Welcome to the conference'])->assertCreated()->assertJsonPath('data.pending', false);
 
+        $this->travel(2)->hours(); // approved later than the admin's post was written
+
         Sanctum::actingAs($admin);
         $this->getJson('/api/v1/admin/moderation/settings')->assertJsonPath('data.pending', 1);
         $this->getJson('/api/v1/admin/moderation?status=pending')->assertJsonCount(1, 'data')->assertJsonPath('data.0.pending', true);
@@ -335,7 +337,9 @@ class FeedTest extends TestCase
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_approved')->count());
 
         Sanctum::actingAs($reader);
-        $this->getJson('/api/v1/feed')->assertJsonCount(2, 'data');
+        // Approved just now, so it is the newest post – at the top, with the approval time.
+        $feed = $this->getJson('/api/v1/feed')->assertJsonCount(2, 'data')->assertJsonPath('data.0.id', $id);
+        $this->assertSame(now()->toIso8601String(), $feed->json('data.0.at'));
 
         // Not approving: the author sees "Not approved" with the reason; admins find it under Not approved.
         Sanctum::actingAs($admin);

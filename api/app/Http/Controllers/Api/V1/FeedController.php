@@ -33,7 +33,7 @@ class FeedController extends Controller
         ]);
         $viewer = $this->member($request);
 
-        $q = Post::visibleTo($viewer)->latest('id');
+        $q = Post::visibleTo($viewer)->newestFirst($data['before'] ?? null);
         if ($request->boolean('videos')) {
             $q->where('videos', 'like', '%"path"%');
         }
@@ -43,23 +43,19 @@ class FeedController extends Controller
         if (! empty($data['tag'])) {
             $q->whereIn('id', DB::table('post_tags')->where('tag', mb_strtolower(ltrim($data['tag'], '#')))->select('post_id'));
         }
-        if (! empty($data['before'])) {
-            $q->where('id', '<', $data['before']);
-        }
 
         $posts = $q->limit(20)->get();
 
-        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->id : null]);
+        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->cursor() : null]);
     }
 
     public function memberPosts(Request $request, string $memberId)
     {
         $viewer = $this->member($request);
         $userId = MemberProfile::where('member_id', $memberId)->value('user_id') ?? abort(404);
-        $posts = Post::visibleTo($viewer)->where('user_id', $userId)->latest('id')
-            ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))->limit(20)->get();
+        $posts = Post::visibleTo($viewer)->where('user_id', $userId)->newestFirst($request->integer('before') ?: null)->limit(20)->get();
 
-        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->id : null]);
+        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->cursor() : null]);
     }
 
     public function store(Request $request)
@@ -455,7 +451,7 @@ class FeedController extends Controller
                 // live | pending | rejected | hidden | review – the reason only for the author.
                 'status' => $p->status(),
                 'status_reason' => $p->user_id === $viewer->id && $p->hidden_at !== null ? $p->hidden_reason : null,
-                'at' => $p->created_at->toIso8601String(),
+                'at' => $p->shownAt()->toIso8601String(),
             ];
         };
 
