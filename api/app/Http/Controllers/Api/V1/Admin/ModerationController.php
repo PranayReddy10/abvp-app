@@ -69,13 +69,15 @@ class ModerationController extends Controller
         }
 
         $wasPending = Post::canHoldForApproval() && $post->pending_at !== null;
+        // Never shown to anyone yet: waiting for approval, or marked "Not approved" earlier.
+        $neverLive = $wasPending || (Post::canReject() && $post->rejected_at !== null);
         match ($data['action']) {
             'hide' => $post->forceFill(['hidden_at' => now(), 'hidden_by' => $request->user()->id, 'hidden_reason' => $data['reason'], 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []) + ($wasPending && Post::canReject() ? ['rejected_at' => now()] : []))->save(),
             'restore', 'approve' => $post->forceFill(['hidden_at' => null, 'hidden_by' => null, 'hidden_reason' => null, 'reviewed_at' => now()] + ($wasPending ? ['pending_at' => null] : []) + (Post::canReject() ? ['rejected_at' => null] : []))->save(),
             'dismiss' => $post->forceFill(['reviewed_at' => now()])->save(),
         };
-        // A post that waited for approval goes live now: it appears at the top of the feed.
-        if ($wasPending && in_array($data['action'], ['approve', 'restore'], true) && Post::hasPublishedAt()) {
+        // A post that was never live (waiting, or not approved before) goes live now: top of the feed, with the approval time.
+        if ($neverLive && in_array($data['action'], ['approve', 'restore'], true) && Post::hasPublishedAt()) {
             $post->markPublished();
         }
         if ($data['action'] === 'hide') {

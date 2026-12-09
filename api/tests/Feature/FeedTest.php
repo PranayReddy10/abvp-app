@@ -348,6 +348,7 @@ class FeedTest extends TestCase
         Sanctum::actingAs($admin);
         $this->postJson("/api/v1/admin/moderation/posts/$no", ['action' => 'hide', 'reason' => 'No selling, please'])->assertOk();
         $this->getJson('/api/v1/admin/moderation?status=rejected')->assertJsonCount(1, 'data')->assertJsonPath('data.0.status', 'rejected');
+
         $this->getJson('/api/v1/admin/moderation?status=hidden')->assertJsonCount(0, 'data');
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_hidden')->where('title', 'Your post was not approved')->count());
         Sanctum::actingAs($author);
@@ -356,6 +357,13 @@ class FeedTest extends TestCase
         $this->assertSame('No selling, please', $mine['status_reason']);
         Sanctum::actingAs($reader);
         $this->assertNull(collect($this->getJson('/api/v1/feed')->json('data'))->firstWhere('id', $no));
+
+        // Approving it after all: it goes live now, at the top of the feed with the approval time.
+        Sanctum::actingAs($admin);
+        $this->travel(3)->hours();
+        $this->postJson("/api/v1/admin/moderation/posts/$no", ['action' => 'approve'])->assertJsonPath('data.hidden', false);
+        Sanctum::actingAs($reader);
+        $this->getJson('/api/v1/feed')->assertJsonPath('data.0.id', $no)->assertJsonPath('data.0.at', now()->toIso8601String());
 
         // Switched off: posts go live again.
         Sanctum::actingAs($admin);
