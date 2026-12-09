@@ -211,6 +211,9 @@ Route::prefix('v1')->group(function () {
         Route::delete('comments/{comment}', [FeedController::class, 'deleteComment']);
         Route::post('posts/{id}/report', [FeedController::class, 'report'])->whereNumber('id');
         Route::post('members/{memberId}/follow', [FeedController::class, 'follow']);
+        Route::post('members/{memberId}/block', [FeedController::class, 'block']);
+        Route::delete('members/{memberId}/block', [FeedController::class, 'unblock']);
+        Route::get('me/blocked', [FeedController::class, 'blocked']);
         Route::get('members/{memberId}/posts', [FeedController::class, 'memberPosts']);
         Route::get('members/{memberId}/{list}', [FeedController::class, 'people'])->whereIn('list', ['followers', 'following']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);

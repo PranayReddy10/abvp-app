@@ -169,6 +169,51 @@ class FeedTest extends TestCase
         $this->deleteJson("/api/v1/posts/$id")->assertOk();
     }
 
+    public function test_blocking_hides_posts_and_comments_both_ways_and_ends_follows(): void
+    {
+        $a = $this->member('Anusha');
+        $b = $this->member('Ravi');
+        $c = $this->member('Kiran');
+        $postA = $this->createPost($a, ['body' => 'Rally on Monday'])->json('data.id');
+        $postB = $this->createPost($b, ['body' => 'Something rude'])->json('data.id');
+        Sanctum::actingAs($b);
+        $this->postJson("/api/v1/posts/$postA/comments", ['body' => 'Rude comment'])->assertCreated();
+        $this->postJson('/api/v1/members/M1/follow')->assertJsonPath('data.following', true);
+        Sanctum::actingAs($c);
+        $this->postJson("/api/v1/posts/$postA/comments", ['body' => 'Nice'])->assertCreated();
+
+        Sanctum::actingAs($c);
+        $quote = $this->post('/api/v1/posts', ['repost_of_id' => $postB, 'body' => 'Look at this', 'audience' => 'members'], ['Accept' => 'application/json'])->json('data.id');
+
+        // Anusha blocks Ravi.
+        Sanctum::actingAs($a);
+        $this->postJson('/api/v1/members/M2/block')->assertJsonPath('data.blocked', true);
+        $this->postJson('/api/v1/members/M2/block')->assertOk(); // twice is fine
+        $this->assertDatabaseMissing('follows', ['follower_id' => $b->id, 'followee_id' => $a->id]);
+        $ids = collect($this->getJson('/api/v1/feed')->json('data'))->pluck('id');
+        $this->assertTrue($ids->contains($postA));
+        $this->assertFalse($ids->contains($postB));
+        $this->assertFalse($ids->contains($quote)); // reposts of his posts go too
+        $this->getJson("/api/v1/posts/$postB")->assertNotFound();
+        $this->getJson("/api/v1/posts/$postA")->assertJsonCount(1, 'data.replies')->assertJsonPath('data.replies.0.body', 'Nice');
+        $this->getJson('/api/v1/members/M2')->assertJsonPath('data.social.is_blocked', true);
+        $this->getJson('/api/v1/me/blocked')->assertJsonCount(1, 'data')->assertJsonPath('data.0.member_id', 'M2');
+        $this->postJson('/api/v1/members/M2/follow')->assertStatus(403);
+        $this->postJson('/api/v1/members/M1/block')->assertStatus(422);
+
+        // And Ravi no longer sees Anusha's posts or can follow her.
+        Sanctum::actingAs($b);
+        $this->assertFalse(collect($this->getJson('/api/v1/feed')->json('data'))->pluck('id')->contains($postA));
+        $this->postJson("/api/v1/posts/$postA/comments", ['body' => 'Again'])->assertNotFound();
+        $this->postJson('/api/v1/members/M1/follow')->assertStatus(403);
+
+        // Unblocking brings everything back.
+        Sanctum::actingAs($a);
+        $this->deleteJson('/api/v1/members/M2/block')->assertJsonPath('data.blocked', false);
+        $this->getJson("/api/v1/posts/$postB")->assertOk();
+        $this->getJson('/api/v1/me/blocked')->assertJsonCount(0, 'data');
+    }
+
     public function test_reports_auto_hide_and_admins_in_scope_moderate(): void
     {
         $author = $this->member('Troll');

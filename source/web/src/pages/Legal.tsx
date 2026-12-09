@@ -110,7 +110,9 @@ export function Terms() {
         <li>Post only what you have the right to share. You keep ownership of your posts and photos; you allow us to show them in ABVP Connect.</li>
         <li>Do not post anything that is abusive, hateful, sexual, violent, false or misleading, an advertisement or spam, or that shares someone else’s personal details without permission.</li>
         <li>Never post anything that sexually exploits or endangers children. We remove it, close the account and report it to the authorities.</li>
-        <li>Anyone can report a post. Admins may hide posts, require approval before posts appear, and block accounts that break these rules.</li>
+        <li><b>There is no tolerance for objectionable content or abusive users.</b> Anyone breaking these rules loses their posts and, for serious or repeated cases, their account.</li>
+        <li>Anyone can report a post, and you can block any member: you will no longer see their posts or comments, and they will not see yours. Unblock them any time in Settings → Blocked members.</li>
+        <li>We review reports within 24 hours, remove content that breaks these rules and block the account of whoever posted it. Admins may also require approval before posts appear.</li>
       </ul>
       <h2>3. Events and the conference guide</h2>
       <p>Event details, stays, transport and contacts are given in good faith and can change. Always follow the instructions of the event team on the day. In an emergency call 108 or 112.</p>

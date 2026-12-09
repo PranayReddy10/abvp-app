@@ -120,11 +120,27 @@ class Post extends Model
         $ancestors = $unit ? array_values(array_filter(explode('/', $unit->path))) : [];
         $vibhags = $viewer->vibhags()->pluck('vibhags.id')->all();
 
+        $blocked = self::blockedIdsFor($viewer);
+        if ($blocked) {
+            // Nothing from people the viewer has blocked (or who blocked the viewer), nor reposts of their posts.
+            $q->whereNotIn('user_id', $blocked)
+                ->where(fn ($w) => $w->whereNull('repost_of_id')
+                    ->orWhereNotIn('repost_of_id', self::query()->withoutGlobalScopes()->whereIn('user_id', $blocked)->select('id')));
+        }
+
         return $q->where(fn ($w) => $w->whereNull('hidden_at')->orWhere('user_id', $viewer->id))
             ->where(fn ($w) => $w->where('user_id', $viewer->id)
                 ->orWhere('audience', 'members')
                 ->orWhere(fn ($a) => $a->where('audience', 'area')->whereIn('org_unit_id', $ancestors))
                 ->orWhere(fn ($a) => $a->where('audience', 'vibhag')->whereIn('vibhag_id', $vibhags)));
+    }
+
+    /** Everyone the user has blocked or been blocked by – their content is hidden both ways. */
+    public static function blockedIdsFor(User $user): array
+    {
+        return \Illuminate\Support\Facades\DB::table('user_blocks')->where('blocker_id', $user->id)->pluck('blocked_id')
+            ->merge(\Illuminate\Support\Facades\DB::table('user_blocks')->where('blocked_id', $user->id)->pluck('blocker_id'))
+            ->unique()->values()->all();
     }
 
     /** Lower-case #tags in the text, letters/digits/underscore, Indic scripts included. */

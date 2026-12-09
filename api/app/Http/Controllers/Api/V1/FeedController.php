@@ -154,7 +154,8 @@ class FeedController extends Controller
     {
         $viewer = $this->member($request);
         $post = Post::visibleTo($viewer)->findOrFail($id);
-        $comments = PostComment::where('post_id', $post->id)->with('author.profile')->orderBy('id')->limit(200)->get();
+        $comments = PostComment::where('post_id', $post->id)->whereNotIn('user_id', Post::blockedIdsFor($viewer))
+            ->with('author.profile')->orderBy('id')->limit(200)->get();
 
         return $this->ok($this->present(new \Illuminate\Database\Eloquent\Collection([$post]), $viewer)[0] + [
             'replies' => $comments->map(fn ($c) => [
@@ -273,6 +274,9 @@ class FeedController extends Controller
         if ($target->id === $viewer->id) {
             throw new ApiException('SELF_FOLLOW', 'You cannot follow yourself.');
         }
+        if (self::blockedBetween($viewer->id, $target->id)) {
+            throw new ApiException('BLOCKED', 'You cannot follow this person.', 403);
+        }
 
         $deleted = DB::table('follows')->where('follower_id', $viewer->id)->where('followee_id', $target->id)->delete();
         if (! $deleted) {
@@ -281,6 +285,53 @@ class FeedController extends Controller
         }
 
         return $this->ok(['following' => ! $deleted, 'followers' => DB::table('follows')->where('followee_id', $target->id)->count()]);
+    }
+
+    /**
+     * Block a member: their posts and comments disappear for you (and yours for them),
+     * neither of you can follow the other, and existing follows both ways are removed.
+     */
+    public function block(Request $request, string $memberId)
+    {
+        $viewer = $this->member($request);
+        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        if ($target->id === $viewer->id) {
+            throw new ApiException('SELF_BLOCK', 'You cannot block yourself.');
+        }
+        DB::transaction(function () use ($viewer, $target) {
+            DB::table('user_blocks')->insertOrIgnore(['blocker_id' => $viewer->id, 'blocked_id' => $target->id, 'created_at' => now()]);
+            DB::table('follows')->where(fn ($q) => $q->where('follower_id', $viewer->id)->where('followee_id', $target->id))
+                ->orWhere(fn ($q) => $q->where('follower_id', $target->id)->where('followee_id', $viewer->id))->delete();
+        });
+
+        return $this->ok(['blocked' => true]);
+    }
+
+    public function unblock(Request $request, string $memberId)
+    {
+        $viewer = $this->member($request);
+        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        DB::table('user_blocks')->where('blocker_id', $viewer->id)->where('blocked_id', $target->id)->delete();
+
+        return $this->ok(['blocked' => false]);
+    }
+
+    /** People I have blocked, newest first – so I can unblock them from Settings. */
+    public function blocked(Request $request)
+    {
+        $viewer = $this->member($request);
+        $rows = DB::table('user_blocks')->where('blocker_id', $viewer->id)->latest('created_at')->get();
+        $users = User::with('profile.orgUnit')->whereIn('id', $rows->pluck('blocked_id'))->get()->keyBy('id');
+
+        return $this->ok($rows->map(fn ($r) => isset($users[$r->blocked_id]) && $users[$r->blocked_id]->profile?->member_id
+            ? $this->person($users[$r->blocked_id]) + ['blocked_at' => \Illuminate\Support\Carbon::parse($r->created_at)->toIso8601String()]
+            : null)->filter()->values());
+    }
+
+    public static function blockedBetween(int $a, int $b): bool
+    {
+        return DB::table('user_blocks')->where(fn ($q) => $q->where('blocker_id', $a)->where('blocked_id', $b))
+            ->orWhere(fn ($q) => $q->where('blocker_id', $b)->where('blocked_id', $a))->exists();
     }
 
     /**
@@ -337,6 +388,7 @@ class FeedController extends Controller
             'followers' => DB::table('follows')->where('followee_id', $user->id)->count(),
             'following' => DB::table('follows')->where('follower_id', $user->id)->count(),
             'is_following' => $viewer ? DB::table('follows')->where('follower_id', $viewer->id)->where('followee_id', $user->id)->exists() : false,
+            'is_blocked' => $viewer ? DB::table('user_blocks')->where('blocker_id', $viewer->id)->where('blocked_id', $user->id)->exists() : false,
         ];
     }
 
