@@ -2,6 +2,10 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>ABVP Connect uses your location only while you are using the app: to show the conference help desk nearest to you, and – only when you choose – to share your location with event coordinators for the time you pick. It does not track you in the background.</string>
+	<key>NSLocationAlwaysUsageDescription</key>
+	<string>ABVP Connect uses your location only while you are using the app: to show the conference help desk nearest to you, and – only when you choose – to share your location with event coordinators for the time you pick. It does not track you in the background.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>ABVP Connect uses your location to show the conference help desk nearest to you, and – only when you choose – to share your location with event coordinators for the time you pick.</string>
 	<key>NSCameraUsageDescription</key>
