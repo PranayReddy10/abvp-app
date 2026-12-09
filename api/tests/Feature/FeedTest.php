@@ -94,6 +94,24 @@ class FeedTest extends TestCase
         Storage::disk('local')->assertMissing($path);
     }
 
+    public function test_reels_list_only_uploaded_videos_and_say_if_you_follow_the_author(): void
+    {
+        $a = $this->member('Anusha');
+        $b = $this->member('Ravi', 'Kakatiya University');
+        $clip = $this->createPost($a, ['body' => 'Rally'], ['video' => UploadedFile::fake()->create('rally.mp4', 200, 'video/mp4')])->assertCreated()->json('data.id');
+        $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertCreated();
+        $this->createPost($a, ['body' => 'Just text'])->assertCreated();
+
+        Sanctum::actingAs($b);
+        $reels = $this->getJson('/api/v1/feed?videos=1')->assertOk()->json('data');
+        $this->assertSame([$clip], array_column($reels, 'id'));
+        $this->assertFalse($reels[0]['following_author']);
+        $this->assertCount(3, $this->getJson('/api/v1/feed')->json('data'));
+
+        $this->postJson('/api/v1/members/'.$a->profile->member_id.'/follow')->assertOk();
+        $this->assertTrue($this->getJson('/api/v1/feed?videos=1')->json('data.0.following_author'));
+    }
+
     public function test_audience_limits_who_sees_a_post(): void
     {
         $hyd = $this->member('Anusha');

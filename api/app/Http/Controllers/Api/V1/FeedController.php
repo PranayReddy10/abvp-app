@@ -28,10 +28,15 @@ class FeedController extends Controller
             'tab' => ['nullable', 'in:for_you,following'],
             'tag' => ['nullable', 'string', 'max:40'],
             'before' => ['nullable', 'integer'],
+            // Reels: only posts with an uploaded video file (not YouTube or plain links).
+            'videos' => ['nullable', 'boolean'],
         ]);
         $viewer = $this->member($request);
 
         $q = Post::visibleTo($viewer)->latest('id');
+        if ($request->boolean('videos')) {
+            $q->where('videos', 'like', '%"path"%');
+        }
         if (($data['tab'] ?? 'for_you') === 'following') {
             $q->whereIn('user_id', DB::table('follows')->where('follower_id', $viewer->id)->select('followee_id'));
         }
@@ -371,8 +376,10 @@ class FeedController extends Controller
         $ids = $posts->pluck('id')->merge($posts->pluck('repost_of_id')->filter());
         $liked = DB::table('post_likes')->where('user_id', $viewer->id)->whereIn('post_id', $ids)->pluck('post_id')->flip();
         $reposted = Post::where('user_id', $viewer->id)->whereIn('repost_of_id', $ids)->pluck('repost_of_id')->flip();
+        $authors = $posts->pluck('user_id')->merge($posts->pluck('original.user_id')->filter())->unique();
+        $iFollow = DB::table('follows')->where('follower_id', $viewer->id)->whereIn('followee_id', $authors)->pluck('followee_id')->flip();
 
-        $one = function (Post $p) use ($viewer, $liked, $reposted) {
+        $one = function (Post $p) use ($viewer, $liked, $reposted, $iFollow) {
             return [
                 'id' => $p->id,
                 'author' => $this->person($p->author),
@@ -389,6 +396,8 @@ class FeedController extends Controller
                 'liked' => $liked->has($p->id),
                 'reposted' => $reposted->has($p->id),
                 'is_mine' => $p->user_id === $viewer->id,
+                // For the Follow button on reels.
+                'following_author' => $iFollow->has($p->user_id),
                 'hidden' => $p->hidden_at !== null,
                 'pending' => $p->pending_at !== null && $p->hidden_at !== null,
                 // live | pending | rejected | hidden | review – the reason only for the author.
