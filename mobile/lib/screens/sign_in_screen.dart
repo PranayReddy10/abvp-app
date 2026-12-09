@@ -74,8 +74,10 @@ class _SignInScreenState extends State<SignInScreen>
   void _onSession() {
     if (!mounted) return;
     // Options can arrive after the screen opens: redraw for the buttons they switch on.
+    final toPassword = !widget.session.otpEnabled && _mode == 'code';
+    if (toPassword) FocusManager.instance.primaryFocus?.unfocus();
     setState(() {
-      if (!widget.session.otpEnabled && _mode == 'code') _mode = 'password';
+      if (toPassword) _mode = 'password';
     });
   }
 
@@ -300,9 +302,15 @@ class _SignInScreenState extends State<SignInScreen>
             child: FadeSlideIn(
               index: 2,
               child: AnimatedSwitcher(
+                // The form sliding out lets go of the keyboard at once, so two
+                // text fields never hold it together.
                 layoutBuilder: (current, previous) => Stack(
                   alignment: Alignment.topCenter,
-                  children: [...previous, ?current],
+                  children: [
+                    for (final p in previous)
+                      ExcludeFocus(child: IgnorePointer(child: p)),
+                    ?current,
+                  ],
                 ),
                 duration: const Duration(milliseconds: 280),
                 transitionBuilder: (child, a) => FadeTransition(
@@ -385,6 +393,7 @@ class _SignInScreenState extends State<SignInScreen>
             ? null
             : () => _run(() async {
                 final masked = await widget.session.sendOtp(_mobile.text);
+                FocusManager.instance.primaryFocus?.unfocus();
                 setState(() => _sentTo = masked);
               }),
         child: Text(_busy ? tr('signin.sending') : tr('signin.send')),
@@ -447,6 +456,7 @@ class _SignInScreenState extends State<SignInScreen>
       ],
       selected: {_mode == 'create' ? 'password' : _mode},
       onSelectionChanged: (v) => setState(() {
+        FocusManager.instance.primaryFocus?.unfocus();
         _mode = v.first;
         _error = null;
       }),
@@ -601,6 +611,7 @@ class _SignInScreenState extends State<SignInScreen>
         if (!widget.session.otpEnabled)
           TextButton(
             onPressed: () => setState(() {
+              FocusManager.instance.primaryFocus?.unfocus();
               _mode = creating ? 'password' : 'create';
               _error = null;
             }),
@@ -714,6 +725,7 @@ class _SignInScreenState extends State<SignInScreen>
       ),
       TextButton(
         onPressed: () => setState(() {
+          FocusManager.instance.primaryFocus?.unfocus();
           _sentTo = null;
           _code.clear();
           _error = null;
