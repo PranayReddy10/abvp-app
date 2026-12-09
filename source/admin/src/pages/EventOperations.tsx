@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api, ApiError, qs } from '../api'
 import { downloadCsv, Split } from '../components/charts'
 import { VerifiedBadge } from '../components/icons'
@@ -9,10 +9,6 @@ import { useFetch } from '../useFetch'
 interface Duty {
   id: number; title: string; location: string | null; starts_at: string; ends_at: string; status: string; status_note: string | null
   team: { id: number; name: string } | null; assignee: { name: string | null; member_id: string | null; verified?: boolean }; assignee_phone?: string | null; report_to: { name: string } | null
-}
-interface Help {
-  id: number; category: string; category_label: string; message: string; location: string | null; status: string; raised_by: string
-  raiser_mobile: string | null; raiser_email?: string | null; guest?: boolean; at: string; waiting_minutes: number | null; replies: { by: string; from_team: boolean; body: string; at: string }[]
 }
 interface Clash { name: string; duty: string; event: string; starts_at: string; ends_at: string }
 
@@ -232,63 +228,6 @@ export function DutiesTab({ id, title, startsAt }: { id: number; title: string; 
         </form>
       </div>
     </>
-  )
-}
-
-export function HelpTab({ id }: { id: number }) {
-  const [status, setStatus] = useState('')
-  const { data, reload, error } = useFetch<Help[]>(`/admin/events/${id}/help${qs({ status })}`)
-  const [reply, setReply] = useState<Record<number, string>>({})
-  const [err, setErr] = useState<unknown>(null)
-
-  // Chats arrive while the desk watches: refresh every 10 seconds.
-  useEffect(() => {
-    const t = window.setInterval(reload, 10000)
-    return () => window.clearInterval(t)
-  }, [reload])
-
-  async function send(h: Help) {
-    try { await api.post(`/help/${h.id}/reply`, { body: reply[h.id] }); setReply({ ...reply, [h.id]: '' }); reload() } catch (x) { setErr(x) }
-  }
-  async function setHelpStatus(h: Help, s: string) {
-    try { await api.patch(`/admin/events/${id}/help/${h.id}`, { status: s }); reload() } catch (x) { setErr(x) }
-  }
-
-  return (
-    <section className="card">
-      <div className="page-head"><div><h3>Help desk</h3><p className="sub muted" style={{ margin: 0, fontSize: 13 }}>Tickets and chats from delegates. Updates every 10 seconds.</p></div>
-        <div className="chips">{[['', 'All'], ['open', 'New'], ['in_progress', 'Being handled'], ['resolved', 'Resolved']].map(([k, l]) => <button key={k} className={`chip ${status === k ? 'on' : ''}`} onClick={() => setStatus(k)}>{l}</button>)}</div>
-      </div>
-      <ErrorBox error={error ?? err} />
-      {data?.length === 0 && <Empty>No help requests.</Empty>}
-      <div className="feed">
-        {data?.map((h) => (
-          <div className="post" key={h.id} style={h.category === 'medical' && h.status !== 'resolved' ? { borderColor: 'var(--bad)', boxShadow: 'inset 3px 0 0 var(--bad)' } : undefined}>
-            <div className="page-head">
-              <div><span className={`pill ${h.category === 'medical' ? 'bad' : 'mute'}`}>{h.category_label}</span> <b style={{ marginLeft: 6 }}>{h.raised_by}</b>{h.guest && <span className="pill warn" style={{ marginLeft: 6 }} title="Raised without signing in – call them back">No account</span>} {h.raiser_mobile && <a className="mono" href={`tel:${h.raiser_mobile}`}>{h.raiser_mobile}</a>}{h.raiser_email && <a className="muted" href={`mailto:${h.raiser_email}`} style={{ marginLeft: 8, fontSize: 13 }}>{h.raiser_email}</a>}</div>
-              <span className="muted" style={{ fontSize: 12 }}>{fmtTime(h.at)}{h.waiting_minutes !== null ? ` · waiting ${h.waiting_minutes} min` : ''}</span>
-            </div>
-            <div className="chat">
-              <div className="bubble them"><span>{h.message}</span>{h.location ? <small>at {h.location}</small> : null}</div>
-              {h.replies.map((r, i) => (
-                <div key={i} className={`bubble ${r.from_team ? 'us' : 'them'}`}>
-                  {r.from_team && <small className="by">{r.by}</small>}
-                  <span>{r.body}</span>
-                  <small>{fmtTime(r.at)}</small>
-                </div>
-              ))}
-            </div>
-            {h.status !== 'resolved' && (
-              <div className="toolbar">
-                <input className="input" style={{ flex: 1, minWidth: 200 }} placeholder={h.category === 'chat' ? 'Type a message' : 'Reply to them'} value={reply[h.id] ?? ''} onChange={(e) => setReply({ ...reply, [h.id]: e.target.value })} aria-label="Reply" />
-                <button className="btn small" disabled={!reply[h.id]} onClick={() => send(h)}>Send</button>
-                <button className="btn small good" onClick={() => setHelpStatus(h, 'resolved')}>Resolved</button>
-              </div>
-            )}
-          </div>
-        ))}
-      </div>
-    </section>
   )
 }
 

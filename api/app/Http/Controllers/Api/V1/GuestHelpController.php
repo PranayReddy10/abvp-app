@@ -64,13 +64,22 @@ class GuestHelpController extends Controller
     {
         $this->check($request, $help);
         $data = $request->validate(['body' => ['required', 'string', 'max:1000']]);
-        HelpReply::create(['help_request_id' => $help->id, 'user_id' => null, 'body' => $data['body']]);
         if ($help->status === 'resolved') {
-            $help->update(['status' => 'open', 'resolved_at' => null]);
+            throw new ApiException('TICKET_CLOSED', 'This ticket is closed. Reopen it if you still need help, or raise a new one.', 422);
         }
+        HelpReply::create(['help_request_id' => $help->id, 'user_id' => null, 'body' => $data['body']]);
         if ($help->handled_by) {
             AppNotification::sendMany([$help->handled_by], 'help_reply', 'New message on a help request', $data['body'], ['event_id' => $help->event_id, 'help_id' => $help->id]);
         }
+
+        return $this->ok($this->present($help));
+    }
+
+    public function reopen(Request $request, HelpRequest $help)
+    {
+        $this->check($request, $help);
+        $data = $request->validate(['body' => ['nullable', 'string', 'max:1000']]);
+        OperationsController::reopenTicket($help, $data['body'] ?? null, null, true);
 
         return $this->ok($this->present($help));
     }

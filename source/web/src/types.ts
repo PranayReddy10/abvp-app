@@ -112,6 +112,11 @@ export interface Help {
   message: string
   status: string
   at: string
+  /** HD-0042 – the number the help desk and the person both use. */
+  ticket_no?: string
+  /** Closed tickets take no new messages; can_reopen says whether this person may reopen it. */
+  closed?: boolean
+  can_reopen?: boolean
   event: { id: number; title: string }
   replies: { id: number; mine: boolean; by: string | null; from_team: boolean; body: string; at: string }[]
 }

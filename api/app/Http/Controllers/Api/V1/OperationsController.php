@@ -162,6 +162,12 @@ class OperationsController extends Controller
             throw new ApiException('FORBIDDEN', 'You cannot reply to this request.', 403);
         }
 
+        if ($help->status === 'resolved') {
+            throw new ApiException('TICKET_CLOSED', $isCoordinator && $help->raised_by !== $user->id
+                ? 'This ticket is closed. Reopen it to send a message.'
+                : 'This ticket is closed. Reopen it if you still need help, or raise a new one.', 422);
+        }
+
         HelpReply::create(['help_request_id' => $help->id, 'user_id' => $user->id, 'body' => $data['body']]);
         if ($isCoordinator) {
             $help->update(['status' => $help->status === 'open' ? 'in_progress' : $help->status, 'handled_by' => $help->handled_by ?? $user->id]);
@@ -175,10 +181,64 @@ class OperationsController extends Controller
         return $this->ok($this->presentHelp($help->fresh('replies.user.profile', 'raiser.profile', 'event'), $user->id));
     }
 
+    /**
+     * Reopen a closed ticket – by the person who raised it (within a week of it closing) or the
+     * help desk – with an optional message saying what is still wrong.
+     */
+    public function reopen(Request $request, HelpRequest $help)
+    {
+        $data = $request->validate(['body' => ['nullable', 'string', 'max:1000']]);
+        $user = $request->user();
+        $isCoordinator = $this->events->canCoordinate($user, $help->event);
+        if ($help->raised_by !== $user->id && ! $isCoordinator) {
+            throw new ApiException('FORBIDDEN', 'This ticket is not yours.', 403);
+        }
+        self::reopenTicket($help, $data['body'] ?? null, $user->id, ! $isCoordinator || $help->raised_by === $user->id);
+
+        return $this->ok($this->presentHelp($help->fresh('replies.user.profile', 'raiser.profile', 'event'), $user->id));
+    }
+
+    /** Shared with the guest help desk. $byRaiser: only within a week of closing. */
+    public static function reopenTicket(HelpRequest $help, ?string $body, ?int $userId, bool $byRaiser): void
+    {
+        if ($help->status !== 'resolved') {
+            return;
+        }
+        if ($byRaiser && ! self::canReopen($help)) {
+            throw new ApiException('TICKET_TOO_OLD', 'This ticket was closed more than a week ago. Please raise a new one.', 422);
+        }
+        $help->update(['status' => 'open', 'resolved_at' => null]);
+        if (filled($body)) {
+            HelpReply::create(['help_request_id' => $help->id, 'user_id' => $userId, 'body' => trim($body)]);
+        }
+        $notify = $byRaiser
+            ? collect([$help->handled_by])->filter()
+            : collect([$help->raised_by])->filter();
+        if ($notify->isNotEmpty()) {
+            $no = self::ticketNo($help);
+            AppNotification::sendMany($notify, 'help_reply', $byRaiser ? "Ticket $no was reopened" : "Ticket $no is open again", $body ?: ($byRaiser ? 'They still need help.' : 'The help desk reopened your ticket.'), ['event_id' => $help->event_id, 'help_id' => $help->id]);
+        }
+    }
+
+    public static function canReopen(HelpRequest $h): bool
+    {
+        return $h->status === 'resolved' && ($h->resolved_at === null || $h->resolved_at->gt(now()->subDays(7)));
+    }
+
+    /** A short number people can read out on the phone: HD-0042. */
+    public static function ticketNo(HelpRequest $h): string
+    {
+        return 'HD-'.str_pad((string) $h->id, 4, '0', STR_PAD_LEFT);
+    }
+
     public static function presentHelp(HelpRequest $h, ?int $viewerId = null): array
     {
         return [
             'id' => $h->id,
+            'ticket_no' => self::ticketNo($h),
+            // Closed tickets take no new messages; they can be reopened (by the person within a week).
+            'closed' => $h->status === 'resolved',
+            'can_reopen' => self::canReopen($h),
             'event' => ['id' => $h->event->id, 'title' => $h->event->title],
             'category' => $h->category,
             'category_label' => HelpRequest::CATEGORIES[$h->category] ?? $h->category,

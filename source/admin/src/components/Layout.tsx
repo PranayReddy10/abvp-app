@@ -60,7 +60,7 @@ export default function Layout() {
         <h6>Membership</h6>
         {can('members.view') && <Item to="/approvals" icon="approvals" label="Approvals" count={dash?.pending_applications} />}
         {can('members.view') && <Item to="/members" icon="members" label="Members" />}
-        {can('events.manage') && <><h6>Events</h6><Item to="/conference-team" icon="members" label="Conference team" /><Item to="/events" icon="events" label="Events" /></>}
+        {can('events.manage') && <><h6>Events</h6><Item to="/conference-team" icon="members" label="Conference team" /><Item to="/events" icon="events" label="Events" /><Item to="/help-desk" icon="help" label="Help desk" count={dash?.open_help} /></>}
         <h6>Organisation work</h6>
         {can('meetings.schedule') && <Item to="/meetings" icon="meetings" label="Meetings" />}
         {can('notifications.send') && <Item to="/notify" icon="bell" label="Send notification" />}

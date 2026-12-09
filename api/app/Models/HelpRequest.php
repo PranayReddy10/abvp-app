@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class HelpRequest extends Model
 {
     public const CATEGORIES = [
-        'chat' => 'Chat with the help desk',
+        'chat' => 'General question',
         'medical' => 'Medical',
         'registration' => 'Registration or pass',
         'stay' => 'Stay',
@@ -42,6 +42,11 @@ class HelpRequest extends Model
     public function team(): BelongsTo
     {
         return $this->belongsTo(EventTeam::class, 'team_id');
+    }
+
+    public function handler(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'handled_by');
     }
 
     public function replies(): HasMany

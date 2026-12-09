@@ -92,6 +92,7 @@ Route::prefix('v1')->group(function () {
         Route::post('public/events/{event}/help', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'raise'])->middleware('throttle:guest-help');
         Route::get('public/help/{help}', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'show']);
         Route::post('public/help/{help}/reply', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'reply'])->middleware('throttle:guest-help-reply');
+        Route::post('public/help/{help}/reopen', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'reopen'])->middleware('throttle:guest-help-reply');
         Route::get('public/sitemap', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'sitemap']);
     });
 
@@ -183,6 +184,7 @@ Route::prefix('v1')->group(function () {
         Route::get('me/help', [OperationsController::class, 'myHelp']);
         Route::get('help/{help}', [OperationsController::class, 'showHelp']);
         Route::post('help/{help}/reply', [OperationsController::class, 'reply']);
+        Route::post('help/{help}/reopen', [OperationsController::class, 'reopen']);
 
         // Phase 5: logistics and opt-in live location
         Route::get('events/{event}/my-logistics', [LogisticsController::class, 'mine']);
@@ -301,6 +303,10 @@ Route::prefix('v1')->group(function () {
             Route::patch('events/{event}/duties/{duty}', [Admin\OperationsController::class, 'updateDuty']);
             Route::delete('events/{event}/duties/{duty}', [Admin\OperationsController::class, 'cancelDuty']);
             Route::get('events/{event}/help', [Admin\OperationsController::class, 'help']);
+            // The help desk on its own page: every event the admin coordinates.
+            Route::get('help', [Admin\HelpDeskController::class, 'index']);
+            Route::get('help/{help}', [Admin\HelpDeskController::class, 'show']);
+            Route::patch('help/{help}', [Admin\HelpDeskController::class, 'update']);
             Route::patch('events/{event}/help/{help}', [Admin\OperationsController::class, 'updateHelp']);
             Route::get('events/{event}/announcements', [Admin\OperationsController::class, 'announcements']);
             Route::post('events/{event}/announcements', [Admin\OperationsController::class, 'announce']);

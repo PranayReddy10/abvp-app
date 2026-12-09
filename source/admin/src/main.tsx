@@ -18,6 +18,7 @@ import Login from './pages/Login'
 import Members from './pages/Members'
 import Person from './pages/Person'
 import Moderation from './pages/Moderation'
+import HelpDesk from './pages/HelpDesk'
 import Roles from './pages/Roles'
 import Settings from './pages/Settings'
 import Security from './pages/Security'
@@ -51,6 +52,7 @@ function App() {
         <Route path="reports" element={<Reports />} />
         <Route path="updates" element={<VibhagUpdates />} />
         <Route path="moderation" element={<Moderation />} />
+        <Route path="help-desk" element={<HelpDesk />} />
         <Route path="settings" element={<Settings />} />
         <Route path="security" element={<Security />} />
         <Route path="account" element={<Account />} />

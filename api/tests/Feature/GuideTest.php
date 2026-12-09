@@ -257,7 +257,7 @@ class GuideTest extends TestCase
 
         Sanctum::actingAs($guest);
         $id = $this->postJson("/api/v1/events/{$event->id}/help", ['category' => 'chat', 'message' => 'Which bus goes to Block G?'])
-            ->assertCreated()->assertJsonPath('data.category_label', 'Chat with the help desk')->json('data.id');
+            ->assertCreated()->assertJsonPath('data.category_label', 'General question')->json('data.id');
 
         Sanctum::actingAs($admin);
         $this->postJson("/api/v1/help/{$id}/reply", ['body' => 'Bus 4 from Gate 2, every 20 minutes.'])->assertOk()
@@ -359,6 +359,14 @@ class GuideTest extends TestCase
         $this->assertSame([false, true], array_column($t->json('data.replies'), 'mine') === [] ? [] : [$t->json('data.replies.0.mine'), $t->json('data.replies.0.from_team')]);
         $this->assertStringNotContainsString('98480', $t->getContent()); // phone stays masked
         $this->postJson("/api/v1/public/help/$id/reply", ['token' => $token, 'body' => 'Thanks!'])->assertOk()
-            ->assertJsonPath('data.replies.1.mine', true);
+            ->assertJsonPath('data.replies.1.mine', true)->assertJsonPath('data.ticket_no', sprintf('HD-%04d', $id));
+
+        // Closed: no more messages; the guest reopens it instead.
+        Sanctum::actingAs($admin);
+        $this->patchJson("/api/v1/admin/help/$id", ['status' => 'resolved'])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $this->postJson("/api/v1/public/help/$id/reply", ['token' => $token, 'body' => 'One more thing'])->assertStatus(422)->assertJsonPath('error.code', 'TICKET_CLOSED');
+        $this->postJson("/api/v1/public/help/$id/reopen", ['token' => $token, 'body' => 'Gate 3 is locked'])->assertOk()
+            ->assertJsonPath('data.status', 'open')->assertJsonPath('data.replies.2.body', 'Gate 3 is locked');
     }
 }

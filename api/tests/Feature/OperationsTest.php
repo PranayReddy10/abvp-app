@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AppNotification;
 use App\Models\Event;
+use App\Models\HelpRequest;
 use App\Models\EventDuty;
 use App\Models\EventRegistration;
 use App\Models\EventStaff;
@@ -171,6 +172,60 @@ class OperationsTest extends TestCase
 
         Sanctum::actingAs($a);
         $this->getJson('/api/v1/me/help')->assertJsonPath('data.0.replies.0.body', 'First-aid team is on the way.')->assertJsonPath('data.0.replies.0.from_team', true);
+    }
+
+    public function test_closed_tickets_take_no_messages_and_can_be_reopened(): void
+    {
+        $a = $this->member('Anusha', true);
+        Sanctum::actingAs($a);
+        $id = $this->postJson("/api/v1/events/{$this->event->id}/help", ['category' => 'stay', 'message' => 'No water in room 12'])
+            ->assertCreated()->assertJsonPath('data.ticket_no', sprintf('HD-%04d', HelpRequest::max('id')))
+            ->assertJsonPath('data.closed', false)->json('data.id');
+
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/v1/help/$id/reply", ['body' => 'Plumber sent.'])->assertOk();
+        $this->patchJson("/api/v1/admin/help/$id", ['status' => 'resolved'])->assertOk()->assertJsonPath('data.status', 'resolved');
+        $this->postJson("/api/v1/help/$id/reply", ['body' => 'Anything else?'])->assertStatus(422)->assertJsonPath('error.code', 'TICKET_CLOSED');
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $a->id, 'type' => 'help_resolved']);
+
+        Sanctum::actingAs($a);
+        $this->getJson("/api/v1/help/$id")->assertJsonPath('data.closed', true)->assertJsonPath('data.can_reopen', true);
+        $this->postJson("/api/v1/help/$id/reply", ['body' => 'Still no water'])->assertStatus(422)->assertJsonPath('error.code', 'TICKET_CLOSED');
+        $this->postJson("/api/v1/help/$id/reopen", ['body' => 'Still no water'])->assertOk()
+            ->assertJsonPath('data.status', 'open')->assertJsonPath('data.closed', false)->assertJsonPath('data.replies.1.body', 'Still no water');
+
+        // After a week closed, the person raises a new ticket instead.
+        HelpRequest::whereKey($id)->update(['status' => 'resolved', 'resolved_at' => now()->subDays(8)]);
+        $this->getJson("/api/v1/help/$id")->assertJsonPath('data.can_reopen', false);
+        $this->postJson("/api/v1/help/$id/reopen")->assertStatus(422)->assertJsonPath('error.code', 'TICKET_TOO_OLD');
+    }
+
+    public function test_help_desk_page_lists_every_event_with_the_person_and_their_past_tickets(): void
+    {
+        $a = $this->member('Anusha', true);
+        Sanctum::actingAs($a);
+        $first = $this->postJson("/api/v1/events/{$this->event->id}/help", ['category' => 'food', 'message' => 'Lunch coupons missing'])->json('data.id');
+        $second = $this->postJson("/api/v1/events/{$this->event->id}/help", ['category' => 'medical', 'message' => 'Fever, need a doctor', 'location' => 'Hall B'])->json('data.id');
+
+        // Not a coordinator: no help desk.
+        $this->getJson('/api/v1/admin/help')->assertStatus(403);
+
+        Sanctum::actingAs($this->admin);
+        $list = $this->getJson('/api/v1/admin/help')->assertOk();
+        $this->assertSame([$second, $first], array_column($list->json('data'), 'id')); // medical first
+        $list->assertJsonPath('meta.counts.open', 2)->assertJsonPath('meta.events.0.id', $this->event->id)
+            ->assertJsonPath('data.0.ticket_no', sprintf('HD-%04d', $second))->assertJsonPath('data.0.raised_by', 'Anusha');
+        $this->assertSame([$first], array_column($this->getJson('/api/v1/admin/help?q=coupons')->json('data'), 'id'));
+        $this->assertSame([$first], array_column($this->getJson('/api/v1/admin/help?q=HD-'.str_pad((string) $first, 4, '0', STR_PAD_LEFT))->json('data'), 'id'));
+
+        $one = $this->getJson("/api/v1/admin/help/$second")->assertOk()
+            ->assertJsonPath('data.person.name', 'Anusha')->assertJsonPath('data.person.mobile', $a->mobile)
+            ->assertJsonPath('data.person.tickets_total', 2)->assertJsonPath('data.history.0.id', $first);
+        $this->assertSame('registered', $one->json('data.person.registration.status'));
+
+        $this->patchJson("/api/v1/admin/help/$first", ['status' => 'resolved'])->assertOk();
+        $this->assertSame([$second], array_column($this->getJson('/api/v1/admin/help')->json('data'), 'id'));
+        $this->assertSame([$first], array_column($this->getJson('/api/v1/admin/help?status=resolved')->json('data'), 'id'));
     }
 
     public function test_announcements_go_to_the_chosen_audience(): void

@@ -61,6 +61,15 @@ class DashboardController extends Controller
                 ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
                     ->where('reports_count', '>', 0)->whereNull('reviewed_at')->count()
                 : 0,
+            // New help desk tickets in events this admin coordinates (for the menu badge).
+            'open_help' => $access->can($user, 'events.manage')
+                ? rescue(function () use ($user) {
+                    $events = app(\App\Services\EventService::class);
+                    $ids = \App\Models\Event::with('orgUnit')->get()->filter(fn ($e) => $events->canCoordinate($user, $e))->pluck('id');
+
+                    return \App\Models\HelpRequest::whereIn('event_id', $ids)->where('status', 'open')->count();
+                }, 0, false)
+                : 0,
         ]);
     }
 }

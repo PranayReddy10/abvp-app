@@ -10,7 +10,7 @@ import EventForm, { type EventDetail as Detail } from './EventForm'
 import LogisticsTab from './EventLogistics'
 import GuideTab from './EventGuide'
 import EventDashboard from './EventDashboard'
-import { AnnouncementsTab, DutiesTab, DutySummary, HelpTab } from './EventOperations'
+import { AnnouncementsTab, DutiesTab, DutySummary } from './EventOperations'
 import { EVENT_STATUS } from './Events'
 
 interface Live {
@@ -24,7 +24,7 @@ interface Live {
 interface RegRow { id: number; user_id: number | null; name: string; kind: string; member_id: string | null; verified?: boolean; mobile: string | null; place: string | null; status: string; registered_at: string; checked_in_at: string | null; gate: string | null; method: string | null }
 interface Staff { id: number; role: string; name: string | null; member_id: string | null }
 
-const TABS = ['Live', 'Dashboard', 'Guide', 'Duties', 'Logistics', 'Help desk', 'Announcements', 'Registrations', 'Guests and team', 'Details'] as const
+const TABS = ['Live', 'Dashboard', 'Guide', 'Duties', 'Logistics', 'Announcements', 'Registrations', 'Guests and team', 'Details'] as const
 const REG_STATUS: Record<string, string> = { registered: 'approved', waitlisted: 'submitted', pending: 'submitted', cancelled: 'draft', rejected: 'rejected' }
 const REG_LABEL: Record<string, string> = { registered: 'Confirmed', waitlisted: 'Waitlist', pending: 'To approve', cancelled: 'Cancelled', rejected: 'Not approved' }
 const time = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' })
@@ -80,7 +80,6 @@ export default function EventDetail() {
       {tab === 'Dashboard' && <EventDashboard id={e.id} title={e.title} />}
       {tab === 'Duties' && <DutiesTab id={e.id} title={e.title} startsAt={e.starts_at} />}
       {tab === 'Logistics' && <LogisticsTab id={e.id} title={e.title} startsAt={e.starts_at} />}
-      {tab === 'Help desk' && <HelpTab id={e.id} />}
       {tab === 'Guide' && <GuideTab id={e.id} />}
       {tab === 'Announcements' && <AnnouncementsTab id={e.id} />}
       {tab === 'Registrations' && <RegistrationsTab id={e.id} title={e.title} onChange={reload} />}
@@ -131,7 +130,7 @@ function LiveTab({ id }: { id: number }) {
         </section>
         <section className="card">
           <div className="page-head"><h3>Duties</h3>
-            {l.help_open > 0 && <span className={`pill ${l.help_medical_open ? 'bad' : 'warn'}`}>{l.help_open} open help request{l.help_open === 1 ? '' : 's'}{l.help_medical_open ? ` · ${l.help_medical_open} medical` : ''}</span>}</div>
+            {l.help_open > 0 && <Link to={`/help-desk?event=${id}`} className={`pill ${l.help_medical_open ? 'bad' : 'warn'}`}>{l.help_open} open help request{l.help_open === 1 ? '' : 's'}{l.help_medical_open ? ` · ${l.help_medical_open} medical` : ''} →</Link>}</div>
           {Object.keys(l.duties ?? {}).length ? <DutySummary counts={l.duties} /> : <p className="muted">No duties assigned yet.</p>}
           {l.logistics && (l.logistics.beds > 0 || l.logistics.meal_now || l.logistics.pickups_pending > 0) && (
             <div className="history" style={{ marginTop: 4 }}>

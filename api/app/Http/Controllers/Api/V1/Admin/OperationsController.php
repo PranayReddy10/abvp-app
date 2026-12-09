@@ -243,7 +243,7 @@ class OperationsController extends Controller
 
         $help->update(['status' => $data['status'], 'handled_by' => $help->handled_by ?? $request->user()->id, 'resolved_at' => $data['status'] === 'resolved' ? now() : null]);
         if ($data['status'] === 'resolved') {
-            if ($help->raised_by) AppNotification::sendMany([$help->raised_by], 'help_resolved', 'Your help request is marked resolved', 'Reply in the app if you still need help.', ['event_id' => $event->id, 'help_id' => $help->id]);
+            if ($help->raised_by) AppNotification::sendMany([$help->raised_by], 'help_resolved', 'Ticket '.MemberOps::ticketNo($help).' is closed', 'Open it in the app to reopen it if you still need help.', ['event_id' => $event->id, 'help_id' => $help->id]);
         }
 
         return $this->ok(['status' => $help->status]);
