@@ -15,6 +15,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../api/api_client.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/blocking.dart';
 import '../widgets/common.dart';
 import '../widgets/format.dart';
 import '../widgets/kit.dart';
@@ -372,6 +373,22 @@ class PostCard extends StatefulWidget {
 class _PostCardState extends State<PostCard> {
   late Post p = widget.post;
 
+  void _onBlocks() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    blockedNow.addListener(_onBlocks);
+  }
+
+  @override
+  void dispose() {
+    blockedNow.removeListener(_onBlocks);
+    super.dispose();
+  }
+
   ApiClient get api => widget.session.api;
 
   /// A plain repost shows the original with a "reposted" line; a quote shows both.
@@ -466,6 +483,9 @@ class _PostCardState extends State<PostCard> {
 
   Future<void> _menu() async {
     final mine = p['is_mine'] == true;
+    final authorId = _main['author']?['member_id'] as String?;
+    final authorName = (_main['author']?['name'] ?? '') as String;
+    final theirs = _main['is_mine'] != true && authorId != null;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -493,6 +513,16 @@ class _PostCardState extends State<PostCard> {
                 title: Text(t('Report post')),
                 subtitle: Text(t('Your name is not shown to the author')),
                 onTap: () => Navigator.pop(ctx, 'report'),
+              ),
+            if (theirs)
+              ListTile(
+                leading: const Icon(Icons.block, color: AppColors.bad),
+                title: Text(
+                  t('Block {name}', {'name': authorName}),
+                  style: TextStyle(color: AppColors.bad),
+                ),
+                subtitle: Text(t('Hide all their posts and comments')),
+                onTap: () => Navigator.pop(ctx, 'block'),
               ),
             const SizedBox(height: 8),
           ],
@@ -536,7 +566,15 @@ class _PostCardState extends State<PostCard> {
       }
     } else if (action == 'report') {
       if (!mounted) return;
-      await reportPost(context, widget.session, _main['id'] as int);
+      await reportPost(
+        context,
+        widget.session,
+        _main['id'] as int,
+        memberId: theirs ? authorId : null,
+        name: authorName,
+      );
+    } else if (action == 'block' && authorId != null) {
+      await blockMember(context, widget.session, authorId, authorName);
     }
   }
 
@@ -560,6 +598,14 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     final m = _main;
+    // Blocked just now: hide at once (the server leaves them out from now on).
+    if (isBlocked(p['author']?['member_id'] as String?) ||
+        isBlocked(m['author']?['member_id'] as String?) ||
+        isBlocked(
+          (p['repost_of'] as Post?)?['author']?['member_id'] as String?,
+        )) {
+      return const SizedBox.shrink();
+    }
     final quote = !_plainRepost && p['repost_of'] != null
         ? p['repost_of'] as Post
         : null;
@@ -1568,7 +1614,14 @@ Map<String, String> get reportReasons => {
   'other': t('Something else'),
 };
 
-Future<void> reportPost(BuildContext context, Session session, int id) async {
+Future<void> reportPost(
+  BuildContext context,
+  Session session,
+  int id, {
+  String? memberId,
+  String name = '',
+  String? note,
+}) async {
   final reason = await showModalBottomSheet<String>(
     context: context,
     showDragHandle: true,
@@ -1601,11 +1654,25 @@ Future<void> reportPost(BuildContext context, Session session, int id) async {
   );
   if (reason == null) return;
   try {
-    await session.api.post('/posts/$id/report', {'reason': reason});
+    await session.api.post('/posts/$id/report', {
+      'reason': reason,
+      'note': ?note,
+    });
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(t('Thanks. Your district office will review it.')),
+          duration: const Duration(seconds: 6),
+          content: Text(t('Thanks. We review reports within 24 hours.')),
+          action: memberId == null
+              ? null
+              : SnackBarAction(
+                  label: t('Block {name}', {'name': name}),
+                  onPressed: () {
+                    if (context.mounted) {
+                      blockMember(context, session, memberId, name);
+                    }
+                  },
+                ),
         ),
       );
     }
@@ -1633,10 +1700,71 @@ class _PostScreenState extends State<PostScreen> {
   String? _error;
   bool _sending = false;
 
+  void _onBlocks() {
+    if (mounted) setState(() {});
+  }
+
   @override
   void initState() {
     super.initState();
+    blockedNow.addListener(_onBlocks);
     _load();
+  }
+
+  @override
+  void dispose() {
+    blockedNow.removeListener(_onBlocks);
+    _reply.dispose();
+    super.dispose();
+  }
+
+  /// Report or block the person who wrote a comment.
+  Future<void> _replyMenu(Map<String, dynamic> r) async {
+    final id = r['author']?['member_id'] as String?;
+    final name = (r['author']?['name'] ?? '') as String;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.flag_outlined),
+              title: Text(t('Report comment')),
+              subtitle: Text(t('Your name is not shown to the author')),
+              onTap: () => Navigator.pop(ctx, 'report'),
+            ),
+            if (id != null)
+              ListTile(
+                leading: const Icon(Icons.block, color: AppColors.bad),
+                title: Text(
+                  t('Block {name}', {'name': name}),
+                  style: TextStyle(color: AppColors.bad),
+                ),
+                subtitle: Text(t('Hide all their posts and comments')),
+                onTap: () => Navigator.pop(ctx, 'block'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'report') {
+      final body = (r['body'] ?? '') as String;
+      await reportPost(
+        context,
+        widget.session,
+        widget.id,
+        memberId: id,
+        name: name,
+        note:
+            'Comment #${r['id']} by $name: ${body.length > 200 ? body.substring(0, 200) : body}',
+      );
+    } else if (action == 'block' && id != null) {
+      await blockMember(context, widget.session, id, name);
+    }
   }
 
   Future<void> _load() async {
@@ -1690,7 +1818,10 @@ class _PostScreenState extends State<PostScreen> {
   Widget build(BuildContext context) {
     final p = _post;
     final replies =
-        (p?['replies'] as List?)?.cast<Map<String, dynamic>>() ?? [];
+        ((p?['replies'] as List?)?.cast<Map<String, dynamic>>() ??
+                <Map<String, dynamic>>[])
+            .where((r) => !isBlocked(r['author']?['member_id'] as String?))
+            .toList();
     return Scaffold(
       body: SafeArea(
         child: Column(
@@ -1828,6 +1959,23 @@ class _PostScreenState extends State<PostScreen> {
                                                     Icons.close,
                                                     size: 16,
                                                     color: AppColors.muted,
+                                                  ),
+                                                ),
+                                              ),
+                                            if (r['is_mine'] != true)
+                                              InkWell(
+                                                onTap: () => _replyMenu(r),
+                                                child: Padding(
+                                                  padding: const EdgeInsets.all(
+                                                    2,
+                                                  ),
+                                                  child: Icon(
+                                                    Icons.more_horiz,
+                                                    size: 18,
+                                                    color: AppColors.muted,
+                                                    semanticLabel: t(
+                                                      'More options',
+                                                    ),
                                                   ),
                                                 ),
                                               ),
@@ -2012,6 +2160,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
       setState(() => _error = t('Write something or add a photo or video.'));
       return;
     }
+    if (!await agreeCommunityRules(context, widget.session)) return;
     setState(() {
       _busy = true;
       _error = null;
@@ -2401,6 +2550,7 @@ class MemberProfileScreen extends StatefulWidget {
 }
 
 class _MemberProfileScreenState extends State<MemberProfileScreen> {
+  bool? _blocked;
   bool? _following;
   int? _followers;
   bool _busy = false;
@@ -2466,6 +2616,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           final (p, posts) = data;
           final social = Map<String, dynamic>.from(p['social'] as Map? ?? {});
           final following = _following ?? social['is_following'] == true;
+          final blocked = _blocked ?? social['is_blocked'] == true;
           final followers = _followers ?? (social['followers'] as int? ?? 0);
           final resp = (p['responsibilities'] as List? ?? [])
               .cast<Map<String, dynamic>>()
@@ -2544,6 +2695,79 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               ),
                             ),
                           ),
+                          if (!self)
+                            IconButton(
+                              tooltip: t('More options'),
+                              icon: const Icon(Icons.more_horiz),
+                              onPressed: () async {
+                                final act = await showModalBottomSheet<String>(
+                                  context: context,
+                                  showDragHandle: true,
+                                  builder: (ctx) => SafeArea(
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        ListTile(
+                                          leading: Icon(
+                                            blocked
+                                                ? Icons.lock_open_rounded
+                                                : Icons.block,
+                                            color: blocked
+                                                ? null
+                                                : AppColors.bad,
+                                          ),
+                                          title: Text(
+                                            blocked
+                                                ? t('Unblock {name}', {
+                                                    'name': name,
+                                                  })
+                                                : t('Block {name}', {
+                                                    'name': name,
+                                                  }),
+                                            style: TextStyle(
+                                              color: blocked
+                                                  ? null
+                                                  : AppColors.bad,
+                                            ),
+                                          ),
+                                          subtitle: blocked
+                                              ? null
+                                              : Text(
+                                                  t(
+                                                    'Hide all their posts and comments',
+                                                  ),
+                                                ),
+                                          onTap: () =>
+                                              Navigator.pop(ctx, 'block'),
+                                        ),
+                                        const SizedBox(height: 8),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                                if (act != 'block' || !context.mounted) return;
+                                final done = blocked
+                                    ? await unblockMember(
+                                        context,
+                                        widget.session,
+                                        widget.memberId,
+                                        name,
+                                      )
+                                    : await blockMember(
+                                        context,
+                                        widget.session,
+                                        widget.memberId,
+                                        name,
+                                      );
+                                if (done && mounted) {
+                                  setState(() {
+                                    _blocked = !blocked;
+                                    if (!blocked) _following = false;
+                                  });
+                                  reload();
+                                }
+                              },
+                            ),
                           // Only when this member turned on video calls in their settings.
                           if (!self && p['allow_calls'] == true)
                             IconButton(
@@ -2766,9 +2990,26 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                           : Colors.white,
                                       minimumSize: const Size.fromHeight(42),
                                     ),
-                                    onPressed: _busy ? null : _follow,
+                                    onPressed: _busy
+                                        ? null
+                                        : blocked
+                                        ? () async {
+                                            if (await unblockMember(
+                                                  context,
+                                                  widget.session,
+                                                  widget.memberId,
+                                                  name,
+                                                ) &&
+                                                mounted) {
+                                              setState(() => _blocked = false);
+                                              reload();
+                                            }
+                                          }
+                                        : _follow,
                                     child: Text(
-                                      following
+                                      blocked
+                                          ? t('Unblock')
+                                          : following
                                           ? t('Following ✓')
                                           : t('Follow'),
                                     ),

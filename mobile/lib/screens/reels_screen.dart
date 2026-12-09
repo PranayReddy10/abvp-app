@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/blocking.dart';
 import '../widgets/common.dart';
 import 'feed_screen.dart';
 
@@ -255,11 +256,25 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   void initState() {
     super.initState();
+    blockedNow.addListener(_dropBlocked);
     _load();
+  }
+
+  /// After a block, that person's videos leave the reels at once.
+  void _dropBlocked() {
+    if (!mounted) return;
+    setState(() {
+      _posts.removeWhere(
+        (p) => isBlocked(p['author']?['member_id'] as String?),
+      );
+      if (_at >= _posts.length) _at = _posts.isEmpty ? 0 : _posts.length - 1;
+    });
+    if (_posts.isEmpty) Navigator.maybePop(context);
   }
 
   @override
   void dispose() {
+    blockedNow.removeListener(_dropBlocked);
     _pages.dispose();
     _muted.dispose();
     super.dispose();
@@ -274,7 +289,12 @@ class _ReelsScreenState extends State<ReelsScreen> {
       final seen = _posts.map((p) => p['id']).toSet();
       final rows = (res['data'] as List)
           .cast<Post>()
-          .where((p) => !seen.contains(p['id']) && _file(p) != null)
+          .where(
+            (p) =>
+                !seen.contains(p['id']) &&
+                _file(p) != null &&
+                !isBlocked(p['author']?['member_id'] as String?),
+          )
           .toList();
       final next = res['meta']?['next_before'] as int?;
       if (!mounted) return;
@@ -537,6 +557,62 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
       _snack(e.message);
     } finally {
       if (mounted) setState(() => _following = false);
+    }
+  }
+
+  /// Report the video or block the person who posted it.
+  Future<void> _more() async {
+    final id = p['author']?['member_id'] as String?;
+    final name = (p['author']?['name'] ?? '') as String;
+    final mine = p['is_mine'] == true;
+    final action = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!mine)
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(t('Report video')),
+                subtitle: Text(t('Your name is not shown to the author')),
+                onTap: () => Navigator.pop(ctx, 'report'),
+              ),
+            if (!mine && id != null)
+              ListTile(
+                leading: const Icon(Icons.block, color: AppColors.bad),
+                title: Text(
+                  t('Block {name}', {'name': name}),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                subtitle: Text(t('Hide all their posts and comments')),
+                onTap: () => Navigator.pop(ctx, 'block'),
+              ),
+            if (id != null)
+              ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(t('View profile')),
+                onTap: () => Navigator.pop(ctx, 'profile'),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || action == null) return;
+    if (action == 'report') {
+      await reportPost(
+        context,
+        widget.session,
+        p['id'] as int,
+        memberId: id,
+        name: name,
+      );
+    } else if (action == 'block' && id != null) {
+      await blockMember(context, widget.session, id, name);
+    } else if (action == 'profile' && id != null) {
+      openMember(context, widget.session, id);
     }
   }
 
@@ -849,6 +925,12 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                       label: t('Share'),
                       tooltip: t('Share'),
                       onTap: () => sharePost(p),
+                    ),
+                    _Side(
+                      icon: Icons.more_horiz_rounded,
+                      label: '',
+                      tooltip: t('More options'),
+                      onTap: _more,
                     ),
                   ],
                 ),

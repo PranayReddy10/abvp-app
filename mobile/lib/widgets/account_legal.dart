@@ -5,6 +5,7 @@ import '../api/api_client.dart';
 import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import 'blocking.dart';
 
 const _site = 'https://abvpconnect.org';
 
@@ -20,6 +21,17 @@ class AccountLegal extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
+      ListTile(
+        leading: const Icon(Icons.block),
+        title: Text(t('Blocked members')),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => BlockedMembersScreen(session: session),
+          ),
+        ),
+      ),
       ListTile(
         leading: const Icon(Icons.privacy_tip_outlined),
         title: Text(t('Privacy policy')),
