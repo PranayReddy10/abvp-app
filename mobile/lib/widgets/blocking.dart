@@ -132,6 +132,11 @@ class BlockedMembersScreen extends StatelessWidget {
               title: Text(name),
               subtitle: r['place'] != null ? Text(r['place'] as String) : null,
               trailing: OutlinedButton(
+                // The app's buttons are full width by default; this one sits beside the name.
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 38),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
                 onPressed: () async {
                   if (await unblockMember(
                     context,
