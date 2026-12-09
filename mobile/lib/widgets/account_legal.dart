@@ -24,6 +24,7 @@ class AccountLegal extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.block),
         title: Text(t('Blocked members')),
+        subtitle: Text(t('People whose posts you have hidden · unblock here')),
         trailing: const Icon(Icons.chevron_right),
         onTap: () => Navigator.push(
           context,

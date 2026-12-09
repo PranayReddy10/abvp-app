@@ -3,6 +3,7 @@
 part of 'l10n.dart';
 
 const _phrases = <String, List<String>>{
+  'People whose posts you have hidden · unblock here': ['जिनकी पोस्ट आपने छिपाई हैं · यहाँ अनब्लॉक करें', 'మీరు దాచిన వారి పోస్ట్‌లు · ఇక్కడ అన్‌బ్లాక్ చేయండి'],
   'More options': ['और विकल्प', 'మరిన్ని ఎంపికలు'],
   'Block': ['ब्लॉक करें', 'బ్లాక్ చేయండి'],
   'Unblock': ['अनब्लॉक करें', 'అన్‌బ్లాక్ చేయండి'],
