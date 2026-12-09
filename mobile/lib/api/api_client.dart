@@ -4,6 +4,8 @@ import '../l10n.dart';
 
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
+
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart' show XFile;
@@ -52,8 +54,18 @@ class ApiClient {
   Future<void> writeCache(String key, String value) =>
       _storage.write(key: 'cache.$key', value: value);
 
+  /// android, ios or web – sent with every request so admins can see where people use the app.
+  static final String platform = kIsWeb
+      ? 'web'
+      : Platform.isIOS
+      ? 'ios'
+      : Platform.isAndroid
+      ? 'android'
+      : 'app';
+
   Map<String, String> get _headers => {
     'Accept': 'application/json',
+    'X-Platform': platform,
     if (_token != null) 'Authorization': 'Bearer $_token',
   };
 

@@ -97,7 +97,7 @@ class Session extends ChangeNotifier {
       await api.post('/auth/password', {
         'login': login,
         'password': password,
-        'device_name': 'mobile',
+        'device_name': ApiClient.platform,
       }) as Map<String, dynamic>,
     );
     Analytics.login('password');
@@ -123,7 +123,7 @@ class Session extends ChangeNotifier {
         'email': ?email,
         'gender': ?gender,
         'org_unit_id': ?orgUnitId,
-        'device_name': 'mobile',
+        'device_name': ApiClient.platform,
         'google_link_token': ?googleLinkToken,
       }) as Map<String, dynamic>,
     );
@@ -214,7 +214,7 @@ class Session extends ChangeNotifier {
     final data = await api.post('/auth/verify-otp', {
       'mobile': mobile,
       'code': code,
-      'device_name': 'mobile',
+      'device_name': ApiClient.platform,
       'google_link_token': ?googleLinkToken,
     });
     await api.saveToken(data['token'] as String);
@@ -290,7 +290,7 @@ class Session extends ChangeNotifier {
     }
     final data = await api.post('/auth/google', {
       'id_token': idToken,
-      'device_name': 'mobile',
+      'device_name': ApiClient.platform,
     });
     if (data['linked'] == true) {
       Analytics.login('google');
@@ -332,7 +332,7 @@ class Session extends ChangeNotifier {
     final data = await api.post('/auth/apple', {
       'identity_token': token,
       'name': ?(name.isEmpty ? null : name),
-      'device_name': 'mobile',
+      'device_name': ApiClient.platform,
     });
     if (data['linked'] == true) {
       Analytics.login('apple');
@@ -362,7 +362,7 @@ class Session extends ChangeNotifier {
         'code': code,
         'password': password,
         'password_confirmation': password,
-        'device_name': 'mobile',
+        'device_name': ApiClient.platform,
       }) as Map<String, dynamic>,
     );
     Analytics.login('password_reset');
