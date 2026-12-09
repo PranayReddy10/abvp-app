@@ -217,6 +217,8 @@ Route::prefix('v1')->group(function () {
         Route::get('members/{memberId}/posts', [FeedController::class, 'memberPosts']);
         Route::get('members/{memberId}/{list}', [FeedController::class, 'people'])->whereIn('list', ['followers', 'following']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
+        Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])->whereNumber('id');
+        Route::delete('notifications', [NotificationController::class, 'clear']);
         Route::post('qr/verify', [DirectoryController::class, 'verifyQr']);
 
         Route::prefix('admin')->middleware(\App\Http\Middleware\AdminTwoStepGate::class)->group(function () {

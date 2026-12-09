@@ -29,4 +29,23 @@ class NotificationController extends Controller
 
         return $this->ok(['unread' => 0]);
     }
+
+    /** Remove one of my notifications. */
+    public function destroy(Request $request, int $id)
+    {
+        AppNotification::where('user_id', $request->user()->id)->whereKey($id)->delete();
+
+        return $this->ok(['deleted' => true]);
+    }
+
+    /** Clear my notifications: all of them, or only the read ones (?only=read). */
+    public function clear(Request $request)
+    {
+        $q = AppNotification::where('user_id', $request->user()->id);
+        if ($request->query('only') === 'read') {
+            $q->whereNotNull('read_at');
+        }
+
+        return $this->ok(['deleted' => $q->delete()]);
+    }
 }
