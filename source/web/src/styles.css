@@ -903,3 +903,39 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .tm-person.head b { font-size: 16px }
 .tm-role { color: var(--c); font-weight: 700 }
 .tm-person.head.clickable:hover { border-radius: 0 }
+
+/* Community videos in the feed: silent preview, tap for reels */
+.post-video.reel-preview { position: relative; padding: 0; cursor: pointer; overflow: hidden }
+.post-video.reel-preview.tall { aspect-ratio: 4 / 5; max-height: 640px }
+.post-video.reel-preview video { width: 100%; height: 100%; object-fit: cover; display: block }
+.reel-badge { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,.55); color: #fff; font-weight: 800; font-size: 12px; padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(6px) }
+.reel-mute { position: absolute; right: 12px; bottom: 12px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.55); color: #fff }
+
+/* Reels: full screen, one video at a time */
+.reels { position: fixed; inset: 0; z-index: 60; background: #000; color: #fff }
+.reels-top { position: absolute; top: 0; left: 0; right: 0; z-index: 3; display: flex; align-items: center; justify-content: space-between; padding: max(12px, env(safe-area-inset-top)) 14px 12px; background: linear-gradient(rgba(0,0,0,.55), transparent); font-size: 18px; pointer-events: none }
+.reels-top > * { pointer-events: auto }
+.reels-btn { width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff; display: grid; place-items: center; cursor: pointer }
+.reels-strip { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none }
+.reels-strip::-webkit-scrollbar { display: none }
+.reel { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; display: grid; place-items: center; overflow: hidden }
+.reel-video { width: 100%; height: 100%; max-width: 560px; object-fit: contain; background: #000; cursor: pointer }
+.reel-paused, .reel-heart { position: absolute; left: 50%; top: 50%; translate: -50% -50%; pointer-events: none }
+.reel-paused { width: 76px; height: 76px; border-radius: 50%; background: rgba(0,0,0,.45); display: grid; place-items: center; font-size: 30px; padding-left: 6px }
+.reel-heart { font-size: 110px; color: #FF3B5C; text-shadow: 0 6px 30px rgba(0,0,0,.4) }
+.reel-info { position: absolute; left: 0; right: 84px; bottom: 0; padding: 60px 16px max(22px, env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgba(0,0,0,.7)); display: grid; gap: 6px; max-width: 640px }
+.reel-who { display: flex; gap: 10px; align-items: center; flex-wrap: wrap }
+.reel-name { display: inline-flex; gap: 10px; align-items: center; color: #fff; text-decoration: none }
+.reel-name b { display: inline-flex; gap: 4px; align-items: center }
+.reel-follow { border: 1.5px solid #fff; background: transparent; color: #fff; border-radius: 10px; padding: 4px 14px; font: inherit; font-weight: 800; font-size: 13px; cursor: pointer }
+.reel-info small { opacity: .8 }
+.reel-info p { margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; white-space: pre-line; overflow-wrap: anywhere }
+.reel-info p.full { -webkit-line-clamp: unset; max-height: 40vh; overflow-y: auto }
+.reel-side { position: absolute; right: 10px; bottom: max(28px, env(safe-area-inset-bottom)); display: grid; gap: 18px; justify-items: center }
+.reel-side > button, .reel-side > div > button { border: 0; background: none; color: #fff; display: grid; justify-items: center; gap: 4px; font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; filter: drop-shadow(0 2px 6px rgba(0,0,0,.5)) }
+.reel-side button.on { color: #FF3B5C }
+.reel-pop { top: auto; bottom: 46px; right: 0; color: var(--ink) }
+.reel-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255,255,255,.18) }
+.reel-progress i { display: block; height: 100%; background: #fff }
+.reels-end { height: 30vh; display: grid; place-items: center; opacity: .7; scroll-snap-align: end }
+@media (min-width: 900px) { .reel-side { right: calc(50% - 340px) } .reel-info { left: calc(50% - 280px); right: auto; width: 480px } }

@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import { Photos, Videos, type Video } from '../components/PostMedia'
+import Reels from '../components/Reels'
+import { BLOCKED_EVENT, blockMember } from '../blocking'
 import { nameOf, useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Reveal, Skeleton, ago, Tick } from '../components/ui'
 import { applySeo, useSeo } from '../seo'
@@ -17,10 +19,13 @@ interface Post {
   repost_of: Post | null
   videos?: Video[]
   share_url?: string
+  following_author?: boolean
 }
 interface Reply { id: number; body: string; author: Author; is_mine: boolean; at: string }
 
 const REASONS: [string, string][] = [['abuse', 'Abusive or hateful'], ['false_info', 'False information'], ['spam', 'Spam'], ['private_info', "Shares someone's private details"], ['other', 'Something else']]
+/** Was written by this member, or quotes or reposts something they wrote. */
+const byMember = (p: Post, id: string) => p.author.member_id === id || p.repost_of?.author.member_id === id
 const shown = (p: Post) => (!p.body && !p.photo_urls.length && !p.videos?.length && p.repost_of ? p.repost_of : p)
 
 function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
@@ -58,7 +63,8 @@ async function sharePost(p: Post, toast: (m: string) => void) {
   try { await navigator.clipboard.writeText(url); toast('Link copied – paste it anywhere.') } catch { toast(url) }
 }
 
-function Menu({ p, onDelete, onReport }: { p: Post; onDelete: () => void; onReport: () => void }) {
+function Menu({ p, onDelete, onReport, onBlock }: { p: Post; onDelete: () => void; onReport: () => void; onBlock: () => void }) {
+  const s = shown(p)
   const [open, setOpen] = useState(false)
   return (
     <div style={{ position: 'relative', marginLeft: 'auto' }}>
@@ -67,14 +73,16 @@ function Menu({ p, onDelete, onReport }: { p: Post; onDelete: () => void; onRepo
         <motion.div className="pop" initial={{ opacity: 0, y: -6, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} onMouseLeave={() => setOpen(false)}>
           {p.is_mine ? <button onClick={() => { setOpen(false); onDelete() }}><Icon name="trash" size={16} /> Delete post</button>
             : <button onClick={() => { setOpen(false); onReport() }}><Icon name="flag" size={16} /> Report post</button>}
+          {!s.is_mine && s.author.member_id && <button className="bad-text" onClick={() => { setOpen(false); onBlock() }}><Icon name="close" size={16} /> Block {s.author.name}</button>}
         </motion.div>
       )}</AnimatePresence>
     </div>
   )
 }
 
-function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare }: {
+function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare, onBlock, onReel }: {
   p: Post; i: number; onLike: () => void; onRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void; onShare: () => void
+  onBlock: () => void; onReel: (p: Post) => void
 }) {
   const s = shown(p)
   return (
@@ -87,12 +95,12 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
           <ProfileLink a={s.author}><b>{s.author.name}{s.author.verified && <Tick size={16} />}</b></ProfileLink>
           <div className="muted" style={{ fontSize: 13.5 }}>{[s.author.place, ago(s.at), s.audience !== 'members' ? s.audience_label : null].filter(Boolean).join(' · ')}</div>
         </div>
-        <Menu p={p} onDelete={onDelete} onReport={onReport} />
+        <Menu p={p} onDelete={onDelete} onReport={onReport} onBlock={onBlock} />
       </div>
       {p !== s && p.body && <Body text={p.body} onTag={onTag} />}
       {s.body && <Body text={s.body} onTag={onTag} />}
       <Photos urls={s.photo_urls} onOpen={onPhoto} />
-      <Videos videos={s.videos} />
+      <Videos videos={s.videos} onReel={s.hidden ? undefined : () => onReel(s)} />
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpen} aria-label="Replies"><Icon name="reply" size={18} /> {s.comments || ''}</button>
         <button className={s.reposted ? 'on-green' : ''} onClick={onRepost} aria-label="Repost"><Icon name="repeat" size={18} /> {s.reposts || ''}</button>
@@ -212,13 +220,19 @@ function Drawer({ children, onClose }: { children: React.ReactNode; onClose: () 
     </motion.div>, document.body)
 }
 
-function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: number; onClose: () => void; onChanged: (postId: number, delta: number) => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onToast: (m: string) => void }) {
+function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComment }: { id: number; onClose: () => void; onChanged: (postId: number, delta: number) => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onToast: (m: string) => void; onReportComment: (post: Post, c: Reply) => void }) {
   const d = useFetch<Post & { replies: Reply[] }>(`/posts/${id}`)
   const [text, setText] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [replies, setReplies] = useState<Reply[] | null>(null)
   useEffect(() => { if (d.data) setReplies(d.data.replies) }, [d.data])
+  const [menu, setMenu] = useState<number | null>(null)
+  useEffect(() => {
+    const f = (e: Event) => { const m = (e as CustomEvent<string>).detail; setReplies((rs) => rs?.filter((c) => c.author.member_id !== m) ?? null) }
+    window.addEventListener(BLOCKED_EVENT, f)
+    return () => window.removeEventListener(BLOCKED_EVENT, f)
+  }, [])
   // The open post names the browser tab and its share preview; closing it puts the Community page back.
   useEffect(() => {
     const p = d.data
@@ -250,6 +264,20 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: numbe
               <ProfileLink a={c.author}><Avatar name={c.author.name} src={c.author.photo_url} size={34} /></ProfileLink>
               <div style={{ flex: 1, minWidth: 0 }}><ProfileLink a={c.author}><b style={{ fontSize: 14.5 }}>{c.author.name}</b></ProfileLink> <span className="muted" style={{ fontSize: 12.5 }}>{ago(c.at)}</span><p style={{ overflowWrap: 'anywhere' }}>{c.body}</p></div>
               {(c.is_mine || d.data!.is_mine) && <button className="icon-btn sm" aria-label="Remove reply" onClick={() => remove(c)}><Icon name="trash" size={15} /></button>}
+              {!c.is_mine && (
+                <div style={{ position: 'relative' }}>
+                  <button className="icon-btn sm" aria-label="More options" aria-expanded={menu === c.id} onClick={() => setMenu(menu === c.id ? null : c.id)}>⋯</button>
+                  <AnimatePresence>{menu === c.id && (
+                    <motion.div className="pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onMouseLeave={() => setMenu(null)}>
+                      <button onClick={() => { setMenu(null); onReportComment(d.data!, c) }}><Icon name="flag" size={16} /> Report comment</button>
+                      {c.author.member_id && <button className="bad-text" onClick={async () => {
+                        setMenu(null)
+                        try { if (await blockMember(c.author.member_id!, c.author.name)) onToast(`${c.author.name} is blocked.`) } catch { onToast('Could not block. Try again.') }
+                      }}><Icon name="close" size={16} /> Block {c.author.name}</button>}
+                    </motion.div>
+                  )}</AnimatePresence>
+                </div>
+              )}
             </motion.div>
           ))}</AnimatePresence>
           <ErrorBox error={err} />
@@ -263,18 +291,21 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast }: { id: numbe
   )
 }
 
-function ReportBox({ post, onClose, onDone }: { post: Post; onClose: () => void; onDone: () => void }) {
+function ReportBox({ post, comment, onClose, onDone }: { post: Post; comment?: Reply; onClose: () => void; onDone: () => void }) {
   const [reason, setReason] = useState('')
   const [note, setNote] = useState('')
   const [err, setErr] = useState<unknown>(null)
   async function send() {
-    try { await api.post(`/posts/${shown(post).id}/report`, { reason, note: note || null }); onDone() } catch (x) { setErr(x) }
+    // A comment is reported on its post, with the comment quoted for the admin.
+    const about = comment ? `Comment #${comment.id} by ${comment.author.name}: ${comment.body.slice(0, 200)}` : ''
+    const full = [about, note].filter(Boolean).join(' – ').slice(0, 300)
+    try { await api.post(`/posts/${shown(post).id}/report`, { reason, note: full || null }); onDone() } catch (x) { setErr(x) }
   }
   return (
     <Drawer onClose={onClose}>
       <div style={{ display: 'grid', gap: 12 }}>
-        <h2 style={{ fontSize: 22, fontWeight: 800 }}>Report this post</h2>
-        <p className="muted">An admin reviews every report. Posts several people report are hidden until then.</p>
+        <h2 style={{ fontSize: 22, fontWeight: 800 }}>{comment ? 'Report this comment' : 'Report this post'}</h2>
+        <p className="muted">We review every report within 24 hours. Your name is not shown to the author.</p>
         {REASONS.map(([k, l]) => <button key={k} className={`choice ${reason === k ? 'on' : ''}`} onClick={() => setReason(k)}>{l}</button>)}
         <textarea className="input" style={{ minHeight: 70, paddingTop: 10 }} placeholder="Anything else? (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
         <ErrorBox error={err} />
@@ -298,7 +329,8 @@ export default function Community() {
   // A shared link (/community/post/123) opens that post.
   const [open, setOpen] = useState<number | null>(params.id ? Number(params.id) : null)
   const [photo, setPhoto] = useState<string | null>(null)
-  const [reporting, setReporting] = useState<Post | null>(null)
+  const [reporting, setReporting] = useState<{ post: Post; comment?: Reply } | null>(null)
+  const [reel, setReel] = useState<Post | null>(null)
   const [toast, setToast] = useState('')
   const trending = useFetch<{ tag: string; posts: number }[]>(me ? '/feed/trending' : null)
 
@@ -312,6 +344,17 @@ export default function Community() {
   }, [tab, tag])
 
   useEffect(() => { if (me) { setPosts(null); load() } }, [me, load])
+  // A block removes that person's posts (and reposts of them) from the list at once.
+  useEffect(() => {
+    const f = (e: Event) => { const m = (e as CustomEvent<string>).detail; setPosts((ps) => ps?.filter((p) => !byMember(p, m)) ?? null) }
+    window.addEventListener(BLOCKED_EVENT, f)
+    return () => window.removeEventListener(BLOCKED_EVENT, f)
+  }, [])
+  async function block(p: Post) {
+    const a = shown(p).author
+    if (!a.member_id) return
+    try { if (await blockMember(a.member_id, a.name)) setToast(`${a.name} is blocked.`) } catch (x) { setErr(x) }
+  }
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t) }, [toast])
 
   const patch = (id: number, f: (p: Post) => Post) => setPosts((ps) => ps?.map((x) => (x.id === id ? f(x) : x.repost_of?.id === id ? { ...x, repost_of: f(x.repost_of) } : x)) ?? null)
@@ -357,7 +400,8 @@ export default function Community() {
             {!posts ? <Skeleton h={160} /> : posts.length === 0 ? <div className="card"><p className="muted">{tag ? `No posts with #${tag} yet.` : tab === 'following' ? 'Follow people to see their posts here.' : 'No posts yet. Share the first one!'}</p></div> : (
               <AnimatePresence initial={false}>{posts.map((p, i) => (
                 <PostCard key={p.id} p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
-                  onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting(p)} onShare={() => sharePost(shown(p), setToast)} />
+                  onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
+                  onBlock={() => block(p)} onReel={setReel} />
               ))}</AnimatePresence>
             )}
             {next && <button className="btn" onClick={() => load(next)}>Show more</button>}
@@ -380,8 +424,13 @@ export default function Community() {
         </div>
       )}
       <AnimatePresence>
-        {open && <Thread key="t" id={open} onClose={() => { setOpen(null); if (params.id) nav('/community', { replace: true }) }} onTag={setTag} onPhoto={setPhoto} onToast={setToast} onChanged={(id, d) => patch(id, (x) => ({ ...x, comments: Math.max(0, x.comments + d) }))} />}
-        {reporting && <ReportBox key="r" post={reporting} onClose={() => setReporting(null)} onDone={() => { setReporting(null); setToast('Thanks. An admin will look at it.') }} />}
+        {reel && <Reels key="reels" start={reel} onClose={() => setReel(null)} onComments={setOpen} onToast={setToast}
+          onReport={(r) => setReporting({ post: { ...reel, ...r, repost_of: null } as Post })} />}
+      </AnimatePresence>
+      <AnimatePresence>
+        {open && <Thread key="t" id={open} onClose={() => { setOpen(null); if (params.id) nav('/community', { replace: true }) }} onTag={setTag} onPhoto={setPhoto} onToast={setToast} onChanged={(id, d) => patch(id, (x) => ({ ...x, comments: Math.max(0, x.comments + d) }))}
+          onReportComment={(post, c) => setReporting({ post, comment: c })} />}
+        {reporting && <ReportBox key="r" post={reporting.post} comment={reporting.comment} onClose={() => setReporting(null)} onDone={() => { setReporting(null); setToast('Thanks. We review reports within 24 hours.') }} />}
         {photo && createPortal(<motion.div key="p" className="scrim" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setPhoto(null)}><motion.img src={photo} alt="" className="lightbox" initial={{ scale: .92 }} animate={{ scale: 1 }} /></motion.div>, document.body)}
         {toast && <motion.div key="toast" className="toast" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 20 }}>{toast}</motion.div>}
       </AnimatePresence>

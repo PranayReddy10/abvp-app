@@ -10,6 +10,7 @@ use Carbon\CarbonPeriod;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /** Admin → Activity & security: who signs in, how many are active, IP addresses and blocking. */
 class SecurityController extends Controller
@@ -55,6 +56,11 @@ class SecurityController extends Controller
             'active_30d' => DB::table('user_active_days')->where('day', '>=', now(self::TZ)->subDays(29)->toDateString())->distinct()->count('user_id'),
             'total_users' => User::where('status', '!=', 'deleted')->count(),
             'blocked_ips' => count(Security::blockedIps()),
+            // People by where they use ABVP Connect, last 30 days (one person can use several).
+            'platforms_30d' => Schema::hasTable('user_platforms')
+                ? DB::table('user_platforms')->where('last_seen_at', '>=', now()->subDays(30))->selectRaw('platform, count(*) as n')->groupBy('platform')->pluck('n', 'platform')
+                : [],
+            'platform_labels' => Security::PLATFORMS,
             'platforms_today' => (clone $logins)->where('success', true)->selectRaw('platform, count(*) as n')->groupBy('platform')->pluck('n', 'platform'),
             'methods_today' => (clone $logins)->where('success', true)->selectRaw('method, count(*) as n')->groupBy('method')->pluck('n', 'method'),
             // Addresses with many failed attempts in the last 24 hours – candidates for blocking.
@@ -157,6 +163,7 @@ class SecurityController extends Controller
         return $this->ok([
             'last_seen_at' => $user->last_seen_at?->toIso8601String(),
             'last_ip' => $user->last_ip,
+            'platforms' => Security::platformsOf($user->id),
             'sessions' => $user->tokens()->orderByDesc('last_used_at')->get()->map(fn ($t) => [
                 'id' => $t->id, 'device' => $t->name, 'created_at' => $t->created_at?->toIso8601String(),
                 'last_used_at' => $t->last_used_at?->toIso8601String(), 'expires_at' => $t->expires_at?->toIso8601String(),

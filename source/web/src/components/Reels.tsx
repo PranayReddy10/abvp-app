@@ -1,0 +1,226 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { Link } from 'react-router-dom'
+import { api } from '../api'
+import { BLOCKED_EVENT, blockMember } from '../blocking'
+import { Avatar, Icon, Tick, ago } from './ui'
+import type { Video } from './PostMedia'
+
+export interface ReelPost {
+  id: number
+  body: string | null
+  at: string
+  likes: number
+  comments: number
+  liked: boolean
+  is_mine: boolean
+  following_author?: boolean
+  share_url?: string
+  videos?: Video[]
+  author: { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
+}
+
+const fileOf = (p: ReelPost) => p.videos?.find((v) => v.kind === 'file')?.url ?? null
+
+/**
+ * Community videos full screen, one at a time, like reels: scroll or swipe up for the next,
+ * tap to pause, double-tap to like, sound on/off, comments, share, follow, report and block.
+ */
+export default function Reels({ start, onClose, onComments, onReport, onToast }: {
+  start: ReelPost
+  onClose: () => void
+  onComments: (id: number) => void
+  onReport: (p: ReelPost) => void
+  onToast: (m: string) => void
+}) {
+  const [posts, setPosts] = useState<ReelPost[]>([start])
+  const [next, setNext] = useState<number | null>(null)
+  const [end, setEnd] = useState(false)
+  const [at, setAt] = useState(0)
+  const [muted, setMuted] = useState(false)
+  const box = useRef<HTMLDivElement>(null)
+  const loading = useRef(false)
+
+  const load = useCallback(async () => {
+    if (loading.current || end) return
+    loading.current = true
+    try {
+      const r = await api.get<ReelPost[]>(`/feed?videos=1${next ? `&before=${next}` : ''}`)
+      setPosts((ps) => {
+        const seen = new Set(ps.map((p) => p.id))
+        return [...ps, ...r.data.filter((p) => !seen.has(p.id) && fileOf(p))]
+      })
+      const n = (r.meta.next_before as number | null) ?? null
+      setNext(n); setEnd(n === null)
+    } catch { /* keep what is here; scrolling on tries again */ } finally { loading.current = false }
+  }, [next, end])
+
+  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (at >= posts.length - 2) load() }, [at, posts.length, load])
+
+  // Escape closes; arrow keys move between videos; the page behind does not scroll.
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault()
+        const el = box.current
+        if (el) el.scrollBy({ top: (e.key === 'ArrowDown' ? 1 : -1) * el.clientHeight, behavior: 'smooth' })
+      }
+    }
+    window.addEventListener('keydown', k)
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { window.removeEventListener('keydown', k); document.body.style.overflow = prev }
+  }, [onClose])
+
+  // After a block, that person's videos leave at once.
+  useEffect(() => {
+    const f = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail
+      setPosts((ps) => {
+        const left = ps.filter((p) => p.author.member_id !== id)
+        if (left.length === 0) setTimeout(onClose)
+        return left
+      })
+    }
+    window.addEventListener(BLOCKED_EVENT, f)
+    return () => window.removeEventListener(BLOCKED_EVENT, f)
+  }, [onClose])
+
+  const followed = (memberId: string) => setPosts((ps) => ps.map((p) => (p.author.member_id === memberId ? { ...p, following_author: true } : p)))
+  const update = (id: number, f: (p: ReelPost) => ReelPost) => setPosts((ps) => ps.map((p) => (p.id === id ? f(p) : p)))
+
+  return createPortal(
+    <motion.div className="reels" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} role="dialog" aria-modal="true" aria-label="Videos">
+      <div className="reels-top">
+        <button className="reels-btn" onClick={onClose} aria-label="Close"><Icon name="back" size={22} /></button>
+        <b>Reels</b>
+        <button className="reels-btn" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound on' : 'Sound off'}>{muted ? <SoundOff /> : <SoundOn />}</button>
+      </div>
+      <div className="reels-strip" ref={box} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / e.currentTarget.clientHeight))}>
+        {posts.map((p, i) => (
+          <Reel key={p.id} p={p} active={i === at} near={Math.abs(i - at) <= 1} muted={muted} onFollowed={followed} onUpdate={update}
+            onComments={() => onComments(p.id)} onReport={() => onReport(p)} onToast={onToast} />
+        ))}
+        {end && posts.length > 1 && <div className="reels-end">You’re all caught up</div>}
+      </div>
+    </motion.div>,
+    document.body,
+  )
+}
+
+function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onReport, onToast }: {
+  p: ReelPost; active: boolean; near: boolean; muted: boolean
+  onFollowed: (memberId: string) => void; onUpdate: (id: number, f: (p: ReelPost) => ReelPost) => void
+  onComments: () => void; onReport: () => void; onToast: (m: string) => void
+}) {
+  const v = useRef<HTMLVideoElement>(null)
+  const [paused, setPaused] = useState(false)
+  const [heart, setHeart] = useState(0)
+  const [more, setMore] = useState(false)
+  const [full, setFull] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const url = fileOf(p)
+
+  useEffect(() => {
+    const el = v.current
+    if (!el) return
+    if (active && !paused) {
+      el.play().catch(() => {
+        // Browsers block sound until the person interacts: start muted instead.
+        el.muted = true
+        el.play().catch(() => {})
+      })
+    } else el.pause()
+  }, [active, paused, url])
+  useEffect(() => { if (v.current) v.current.muted = muted }, [muted])
+  useEffect(() => { if (!active) { setPaused(false); setMore(false); if (v.current) v.current.currentTime = 0 } }, [active])
+
+  async function like(on?: boolean) {
+    if (on && p.liked) return
+    const r = await api.post<{ liked: boolean; likes_count: number }>(`/posts/${p.id}/like`)
+    onUpdate(p.id, (x) => ({ ...x, liked: r.data.liked, likes: r.data.likes_count }))
+  }
+  async function follow() {
+    if (!p.author.member_id) return
+    try {
+      const r = await api.post<{ following: boolean }>(`/members/${encodeURIComponent(p.author.member_id)}/follow`)
+      if (r.data.following) onFollowed(p.author.member_id)
+    } catch { onToast('Could not follow. Try again.') }
+  }
+  async function share() {
+    const link = p.share_url ?? `${window.location.origin}/community/post/${p.id}`
+    try { if (navigator.share) { await navigator.share({ url: link }); return } } catch { return }
+    try { await navigator.clipboard.writeText(link); onToast('Link copied – paste it anywhere.') } catch { onToast(link) }
+  }
+  async function block() {
+    setMore(false)
+    if (!p.author.member_id) return
+    try { if (await blockMember(p.author.member_id, p.author.name)) onToast(`${p.author.name} is blocked.`) } catch { onToast('Could not block. Try again.') }
+  }
+
+  // One tap pauses or plays; a quick second tap likes instead.
+  const lastTap = useRef(0)
+  const tapTimer = useRef<number | undefined>(undefined)
+  const tap = () => {
+    const now = Date.now()
+    if (now - lastTap.current < 300) {
+      window.clearTimeout(tapTimer.current)
+      lastTap.current = 0
+      setHeart((h) => h + 1); like(true)
+      return
+    }
+    lastTap.current = now
+    tapTimer.current = window.setTimeout(() => setPaused((x) => !x), 300)
+  }
+
+  return (
+    <section className="reel">
+      {url && near
+        ? <video ref={v} className="reel-video" src={url} loop playsInline preload={active ? 'auto' : 'metadata'} muted={muted}
+            onTimeUpdate={(e) => setProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)} onClick={tap} />
+        : <div className="reel-video" />}
+      <AnimatePresence>
+        {paused && <motion.span key="pause" className="reel-paused" initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>▶</motion.span>}
+        {heart > 0 && <motion.span key={heart} className="reel-heart" initial={{ opacity: 0, scale: .4 }} animate={{ opacity: [0, 1, 1, 0], scale: [.4, 1.2, 1, 1.1] }} transition={{ duration: .8 }} onAnimationComplete={() => setHeart(0)}>♥</motion.span>}
+      </AnimatePresence>
+
+      <div className="reel-info">
+        <div className="reel-who">
+          {p.author.member_id
+            ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="reel-name"><Avatar name={p.author.name} src={p.author.photo_url} size={36} /><b>{p.author.name}{p.author.verified && <Tick size={15} />}</b></Link>
+            : <span className="reel-name"><Avatar name={p.author.name} src={p.author.photo_url} size={36} /><b>{p.author.name}</b></span>}
+          {!p.is_mine && p.author.member_id && !p.following_author && <button className="reel-follow" onClick={follow}>Follow</button>}
+        </div>
+        <small>{[p.author.place, ago(p.at)].filter(Boolean).join(' · ')}</small>
+        {p.body && <p className={full ? 'full' : ''} onClick={() => setFull(!full)}>{p.body}</p>}
+      </div>
+
+      <div className="reel-side">
+        <button onClick={() => like()} aria-label={p.liked ? 'Unlike' : 'Like'} className={p.liked ? 'on' : ''}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill={p.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg>
+          <span>{p.likes}</span>
+        </button>
+        <button onClick={() => { v.current?.pause(); onComments() }} aria-label="Comments"><Icon name="reply" size={28} /><span>{p.comments}</span></button>
+        <button onClick={share} aria-label="Share"><Icon name="send" size={28} /><span>Share</span></button>
+        {!p.is_mine && (
+          <div style={{ position: 'relative' }}>
+            <button onClick={() => setMore(!more)} aria-label="More options" aria-expanded={more}><span style={{ fontSize: 26, lineHeight: 1 }}>⋯</span></button>
+            <AnimatePresence>{more && (
+              <motion.div className="pop reel-pop" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                <button onClick={() => { setMore(false); v.current?.pause(); onReport() }}><Icon name="flag" size={16} /> Report video</button>
+                {p.author.member_id && <button className="bad-text" onClick={block}><Icon name="close" size={16} /> Block {p.author.name}</button>}
+              </motion.div>
+            )}</AnimatePresence>
+          </div>
+        )}
+      </div>
+      <div className="reel-progress"><i style={{ width: `${progress * 100}%` }} /></div>
+    </section>
+  )
+}
+
+const SoundOn = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14" /></svg>
+const SoundOff = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M23 9l-6 6M17 9l6 6" /></svg>

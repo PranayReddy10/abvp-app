@@ -6,12 +6,14 @@ import { Icon, type IconName } from '../components/icons'
 import { ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum } from '../format'
 import { createPortal } from 'react-dom'
+import { PLATFORM, PLATFORM_ORDER } from '../platforms'
 import { useFetch } from '../useFetch'
 
 interface Overview {
   today: { logins: number; people_signed_in: number; failed: number; active: number; new_users: number; online_now: number }
   active_7d: number; active_30d: number; total_users: number; blocked_ips: number
   platforms_today: Record<string, number>; methods_today: Record<string, number>
+  platforms_30d?: Record<string, number>
   suspicious_ips: { ip: string; failed: number; accounts: number; last_at: string; blocked: boolean; place: string | null; isp: string | null }[]
   series: { day: string; logins: number; failed: number; active: number; new: number }[]
 }
@@ -108,10 +110,27 @@ export default function Security() {
               <h3 style={{ margin: 0 }}>At a glance</h3>
               <div className="dl"><span>Active last 7 days</span><b>{fmtNum(d.active_7d)}</b></div>
               <div className="dl"><span>Active last 30 days</span><b>{fmtNum(d.active_30d)}</b></div>
-              <div className="dl"><span>Sign-ins today by</span><b>{Object.entries(d.platforms_today).map(([k, v]) => `${k} ${v}`).join(' · ') || '–'}</b></div>
+              <div className="dl"><span>Sign-ins today by</span><b>{Object.entries(d.platforms_today).map(([k, v]) => `${PLATFORM[k] ?? k} ${v}`).join(' · ') || '–'}</b></div>
               <div className="dl"><span>Sign-in methods today</span><b>{Object.entries(d.methods_today).map(([k, v]) => `${METHOD[k] ?? k} ${v}`).join(' · ') || '–'}</b></div>
             </section>
           </div>
+
+          {d.platforms_30d && Object.keys(d.platforms_30d).length > 0 && (() => {
+            const rows = PLATFORM_ORDER.filter((k) => d.platforms_30d![k]).map((k) => [k, d.platforms_30d![k]] as const)
+            const max = Math.max(...rows.map(([, n]) => n))
+            return (
+              <section className="card" style={{ marginTop: 16, display: 'grid', gap: 10 }}>
+                <div className="card-head"><h3 style={{ margin: 0 }}>Where people use ABVP Connect</h3><span className="muted" style={{ fontSize: 13 }}>People active in the last 30 days · someone using both the app and the website counts in both</span></div>
+                {rows.map(([k, n]) => (
+                  <div key={k} className="plat-row">
+                    <span>{PLATFORM[k] ?? k}</span>
+                    <div className="plat-bar"><i style={{ width: `${Math.max(4, (n / max) * 100)}%` }} /></div>
+                    <b>{fmtNum(n)}</b>
+                  </div>
+                ))}
+              </section>
+            )
+          })()}
 
           {d.suspicious_ips.length > 0 && (
             <section className="card" style={{ marginTop: 16 }}>
@@ -151,7 +170,7 @@ export default function Security() {
                 <td style={{ whiteSpace: 'nowrap' }}>{when(l.at)}</td>
                 <td>{l.name ?? <span className="muted">{l.login ?? 'Unknown'}</span>}{l.member_id && <div className="muted mono" style={{ fontSize: 12 }}>{l.member_id}</div>}</td>
                 <td>{l.success ? <span className="pill ok">Signed in</span> : <span className="pill bad">{REASON[l.reason ?? ''] ?? l.reason ?? 'Failed'}</span>}</td>
-                <td>{METHOD[l.method] ?? l.method}<div className="muted" style={{ fontSize: 12 }} title={l.user_agent ?? ''}>{l.platform}{l.device ? ` · ${l.device}` : ''}</div></td>
+                <td>{METHOD[l.method] ?? l.method}<div className="muted" style={{ fontSize: 12 }} title={l.user_agent ?? ''}>{PLATFORM[l.platform ?? ''] ?? l.platform}</div></td>
                 <td className="mono">{l.ip ?? '–'}</td>
                 <td>{l.place ?? '–'}{l.isp && <div className="muted" style={{ fontSize: 12 }}>{l.isp}</div>}</td>
                 <td>{l.ip && (l.blocked ? <span className="pill bad">Blocked</span> : manage && <button className="btn small" onClick={() => setBlockIp({ ip: l.ip!, reason: '', hours: '' })}>Block IP</button>)}</td>

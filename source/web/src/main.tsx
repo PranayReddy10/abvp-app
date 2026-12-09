@@ -10,6 +10,7 @@ import { GuideHub, GuideSection } from './pages/Guide'
 import CampusMapPage from './pages/CampusMap'
 import Home from './pages/Home'
 import Me from './pages/Me'
+import Blocked from './pages/Blocked'
 import Profile from './pages/Profile'
 import { EventPage, Events } from './pages/Events'
 import Team from './pages/Team'
@@ -50,6 +51,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="events/:id" element={<EventPage />} />
             <Route path="me" element={<Me />} />
             <Route path="me/edit" element={<Profile />} />
+            <Route path="me/blocked" element={<Blocked />} />
             <Route path="search" element={<Search />} />
             <Route path="people/:memberId" element={<Person />} />
             <Route path="welcome" element={<Complete />} />

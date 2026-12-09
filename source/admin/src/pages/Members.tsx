@@ -7,6 +7,7 @@ import { qs } from '../api'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtAgo, fmtDate, fmtNum, fmtTime, latest } from '../format'
 import type { Profile } from '../types'
+import { PLATFORM } from '../platforms'
 import { useFetch } from '../useFetch'
 
 interface Account {
@@ -426,7 +427,7 @@ function AddAccount({ onClose, onAdded, onCreated }: { onClose: () => void; onAd
 }
 
 interface SignIn { id: number; success: boolean; reason: string | null; method: string; platform: string | null; ip: string | null; place: string | null; at: string }
-interface Sessions { last_seen_at: string | null; last_ip: string | null; sessions: { id: number; device: string; last_used_at: string | null; created_at: string | null }[] }
+interface Sessions { last_seen_at: string | null; last_ip: string | null; platforms?: { platform: string; label: string; first_seen_at: string | null; last_seen_at: string | null }[]; sessions: { id: number; device: string; last_used_at: string | null; created_at: string | null }[] }
 
 /** Recent sign-ins (with IP and place) and signed-in devices, for admins who can see security. */
 function SignIns({ id }: { id: number }) {
@@ -448,12 +449,19 @@ function SignIns({ id }: { id: number }) {
   return (
     <div className="verify-box" style={{ display: 'grid', gap: 8 }}>
       <b>Sign-ins and devices</b>
+      {(sess.data?.platforms?.length ?? 0) > 0 && (
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+          {sess.data!.platforms!.map((p) => (
+            <span key={p.platform} className="pill" title={`First used ${fmt(p.first_seen_at)}`}>{p.label} · {fmt(p.last_seen_at)}</span>
+          ))}
+        </div>
+      )}
       <span className="muted" style={{ fontSize: 13 }}>Last seen {fmt(sess.data?.last_seen_at ?? null)}{sess.data?.last_ip ? ` from ${sess.data.last_ip}` : ''} · {sess.data?.sessions.length ?? 0} signed-in device{sess.data?.sessions.length === 1 ? '' : 's'}</span>
       {logins.data && logins.data.length > 0 ? (
         <div style={{ display: 'grid', gap: 4, fontSize: 13 }}>
           {logins.data.slice(0, 6).map((l) => (
             <div key={l.id} style={{ display: 'flex', gap: 8, justifyContent: 'space-between' }}>
-              <span>{fmt(l.at)} · {l.success ? l.method.replace('_', ' ') : <span className="bad-text">{l.reason?.replace(/_/g, ' ') ?? 'failed'}</span>} · {l.platform}</span>
+              <span>{fmt(l.at)} · {l.success ? l.method.replace('_', ' ') : <span className="bad-text">{l.reason?.replace(/_/g, ' ') ?? 'failed'}</span>} · {PLATFORM[l.platform ?? ''] ?? l.platform}</span>
               <span className="muted mono" title={l.place ?? ''}>{l.ip}{l.place ? ` · ${l.place.split(',')[0]}` : ''}</span>
             </div>
           ))}

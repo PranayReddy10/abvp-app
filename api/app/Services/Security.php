@@ -31,15 +31,60 @@ class Security
         return $ok;
     }
 
+    /** Platforms as admins see them. "app" is an app version from before Android and iPhone were told apart. */
+    public const PLATFORMS = ['android' => 'Android app', 'ios' => 'iPhone app', 'app' => 'App (older version)', 'website' => 'Website', 'admin' => 'Admin panel'];
+
+    /**
+     * Where a request comes from: android, ios, website, admin, or app (older app versions).
+     * The app sends X-Platform on every request (and device_name when signing in); the website and admin
+     * send device_name when signing in, which becomes the name of their sign-in token.
+     */
     public static function platform(Request $request): string
     {
-        $d = strtolower((string) $request->input('device_name', ''));
+        $h = strtolower((string) $request->header('X-Platform', ''));
+        if (in_array($h, ['android', 'ios'], true)) {
+            return $h;
+        }
+        $d = strtolower((string) ($request->input('device_name') ?: rescue(fn () => $request->user()?->currentAccessToken()?->name, null, false) ?: ''));
 
         return match (true) {
             str_contains($d, 'admin') => 'admin',
-            $d === 'web' => 'website',
+            $d === 'web' || $h === 'web' => 'website',
+            $d === 'android', $d === 'ios' => $d,
             default => 'app',
         };
+    }
+
+    /** Remembers that this person uses this platform (at most every few minutes per person). */
+    public static function markPlatform(int $userId, string $platform): void
+    {
+        if (! Cache::add("platform:$userId:$platform", 1, 600)) {
+            return;
+        }
+        rescue(function () use ($userId, $platform) {
+            if (! Schema::hasTable('user_platforms')) {
+                return;
+            }
+            $n = DB::table('user_platforms')->where('user_id', $userId)->where('platform', $platform)->update(['last_seen_at' => now()]);
+            if ($n === 0) {
+                DB::table('user_platforms')->insertOrIgnore(['user_id' => $userId, 'platform' => $platform, 'first_seen_at' => now(), 'last_seen_at' => now()]);
+            }
+        }, null, false);
+    }
+
+    /** @return list<array{platform: string, label: string, first_seen_at: ?string, last_seen_at: ?string}> newest first */
+    public static function platformsOf(int $userId): array
+    {
+        if (! Schema::hasTable('user_platforms')) {
+            return [];
+        }
+
+        return DB::table('user_platforms')->where('user_id', $userId)->orderByDesc('last_seen_at')->get()->map(fn ($r) => [
+            'platform' => $r->platform,
+            'label' => self::PLATFORMS[$r->platform] ?? $r->platform,
+            'first_seen_at' => $r->first_seen_at ? \Illuminate\Support\Carbon::parse($r->first_seen_at)->toIso8601String() : null,
+            'last_seen_at' => $r->last_seen_at ? \Illuminate\Support\Carbon::parse($r->last_seen_at)->toIso8601String() : null,
+        ])->all();
     }
 
     public static function mask(?string $login): ?string
@@ -86,9 +131,10 @@ class Security
             if ($success && $user) {
                 $user->forceFill(['last_ip' => $ip, 'last_seen_at' => now()])->saveQuietly();
                 self::markActive($user->id);
+                self::markPlatform($user->id, self::platform($request));
                 if ($isNewPlace) {
                     AppNotification::sendMany([$user->id], 'security_new_sign_in', 'New sign-in to your account',
-                        'Signed in on '.(self::platform($request) === 'app' ? 'the app' : 'the website').' at '.now()->timezone('Asia/Kolkata')->format('j M, g:i A')
+                        'Signed in on '.match (self::platform($request)) { 'android' => 'an Android phone', 'ios' => 'an iPhone', 'website' => 'the website', 'admin' => 'the admin panel', default => 'the app' }.' at '.now()->timezone('Asia/Kolkata')->format('j M, g:i A')
                         .'. If this was not you, change your password and tell the help desk.');
                 }
             }

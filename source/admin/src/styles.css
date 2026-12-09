@@ -1039,3 +1039,10 @@ a.chip { text-decoration: none; color: inherit }
   .hd-search { flex: 1 1 100% }
   .hd-kpi { padding: 10px 12px }
 }
+
+/* Security: where people use ABVP Connect */
+.plat-row { display: grid; grid-template-columns: 150px 1fr 60px; gap: 12px; align-items: center; font-size: 14px }
+.plat-row b { text-align: right }
+.plat-bar { height: 10px; border-radius: 999px; background: var(--line, #eee); overflow: hidden }
+.plat-bar i { display: block; height: 100%; border-radius: 999px; background: var(--saffron, #E3620C) }
+@media (max-width: 560px) { .plat-row { grid-template-columns: 110px 1fr 44px } }

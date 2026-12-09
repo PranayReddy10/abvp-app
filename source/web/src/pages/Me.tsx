@@ -132,6 +132,7 @@ export default function Me() {
         <div><span>Membership</span><b>{verified ? 'Verified member' : 'Member – an admin gives the blue tick after checking'}</b></div>
       </div>
       <Link to="/me/edit" className="btn primary" style={{ marginTop: 20, marginRight: 10 }}><Icon name="edit" size={18} /> Edit profile</Link>
+      <Link to="/me/blocked" className="btn" style={{ marginTop: 20, marginRight: 10 }}><Icon name="close" size={18} /> Blocked members</Link>
       <button className="btn" style={{ marginTop: 20 }} onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
 
     </div>

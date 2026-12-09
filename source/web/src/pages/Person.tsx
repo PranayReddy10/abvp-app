@@ -8,6 +8,7 @@ import { useAuth } from '../auth'
 import { Photos, Videos, type Video } from '../components/PostMedia'
 import { Avatar, Icon, Skeleton, Tick, ago, telHref, waHref } from '../components/ui'
 import { useSeo } from '../seo'
+import { blockMember, unblockMember } from '../blocking'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
@@ -17,7 +18,7 @@ interface Profile {
   vibhags?: string[]
   responsibilities?: { id: number; title: string; is_current: boolean; org_unit: { name: string } | null }[]
   roles?: string[]
-  social: { posts: number; followers: number; following: number; is_following?: boolean }
+  social: { posts: number; followers: number; following: number; is_following?: boolean; is_blocked?: boolean }
 }
 interface PostLite { id: number; body: string | null; photo_urls: string[]; videos?: Video[] }
 interface Post extends PostLite {
@@ -40,6 +41,8 @@ export default function Person() {
   const [p, setP] = useState<Profile | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const [posts, setPosts] = useState<Post[] | null>(null)
+  const [blocked, setBlocked] = useState<boolean | null>(null)
+  const [more, setMore] = useState(false)
   const [next, setNext] = useState<number | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
   const [follow, setFollow] = useState<{ following: boolean; followers: number } | null>(null)
@@ -91,7 +94,8 @@ export default function Person() {
   }
 
   const isMe = me?.profile?.member_id === p.member_id
-  const following = follow?.following ?? p.social.is_following ?? false
+  const isBlocked = blocked ?? p.social.is_blocked ?? false
+  const following = !isBlocked && (follow?.following ?? p.social.is_following ?? false)
   const followers = follow?.followers ?? p.social.followers
   const roles = p.roles ?? (p.responsibilities ?? []).filter((r) => r.is_current).map((r) => [r.title, r.org_unit?.name].filter(Boolean).join(', '))
   const place = p.place ?? p.org_unit
@@ -100,6 +104,13 @@ export default function Person() {
   async function toggleFollow() {
     setBusy(true)
     try { setFollow((await api.post<{ following: boolean; followers: number }>(`/members/${encodeURIComponent(p!.member_id)}/follow`)).data) } catch { /* ignore */ } finally { setBusy(false) }
+  }
+  async function toggleBlock() {
+    setMore(false)
+    try {
+      if (isBlocked) { await unblockMember(p!.member_id); setBlocked(false); setToast(`${p!.full_name} is unblocked`) }
+      else if (await blockMember(p!.member_id, p!.full_name)) { setBlocked(true); setPosts([]); setToast(`${p!.full_name} is blocked`) }
+    } catch { setToast('Could not change that. Try again.') }
   }
   async function shareProfile() {
     const url = `https://abvpconnect.org/people/${p!.member_id}`
@@ -121,11 +132,23 @@ export default function Person() {
             <h1>{p.full_name}{p.verified && <Tick size={22} />}</h1>
             <div className="ig-actions">
               {isMe && <Link className="btn sm" to="/me/edit">Edit profile</Link>}
-              {signedIn && !isMe && <button className={`btn sm ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}
+              {signedIn && !isMe && (isBlocked
+                ? <button className="btn sm" onClick={toggleBlock}>Unblock</button>
+                : <button className={`btn sm ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>)}
               {!signedIn && <Link className="btn sm primary" to={loginLink}>Follow</Link>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={telHref(p.mobile)} aria-label={`Call ${p.full_name}`}><Icon name="phone" size={16} /></a>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={waHref(p.mobile)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Icon name="chat" size={16} /></a>}
               <button className="btn sm" onClick={shareProfile} aria-label="Share profile"><Icon name="send" size={16} /></button>
+              {signedIn && !isMe && (
+                <div style={{ position: 'relative' }}>
+                  <button className="btn sm" aria-label="More options" aria-expanded={more} onClick={() => setMore(!more)}>⋯</button>
+                  <AnimatePresence>{more && (
+                    <motion.div className="pop" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} onMouseLeave={() => setMore(false)}>
+                      <button className={isBlocked ? '' : 'bad-text'} onClick={toggleBlock}><Icon name="close" size={16} /> {isBlocked ? `Unblock ${p.full_name}` : `Block ${p.full_name}`}</button>
+                    </motion.div>
+                  )}</AnimatePresence>
+                </div>
+              )}
             </div>
           </div>
           <ul className="ig-stats">

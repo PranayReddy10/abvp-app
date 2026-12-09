@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Icon } from './ui'
 
 export interface Video { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }
@@ -31,10 +31,11 @@ export function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) =
 }
 
 /** A post's video: the clip itself, YouTube (plays here on tap), or a link card. */
-export function Videos({ videos }: { videos?: Video[] }) {
+export function Videos({ videos, onReel }: { videos?: Video[]; onReel?: () => void }) {
   const [play, setPlay] = useState(false)
   const v = videos?.[0]
   if (!v) return null
+  if (v.kind === 'file' && onReel) return <ReelPreview url={v.url} onOpen={onReel} />
   if (v.kind === 'file') return <video className="post-video" src={v.url} controls preload="metadata" playsInline onClick={(e) => e.stopPropagation()} />
   if (v.kind === 'youtube' && v.youtube_id) {
     return play
@@ -42,4 +43,26 @@ export function Videos({ videos }: { videos?: Video[] }) {
       : <button className="post-video yt" style={{ backgroundImage: `url(${v.thumb_url})` }} onClick={(e) => { e.stopPropagation(); setPlay(true) }} aria-label="Play video"><span className="play">▶</span><span className="yt-badge">YouTube</span></button>
   }
   return <a className="link-card" href={v.url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}><Icon name="ne" size={16} /> {v.url.replace(/^https?:\/\//, '').slice(0, 60)}</a>
+}
+
+/** A clip in the feed: plays silently while on screen; a tap opens it full screen as reels. */
+function ReelPreview({ url, onOpen }: { url: string; onOpen: () => void }) {
+  const v = useRef<HTMLVideoElement>(null)
+  const [tall, setTall] = useState(false)
+  useEffect(() => {
+    const el = v.current
+    if (!el || !('IntersectionObserver' in window)) return
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio > .6) el.play().catch(() => {}); else el.pause() }, { threshold: [0, .6, 1] })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [])
+  return (
+    <button className={`post-video reel-preview ${tall ? 'tall' : ''}`} onClick={(e) => { e.stopPropagation(); onOpen() }} aria-label="Play video full screen">
+      <video ref={v} src={url} muted loop playsInline preload="metadata" onLoadedMetadata={(e) => setTall(e.currentTarget.videoHeight > e.currentTarget.videoWidth)} />
+      <span className="reel-badge">▶ Reels</span>
+      <span className="reel-mute" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M23 9l-6 6M17 9l6 6" /></svg>
+      </span>
+    </button>
+  )
 }

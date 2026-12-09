@@ -75,6 +75,29 @@ class SecurityTest extends TestCase
         $this->getJson('/api/v1/admin/security/logins?q=198.51.100.7')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.platform', 'website');
     }
 
+    public function test_admins_see_where_each_person_uses_the_app(): void
+    {
+        $u = $this->person();
+        $this->login($u, 'StrongPass1', '203.0.113.9', 'ios')->assertOk();
+        $this->login($u, 'StrongPass1', '203.0.113.9', 'web')->assertOk();
+        // An older app version signed in as "mobile"; it now says which phone on every request.
+        $token = $this->login($u, 'StrongPass1')->json('data.token');
+        Cache::flush();
+        $this->withHeaders(['Authorization' => "Bearer $token", 'X-Platform' => 'android'])->getJson('/api/v1/notifications')->assertOk();
+
+        $this->assertSame(['android', 'app', 'ios', 'website'], DB::table('user_platforms')->where('user_id', $u->id)->orderBy('platform')->pluck('platform')->all());
+        $this->assertSame('ios', DB::table('login_events')->where('user_id', $u->id)->orderBy('id')->value('platform'));
+
+        $admin = $this->person('super_admin');
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($admin);
+        $this->getJson("/api/v1/admin/security/accounts/{$u->id}/sessions")->assertOk()->assertJsonCount(4, 'data.platforms')
+            ->assertJsonPath('data.platforms.0.label', 'Android app');
+        $o = $this->getJson('/api/v1/admin/security/overview')->assertOk();
+        $this->assertSame(1, $o->json('data.platforms_30d.ios'));
+        $this->assertSame('iPhone app', $o->json('data.platform_labels.ios'));
+    }
+
     public function test_admins_block_an_ip_and_it_cannot_use_the_api(): void
     {
         $u = $this->person();
