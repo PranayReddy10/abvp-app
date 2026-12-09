@@ -75,7 +75,10 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
     client: MockClient((req) async {
       // Everything a new account loads is empty, except its pass.
       final path = req.url.path;
-      final Object data = path.endsWith('/auth/me')
+      // Like the server: one object or null, never a list.
+      final Object? data = path.endsWith('/thought-for-today')
+          ? null
+          : path.endsWith('/auth/me')
           ? _me(member: member)
           : path.endsWith('/conference')
           ? _conference
@@ -346,9 +349,13 @@ void main() {
     expect(find.text('KARYALAYA'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
-    // Tapping someone with an account opens their profile page, with the
-    // team's work number still there to call.
+    // Tapping someone opens their card first; members' cards have View
+    // profile, which opens the profile page with the team's work number.
     await tester.tap(find.text('Gowtham'));
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.text('View profile'));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
