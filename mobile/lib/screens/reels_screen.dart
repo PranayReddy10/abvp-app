@@ -1,0 +1,935 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:video_player/video_player.dart';
+import 'package:visibility_detector/visibility_detector.dart';
+
+import '../api/api_client.dart';
+import '../l10n.dart';
+import '../state/session.dart';
+import '../theme.dart';
+import '../widgets/common.dart';
+import 'feed_screen.dart';
+
+/// Opens the full-screen reels, starting from [post]; swipe up for more videos from the community.
+Future<void> openReels(BuildContext context, Session session, Post post) =>
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => ReelsScreen(session: session, start: post),
+      ),
+    );
+
+/// The uploaded video of a post, as the feed shows it: its first frame, playing without sound
+/// while it is on screen (like Instagram). Tap to open the full-screen reels with sound.
+class FeedVideo extends StatefulWidget {
+  const FeedVideo({
+    super.key,
+    required this.url,
+    this.post,
+    this.session,
+    this.height = 200,
+  });
+  final String url;
+  final Post? post;
+  final Session? session;
+  final double height;
+
+  @override
+  State<FeedVideo> createState() => _FeedVideoState();
+}
+
+class _FeedVideoState extends State<FeedVideo> {
+  VideoPlayerController? _c;
+  bool _failed = false;
+  bool _visible = false;
+  bool _away = false;
+
+  Future<void> _start() async {
+    if (_c != null || _failed) return;
+    final c = VideoPlayerController.networkUrl(
+      Uri.parse(widget.url),
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
+    );
+    _c = c;
+    try {
+      await c.initialize();
+      await c.setVolume(0);
+      await c.setLooping(true);
+      if (!mounted) return;
+      setState(() {});
+      if (_visible && !_away) c.play();
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+  }
+
+  void _seen(VisibilityInfo info) {
+    if (!mounted) return;
+    final f = info.visibleFraction;
+    if (f > 0.6) {
+      _visible = true;
+      if (_c == null) {
+        _start();
+      } else if (_c!.value.isInitialized && !_away) {
+        _c!.play();
+      }
+    } else if (f < 0.3) {
+      _visible = false;
+      _c?.pause();
+    }
+  }
+
+  Future<void> _open() async {
+    _away = true;
+    _c?.pause();
+    final post = widget.post;
+    final session = widget.session;
+    if (post != null && session != null) {
+      await openReels(context, session, post);
+    } else {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          fullscreenDialog: true,
+          builder: (_) => VideoPlayerScreen(url: widget.url),
+        ),
+      );
+    }
+    _away = false;
+    if (mounted && _visible) _c?.play();
+  }
+
+  @override
+  void dispose() {
+    _c?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c;
+    final ready = c != null && c.value.isInitialized;
+    return VisibilityDetector(
+      key: ValueKey('feed-video-${widget.url}'),
+      onVisibilityChanged: _seen,
+      child: LayoutBuilder(
+        builder: (context, box) {
+          // Tall videos get a taller card (up to 4:5), like the reel they open.
+          var h = widget.height;
+          if (ready && widget.height >= 200) {
+            final ar = c.value.aspectRatio;
+            if (ar > 0) {
+              h = (box.maxWidth / ar).clamp(widget.height, box.maxWidth * 1.25);
+            }
+          }
+          return GestureDetector(
+            onTap: _open,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(16),
+              child: Container(
+                height: h,
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    colors: [Color(0xFF2A2D3A), Color(0xFF14161F)],
+                  ),
+                ),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (ready)
+                      FittedBox(
+                        fit: BoxFit.cover,
+                        clipBehavior: Clip.hardEdge,
+                        child: SizedBox(
+                          width: c.value.size.width,
+                          height: c.value.size.height,
+                          child: VideoPlayer(c),
+                        ),
+                      ),
+                    if (!ready || !c.value.isPlaying)
+                      Center(
+                        child: Container(
+                          width: 58,
+                          height: 58,
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: _failed || ready || c == null
+                              ? const Icon(
+                                  Icons.play_arrow_rounded,
+                                  size: 36,
+                                  color: AppColors.saffronDeep,
+                                )
+                              : const Padding(
+                                  padding: EdgeInsets.all(17),
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.5,
+                                    color: AppColors.saffronDeep,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    Positioned(
+                      left: 10,
+                      top: 10,
+                      child: _Badge(
+                        icon: Icons.slow_motion_video_rounded,
+                        text: t('Video'),
+                      ),
+                    ),
+                    if (ready)
+                      const Positioned(
+                        right: 10,
+                        bottom: 10,
+                        child: _Badge(icon: Icons.volume_off_rounded),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge({required this.icon, this.text});
+  final IconData icon;
+  final String? text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: text == null ? 6 : 8,
+      vertical: 4,
+    ),
+    decoration: BoxDecoration(
+      color: Colors.black54,
+      borderRadius: BorderRadius.circular(10),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: Colors.white),
+        if (text != null) ...[
+          const SizedBox(width: 4),
+          Text(
+            text!,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+/// Full-screen videos, one per screen: swipe up for the next, tap to pause, sound on/off,
+/// like (or double-tap), comments, share and follow the person who posted it.
+class ReelsScreen extends StatefulWidget {
+  const ReelsScreen({super.key, required this.session, required this.start});
+  final Session session;
+  final Post start;
+
+  @override
+  State<ReelsScreen> createState() => _ReelsScreenState();
+}
+
+class _ReelsScreenState extends State<ReelsScreen> {
+  late final List<Post> _posts = [widget.start];
+  final _pages = PageController();
+  final _muted = ValueNotifier<bool>(false);
+  int _at = 0;
+  int? _before;
+  bool _more = false;
+  bool _end = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _muted.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (_more || _end) return;
+    _more = true;
+    try {
+      final q = _before == null ? '' : '&before=$_before';
+      final res = await widget.session.api.getWithMeta('/feed?videos=1$q');
+      final seen = _posts.map((p) => p['id']).toSet();
+      final rows = (res['data'] as List)
+          .cast<Post>()
+          .where((p) => !seen.contains(p['id']) && _file(p) != null)
+          .toList();
+      final next = res['meta']?['next_before'] as int?;
+      if (!mounted) return;
+      setState(() {
+        _posts.addAll(rows);
+        _before = next;
+        _end = next == null;
+      });
+    } on ApiException catch (_) {
+      // Keep the videos already here; swiping on tries again.
+    } finally {
+      _more = false;
+    }
+  }
+
+  static String? _file(Post p) {
+    for (final v in (p['videos'] as List?) ?? const []) {
+      if (v is Map && v['kind'] == 'file') return v['url'] as String?;
+    }
+    return null;
+  }
+
+  /// After a follow, every reel from the same person shows the new state.
+  void _followed(String memberId, bool following) => setState(() {
+    for (final p in _posts) {
+      if (p['author']?['member_id'] == memberId) {
+        p['following_author'] = following;
+      }
+    }
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: Stack(
+          children: [
+            PageView.builder(
+              controller: _pages,
+              scrollDirection: Axis.vertical,
+              // Builds the next reel early so it starts at once.
+              allowImplicitScrolling: true,
+              itemCount: _posts.length,
+              onPageChanged: (i) {
+                setState(() => _at = i);
+                if (i >= _posts.length - 2) _load();
+              },
+              itemBuilder: (_, i) {
+                final url = _file(_posts[i]);
+                return _Reel(
+                  key: ValueKey(_posts[i]['id']),
+                  post: _posts[i],
+                  url: url,
+                  active: i == _at,
+                  muted: _muted,
+                  session: widget.session,
+                  onFollowed: _followed,
+                );
+              },
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(4, 4, 12, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: MaterialLocalizations.of(context)
+                          .backButtonTooltip,
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                        shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+                      ),
+                    ),
+                    Text(
+                      t('Reels'),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+                      ),
+                    ),
+                    const Spacer(),
+                    ValueListenableBuilder<bool>(
+                      valueListenable: _muted,
+                      builder: (_, muted, _) => IconButton.filled(
+                        tooltip: muted ? t('Sound on') : t('Sound off'),
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.black45,
+                          foregroundColor: Colors.white,
+                        ),
+                        onPressed: () => _muted.value = !muted,
+                        icon: Icon(
+                          muted
+                              ? Icons.volume_off_rounded
+                              : Icons.volume_up_rounded,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Reel extends StatefulWidget {
+  const _Reel({
+    super.key,
+    required this.post,
+    required this.url,
+    required this.active,
+    required this.muted,
+    required this.session,
+    required this.onFollowed,
+  });
+  final Post post;
+  final String? url;
+  final bool active;
+  final ValueNotifier<bool> muted;
+  final Session session;
+  final void Function(String memberId, bool following) onFollowed;
+
+  @override
+  State<_Reel> createState() => _ReelState();
+}
+
+class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
+  VideoPlayerController? _c;
+  bool _failed = false;
+  bool _pausedByTap = false;
+  bool _expanded = false;
+  bool _following = false;
+  late final AnimationController _heart = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+
+  Post get p => widget.post;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.muted.addListener(_volume);
+    final url = widget.url;
+    if (url == null) {
+      _failed = true;
+      return;
+    }
+    final c = VideoPlayerController.networkUrl(Uri.parse(url));
+    _c = c;
+    c.addListener(_tick);
+    c
+        .initialize()
+        .then((_) async {
+          await c.setLooping(true);
+          _volume();
+          if (mounted && widget.active) c.play();
+          if (mounted) setState(() {});
+        })
+        .catchError((Object _) {
+          if (mounted) setState(() => _failed = true);
+        });
+  }
+
+  void _tick() {
+    if (mounted) setState(() {});
+  }
+
+  void _volume() => _c?.setVolume(widget.muted.value ? 0 : 1);
+
+  @override
+  void didUpdateWidget(covariant _Reel old) {
+    super.didUpdateWidget(old);
+    final c = _c;
+    if (c == null || !c.value.isInitialized || old.active == widget.active) {
+      return;
+    }
+    if (widget.active) {
+      _pausedByTap = false;
+      c.seekTo(Duration.zero);
+      c.play();
+    } else {
+      c.pause();
+    }
+  }
+
+  @override
+  void dispose() {
+    widget.muted.removeListener(_volume);
+    _c?.removeListener(_tick);
+    _c?.dispose();
+    _heart.dispose();
+    super.dispose();
+  }
+
+  void _togglePlay() {
+    final c = _c;
+    if (c == null || !c.value.isInitialized) return;
+    setState(() {
+      if (c.value.isPlaying) {
+        c.pause();
+        _pausedByTap = true;
+      } else {
+        c.play();
+        _pausedByTap = false;
+      }
+    });
+  }
+
+  Future<void> _like({bool onlyOn = false}) async {
+    final was = p['liked'] == true;
+    if (onlyOn) {
+      _heart.forward(from: 0);
+      HapticFeedback.lightImpact();
+      if (was) return;
+    }
+    setState(() {
+      p['liked'] = !was;
+      p['likes'] = ((p['likes'] as int?) ?? 0) + (was ? -1 : 1);
+    });
+    try {
+      final r = await widget.session.api.post(
+        '/posts/${p['id']}/like',
+      ) as Map<String, dynamic>;
+      if (mounted) {
+        setState(() {
+          p['liked'] = r['liked'];
+          p['likes'] = r['likes_count'];
+        });
+      }
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        p['liked'] = was;
+        p['likes'] = ((p['likes'] as int?) ?? 0) + (was ? 1 : -1);
+      });
+      _snack(e.message);
+    }
+  }
+
+  Future<void> _follow() async {
+    final id = p['author']?['member_id'] as String?;
+    if (id == null || _following) return;
+    setState(() => _following = true);
+    try {
+      final r = await widget.session.api.post(
+        '/members/$id/follow',
+      ) as Map<String, dynamic>;
+      widget.onFollowed(id, r['following'] == true);
+    } on ApiException catch (e) {
+      _snack(e.message);
+    } finally {
+      if (mounted) setState(() => _following = false);
+    }
+  }
+
+  Future<void> _comments() async {
+    _c?.pause();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => PostScreen(session: widget.session, id: p['id'] as int),
+      ),
+    );
+    if (mounted && widget.active && !_pausedByTap) _c?.play();
+  }
+
+  Future<void> _author() async {
+    final id = p['author']?['member_id'] as String?;
+    if (id == null) return;
+    _c?.pause();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            MemberProfileScreen(session: widget.session, memberId: id),
+      ),
+    );
+    if (mounted && widget.active && !_pausedByTap) _c?.play();
+  }
+
+  void _snack(String m) =>
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
+
+  @override
+  Widget build(BuildContext context) {
+    final c = _c;
+    final ready = c != null && c.value.isInitialized;
+    final author = (p['author'] as Map?) ?? const {};
+    final name = (author['name'] as String?) ?? '';
+    final body = (p['body'] as String?) ?? '';
+    final showFollow =
+        p['is_mine'] != true &&
+        p['following_author'] != true &&
+        author['member_id'] != null;
+
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: _togglePlay,
+          onDoubleTap: () => _like(onlyOn: true),
+          child: Center(
+            child: ready
+                ? (c.value.aspectRatio < 0.7
+                      // Phone-shaped videos fill the screen; wide ones fit inside it.
+                      ? SizedBox.expand(
+                          child: FittedBox(
+                            fit: BoxFit.cover,
+                            clipBehavior: Clip.hardEdge,
+                            child: SizedBox(
+                              width: c.value.size.width,
+                              height: c.value.size.height,
+                              child: VideoPlayer(c),
+                            ),
+                          ),
+                        )
+                      : AspectRatio(
+                          aspectRatio: c.value.aspectRatio,
+                          child: VideoPlayer(c),
+                        ))
+                : _failed
+                ? Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Text(
+                      t('This video could not be played here.'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(color: Colors.white70),
+                    ),
+                  )
+                : const CircularProgressIndicator(color: Colors.white),
+          ),
+        ),
+        if (ready && c.value.isBuffering && c.value.isPlaying)
+          const Center(child: CircularProgressIndicator(color: Colors.white70)),
+        if (ready && _pausedByTap)
+          IgnorePointer(
+            child: Center(
+              child: Container(
+                width: 76,
+                height: 76,
+                decoration: const BoxDecoration(
+                  color: Colors.black38,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: Colors.white,
+                  size: 52,
+                ),
+              ),
+            ),
+          ),
+        // Double-tap heart.
+        IgnorePointer(
+          child: Center(
+            child: AnimatedBuilder(
+              animation: _heart,
+              builder: (_, _) {
+                final v = _heart.value;
+                if (v == 0 || v == 1) return const SizedBox.shrink();
+                final scale = v < 0.3
+                    ? 0.6 + v / 0.3 * 0.6
+                    : 1.2 - (v - 0.3) * 0.3;
+                return Opacity(
+                  opacity: v < 0.7 ? 1 : (1 - v) / 0.3,
+                  child: Transform.scale(
+                    scale: scale,
+                    child: const Icon(
+                      Icons.favorite_rounded,
+                      color: Colors.white,
+                      size: 110,
+                      shadows: [Shadow(blurRadius: 20, color: Colors.black38)],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        // Shade under the text so it reads on any video.
+        const IgnorePointer(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0, 0.14, 0.6, 1],
+                colors: [
+                  Color(0x66000000),
+                  Color(0x00000000),
+                  Color(0x00000000),
+                  Color(0xAA000000),
+                ],
+              ),
+            ),
+          ),
+        ),
+        SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 0, 8, 18),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          GestureDetector(
+                            onTap: _author,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.white,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: Initials(
+                                name,
+                                size: 38,
+                                photoUrl: author['photo_url'] as String?,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Flexible(
+                            child: GestureDetector(
+                              onTap: _author,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                      ),
+                                      if (author['verified'] == true) ...[
+                                        const SizedBox(width: 4),
+                                        const Icon(
+                                          Icons.verified_rounded,
+                                          size: 16,
+                                          color: AppColors.verified,
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                  if ((author['place'] as String?)
+                                          ?.isNotEmpty ==
+                                      true)
+                                    Text(
+                                      author['place'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          if (showFollow) ...[
+                            const SizedBox(width: 10),
+                            OutlinedButton(
+                              onPressed: _following ? null : _follow,
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: Colors.white,
+                                backgroundColor: Colors.transparent,
+                                disabledForegroundColor: Colors.white70,
+                                side: const BorderSide(
+                                  color: Colors.white,
+                                  width: 1.2,
+                                ),
+                                minimumSize: const Size(0, 32),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(9),
+                                ),
+                                textStyle: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                              child: Text(t('Follow')),
+                            ),
+                          ],
+                        ],
+                      ),
+                      if (body.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        GestureDetector(
+                          onTap: () => setState(() => _expanded = !_expanded),
+                          child: ConstrainedBox(
+                            constraints: BoxConstraints(
+                              maxHeight:
+                                  MediaQuery.sizeOf(context).height * 0.35,
+                            ),
+                            child: SingleChildScrollView(
+                              physics: _expanded
+                                  ? null
+                                  : const NeverScrollableScrollPhysics(),
+                              child: Text(
+                                body,
+                                maxLines: _expanded ? null : 2,
+                                overflow: _expanded
+                                    ? null
+                                    : TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _Side(
+                      icon: p['liked'] == true
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      color: p['liked'] == true
+                          ? const Color(0xFFFF3B5C)
+                          : Colors.white,
+                      label: '${p['likes'] ?? 0}',
+                      tooltip: t('Like'),
+                      onTap: () => _like(),
+                    ),
+                    _Side(
+                      icon: Icons.mode_comment_outlined,
+                      label: '${p['comments'] ?? 0}',
+                      tooltip: t('Comments'),
+                      onTap: _comments,
+                    ),
+                    _Side(
+                      icon: Icons.send_rounded,
+                      label: t('Share'),
+                      tooltip: t('Share'),
+                      onTap: () => sharePost(p),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (ready)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: SafeArea(
+              top: false,
+              child: SizedBox(
+                height: 14,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: VideoProgressIndicator(
+                    c,
+                    allowScrubbing: true,
+                    padding: const EdgeInsets.only(top: 10),
+                    colors: const VideoProgressColors(
+                      playedColor: Colors.white,
+                      bufferedColor: Colors.white38,
+                      backgroundColor: Colors.white12,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _Side extends StatelessWidget {
+  const _Side({
+    required this.icon,
+    required this.label,
+    required this.tooltip,
+    required this.onTap,
+    this.color = Colors.white,
+  });
+  final IconData icon;
+  final String label;
+  final String tooltip;
+  final VoidCallback onTap;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: tooltip,
+    child: InkResponse(
+      onTap: onTap,
+      radius: 30,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
+        child: Column(
+          children: [
+            Icon(
+              icon,
+              color: color,
+              size: 31,
+              shadows: const [Shadow(blurRadius: 10, color: Colors.black45)],
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+                shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

@@ -80,7 +80,9 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         room = mr is Map ? mr.cast<String, dynamic>() : null;
       }
       final mp = r['meta']?['my_pickup'];
-      final pickup = widget.kind == 'arrival' && mp is Map ? mp.cast<String, dynamic>() : null;
+      final pickup = widget.kind == 'arrival' && mp is Map
+          ? mp.cast<String, dynamic>()
+          : null;
       if (widget.kind == 'facility') {
         final hub = await widget.session.api.get(
           '/events/${widget.event['id']}/guide',
@@ -2050,7 +2052,9 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                             for (var i = 0; i < photos.length && i < 10; i++)
                               AnimatedContainer(
                                 duration: const Duration(milliseconds: 200),
-                                margin: const EdgeInsets.symmetric(horizontal: 3),
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 3,
+                                ),
                                 width: i == _photo ? 16 : 6,
                                 height: 6,
                                 decoration: BoxDecoration(
@@ -2167,12 +2171,19 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                         _InfoRow(
                           Icons.restaurant_rounded,
                           t('Meal times'),
-                          (it['meals'] as List).cast<Map<String, dynamic>>().map((m) {
-                            final s = _GuideSectionScreenState._ist(m['starts_at'] as String);
-                            final e = _GuideSectionScreenState._ist(m['ends_at'] as String);
-                            return '${m['name']} · ${DateFormat('EEE d MMM').format(s)}, '
-                                '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}';
-                          }).join('\n'),
+                          (it['meals'] as List)
+                              .cast<Map<String, dynamic>>()
+                              .map((m) {
+                                final s = _GuideSectionScreenState._ist(
+                                  m['starts_at'] as String,
+                                );
+                                final e = _GuideSectionScreenState._ist(
+                                  m['ends_at'] as String,
+                                );
+                                return '${m['name']} · ${DateFormat('EEE d MMM').format(s)}, '
+                                    '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}';
+                              })
+                              .join('\n'),
                           accent,
                         ),
                       if ((it['speakers'] as List? ?? []).isNotEmpty)
@@ -2255,10 +2266,10 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                     itemCount: photos.length,
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 3,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                    ),
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
                     itemBuilder: (_, i) => ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Material(
@@ -2405,7 +2416,9 @@ class _PhotoViewerState extends State<_PhotoViewer> {
     try {
       if (!await Gal.hasAccess() && !await Gal.requestAccess()) {
         messenger.showSnackBar(
-          SnackBar(content: Text(t('Allow access to Photos to save this photo.'))),
+          SnackBar(
+            content: Text(t('Allow access to Photos to save this photo.')),
+          ),
         );
         return;
       }
@@ -2454,19 +2467,19 @@ class _PhotoViewerState extends State<_PhotoViewer> {
     body: Stack(
       children: [
         PageView.builder(
-      controller: _page,
-      itemCount: widget.photos.length,
-      onPageChanged: (i) => setState(() => _at = i),
-      itemBuilder: (_, i) => InteractiveViewer(
-        maxScale: 4,
-        child: Center(
-          child: Hero(
-            tag: widget.photos[i],
-            child: Image.network(widget.photos[i], fit: BoxFit.contain),
+          controller: _page,
+          itemCount: widget.photos.length,
+          onPageChanged: (i) => setState(() => _at = i),
+          itemBuilder: (_, i) => InteractiveViewer(
+            maxScale: 4,
+            child: Center(
+              child: Hero(
+                tag: widget.photos[i],
+                child: Image.network(widget.photos[i], fit: BoxFit.contain),
+              ),
+            ),
           ),
         ),
-      ),
-    ),
         if (widget.photos.length > 1) ...[
           if (_at > 0)
             Align(
@@ -2609,7 +2622,6 @@ class _VideoBg extends StatelessWidget {
   );
 }
 
-
 /// Tourist places: the nearest one as a big photo card, then the rest. Filter by kind of place
 /// (the tags), sort nearest first or A–Z, and open directions straight from a card.
 class TouristPlaces extends StatefulWidget {
@@ -2626,7 +2638,6 @@ class _TouristPlacesState extends State<TouristPlaces> {
   bool _az = false;
 
   static const _gold = Color(0xFFF5B83D);
-  static const _deep = Color(0xFFC07F00);
 
   @override
   Widget build(BuildContext context) {
@@ -2634,20 +2645,21 @@ class _TouristPlacesState extends State<TouristPlaces> {
     final tags = <String>{
       for (final i in items) ...((i['tags'] as List?) ?? []).cast<String>(),
     }.toList();
-    final list = items
-        .where(
-          (i) =>
-              _tag == null ||
-              ((i['tags'] as List?) ?? []).cast<String>().contains(_tag),
-        )
-        .toList()
-      ..sort(
-        (a, b) => _az
-            ? (a['title'] as String).compareTo(b['title'] as String)
-            : ((a['distance_km'] as num?) ?? 1e9).compareTo(
-                (b['distance_km'] as num?) ?? 1e9,
-              ),
-      );
+    final list =
+        items
+            .where(
+              (i) =>
+                  _tag == null ||
+                  ((i['tags'] as List?) ?? []).cast<String>().contains(_tag),
+            )
+            .toList()
+          ..sort(
+            (a, b) => _az
+                ? (a['title'] as String).compareTo(b['title'] as String)
+                : ((a['distance_km'] as num?) ?? 1e9).compareTo(
+                    (b['distance_km'] as num?) ?? 1e9,
+                  ),
+          );
 
     Widget chip(String label, bool on, VoidCallback tap) => Padding(
       padding: const EdgeInsets.only(right: 8),
@@ -2675,8 +2687,13 @@ class _TouristPlacesState extends State<TouristPlaces> {
           child: ListView(
             scrollDirection: Axis.horizontal,
             children: [
-              chip('${t('All')} · ${items.length}', _tag == null, () => setState(() => _tag = null)),
-              for (final tg in tags) chip(tg, _tag == tg, () => setState(() => _tag = tg)),
+              chip(
+                '${t('All')} · ${items.length}',
+                _tag == null,
+                () => setState(() => _tag = null),
+              ),
+              for (final tg in tags)
+                chip(tg, _tag == tg, () => setState(() => _tag = tg)),
             ],
           ),
         ),
@@ -2701,8 +2718,16 @@ class _TouristPlacesState extends State<TouristPlaces> {
                 visualDensity: VisualDensity.compact,
               ),
               segments: [
-                ButtonSegment(value: false, icon: const Icon(Icons.near_me_rounded, size: 18), label: Text(t('Near'))),
-                ButtonSegment(value: true, icon: const Icon(Icons.sort_by_alpha_rounded, size: 18), label: Text(t('A–Z'))),
+                ButtonSegment(
+                  value: false,
+                  icon: const Icon(Icons.near_me_rounded, size: 18),
+                  label: Text(t('Near')),
+                ),
+                ButtonSegment(
+                  value: true,
+                  icon: const Icon(Icons.sort_by_alpha_rounded, size: 18),
+                  label: Text(t('A–Z')),
+                ),
               ],
               selected: {_az},
               onSelectionChanged: (v) => setState(() => _az = v.first),
@@ -2728,7 +2753,11 @@ class _TouristPlacesState extends State<TouristPlaces> {
 }
 
 class _TouristCard extends StatelessWidget {
-  const _TouristCard({required this.item, required this.hero, required this.onOpen});
+  const _TouristCard({
+    required this.item,
+    required this.hero,
+    required this.onOpen,
+  });
   final Json item;
   final bool hero;
   final VoidCallback onOpen;
@@ -2782,7 +2811,8 @@ class _TouristCard extends StatelessWidget {
                     Image.network(
                       photos.first,
                       fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFF5B83D)),
+                      errorBuilder: (_, _, _) =>
+                          const ColoredBox(color: Color(0xFFF5B83D)),
                     )
                   else
                     const DecoratedBox(
@@ -2792,7 +2822,11 @@ class _TouristCard extends StatelessWidget {
                         ),
                       ),
                       child: Center(
-                        child: Icon(Icons.temple_hindu_rounded, size: 64, color: Colors.white70),
+                        child: Icon(
+                          Icons.temple_hindu_rounded,
+                          size: 64,
+                          color: Colors.white70,
+                        ),
                       ),
                     ),
                   const DecoratedBox(
@@ -2810,7 +2844,10 @@ class _TouristCard extends StatelessWidget {
                       left: 12,
                       top: 12,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.white.withValues(alpha: 0.94),
                           borderRadius: BorderRadius.circular(20),
@@ -2818,11 +2855,19 @@ class _TouristCard extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(Icons.route_rounded, size: 14, color: Color(0xFF8A5A00)),
+                            const Icon(
+                              Icons.route_rounded,
+                              size: 14,
+                              color: Color(0xFF8A5A00),
+                            ),
                             const SizedBox(width: 4),
                             Text(
                               '$km km',
-                              style: const TextStyle(fontWeight: FontWeight.w800, color: Color(0xFF8A5A00), fontSize: 12.5),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF8A5A00),
+                                fontSize: 12.5,
+                              ),
                             ),
                           ],
                         ),
@@ -2833,14 +2878,21 @@ class _TouristCard extends StatelessWidget {
                       right: 12,
                       top: 12,
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 9,
+                          vertical: 5,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.black45,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
                           '📷 ${photos.length}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700, fontSize: 12),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ),
@@ -2854,7 +2906,12 @@ class _TouristCard extends StatelessWidget {
                         if (hero)
                           Text(
                             t('NEAREST TO THE VENUE'),
-                            style: const TextStyle(color: Colors.white70, fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w800),
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 11,
+                              letterSpacing: 1.1,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         Text(
                           item['title'] as String? ?? '',
@@ -2873,7 +2930,10 @@ class _TouristCard extends StatelessWidget {
                             item['subtitle'] as String,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white, fontSize: 13.5),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.5,
+                            ),
                           ),
                       ],
                     ),
@@ -2893,9 +2953,15 @@ class _TouristCard extends StatelessWidget {
                       if (item['travel_time'] != null)
                         fact(Icons.schedule_rounded, '${item['travel_time']}'),
                       if (item['timings'] != null)
-                        fact(Icons.door_front_door_outlined, '${item['timings']}'),
+                        fact(
+                          Icons.door_front_door_outlined,
+                          '${item['timings']}',
+                        ),
                       if (item['landmark'] != null)
-                        fact(Icons.confirmation_number_outlined, '${item['landmark']}'),
+                        fact(
+                          Icons.confirmation_number_outlined,
+                          '${item['landmark']}',
+                        ),
                     ],
                   ),
                   if (tags.isNotEmpty) ...[
@@ -2906,14 +2972,24 @@ class _TouristCard extends StatelessWidget {
                       children: [
                         for (final tg in tags.take(4))
                           Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
                             decoration: BoxDecoration(
                               borderRadius: BorderRadius.circular(20),
-                              border: Border.all(color: const Color(0xFFF5D58E), width: 1.5),
+                              border: Border.all(
+                                color: const Color(0xFFF5D58E),
+                                width: 1.5,
+                              ),
                             ),
                             child: Text(
                               tg,
-                              style: const TextStyle(color: Color(0xFFC07F00), fontWeight: FontWeight.w700, fontSize: 12),
+                              style: const TextStyle(
+                                color: Color(0xFFC07F00),
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
                             ),
                           ),
                       ],
@@ -2931,7 +3007,10 @@ class _TouristCard extends StatelessWidget {
                               shape: const StadiumBorder(),
                             ),
                             onPressed: () => openUrl(directions),
-                            icon: const Icon(Icons.directions_rounded, size: 20),
+                            icon: const Icon(
+                              Icons.directions_rounded,
+                              size: 20,
+                            ),
                             label: Text(t('Directions')),
                           ),
                         ),
@@ -2960,7 +3039,6 @@ class _TouristCard extends StatelessWidget {
     );
   }
 }
-
 
 /// The exhibition as a story: our journey on a timeline, a tribute wall for the karyakartas who
 /// gave their lives, then the stalls and displays in the hall.
@@ -3002,7 +3080,10 @@ class _ExhibitionViewState extends State<ExhibitionView> {
       backgroundColor: Colors.white,
       shape: const StadiumBorder(),
       side: const BorderSide(color: AppColors.line),
-      labelStyle: const TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
+      labelStyle: const TextStyle(
+        fontWeight: FontWeight.w700,
+        color: AppColors.ink,
+      ),
     ),
   );
 
@@ -3010,49 +3091,57 @@ class _ExhibitionViewState extends State<ExhibitionView> {
   static const _gold = Color(0xFFF5B83D);
 
   static int _year(Json i) =>
-      int.tryParse(RegExp(r'\d{3,4}').firstMatch('${i['region'] ?? ''}')?.group(0) ?? '') ?? 9999;
+      int.tryParse(
+        RegExp(r'\d{3,4}').firstMatch('${i['region'] ?? ''}')?.group(0) ?? '',
+      ) ??
+      9999;
 
-  Widget _head(String small, String title, {String? text, bool dark = false}) => Column(
-    crossAxisAlignment: dark ? CrossAxisAlignment.center : CrossAxisAlignment.start,
-    children: [
-      Text(
-        small,
-        textAlign: dark ? TextAlign.center : TextAlign.start,
-        style: TextStyle(
-          color: dark ? _gold : _pink,
-          fontWeight: FontWeight.w800,
-          fontSize: 11.5,
-          letterSpacing: 1.1,
-        ),
-      ),
-      const SizedBox(height: 4),
-      Text(
-        title,
-        textAlign: dark ? TextAlign.center : TextAlign.start,
-        style: TextStyle(
-          fontFamily: 'Anek',
-          fontSize: 28,
-          fontWeight: FontWeight.w800,
-          height: 1.1,
-          color: dark ? Colors.white : AppColors.ink,
-        ),
-      ),
-      if (text != null) ...[
-        const SizedBox(height: 6),
-        Text(
-          text,
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: Color(0xBFF6E9D8), height: 1.45),
-        ),
-      ],
-    ],
-  );
+  Widget _head(String small, String title, {String? text, bool dark = false}) =>
+      Column(
+        crossAxisAlignment: dark
+            ? CrossAxisAlignment.center
+            : CrossAxisAlignment.start,
+        children: [
+          Text(
+            small,
+            textAlign: dark ? TextAlign.center : TextAlign.start,
+            style: TextStyle(
+              color: dark ? _gold : _pink,
+              fontWeight: FontWeight.w800,
+              fontSize: 11.5,
+              letterSpacing: 1.1,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            title,
+            textAlign: dark ? TextAlign.center : TextAlign.start,
+            style: TextStyle(
+              fontFamily: 'Anek',
+              fontSize: 28,
+              fontWeight: FontWeight.w800,
+              height: 1.1,
+              color: dark ? Colors.white : AppColors.ink,
+            ),
+          ),
+          if (text != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              text,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xBFF6E9D8), height: 1.45),
+            ),
+          ],
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
     final timeline = items.where((i) => i['variant'] == 'timeline').toList();
     // A stable sort: same year keeps the order set in the admin panel.
-    final order = {for (var n = 0; n < timeline.length; n++) timeline[n]['id']: n};
+    final order = {
+      for (var n = 0; n < timeline.length; n++) timeline[n]['id']: n,
+    };
     timeline.sort((a, b) {
       final c = _year(a).compareTo(_year(b));
       return c != 0 ? c : order[a['id']]!.compareTo(order[b['id']]!);
@@ -3063,9 +3152,12 @@ class _ExhibitionViewState extends State<ExhibitionView> {
         .toList();
 
     final parts = [
-      if (timeline.isNotEmpty) ('📜 ${t('Our journey')} · ${timeline.length}', _timelineKey),
-      if (martyrs.isNotEmpty) ('🪔 ${t('Amar balidani')} · ${martyrs.length}', _martyrsKey),
-      if (showcase.isNotEmpty) ('🖼 ${t('Showcase')} · ${showcase.length}', _showcaseKey),
+      if (timeline.isNotEmpty)
+        ('📜 ${t('Our journey')} · ${timeline.length}', _timelineKey),
+      if (martyrs.isNotEmpty)
+        ('🪔 ${t('Amar balidani')} · ${martyrs.length}', _martyrsKey),
+      if (showcase.isNotEmpty)
+        ('🖼 ${t('Showcase')} · ${showcase.length}', _showcaseKey),
     ];
 
     return Column(
@@ -3083,9 +3175,12 @@ class _ExhibitionViewState extends State<ExhibitionView> {
         ],
         if (timeline.isNotEmpty) ...[
           SizedBox(key: _timelineKey, height: 0),
-          _head(t('OUR JOURNEY · इतिहास'), appLang.value == 'en'
+          _head(
+            t('OUR JOURNEY · इतिहास'),
+            appLang.value == 'en'
                 ? 'From ${timeline.first['region']} to today'
-                : '${timeline.first['region']} ${t('to today')}'),
+                : '${timeline.first['region']} ${t('to today')}',
+          ),
           const SizedBox(height: 18),
           for (var i = 0; i < timeline.length; i++)
             FadeSlideIn(
@@ -3111,7 +3206,9 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                 _head(
                   t('THEY GAVE THEIR LIVES · अमर बलिदानी'),
                   t('We remember'),
-                  text: t('Karyakartas who gave everything for the nation and for students.'),
+                  text: t(
+                    'Karyakartas who gave everything for the nation and for students.',
+                  ),
                   dark: true,
                 ),
                 const SizedBox(height: 22),
@@ -3158,7 +3255,10 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                   top: 0,
                   bottom: last ? null : 0,
                   height: last ? 30 : null,
-                  child: Container(width: 3, color: _pink.withValues(alpha: 0.45)),
+                  child: Container(
+                    width: 3,
+                    color: _pink.withValues(alpha: 0.45),
+                  ),
                 ),
                 Positioned(
                   top: 22,
@@ -3208,7 +3308,8 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                               child: Image.network(
                                 photos.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFFFDEEF6)),
+                                errorBuilder: (_, _, _) =>
+                                    const ColoredBox(color: Color(0xFFFDEEF6)),
                               ),
                             ),
                           ),
@@ -3216,11 +3317,18 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                         const SizedBox(height: 10),
                         Text(
                           it['title'] as String? ?? '',
-                          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, height: 1.25),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w800,
+                            height: 1.25,
+                          ),
                         ),
                         if (it['subtitle'] != null) ...[
                           const SizedBox(height: 3),
-                          Text(it['subtitle'] as String, style: const TextStyle(color: AppColors.muted)),
+                          Text(
+                            it['subtitle'] as String,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
                         ],
                         if (it['description'] != null) ...[
                           const SizedBox(height: 6),
@@ -3228,7 +3336,11 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                             it['description'] as String,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: AppColors.muted, height: 1.45, fontSize: 13.5),
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              height: 1.45,
+                              fontSize: 13.5,
+                            ),
                           ),
                         ],
                         const SizedBox(height: 8),
@@ -3236,10 +3348,18 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                           children: [
                             Text(
                               t('Read more'),
-                              style: const TextStyle(color: _pink, fontWeight: FontWeight.w800, fontSize: 13.5),
+                              style: const TextStyle(
+                                color: _pink,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 13.5,
+                              ),
                             ),
                             const SizedBox(width: 4),
-                            const Icon(Icons.arrow_forward_rounded, size: 16, color: _pink),
+                            const Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                              color: _pink,
+                            ),
                           ],
                         ),
                       ],
@@ -3272,23 +3392,47 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                   padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: const LinearGradient(colors: [_gold, Color(0xFF8A5A00)]),
-                    boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.18), spreadRadius: 5)],
+                    gradient: const LinearGradient(
+                      colors: [_gold, Color(0xFF8A5A00)],
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: _gold.withValues(alpha: 0.18),
+                        spreadRadius: 5,
+                      ),
+                    ],
                   ),
                   child: ClipOval(
                     child: SizedBox.expand(
                       child: photos.isNotEmpty
                           ? ColorFiltered(
                               colorFilter: const ColorFilter.matrix(<double>[
-                                0.33, 0.59, 0.11, 0, 0,
-                                0.30, 0.55, 0.10, 0, 0,
-                                0.26, 0.48, 0.09, 0, 0,
-                                0, 0, 0, 1, 0,
+                                0.33,
+                                0.59,
+                                0.11,
+                                0,
+                                0,
+                                0.30,
+                                0.55,
+                                0.10,
+                                0,
+                                0,
+                                0.26,
+                                0.48,
+                                0.09,
+                                0,
+                                0,
+                                0,
+                                0,
+                                0,
+                                1,
+                                0,
                               ]),
                               child: Image.network(
                                 photos.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const ColoredBox(color: Color(0xFF2A1C12)),
+                                errorBuilder: (_, _, _) =>
+                                    const ColoredBox(color: Color(0xFF2A1C12)),
                               ),
                             )
                           : ColoredBox(
@@ -3296,7 +3440,11 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                               child: Center(
                                 child: Text(
                                   name.isEmpty ? '' : name[0],
-                                  style: const TextStyle(color: _gold, fontSize: 40, fontWeight: FontWeight.w800),
+                                  style: const TextStyle(
+                                    color: _gold,
+                                    fontSize: 40,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
@@ -3313,7 +3461,12 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                     decoration: BoxDecoration(
                       color: const Color(0xFF140D08),
                       shape: BoxShape.circle,
-                      boxShadow: [BoxShadow(color: _gold.withValues(alpha: 0.55), blurRadius: 14)],
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 0.55),
+                          blurRadius: 14,
+                        ),
+                      ],
                     ),
                     child: const Text('🪔', style: TextStyle(fontSize: 16)),
                   ),
@@ -3327,12 +3480,20 @@ class _ExhibitionViewState extends State<ExhibitionView> {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 15),
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w800,
+              fontSize: 15,
+            ),
           ),
           if (m['region'] != null)
             Text(
               '${m['region']}',
-              style: const TextStyle(color: _gold, fontWeight: FontWeight.w700, fontSize: 12.5),
+              style: const TextStyle(
+                color: _gold,
+                fontWeight: FontWeight.w700,
+                fontSize: 12.5,
+              ),
             ),
           if (m['subtitle'] != null) ...[
             const SizedBox(height: 3),

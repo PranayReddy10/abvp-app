@@ -21,6 +21,7 @@ import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import '../analytics.dart';
+import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
 
 typedef Post = Map<String, dynamic>;
@@ -684,6 +685,8 @@ class _PostCardState extends State<PostCard> {
                   const SizedBox(height: 10),
                   PostVideo(
                     (m['videos'] as List).first as Map<String, dynamic>,
+                    post: m,
+                    session: widget.session,
                   ),
                 ],
                 if (quote != null) ...[
@@ -872,6 +875,8 @@ class _Quoted extends StatelessWidget {
             PostVideo(
               (post['videos'] as List).first as Map<String, dynamic>,
               height: 140,
+              post: post,
+              session: session,
             ),
           ],
         ],
@@ -966,18 +971,31 @@ Future<void> sharePost(Post m) async {
   await SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
 }
 
-/// A post's video: a YouTube thumbnail, a video file or a link. Tap to play it in YouTube or the
-/// phone's video player.
+/// A post's video: a YouTube thumbnail, an uploaded clip (its first frame, playing silently on
+/// screen; tap for full-screen reels) or a link.
 class PostVideo extends StatelessWidget {
-  const PostVideo(this.v, {super.key, this.height = 200});
+  const PostVideo(
+    this.v, {
+    super.key,
+    this.height = 200,
+    this.post,
+    this.session,
+  });
   final Map<String, dynamic> v;
   final double height;
+
+  /// With these, tapping an uploaded clip opens the reels (like, comment, share, follow).
+  final Post? post;
+  final Session? session;
 
   @override
   Widget build(BuildContext context) {
     final kind = v['kind'] as String? ?? 'link';
     final thumb = v['thumb_url'] as String?;
     final url = v['url'] as String? ?? '';
+    if (kind == 'file' && url.isNotEmpty) {
+      return FeedVideo(url: url, post: post, session: session, height: height);
+    }
     if (kind == 'link') {
       return InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -2345,7 +2363,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
 /// "Active 4 Dec". Null when the person has never signed in.
 String? activeLabel(Map p) {
   if (p['active_now'] == true) return t('Active now');
-  final at = DateTime.tryParse((p['last_active_at'] ?? '') as String)?.toLocal();
+  final at = DateTime.tryParse((p['last_active_at'] ?? '') as String)
+      ?.toLocal();
   if (at == null) return null;
   final mins = DateTime.now().difference(at).inMinutes;
   if (mins < 60) return t('Active {n} min ago', {'n': mins < 1 ? 1 : mins});
@@ -2968,8 +2987,9 @@ class _FollowListScreenState extends State<FollowListScreen> {
     final id = r['member_id'] as String;
     setState(() => _busy.add(id));
     try {
-      final res = await widget.session.api.post('/members/$id/follow')
-          as Map<String, dynamic>;
+      final res = await widget.session.api.post(
+        '/members/$id/follow',
+      ) as Map<String, dynamic>;
       if (mounted) setState(() => r['is_following'] = res['following'] == true);
     } on ApiException catch (e) {
       if (mounted) {
@@ -3094,7 +3114,9 @@ class _FollowListScreenState extends State<FollowListScreen> {
                 ? t('Try another name, member ID or place.')
                 : _list == 'followers'
                 ? t('When members follow, they appear here.')
-                : t('Find karyakartas in the directory and follow them to see their posts.'),
+                : t(
+                    'Find karyakartas in the directory and follow them to see their posts.',
+                  ),
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted, height: 1.35),
           ),
@@ -3132,7 +3154,11 @@ class _FollowListScreenState extends State<FollowListScreen> {
             padding: EdgeInsets.fromLTRB(12, top + 8, 16, 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
-                colors: [Color(0xFFF59A4C), AppColors.saffron, Color(0xFFB8430A)],
+                colors: [
+                  Color(0xFFF59A4C),
+                  AppColors.saffron,
+                  Color(0xFFB8430A),
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
