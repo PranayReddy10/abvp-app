@@ -3,4 +3,4 @@
 //   GOOGLE_IOS_CLIENT = 1234567890-abc123
 // Put the full ID in the admin panel too (Settings > Google sign-in > iOS client ID): the two must match.
 // Left empty, the app hides the Google button on iPhone.
-GOOGLE_IOS_CLIENT =
+GOOGLE_IOS_CLIENT = 482128966486-6891k825cj76ddhiph66mmeh1899funr
