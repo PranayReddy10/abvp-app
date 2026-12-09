@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 
 import '../l10n.dart';
@@ -62,27 +64,55 @@ class Session extends ChangeNotifier {
   String? googleWebClientId;
   String? googleIosClientId;
 
-  Future<void> loadOptions() async {
-    try {
-      final o = await api.get('/auth/options') as Map<String, dynamic>;
-      otpEnabled = o['otp'] != false;
-      googleWebClientId = o['google_web_client_id'] as String?;
-      googleIosClientId = o['google_ios_client_id'] as String?;
-      // On iPhone Google needs its own client ID (and the matching URL scheme in
-      // ios/Flutter/Google.xcconfig); without it the button would only show an error.
-      googleEnabled =
-          o['google'] == true &&
-          (kIsWeb ||
-              defaultTargetPlatform != TargetPlatform.iOS ||
-              (googleIosClientId ?? '').isNotEmpty);
-      appleEnabled = o['apple'] == true;
-      final reset = o['password_reset'];
-      passwordResetEnabled =
-          reset is Map && (reset['sms'] == true || reset['email'] == true);
-      notifyListeners();
-    } catch (_) {
-      // Offline or older server: keep codes on.
+  /// Whether the sign-in options have come from the server (or its last copy).
+  bool optionsLoaded = false;
+
+  void _applyOptions(Map<String, dynamic> o) {
+    otpEnabled = o['otp'] != false;
+    googleWebClientId = o['google_web_client_id'] as String?;
+    googleIosClientId = o['google_ios_client_id'] as String?;
+    // On iPhone Google needs its own client ID (and the matching URL scheme in
+    // ios/Flutter/Google.xcconfig); without it the button would only show an error.
+    googleEnabled =
+        o['google'] == true &&
+        (kIsWeb ||
+            defaultTargetPlatform != TargetPlatform.iOS ||
+            (googleIosClientId ?? '').isNotEmpty);
+    appleEnabled = o['apple'] == true;
+    final reset = o['password_reset'];
+    passwordResetEnabled =
+        reset is Map && (reset['sms'] == true || reset['email'] == true);
+    optionsLoaded = true;
+    notifyListeners();
+  }
+
+  /// Sign-in options from the admin panel. A fresh iPhone install often has no
+  /// network for its very first request, so this tries a few times and falls
+  /// back to the copy saved last time.
+  Future<void> loadOptions({int tries = 3}) async {
+    for (var i = 0; i < tries; i++) {
+      try {
+        final o = await api.get('/auth/options') as Map<String, dynamic>;
+        _applyOptions(o);
+        try {
+          await api.writeCache('auth.options', jsonEncode(o));
+        } catch (_) {}
+        return;
+      } catch (_) {
+        if (i == 0 && !optionsLoaded) {
+          try {
+            final saved = await api.readCache('auth.options');
+            if (saved != null) {
+              _applyOptions(jsonDecode(saved) as Map<String, dynamic>);
+            }
+          } catch (_) {}
+        }
+        if (i < tries - 1) {
+          await Future<void>.delayed(Duration(seconds: 2 * (i + 1)));
+        }
+      }
     }
+    // Still offline: keep the saved copy, or codes on. The sign-in screen asks again.
   }
 
   Future<void> _signedIn(Map<String, dynamic> data) async {
@@ -321,7 +351,9 @@ class Session extends ChangeNotifier {
     if (token == null) {
       throw ApiException(
         'APPLE_NO_TOKEN',
-        t('Apple did not return a sign-in token. Try again or use your mobile number.'),
+        t(
+          'Apple did not return a sign-in token. Try again or use your mobile number.',
+        ),
       );
     }
     // Apple gives the name only the first time; the server keeps it in the link.

@@ -22,7 +22,8 @@ class SignInScreen extends StatefulWidget {
   State<SignInScreen> createState() => _SignInScreenState();
 }
 
-class _SignInScreenState extends State<SignInScreen> {
+class _SignInScreenState extends State<SignInScreen>
+    with WidgetsBindingObserver {
   final _mobile = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
@@ -59,17 +60,29 @@ class _SignInScreenState extends State<SignInScreen> {
     super.initState();
     if (!widget.session.otpEnabled) _mode = 'password';
     widget.session.addListener(_onSession);
+    WidgetsBinding.instance.addObserver(this);
+    // Ask the server again: the first try at launch can fail on a new iPhone.
+    widget.session.loadOptions(tries: 5);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed)
+      widget.session.loadOptions(tries: 2);
   }
 
   void _onSession() {
-    if (!widget.session.otpEnabled && _mode == 'code' && mounted) {
-      setState(() => _mode = 'password');
-    }
+    if (!mounted) return;
+    // Options can arrive after the screen opens: redraw for the buttons they switch on.
+    setState(() {
+      if (!widget.session.otpEnabled && _mode == 'code') _mode = 'password';
+    });
   }
 
   @override
   void dispose() {
     widget.session.removeListener(_onSession);
+    WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
