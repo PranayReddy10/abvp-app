@@ -458,14 +458,14 @@ const _t = <String, Map<String, String>>{
 
   // Support
   'support.cardOpen': {
-    'en': '{n} open · chat or check replies',
-    'hi': '{n} खुले · चैट करें या जवाब देखें',
-    'te': '{n} తెరిచి ఉన్నాయి · చాట్ చేయండి లేదా జవాబులు చూడండి',
+    'en': '{n} open · check replies',
+    'hi': '{n} खुले · जवाब देखें',
+    'te': '{n} తెరిచి ఉన్నాయి · జవాబులు చూడండి',
   },
   'support.cardNone': {
-    'en': 'Chat with the help desk or raise a ticket',
-    'hi': 'हेल्प डेस्क से चैट करें या टिकट दर्ज करें',
-    'te': 'హెల్ప్ డెస్క్‌తో చాట్ చేయండి లేదా టికెట్ నమోదు చేయండి',
+    'en': 'Ask the help desk – every request gets a ticket number',
+    'hi': 'हेल्प डेस्क से पूछें – हर अनुरोध को टिकट नंबर मिलता है',
+    'te': 'హెల్ప్ డెస్క్\u200cను అడగండి – ప్రతి అభ్యర్థనకు టికెట్ నంబర్ వస్తుంది',
   },
   'support.needHelp': {
     'en': 'Need help?',
@@ -508,15 +508,14 @@ const _t = <String, Map<String, String>>{
     'te': 'బస, భోజనం, రవాణా, పోయినవి-దొరికినవి, వైద్యం',
   },
   'support.mine': {
-    'en': 'My conversations',
-    'hi': 'मेरी बातचीत',
-    'te': 'నా సంభాషణలు',
+    'en': 'Open tickets',
+    'hi': 'खुले टिकट',
+    'te': 'తెరిచి ఉన్న టికెట్లు',
   },
   'support.none': {
-    'en': 'No conversations yet. Start a chat – the help desk is here for you.',
-    'hi': 'अभी कोई बातचीत नहीं। चैट शुरू करें – हेल्प डेस्क आपके लिए है।',
-    'te':
-        'ఇంకా సంభాషణలు లేవు. చాట్ ప్రారంభించండి – హెల్ప్ డెస్క్ మీ కోసం ఉంది.',
+    'en': 'No open tickets. Ask the help desk any time – they are here for you.',
+    'hi': 'कोई खुला टिकट नहीं। कभी भी हेल्प डेस्क से पूछें – वे आपके लिए हैं।',
+    'te': 'తెరిచి ఉన్న టికెట్లు లేవు. ఎప్పుడైనా హెల్ప్ డెస్క్\u200cను అడగండి – వారు మీ కోసం ఉన్నారు.',
   },
   'support.typeMsg': {
     'en': 'Type a message',
@@ -567,12 +566,76 @@ const _t = <String, Map<String, String>>{
     'te': 'పరిశీలనలో ఉంది',
   },
   'support.status.resolved': {
-    'en': 'Resolved',
-    'hi': 'हल हो गया',
-    'te': 'పరిష్కరించబడింది',
+    'en': 'Closed',
+    'hi': 'बंद',
+    'te': 'ముగిసింది',
   },
   'support.status.closed': {'en': 'Closed', 'hi': 'बंद', 'te': 'ముగిసింది'},
-  'cat.chat': {'en': 'Chat', 'hi': 'चैट', 'te': 'చాట్'},
+  'support.ask': {
+    'en': 'Ask the help desk',
+    'hi': 'हेल्प डेस्क से पूछें',
+    'te': 'హెల్ప్ డెస్క్\u200cను అడగండి',
+  },
+  'support.askSub': {
+    'en': 'Any question or problem – you get a ticket number and a volunteer replies here',
+    'hi': 'कोई भी सवाल या समस्या – आपको टिकट नंबर मिलेगा और स्वयंसेवक यहीं जवाब देंगे',
+    'te': 'ఏ ప్రశ్న లేదా సమస్య అయినా – మీకు టికెట్ నంబర్ వస్తుంది, వాలంటీర్ ఇక్కడే జవాబిస్తారు',
+  },
+  'support.askHint': {
+    'en': 'Pick a topic and tell us what you need. You get a ticket number, and the help desk replies in this app.',
+    'hi': 'विषय चुनें और बताएँ आपको क्या चाहिए। आपको टिकट नंबर मिलेगा और हेल्प डेस्क इसी ऐप में जवाब देगा।',
+    'te': 'విషయం ఎంచుకుని మీకు ఏమి కావాలో చెప్పండి. మీకు టికెట్ నంబర్ వస్తుంది, హెల్ప్ డెస్క్ ఈ యాప్\u200cలోనే జవాబిస్తుంది.',
+  },
+  'support.closedList': {
+    'en': 'Closed tickets',
+    'hi': 'बंद टिकट',
+    'te': 'ముగిసిన టికెట్లు',
+  },
+  'support.showAll': {
+    'en': 'Show all {n}',
+    'hi': 'सभी {n} देखें',
+    'te': 'మొత్తం {n} చూడండి',
+  },
+  'support.closedNote': {
+    'en': 'This ticket is closed',
+    'hi': 'यह टिकट बंद है',
+    'te': 'ఈ టికెట్ ముగిసింది',
+  },
+  'support.reopenSub': {
+    'en': 'Still need help? Reopen it – the help desk will see it again.',
+    'hi': 'अब भी मदद चाहिए? इसे फिर से खोलें – हेल्प डेस्क इसे फिर देखेगा।',
+    'te': 'ఇంకా సహాయం కావాలా? దీన్ని మళ్లీ తెరవండి – హెల్ప్ డెస్క్ మళ్లీ చూస్తుంది.',
+  },
+  'support.tooOld': {
+    'en': 'It was closed more than a week ago. Raise a new ticket if you still need help.',
+    'hi': 'यह एक हफ़्ते से पहले बंद हुआ था। अब भी मदद चाहिए तो नया टिकट दर्ज करें।',
+    'te': 'ఇది వారం కంటే ముందే ముగిసింది. ఇంకా సహాయం కావాలంటే కొత్త టికెట్ నమోదు చేయండి.',
+  },
+  'support.reopen': {
+    'en': 'Reopen ticket',
+    'hi': 'टिकट फिर से खोलें',
+    'te': 'టికెట్ మళ్లీ తెరవండి',
+  },
+  'support.reopenHint': {
+    'en': 'What still needs help?',
+    'hi': 'अब भी किसमें मदद चाहिए?',
+    'te': 'ఇంకా దేనికి సహాయం కావాలి?',
+  },
+  'support.newTicket': {
+    'en': 'Raise a new ticket',
+    'hi': 'नया टिकट दर्ज करें',
+    'te': 'కొత్త టికెట్ నమోదు చేయండి',
+  },
+  'support.topic': {
+    'en': 'Topic',
+    'hi': 'विषय',
+    'te': 'విషయం',
+  },
+  'cat.chat': {
+    'en': 'General question',
+    'hi': 'सामान्य प्रश्न',
+    'te': 'సాధారణ ప్రశ్న',
+  },
   'cat.medical': {'en': 'Medical', 'hi': 'चिकित्सा', 'te': 'వైద్యం'},
   'cat.registration': {
     'en': 'Registration or pass',

@@ -78,6 +78,7 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
   String get screenName => 'Help';
 
   Key _key = UniqueKey();
+  bool _allClosed = false;
 
   Future<void> _go(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
@@ -94,148 +95,156 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
         load: () async => (await widget.session.api.get('/me/help') as List)
             .where((h) => (h as Json)['event']['id'] == widget.eventId)
             .toList(),
-        builder: (context, rows, reload) => RefreshIndicator(
-          onRefresh: reload,
-          child: ListView(
-            padding: EdgeInsets.zero,
-            children: [
-              Container(
-                height: 170 + top,
-                decoration: BoxDecoration(
-                  gradient: k.gradient,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(34),
+        builder: (context, rows, reload) {
+          final all = rows.cast<Json>();
+          final open = all.where((h) => h['status'] != 'resolved').toList();
+          final closed = all.where((h) => h['status'] == 'resolved').toList();
+          return RefreshIndicator(
+            onRefresh: reload,
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                Container(
+                  height: 170 + top,
+                  decoration: BoxDecoration(
+                    gradient: k.gradient,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(34),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FloatingOrbs()),
+                      Positioned(
+                        left: 16,
+                        top: top + 10,
+                        child: CircleIconButton(
+                          icon: Icons.arrow_back,
+                          tooltip: t('Back'),
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ),
+                      Positioned(
+                        right: 20,
+                        bottom: 22,
+                        child: Hero(
+                          tag: 'guide-support',
+                          child: Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                              color: Colors.white24,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Icon(k.icon, color: Colors.white, size: 36),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 22,
+                        right: 110,
+                        bottom: 24,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.eventTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              tr('kind.support'),
+                              style: const TextStyle(
+                                fontFamily: 'Anek',
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(child: FloatingOrbs()),
-                    Positioned(
-                      left: 16,
-                      top: top + 10,
-                      child: CircleIconButton(
-                        icon: Icons.arrow_back,
-                        tooltip: t('Back'),
-                        onTap: () => Navigator.pop(context),
-                      ),
-                    ),
-                    Positioned(
-                      right: 20,
-                      bottom: 22,
-                      child: Hero(
-                        tag: 'guide-support',
-                        child: Container(
-                          width: 70,
-                          height: 70,
-                          decoration: BoxDecoration(
-                            color: Colors.white24,
-                            borderRadius: BorderRadius.circular(24),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: staggered([
+                      if (widget.helpline != null) ...[
+                        _Action(
+                          icon: Icons.emergency_rounded,
+                          title: t('Emergency – call now'),
+                          subtitle: t('Helpline {n} · or dial 112 / 108', {
+                            'n': widget.helpline!,
+                          }),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF6B4A), Color(0xFFC81E1E)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
                           ),
-                          child: Icon(k.icon, color: Colors.white, size: 36),
+                          onTap: () => callNumber(widget.helpline!),
                         ),
-                      ),
-                    ),
-                    Positioned(
-                      left: 22,
-                      right: 110,
-                      bottom: 24,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            widget.eventTitle,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.white70),
-                          ),
-                          Text(
-                            tr('kind.support'),
-                            style: const TextStyle(
-                              fontFamily: 'Anek',
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: staggered([
-                    if (widget.helpline != null) ...[
+                        const SizedBox(height: 12),
+                      ],
                       _Action(
-                        icon: Icons.emergency_rounded,
-                        title: t('Emergency – call now'),
-                        subtitle: t('Helpline {n} · or dial 112 / 108', {
-                          'n': widget.helpline!,
-                        }),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF6B4A), Color(0xFFC81E1E)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        onTap: () => callNumber(widget.helpline!),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    _Action(
-                      icon: Icons.chat_bubble_rounded,
-                      title: tr('support.chat'),
-                      subtitle: tr('support.chatSub'),
-                      gradient: k.gradient,
-                      onTap: () => _go(
-                        ChatScreen(
-                          session: widget.session,
-                          eventId: widget.eventId,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _Action(
-                      icon: Icons.confirmation_number_rounded,
-                      title: tr('support.ticket'),
-                      subtitle: tr('support.ticketSub'),
-                      onTap: () => _go(
-                        TicketScreen(
-                          session: widget.session,
-                          eventId: widget.eventId,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    SectionTitle(tr('support.mine')),
-                    const SizedBox(height: 8),
-                    if (rows.isEmpty) EmptyNote(tr('support.none')),
-                    for (final h in rows.cast<Json>())
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: _ConversationTile(
-                          help: h,
-                          onTap: () => _go(
-                            ChatScreen(
-                              session: widget.session,
-                              eventId: widget.eventId,
-                              helpId: h['id'] as int,
-                            ),
+                        icon: Icons.confirmation_number_rounded,
+                        title: tr('support.ask'),
+                        subtitle: tr('support.askSub'),
+                        gradient: k.gradient,
+                        onTap: () => _go(
+                          TicketScreen(
+                            session: widget.session,
+                            eventId: widget.eventId,
                           ),
                         ),
                       ),
-                  ]),
+                      const SizedBox(height: 24),
+                      SectionTitle(tr('support.mine')),
+                      const SizedBox(height: 8),
+                      if (open.isEmpty) EmptyNote(tr('support.none')),
+                      for (final h in open) _tile(h),
+                      if (closed.isNotEmpty) ...[
+                        const SizedBox(height: 16),
+                        SectionTitle(tr('support.closedList')),
+                        const SizedBox(height: 8),
+                        for (final h in _allClosed ? closed : closed.take(3))
+                          _tile(h),
+                        if (!_allClosed && closed.length > 3)
+                          TextButton(
+                            onPressed: () => setState(() => _allClosed = true),
+                            child: Text(
+                              tr('support.showAll', {'n': closed.length}),
+                            ),
+                          ),
+                      ],
+                    ]),
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
+
+  Widget _tile(Json h) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: _ConversationTile(
+      help: h,
+      onTap: () => _go(
+        ChatScreen(
+          session: widget.session,
+          eventId: widget.eventId,
+          helpId: h['id'] as int,
+        ),
+      ),
+    ),
+  );
 }
 
 class _Action extends StatelessWidget {
@@ -333,66 +342,79 @@ class _ConversationTile extends StatelessWidget {
         : replies.last['body'] as String;
     final fromTeam = replies.isNotEmpty && replies.last['from_team'] == true;
     final status = help['status'] as String;
-    return Panel(
-      onTap: onTap,
-      padding: const EdgeInsets.all(14),
-      child: Row(
-        children: [
-          Container(
-            width: 46,
-            height: 46,
-            decoration: BoxDecoration(
-              color: AppColors.ground,
-              borderRadius: BorderRadius.circular(16),
+    final closed = status == 'resolved';
+    return Opacity(
+      opacity: closed ? 0.78 : 1,
+      child: Panel(
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            Container(
+              width: 46,
+              height: 46,
+              decoration: BoxDecoration(
+                color: AppColors.ground,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(
+                help['category'] == 'chat'
+                    ? Icons.chat_bubble_outline_rounded
+                    : Icons.confirmation_number_outlined,
+                color: AppColors.ink,
+              ),
             ),
-            child: Icon(
-              help['category'] == 'chat'
-                  ? Icons.chat_bubble_outline_rounded
-                  : Icons.confirmation_number_outlined,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        tr('cat.${help['category']}'),
-                        style: const TextStyle(fontWeight: FontWeight.w800),
-                      ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    help['ticket_no'] as String? ?? '#${help['id']}',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.4,
                     ),
-                    Text(
-                      ago(help['at'] as String),
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${fromTeam ? '${tr('support.desk')}: ' : ''}$last',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: fromTeam ? AppColors.ink : AppColors.muted,
-                    fontWeight: fromTeam ? FontWeight.w600 : FontWeight.w400,
                   ),
-                ),
-                const SizedBox(height: 6),
-                StatusPill(
-                  _statusLabel(status),
-                  color: _statusColor(status),
-                  background: _statusColor(status).withValues(alpha: 0.12),
-                ),
-              ],
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          tr('cat.${help['category']}'),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      Text(
+                        ago(help['at'] as String),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '${fromTeam ? '${tr('support.desk')}: ' : ''}$last',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: fromTeam ? AppColors.ink : AppColors.muted,
+                      fontWeight: fromTeam ? FontWeight.w600 : FontWeight.w400,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  StatusPill(
+                    _statusLabel(status),
+                    color: _statusColor(status),
+                    background: _statusColor(status).withValues(alpha: 0.12),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -503,6 +525,82 @@ class _ChatScreenState extends State<ChatScreen> {
       _toBottom();
     } on ApiException catch (e) {
       setState(() => _error = e.message);
+      // Closed while they were typing: show the closed state.
+      if (e.code == 'TICKET_CLOSED') _refresh();
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  /// Reopens a closed ticket, with a line on what still needs help.
+  Future<void> _reopen() async {
+    final note = TextEditingController();
+    final go = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (ctx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          20 + MediaQuery.viewInsetsOf(ctx).bottom,
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              tr('support.reopen'),
+              style: const TextStyle(
+                fontFamily: 'Anek',
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: note,
+              autofocus: true,
+              minLines: 2,
+              maxLines: 5,
+              maxLength: 1000,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: InputDecoration(labelText: tr('support.reopenHint')),
+            ),
+            const SizedBox(height: 8),
+            FilledButton.icon(
+              onPressed: () => Navigator.pop(ctx, true),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(tr('support.reopen')),
+            ),
+          ],
+        ),
+      ),
+    );
+    final body = note.text.trim();
+    note.dispose();
+    if (go != true || _id == null) return;
+    setState(() {
+      _sending = true;
+      _error = null;
+    });
+    try {
+      final h = widget.token != null
+          ? await api.post('/public/help/$_id/reopen', {
+              'token': widget.token,
+              if (body.isNotEmpty) 'body': body,
+            }) as Json
+          : await api.post('/help/$_id/reopen', {
+              if (body.isNotEmpty) 'body': body,
+            }) as Json;
+      Analytics.event('help_reopen', {});
+      if (!mounted) return;
+      setState(() => _help = h);
+      _toBottom();
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+      _refresh();
     } finally {
       if (mounted) setState(() => _sending = false);
     }
@@ -557,7 +655,11 @@ class _ChatScreenState extends State<ChatScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    tr('support.desk'),
+                    h == null
+                        ? tr('support.desk')
+                        : '${h['ticket_no'] ?? tr('support.desk')}  ·  ${tr('cat.${h['category']}')}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 17,
@@ -606,7 +708,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             const SizedBox(height: 16),
                             Text(
-                              tr('support.chat'),
+                              tr('support.ask'),
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontFamily: 'Anek',
@@ -656,55 +758,150 @@ class _ChatScreenState extends State<ChatScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: ErrorBanner(_error!),
               ),
-            Container(
-              padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: TextField(
-                      controller: _text,
-                      minLines: 1,
-                      maxLines: 4,
-                      maxLength: 1000,
-                      textCapitalization: TextCapitalization.sentences,
-                      onSubmitted: (_) => _send(),
-                      decoration: InputDecoration(
-                        hintText: tr('support.typeMsg'),
-                        counterText: '',
-                        fillColor: AppColors.surface,
-                        filled: true,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          borderSide: BorderSide.none,
+            if (h != null && h['closed'] == true)
+              _ClosedBar(
+                canReopen: h['can_reopen'] == true,
+                busy: _sending,
+                onReopen: _reopen,
+                onNew: widget.token == null
+                    ? () => Navigator.pushReplacement(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => TicketScreen(
+                            session: widget.session,
+                            eventId: widget.eventId,
+                          ),
                         ),
-                        enabledBorder: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(28),
-                          borderSide: BorderSide.none,
-                        ),
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 14,
+                      )
+                    : null,
+              )
+            else
+              Container(
+                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _text,
+                        minLines: 1,
+                        maxLines: 4,
+                        maxLength: 1000,
+                        textCapitalization: TextCapitalization.sentences,
+                        onSubmitted: (_) => _send(),
+                        decoration: InputDecoration(
+                          hintText: tr('support.typeMsg'),
+                          counterText: '',
+                          fillColor: AppColors.surface,
+                          filled: true,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide.none,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(28),
+                            borderSide: BorderSide.none,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 18,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  CircleIconButton(
-                    icon: _sending
-                        ? Icons.hourglass_top_rounded
-                        : Icons.send_rounded,
-                    tooltip: tr('support.send'),
-                    accent: true,
-                    onTap: _sending ? null : _send,
-                  ),
-                ],
+                    const SizedBox(width: 8),
+                    CircleIconButton(
+                      icon: _sending
+                          ? Icons.hourglass_top_rounded
+                          : Icons.send_rounded,
+                      tooltip: tr('support.send'),
+                      accent: true,
+                      onTap: _sending ? null : _send,
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Shown instead of the message box on a closed ticket: reopen it, or raise a new one.
+class _ClosedBar extends StatelessWidget {
+  const _ClosedBar({
+    required this.canReopen,
+    required this.busy,
+    required this.onReopen,
+    this.onNew,
+  });
+  final bool canReopen;
+  final bool busy;
+  final VoidCallback onReopen;
+  final VoidCallback? onNew;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.fromLTRB(12, 4, 12, 10),
+    padding: const EdgeInsets.all(16),
+    decoration: BoxDecoration(
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: AppColors.line),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: const BoxDecoration(
+                color: AppColors.okSoft,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.lock_outline_rounded,
+                size: 18,
+                color: AppColors.ok,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                tr('support.closedNote'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 15.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(
+          canReopen ? tr('support.reopenSub') : tr('support.tooOld'),
+          style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
+        ),
+        const SizedBox(height: 12),
+        if (canReopen)
+          FilledButton.icon(
+            onPressed: busy ? null : onReopen,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(tr('support.reopen')),
+          ),
+        if (onNew != null) ...[
+          if (canReopen) const SizedBox(height: 8),
+          OutlinedButton.icon(
+            onPressed: onNew,
+            icon: const Icon(Icons.add_rounded),
+            label: Text(tr('support.newTicket')),
+          ),
+        ],
+      ],
+    ),
+  );
 }
 
 class _Bubble extends StatelessWidget {
@@ -806,6 +1003,7 @@ class TicketScreen extends StatefulWidget {
 
 class _TicketScreenState extends State<TicketScreen> {
   static const _cats = [
+    'chat',
     'medical',
     'stay',
     'food',
@@ -815,7 +1013,7 @@ class _TicketScreenState extends State<TicketScreen> {
     'lost',
     'other',
   ];
-  String _cat = 'stay';
+  String _cat = 'chat';
   final _msg = TextEditingController();
   final _where = TextEditingController();
   bool _busy = false;
@@ -862,7 +1060,7 @@ class _TicketScreenState extends State<TicketScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(tr('support.ticket')),
+        title: Text(tr('support.ask')),
         leading: Padding(
           padding: const EdgeInsets.only(left: 12),
           child: Center(
@@ -882,6 +1080,16 @@ class _TicketScreenState extends State<TicketScreen> {
             ErrorBanner(_error!),
             const SizedBox(height: 12),
           ],
+          Text(
+            tr('support.askHint'),
+            style: const TextStyle(color: AppColors.muted, height: 1.4),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            tr('support.topic'),
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 8),
           Wrap(
             spacing: 8,
             runSpacing: 8,
