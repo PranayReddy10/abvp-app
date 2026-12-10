@@ -254,7 +254,14 @@ export function Signup() {
   const [mobile, setMobile] = useState('')
   const [f, setF] = useState({ name: google?.name ?? '', email: google?.email ?? '', gender: '', institution: '', occupation: 'Student' })
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p })
-  const otpOff = useFetch<{ otp: boolean }>('/auth/options').data?.otp === false
+  const opts = useFetch<{ otp: boolean; verify_signup?: boolean }>('/auth/options').data
+  const otpOff = opts?.otp === false
+  // The admin asks new accounts to confirm their mobile with an SMS code (with sign-in codes off).
+  const verifySignup = otpOff && !!opts?.verify_signup
+  const [pending, setPending] = useState<Record<string, string> | null>(null)
+  const [sentTo, setSentTo] = useState('')
+  const [code, setCode] = useState('')
+  const [codeErr, setCodeErr] = useState<unknown>(null)
   const details = () => ({
     mobile, name: f.name, email: f.email || null, gender: f.gender || null,
     prant: states?.find((x) => x.id === stateId)?.name ?? null, org_unit_id: districtId ?? stateId,
@@ -271,13 +278,28 @@ export function Signup() {
     } finally { setBusy(false) }
   }
 
+  /** Mobile (and password) given: with verification on, send the code first; otherwise create. */
+  async function submitStep(extra: Record<string, string>) {
+    if (!verifySignup) return create(extra)
+    setBusy(true)
+    try {
+      const r = await api.post<{ mobile: string }>('/auth/send-otp', { mobile, purpose: 'signup' })
+      setSentTo(r.data.mobile); setCode(''); setCodeErr(null); setPending(extra)
+    } finally { setBusy(false) }
+  }
+  async function confirmCode(e: FormEvent) {
+    e.preventDefault()
+    setCodeErr(null)
+    try { await create({ ...(pending ?? {}), code }) } catch (x) { setCodeErr(x) }
+  }
+
   return (
     <Shell side={<>
       <span className="eyebrow" style={{ color: '#FFD9BF' }}>Join ABVP Connect</span>
       <h2>Create your account in a minute.</h2>
       <p style={{ opacity: .9, fontSize: 17 }}>Everyone who signs up is a member straight away, with a member ID. Fill the delegate form for the national conference and the guide opens for you.</p>
       <div style={{ display: 'grid', gap: 10, marginTop: 10 }}>
-        {['Your details', link && otpOff ? 'Your mobile number' : otpOff ? 'Mobile and password' : 'Verify your mobile', 'You are in'].map((t, i) => (
+        {['Your details', link && otpOff ? (verifySignup ? 'Verify your mobile' : 'Your mobile number') : otpOff ? (verifySignup ? 'Mobile, password and code' : 'Mobile and password') : 'Verify your mobile', 'You are in'].map((t, i) => (
           <motion.div key={t} animate={{ opacity: step >= i ? 1 : .55, x: step === i ? 8 : 0 }} style={{ display: 'flex', gap: 12, alignItems: 'center', fontWeight: 700 }}>
             <span style={{ width: 32, height: 32, borderRadius: 16, display: 'grid', placeItems: 'center', background: step > i ? '#fff' : 'rgba(255,255,255,.2)', color: step > i ? 'var(--deep)' : '#fff' }}>{step > i ? <Icon name="check" size={16} /> : i + 1}</span>{t}
           </motion.div>
@@ -323,12 +345,25 @@ export function Signup() {
           ) : (
             <motion.div key="v" {...slide} style={{ display: 'grid', gap: 14 }}>
               <div><h1>{link && otpOff ? 'Your mobile number' : otpOff ? 'Your mobile and a password' : 'Verify your mobile'}</h1><p className="muted">Hi {f.name.split(' ')[0]}, one last step.</p></div>
-              {link && otpOff ? (
-                <GoogleMobile mobile={mobile} setMobile={setMobile} busy={busy} onCreate={create} />
+              {pending ? (
+                <form onSubmit={confirmCode} style={{ display: 'grid', gap: 14 }}>
+                  <ErrorBox error={codeErr} />
+                  <div className="notice">We sent a 6-digit code to {sentTo}. Enter it to confirm your mobile and finish creating your account.</div>
+                  <div className="field">
+                    <label htmlFor="sc">Code</label>
+                    <input id="sc" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required autoFocus
+                      style={{ fontSize: 24, letterSpacing: 10, textAlign: 'center' }} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} />
+                  </div>
+                  <button className="btn primary block" disabled={busy || code.length !== 6}>{busy ? 'Please wait…' : 'Create my account'}</button>
+                  <button type="button" className="btn ghost" disabled={busy} onClick={() => submitStep(pending).catch(setCodeErr)}>Send the code again</button>
+                  <button type="button" className="btn ghost" onClick={() => setPending(null)}>Change mobile number</button>
+                </form>
+              ) : link && otpOff ? (
+                <GoogleMobile mobile={mobile} setMobile={setMobile} busy={busy} onCreate={submitStep} />
               ) : (
-                <OtpStep mobile={mobile} setMobile={setMobile} busy={busy} cta="Create my account" newPassword
+                <OtpStep mobile={mobile} setMobile={setMobile} busy={busy} cta={verifySignup ? 'Send code' : 'Create my account'} newPassword
                   onVerified={(code) => create({ code })}
-                  onPassword={(password, confirm) => create({ password, password_confirmation: confirm })} />
+                  onPassword={(password, confirm) => submitStep({ password, password_confirmation: confirm })} />
               )}
               <button className="btn ghost" onClick={() => setStep(0)}><Icon name="back" size={16} /> Edit details</button>
             </motion.div>

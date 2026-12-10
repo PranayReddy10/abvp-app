@@ -8,6 +8,7 @@ type Driver = 'msg91' | 'twofactor' | 'smsalert' | 'log'
 
 interface SignIn {
   otp_enabled: boolean
+  verify_signup?: boolean
   sms_driver: Driver
   msg91: { template_id: string | null; key_hint: string | null; has_key: boolean }
   twofactor: { template: string | null; key_hint: string | null; has_key: boolean }
@@ -21,6 +22,7 @@ export default function SignInSettings() {
   const { me } = useAuth()
   const { data, error, reload } = useFetch<SignIn>('/admin/settings/sign-in')
   const [otp, setOtp] = useState(true)
+  const [verifySignup, setVerifySignup] = useState(false)
   const [driver, setDriver] = useState<Driver>('log')
   const [key, setKey] = useState('')
   const [template, setTemplate] = useState('')
@@ -36,19 +38,19 @@ export default function SignInSettings() {
 
   useEffect(() => {
     if (!data) return
-    setOtp(data.otp_enabled); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? ''); setTfTemplate(data.twofactor?.template ?? ''); setSaSender(data.smsalert?.sender ?? ''); setSaText(data.smsalert?.text ?? '')
+    setOtp(data.otp_enabled); setVerifySignup(!!data.verify_signup); setDriver(data.sms_driver); setTemplate(data.msg91.template_id ?? ''); setTfTemplate(data.twofactor?.template ?? ''); setSaSender(data.smsalert?.sender ?? ''); setSaText(data.smsalert?.text ?? '')
   }, [data])
 
   if (!data) return <section className="card settings-card"><h3 style={{ margin: 0 }}>Sign-in</h3><ErrorBox error={error} />{!error && <Skeleton rows={4} />}</section>
 
-  const changed = otp !== data.otp_enabled || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '') || tfKey !== '' || tfTemplate !== (data.twofactor?.template ?? '') || saKey !== '' || saSender !== (data.smsalert?.sender ?? '') || saText !== (data.smsalert?.text ?? '')
+  const changed = otp !== data.otp_enabled || verifySignup !== !!data.verify_signup || driver !== data.sms_driver || key !== '' || template !== (data.msg91.template_id ?? '') || tfKey !== '' || tfTemplate !== (data.twofactor?.template ?? '') || saKey !== '' || saSender !== (data.smsalert?.sender ?? '') || saText !== (data.smsalert?.text ?? '')
   const lockRisk = !otp && !me?.has_password
 
   async function save(e: FormEvent) {
     e.preventDefault()
     setBusy('save'); setErr(null); setMsg('')
     try {
-      await api.put('/admin/settings/sign-in', { otp_enabled: otp, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate, smsalert_key: saKey || undefined, smsalert_sender: saSender, smsalert_text: saText })
+      await api.put('/admin/settings/sign-in', { otp_enabled: otp, verify_signup: verifySignup, sms_driver: driver, msg91_key: key || undefined, msg91_template: template || undefined, twofactor_key: tfKey || undefined, twofactor_template: tfTemplate, smsalert_key: saKey || undefined, smsalert_sender: saSender, smsalert_text: saText })
       setKey(''); setTfKey(''); setSaKey(''); setMsg('Saved.'); reload()
     } catch (x) { setErr(x) } finally { setBusy(null) }
   }
@@ -88,7 +90,23 @@ export default function SignInSettings() {
         </div>
       )}
 
-      {otp && (
+      <div className="toggle-row">
+        <div>
+          <b>Verify the mobile number at sign-up</b>
+          <p className="muted" style={{ margin: '2px 0 0', fontSize: 13.5 }}>
+            {otp
+              ? 'Always on while sign-in with a code is on: new accounts confirm their mobile with the SMS code.'
+              : 'New accounts – with a password, Google or Apple – confirm their mobile with a 6-digit SMS code before the account is made. Sign-in stays with password, Google or Apple.'}
+          </p>
+        </div>
+        <button type="button" role="switch" aria-checked={otp || verifySignup} aria-label="Verify the mobile number at sign-up" disabled={otp}
+          className={`switch ${otp || verifySignup ? 'on' : ''}`} onClick={() => setVerifySignup(!verifySignup)}><i /></button>
+      </div>
+      {!otp && verifySignup && driver === 'log' && (
+        <div className="error" role="status">Choose how SMS is sent below (MSG91, 2Factor or SMS Alert). Until then sign-up works without a code.</div>
+      )}
+
+      {(otp || verifySignup) && (
         <>
           <div className="choice-grid" role="radiogroup" aria-label="How codes are sent">
             <label className={`choice ${driver === 'msg91' ? 'on' : ''}`}>

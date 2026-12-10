@@ -17,6 +17,21 @@ class SignInSettings
         return rescue(fn () => Setting::value('auth.otp_enabled', '1') !== '0', true, false);
     }
 
+    /** Admin switch: new accounts confirm their mobile with an SMS code (Settings → Sign-in). */
+    public static function verifySignupSetting(): bool
+    {
+        return rescue(fn () => Setting::value('auth.verify_signup', '0') === '1', false, false);
+    }
+
+    /**
+     * Does sign-up need an SMS code? Always when sign-in by code is on; otherwise when the
+     * "verify mobile at sign-up" switch is on and SMS can actually be sent.
+     */
+    public static function signupNeedsCode(): bool
+    {
+        return self::otpEnabled() || (self::verifySignupSetting() && self::smsReady());
+    }
+
     public static function smsDriver(): string
     {
         $saved = rescue(fn () => Setting::value('sms.driver'), null, false);

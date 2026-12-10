@@ -112,4 +112,29 @@ class SignInSettingsTest extends TestCase
         $this->postJson('/api/v1/auth/register', ['mobile' => '9876500002', 'name' => 'Ravi', 'password' => 'Delegate@26', 'password_confirmation' => 'Delegate@26'])
             ->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['code']]]);
     }
+
+    public function test_admins_can_ask_new_accounts_to_verify_their_mobile_with_codes_off(): void
+    {
+        Setting::putMany(['auth.otp_enabled' => '0', 'auth.verify_signup' => '1']);
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.otp', false)->assertJsonPath('data.verify_signup', true);
+
+        // Sign-in by code stays off, but a sign-up code can be sent.
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876500041'])->assertStatus(403)->assertJsonPath('error.code', 'OTP_DISABLED');
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876500041', 'purpose' => 'signup'])->assertOk();
+
+        $form = ['mobile' => '9876500041', 'name' => 'Meena', 'password' => 'Delegate@26', 'password_confirmation' => 'Delegate@26', 'device_name' => 'web'];
+        $this->postJson('/api/v1/auth/register', $form)->assertStatus(422)->assertJsonStructure(['error' => ['fields' => ['code']]]);
+        $this->postJson('/api/v1/auth/register', $form + ['code' => '000000'])->assertStatus(422);
+        $this->assertDatabaseMissing('users', ['mobile' => '+919876500041']);
+
+        $this->postJson('/api/v1/auth/register', $form + ['code' => '123456'])->assertOk()->assertJsonPath('data.is_new_user', true);
+        $this->assertNotNull(User::where('mobile', '+919876500041')->value('mobile_verified_at'));
+        // The account still signs in with its password.
+        $this->postJson('/api/v1/auth/password', ['login' => '9876500041', 'password' => 'Delegate@26'])->assertOk();
+
+        // Switched off again: no code needed.
+        Setting::putMany(['auth.verify_signup' => '0']);
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.verify_signup', false);
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => '9876500042', 'purpose' => 'signup'])->assertStatus(403);
+    }
 }

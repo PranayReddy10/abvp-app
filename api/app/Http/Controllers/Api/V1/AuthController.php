@@ -27,6 +27,8 @@ class AuthController extends Controller
     {
         return $this->ok([
             'otp' => SignInSettings::otpEnabled(),
+            // New accounts confirm their mobile with an SMS code (also when signing up with Google or Apple).
+            'verify_signup' => SignInSettings::signupNeedsCode(),
             'password' => true,
             'google' => SignInSettings::googleEnabled(),
             // Public OAuth client IDs, so the website and app need no rebuild when they change.
@@ -113,10 +115,15 @@ class AuthController extends Controller
 
     public function sendOtp(Request $request)
     {
-        $request->validate(['mobile' => ['required', 'string', 'max:20']]);
+        $request->validate([
+            'mobile' => ['required', 'string', 'max:20'],
+            // 'signup': the code that confirms the mobile of a new account.
+            'purpose' => ['nullable', 'in:signin,signup'],
+        ]);
         $mobile = $this->mobile($request);
 
-        $this->otp->send($mobile);
+        // A sign-up code works even with sign-in by code switched off, when the admin wants mobiles verified.
+        $this->otp->send($mobile, force: $request->input('purpose') === 'signup' && SignInSettings::signupNeedsCode());
 
         return $this->ok([
             'mobile' => Mobile::mask($mobile),
@@ -167,10 +174,12 @@ class AuthController extends Controller
     public function register(Request $request)
     {
         $otpOn = SignInSettings::otpEnabled();
+        // The mobile is confirmed with an SMS code: always with sign-in by code, or when the admin asks for it.
+        $codeNeeded = SignInSettings::signupNeedsCode();
         $data = $request->validate([
             'mobile' => ['required', 'string', 'max:20'],
             // With codes switched off (Settings → Sign-in) the account is protected by a password instead.
-            'code' => [$otpOn ? 'required' : 'nullable', 'digits:'.config('abvp.otp.length')],
+            'code' => [$codeNeeded ? 'required' : 'nullable', 'digits:'.config('abvp.otp.length')],
             // Google sign-up needs no password: they sign in with Google every time.
             'password' => [$otpOn || $request->filled('google_link_token') || $request->filled('link_token') ? 'nullable' : 'required', 'string', 'min:8', 'max:200', 'confirmed'],
             'name' => ['required', 'string', 'min:2', 'max:100'],
@@ -192,16 +201,19 @@ class AuthController extends Controller
         $mobile = $this->mobile($request);
         $google = $this->linkFrom($request);
 
+        if ($codeNeeded) {
+            $this->otp->verify($mobile, $request->string('code'), force: true);
+        }
         if ($otpOn) {
-            $this->otp->verify($mobile, $request->string('code'));
             $user = User::firstOrCreate(['mobile' => $mobile]);
         } else {
             // Without a code nobody has proved they own this number, so never take over an existing
             // account – except to link Google to it with that account's own password.
             $existing = User::where('mobile', $mobile)->first();
             if ($existing) {
-                $linking = $google && $existing->password !== null && ! empty($data['password'])
-                    && Hash::check($data['password'], $existing->password);
+                // The code proves the number is theirs: Google or Apple can be linked to it.
+                $linking = $google && ($codeNeeded || ($existing->password !== null && ! empty($data['password'])
+                    && Hash::check($data['password'], $existing->password)));
                 // Added by an admin (or put on a team, or invited) and never used: the person signing
                 // up with this number takes it over, keeping their member ID, area and roles.
                 $claiming = self::unclaimed($existing) && ($google || ! empty($data['password']));
@@ -253,7 +265,7 @@ class AuthController extends Controller
             }
         }
 
-        return $this->issue($request, $user, $isNew, $this->linkedFlags($google) + ['linked_existing' => $claimed], verified: $otpOn, method: 'signup');
+        return $this->issue($request, $user, $isNew, $this->linkedFlags($google) + ['linked_existing' => $claimed], verified: $codeNeeded, method: 'signup');
     }
 
     /**

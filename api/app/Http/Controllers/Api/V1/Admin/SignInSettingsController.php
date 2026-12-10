@@ -23,6 +23,7 @@ class SignInSettingsController extends Controller
 
         return $this->ok([
             'otp_enabled' => SignInSettings::otpEnabled(),
+            'verify_signup' => SignInSettings::verifySignupSetting(),
             'sms_driver' => SignInSettings::smsDriver(),
             'msg91' => [
                 'template_id' => $msg['template_id'],
@@ -61,6 +62,7 @@ class SignInSettingsController extends Controller
         $this->authorizeIn('settings.manage');
         $data = $request->validate([
             'otp_enabled' => ['sometimes', 'boolean'],
+            'verify_signup' => ['sometimes', 'boolean'],
             'sms_driver' => ['sometimes', 'in:'.implode(',', SignInSettings::DRIVERS)],
             'msg91_key' => ['nullable', 'string', 'max:120'],
             'msg91_template' => ['nullable', 'string', 'max:60'],
@@ -90,6 +92,9 @@ class SignInSettingsController extends Controller
                 throw new ApiException('PASSWORD_FIRST', 'Set your own password under My account before switching off sign-in with a code, or you could lock yourself out.', 422);
             }
             $values['auth.otp_enabled'] = $data['otp_enabled'] ? '1' : '0';
+        }
+        if (array_key_exists('verify_signup', $data)) {
+            $values['auth.verify_signup'] = $data['verify_signup'] ? '1' : '0';
         }
         if (array_key_exists('sms_driver', $data)) {
             if ($data['sms_driver'] === 'msg91') {
