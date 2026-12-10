@@ -1,4 +1,5 @@
 import 'package:abvp_connect/main.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -10,11 +11,7 @@ bool _typing() =>
 void main() {
   Widget app() => MaterialApp(
     navigatorObservers: [KeyboardCloser()],
-    builder: (context, child) => GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onTap: closeKeyboard,
-      child: child,
-    ),
+    builder: (context, child) => TapOutsideCloser(child: child!),
     home: Builder(
       builder: (context) => Scaffold(
         body: Column(
@@ -50,6 +47,18 @@ void main() {
     tester.state<NavigatorState>(find.byType(Navigator)).pop();
     await tester.pumpAndSettle();
     expect(_typing(), isFalse);
+  });
+
+  testWidgets('on iPhone, tapping a field opens the keyboard', (tester) async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    await tester.pumpWidget(app());
+    await tester.tap(find.byKey(const Key('home')));
+    await tester.pumpAndSettle();
+    expect(_typing(), isTrue);
+    await tester.tapAt(const Offset(200, 150));
+    await tester.pumpAndSettle();
+    expect(_typing(), isFalse);
+    debugDefaultTargetPlatformOverride = null;
   });
 
   testWidgets('tapping outside closes it; tapping a field opens it', (

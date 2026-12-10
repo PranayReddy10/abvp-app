@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
@@ -60,11 +61,7 @@ class AbvpConnectApp extends StatelessWidget {
         scaffoldMessengerKey: messengerKey,
         navigatorObservers: [KeyboardCloser()],
         // Tapping anywhere outside a text field closes the keyboard.
-        builder: (context, child) => GestureDetector(
-          behavior: HitTestBehavior.translucent,
-          onTap: closeKeyboard,
-          child: child,
-        ),
+        builder: (context, child) => TapOutsideCloser(child: child!),
         locale: Locale(lang),
         supportedLocales: [for (final l in appLanguages) Locale(l.code)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -174,4 +171,54 @@ class KeyboardCloser extends NavigatorObserver {
   @override
   void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
       closeKeyboard();
+}
+
+/// Closes the keyboard when a tap lands outside every text field. It only
+/// listens to the finger (it never competes with buttons or fields for the tap),
+/// and leaves the keyboard alone when the tap itself opened a field.
+class TapOutsideCloser extends StatefulWidget {
+  const TapOutsideCloser({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<TapOutsideCloser> createState() => _TapOutsideCloserState();
+}
+
+class _TapOutsideCloserState extends State<TapOutsideCloser> {
+  Offset? _down;
+  FocusNode? _focusAtDown;
+
+  static bool _onTextField(Offset at, int viewId) {
+    final hit = HitTestResult();
+    WidgetsBinding.instance.hitTestInView(hit, at, viewId);
+    return hit.path.any((e) => e.target is RenderEditable);
+  }
+
+  @override
+  Widget build(BuildContext context) => Listener(
+    behavior: HitTestBehavior.translucent,
+    onPointerDown: (e) {
+      _down = e.position;
+      _focusAtDown = FocusManager.instance.primaryFocus;
+    },
+    onPointerUp: (e) {
+      final down = _down;
+      _down = null;
+      // A scroll or drag is not a tap.
+      if (down == null || (e.position - down).distance > 12) return;
+      final viewId = View.of(context).viewId;
+      if (_onTextField(e.position, viewId)) return;
+      final before = _focusAtDown;
+      // Let the tap do its work first (a field's label or padding focuses it).
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final now = FocusManager.instance.primaryFocus;
+        if (now != before) return;
+        if (now?.context?.findAncestorWidgetOfExactType<EditableText>() !=
+            null) {
+          closeKeyboard();
+        }
+      });
+    },
+    child: widget.child,
+  );
 }

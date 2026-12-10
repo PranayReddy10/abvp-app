@@ -933,9 +933,9 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                         child: Column(
                           children: [
                             const Icon(
-                              Icons.play_arrow_rounded,
+                              Icons.visibility_outlined,
                               color: Colors.white,
-                              size: 31,
+                              size: 28,
                               shadows: [
                                 Shadow(blurRadius: 10, color: Colors.black45),
                               ],
