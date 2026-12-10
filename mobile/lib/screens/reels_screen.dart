@@ -436,6 +436,9 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
   bool _pausedByTap = false;
   bool _expanded = false;
   bool _following = false;
+
+  /// Counted as a view once it has played for two seconds.
+  bool _viewed = false;
   late final AnimationController _heart = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
@@ -469,7 +472,27 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
   }
 
   void _tick() {
-    if (mounted) setState(() {});
+    if (!mounted) return;
+    setState(() {});
+    final c = _c;
+    if (!_viewed &&
+        widget.active &&
+        c != null &&
+        c.value.position >= const Duration(seconds: 2)) {
+      _viewed = true;
+      _countView();
+    }
+  }
+
+  Future<void> _countView() async {
+    try {
+      final r = await widget.session.api.post(
+        '/posts/${p['id']}/view',
+      ) as Map<String, dynamic>;
+      if (mounted) setState(() => p['views'] = r['views']);
+    } catch (_) {
+      // A missed view is fine.
+    }
   }
 
   void _volume() => _c?.setVolume(widget.muted.value ? 0 : 1);
@@ -903,6 +926,36 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                 Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
+                    Semantics(
+                      label: t('{n} views', {'n': '${p['views'] ?? 0}'}),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        child: Column(
+                          children: [
+                            const Icon(
+                              Icons.play_arrow_rounded,
+                              color: Colors.white,
+                              size: 31,
+                              shadows: [
+                                Shadow(blurRadius: 10, color: Colors.black45),
+                              ],
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              compactCount((p['views'] as int?) ?? 0),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12.5,
+                                shadows: [
+                                  Shadow(blurRadius: 8, color: Colors.black54),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                     _Side(
                       icon: p['liked'] == true
                           ? Icons.favorite_rounded
@@ -1014,4 +1067,16 @@ class _Side extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// 950, 1.2K, 3.4M – how Instagram writes view counts.
+String compactCount(int n) {
+  String one(double v) {
+    final s = v.toStringAsFixed(v < 10 ? 1 : 0);
+    return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
+  }
+
+  if (n >= 1000000) return '${one(n / 1000000)}M';
+  if (n >= 1000) return '${one(n / 1000)}K';
+  return '$n';
 }

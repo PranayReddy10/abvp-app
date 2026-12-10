@@ -13,6 +13,7 @@ const _phrases = <String, List<String>>{
   '{name} is blocked': ['{name} ब्लॉक हो गए', '{name} బ్లాక్ అయ్యారు'],
   '{name} is unblocked': ['{name} अनब्लॉक हो गए', '{name} అన్‌బ్లాక్ అయ్యారు'],
   'Blocked members': ['ब्लॉक किए गए सदस्य', 'బ్లాక్ చేసిన సభ్యులు'],
+  '{n} views': ['{n} बार देखा गया', '{n} వీక్షణలు'],
   'Clear all': ['सब हटाएँ', 'అన్నీ తొలగించు'],
   'Clear all notifications?': [
     'सभी सूचनाएँ हटाएँ?',
