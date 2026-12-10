@@ -130,6 +130,7 @@ class SearchController extends Controller
                 'sender_id' => $s['firebase.sender_id'],
                 'android_app_id' => $s['firebase.android_app_id'] ?? null,
                 'ios_app_id' => $s['firebase.ios_app_id'] ?? null,
+                'ios_api_key' => $s['firebase.ios_api_key'] ?? null,
                 'measurement_id' => $s['analytics.ga_id'] ?? null,
             ],
         ]);

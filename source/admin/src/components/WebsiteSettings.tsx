@@ -6,9 +6,9 @@ import { ErrorBox, Skeleton } from './ui'
 interface Site {
   ga_id: string | null; google_verification: string | null; bing_verification: string | null
   firebase_api_key: string | null; firebase_project_id: string | null; firebase_sender_id: string | null
-  firebase_android_app_id: string | null; firebase_ios_app_id: string | null
+  firebase_android_app_id: string | null; firebase_ios_app_id: string | null; firebase_ios_api_key: string | null
 }
-const EMPTY = { ga_id: '', google_verification: '', bing_verification: '', firebase_api_key: '', firebase_project_id: '', firebase_sender_id: '', firebase_android_app_id: '', firebase_ios_app_id: '' }
+const EMPTY = { ga_id: '', google_verification: '', bing_verification: '', firebase_api_key: '', firebase_project_id: '', firebase_sender_id: '', firebase_android_app_id: '', firebase_ios_app_id: '', firebase_ios_api_key: '' }
 type Form = typeof EMPTY
 const PACKAGE = 'com.abvp.connect'
 
@@ -34,7 +34,10 @@ function fromFirebaseFile(text: string): Partial<Form> | string {
   }
   if (t.includes('GOOGLE_APP_ID')) {
     const v = (k: string) => t.match(new RegExp(`<key>${k}</key>\\s*<string>([^<]+)</string>`))?.[1] ?? ''
-    return { firebase_ios_app_id: v('GOOGLE_APP_ID'), firebase_api_key: v('API_KEY'), firebase_project_id: v('PROJECT_ID'), firebase_sender_id: v('GCM_SENDER_ID') }
+    // The iPhone file has its own API key: keep it apart from Android's.
+    const bundle = v('BUNDLE_ID')
+    if (bundle && bundle !== PACKAGE) return `This file is for ${bundle}. Add an iOS app with bundle ID ${PACKAGE} in Firebase and download its file.`
+    return { firebase_ios_app_id: v('GOOGLE_APP_ID'), firebase_ios_api_key: v('API_KEY'), firebase_project_id: v('PROJECT_ID'), firebase_sender_id: v('GCM_SENDER_ID') }
   }
   return 'Paste the whole google-services.json (Android) or GoogleService-Info.plist (iPhone).'
 }
@@ -43,8 +46,8 @@ function fromFirebaseFile(text: string): Partial<Form> | string {
 export default function WebsiteSettings() {
   const { data, error, reload } = useFetch<Site>('/admin/settings/website')
   const [f, setF] = useState<Form>(EMPTY)
-  const [paste, setPaste] = useState('')
-  const [pasteMsg, setPasteMsg] = useState('')
+  const [paste, setPaste] = useState({ android: '', ios: '' })
+  const [pasteMsg, setPasteMsg] = useState({ android: '', ios: '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [msg, setMsg] = useState('')
@@ -85,22 +88,39 @@ export default function WebsiteSettings() {
         <input id="bv" className="input" placeholder="msvalidate.01 code" value={f.bing_verification} onChange={(e) => setF({ ...f, bing_verification: e.target.value })} />
       </div>
       <h4 style={{ margin: '10px 0 0' }}>App analytics (Firebase)</h4>
-      <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>Firebase → Project settings → Your apps → Android app <b>{PACKAGE}</b> → download <b>google-services.json</b>, open it and paste everything here. The app switches analytics on at its next start – no new app build needed.</p>
-      <textarea className="input" rows={3} placeholder='Paste google-services.json or GoogleService-Info.plist here' value={paste}
-        onChange={(e) => {
-          setPaste(e.target.value)
-          if (!e.target.value.trim()) { setPasteMsg(''); return }
-          const r = fromFirebaseFile(e.target.value)
-          if (typeof r === 'string') setPasteMsg(r)
-          else { setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v)) })); setPasteMsg('Filled in below – press Save.') }
-        }} />
-      {pasteMsg && <small className="muted">{pasteMsg}</small>}
+      <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>Firebase → Project settings → Your apps. Download each app's file, open it, copy everything and paste it in its box. Paste both, then press Save. The app picks it up at its next start – no new app build needed.</p>
       <div className="grid2" style={{ gap: 10 }}>
-        <div className="field"><label htmlFor="fk">API key</label><input id="fk" className="input" placeholder="AIza…" value={f.firebase_api_key} onChange={(e) => setF({ ...f, firebase_api_key: e.target.value })} /></div>
+        {(['android', 'ios'] as const).map((kind) => (
+          <div className="field" key={kind}>
+            <label htmlFor={`paste-${kind}`}>{kind === 'android' ? <>Android – <b>google-services.json</b></> : <>iPhone – <b>GoogleService-Info.plist</b></>}</label>
+            <textarea id={`paste-${kind}`} className="input" rows={3}
+              placeholder={kind === 'android' ? 'Paste google-services.json here' : 'Paste GoogleService-Info.plist here'}
+              value={paste[kind]}
+              onChange={(e) => {
+                const text = e.target.value
+                setPaste((x) => ({ ...x, [kind]: text }))
+                if (!text.trim()) { setPasteMsg((x) => ({ ...x, [kind]: '' })); return }
+                const isIos = text.includes('GOOGLE_APP_ID')
+                const r = (kind === 'ios') !== isIos
+                  ? `This looks like the ${isIos ? 'iPhone' : 'Android'} file – paste it in the other box.`
+                  : fromFirebaseFile(text)
+                if (typeof r === 'string') setPasteMsg((x) => ({ ...x, [kind]: r }))
+                else {
+                  setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(r).filter(([, v]) => v)) }))
+                  setPasteMsg((x) => ({ ...x, [kind]: '✓ Filled in below – press Save.' }))
+                }
+              }} />
+            {pasteMsg[kind] && <small className="muted">{pasteMsg[kind]}</small>}
+          </div>
+        ))}
+      </div>
+      <div className="grid2" style={{ gap: 10 }}>
+        <div className="field"><label htmlFor="fk">Android API key</label><input id="fk" className="input" placeholder="AIza…" value={f.firebase_api_key} onChange={(e) => setF({ ...f, firebase_api_key: e.target.value })} /></div>
         <div className="field"><label htmlFor="fp">Project ID</label><input id="fp" className="input" placeholder="abvp-connect" value={f.firebase_project_id} onChange={(e) => setF({ ...f, firebase_project_id: e.target.value })} /></div>
         <div className="field"><label htmlFor="fs">Sender ID (project number)</label><input id="fs" className="input" placeholder="1234567890" value={f.firebase_sender_id} onChange={(e) => setF({ ...f, firebase_sender_id: e.target.value })} /></div>
         <div className="field"><label htmlFor="fa">Android app ID</label><input id="fa" className="input" placeholder="1:123…:android:abc…" value={f.firebase_android_app_id} onChange={(e) => setF({ ...f, firebase_android_app_id: e.target.value })} /></div>
-        <div className="field"><label htmlFor="fi">iPhone app ID (optional)</label><input id="fi" className="input" placeholder="1:123…:ios:abc…" value={f.firebase_ios_app_id} onChange={(e) => setF({ ...f, firebase_ios_app_id: e.target.value })} /></div>
+        <div className="field"><label htmlFor="fi">iPhone app ID</label><input id="fi" className="input" placeholder="1:123…:ios:abc…" value={f.firebase_ios_app_id} onChange={(e) => setF({ ...f, firebase_ios_app_id: e.target.value })} /></div>
+        <div className="field"><label htmlFor="fik">iPhone API key</label><input id="fik" className="input" placeholder="AIza… (from GoogleService-Info.plist)" value={f.firebase_ios_api_key} onChange={(e) => setF({ ...f, firebase_ios_api_key: e.target.value })} /></div>
       </div>
       {msg && <div className="notice" role="status">{msg}</div>}
       <ErrorBox error={err} />

@@ -14,6 +14,8 @@ class SiteSettingsController extends Controller
         // Firebase (Google Analytics for the app). Public client values, the same as inside every copy of the app.
         'firebase_api_key' => 'firebase.api_key', 'firebase_project_id' => 'firebase.project_id', 'firebase_sender_id' => 'firebase.sender_id',
         'firebase_android_app_id' => 'firebase.android_app_id', 'firebase_ios_app_id' => 'firebase.ios_app_id',
+        // The iPhone app has its own key in GoogleService-Info.plist.
+        'firebase_ios_api_key' => 'firebase.ios_api_key',
     ];
 
     public function show()
@@ -37,9 +39,11 @@ class SiteSettingsController extends Controller
             'firebase_sender_id' => ['nullable', 'string', 'regex:/^[0-9]{6,20}$/'],
             'firebase_android_app_id' => ['nullable', 'string', 'regex:/^1:[0-9]+:android:[0-9a-f]+$/'],
             'firebase_ios_app_id' => ['nullable', 'string', 'regex:/^1:[0-9]+:ios:[0-9a-f]+$/'],
+            'firebase_ios_api_key' => ['nullable', 'string', 'regex:/^AIza[0-9A-Za-z_\-]{20,60}$/'],
         ], [
             'ga_id.regex' => 'The Measurement ID looks like G-ABC123XYZ (from Google Analytics → Admin → Data streams).',
             'firebase_api_key.regex' => 'The API key starts with AIza.',
+            'firebase_ios_api_key.regex' => 'The iPhone API key starts with AIza.',
             'firebase_project_id.regex' => 'The project ID is lower-case letters, numbers and dashes, e.g. abvp-connect.',
             'firebase_sender_id.regex' => 'The sender ID (project number) is only digits.',
             'firebase_android_app_id.regex' => 'The Android app ID looks like 1:1234567890:android:abc123…',

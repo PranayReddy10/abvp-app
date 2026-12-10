@@ -133,5 +133,19 @@ class SearchAndSiteTest extends TestCase
         $this->getJson('/api/v1/site')->assertJsonPath('data.firebase.project_id', 'abvp-connect')
             ->assertJsonPath('data.firebase.android_app_id', '1:123456789012:android:abc123def456')
             ->assertJsonPath('data.firebase.measurement_id', 'G-ABC123XYZ');
+
+        // The iPhone app keeps its own app ID and API key next to Android's.
+        $this->putJson('/api/v1/admin/settings/website', [
+            'ga_id' => 'G-ABC123XYZ',
+            'firebase_api_key' => 'AIzaSyA1b2C3d4E5f6G7h8I9j0KlMnOpQrStUv',
+            'firebase_project_id' => 'abvp-connect',
+            'firebase_sender_id' => '123456789012',
+            'firebase_android_app_id' => '1:123456789012:android:abc123def456',
+            'firebase_ios_app_id' => '1:123456789012:ios:fed654cba321',
+            'firebase_ios_api_key' => 'AIzaSyZz9Yy8Xx7Ww6Vv5Uu4Tt3Ss2Rr1QqPpOo',
+        ])->assertOk();
+        $this->getJson('/api/v1/site')->assertJsonPath('data.firebase.api_key', 'AIzaSyA1b2C3d4E5f6G7h8I9j0KlMnOpQrStUv')
+            ->assertJsonPath('data.firebase.ios_api_key', 'AIzaSyZz9Yy8Xx7Ww6Vv5Uu4Tt3Ss2Rr1QqPpOo')
+            ->assertJsonPath('data.firebase.ios_app_id', '1:123456789012:ios:fed654cba321');
     }
 }
