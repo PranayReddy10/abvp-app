@@ -211,7 +211,7 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
 
       <div className="reel-side">
         <div className="reel-views" aria-label={`${p.views ?? 0} views`}>
-          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.5 12S5.5 4.5 12 4.5 22.5 12 22.5 12 18.5 19.5 12 19.5 1.5 12 1.5 12z" /><circle cx="12" cy="12" r="3.2" /></svg>
           <span>{compact(p.views ?? 0)}</span>
         </div>
         <button onClick={() => like()} aria-label={p.liked ? 'Unlike' : 'Like'} className={p.liked ? 'on' : ''}>
