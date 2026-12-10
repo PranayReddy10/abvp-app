@@ -92,7 +92,11 @@ class Analytics {
                 : fb['android_app_id'])
             as String? ??
         '';
-    final key = fb['api_key'] as String? ?? '';
+    // The iPhone app has its own key (GoogleService-Info.plist); Android uses api_key.
+    final iosKey = fb['ios_api_key'] as String? ?? '';
+    final key = defaultTargetPlatform == TargetPlatform.iOS && iosKey.isNotEmpty
+        ? iosKey
+        : fb['api_key'] as String? ?? '';
     final sender = fb['sender_id'] as String? ?? '';
     final project = fb['project_id'] as String? ?? '';
     if (appId.isEmpty || key.isEmpty || sender.isEmpty || project.isEmpty) {
