@@ -58,6 +58,13 @@ class AbvpConnectApp extends StatelessWidget {
         debugShowCheckedModeBanner: false,
         navigatorKey: navigatorKey,
         scaffoldMessengerKey: messengerKey,
+        navigatorObservers: [KeyboardCloser()],
+        // Tapping anywhere outside a text field closes the keyboard.
+        builder: (context, child) => GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTap: closeKeyboard,
+          child: child,
+        ),
         locale: Locale(lang),
         supportedLocales: [for (final l in appLanguages) Locale(l.code)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -136,4 +143,35 @@ class _SplashGateState extends State<_SplashGate> {
       },
     );
   }
+}
+
+/// Closes the on-screen keyboard.
+void closeKeyboard() => FocusManager.instance.primaryFocus?.unfocus();
+
+/// Closes the keyboard whenever a screen or sheet opens or closes. Otherwise
+/// a field on the screen underneath gets focus back and the keyboard stays up.
+class KeyboardCloser extends NavigatorObserver {
+  void _close() {
+    closeKeyboard();
+    // Flutter restores the old screen's focus a frame later: close it again.
+    WidgetsBinding.instance.addPostFrameCallback((_) => closeKeyboard());
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    // Opening a screen whose field asks for the keyboard (autofocus) is fine:
+    // only close it for the screen being left.
+    closeKeyboard();
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) => _close();
+
+  @override
+  void didRemove(Route<dynamic> route, Route<dynamic>? previousRoute) =>
+      _close();
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) =>
+      closeKeyboard();
 }
