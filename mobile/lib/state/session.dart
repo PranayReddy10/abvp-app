@@ -59,6 +59,9 @@ class Session extends ChangeNotifier {
   /// Sign in with Apple: switched on in the admin panel, shown on iPhone only.
   bool appleEnabled = false;
 
+  /// New accounts confirm their mobile with an SMS code (admin: Settings → Sign-in).
+  bool verifySignup = false;
+
   /// Forgot password works when the server can send a code (SMS or email).
   bool passwordResetEnabled = false;
   String? googleWebClientId;
@@ -79,6 +82,7 @@ class Session extends ChangeNotifier {
             defaultTargetPlatform != TargetPlatform.iOS ||
             (googleIosClientId ?? '').isNotEmpty);
     appleEnabled = o['apple'] == true;
+    verifySignup = o['verify_signup'] == true;
     final reset = o['password_reset'];
     passwordResetEnabled =
         reset is Map && (reset['sms'] == true || reset['email'] == true);
@@ -143,9 +147,11 @@ class Session extends ChangeNotifier {
     String? email,
     String? gender,
     int? orgUnitId,
+    String? code,
   }) async {
     await _signedIn(
       await api.post('/auth/register', {
+        'code': ?code,
         'name': name,
         'mobile': mobile,
         'password': ?password,
@@ -231,8 +237,12 @@ class Session extends ChangeNotifier {
 
   bool _pushDone = false;
 
-  Future<String> sendOtp(String mobile) async {
-    final data = await api.post('/auth/send-otp', {'mobile': mobile});
+  /// [signup]: the code that confirms a new account's mobile.
+  Future<String> sendOtp(String mobile, {bool signup = false}) async {
+    final data = await api.post('/auth/send-otp', {
+      'mobile': mobile,
+      if (signup) 'purpose': 'signup',
+    });
     return data['mobile'] as String;
   }
 

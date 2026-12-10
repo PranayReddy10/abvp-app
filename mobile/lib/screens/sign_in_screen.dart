@@ -55,6 +55,9 @@ class _SignInScreenState extends State<SignInScreen>
   /// Google sign-up onto a number that already has an account: its password, once.
   bool _needAccountPassword = false;
 
+  /// The code step is confirming a new account's mobile (not signing in).
+  bool _signupStep = false;
+
   @override
   void initState() {
     super.initState();
@@ -663,25 +666,45 @@ class _SignInScreenState extends State<SignInScreen>
         setState(() => _error = t('Enter the password of this account.'));
         return;
       }
+      // The admin asks new accounts to confirm their mobile: send the code first.
+      if (widget.session.verifySignup && !widget.session.otpEnabled) {
+        _run(() async {
+          final masked = await widget.session.sendOtp(
+            _mobile.text,
+            signup: true,
+          );
+          FocusManager.instance.primaryFocus?.unfocus();
+          if (!mounted) return;
+          setState(() {
+            _signupStep = true;
+            _sentTo = masked;
+            _code.clear();
+          });
+        });
+        return;
+      }
     }
     _run(
       () => _mode == 'create'
-          ? widget.session.registerWithPassword(
-              name: _name.text.trim(),
-              mobile: _mobile.text,
-              // Google sign-up: no password (only an existing account's, to link it once).
-              password: _googleLink == null || _needAccountPassword
-                  ? _password.text
-                  : null,
-              email: _email.text.trim().isEmpty ? null : _email.text.trim(),
-              gender: _gender,
-              orgUnitId: _unitId,
-              googleLinkToken: _googleLink?.linkToken,
-              linkVia: _linkVia,
-            )
+          ? _register()
           : widget.session.passwordLogin(_mobile.text, _password.text),
     );
   }
+
+  Future<void> _register({String? code}) => widget.session.registerWithPassword(
+    name: _name.text.trim(),
+    mobile: _mobile.text,
+    // Google sign-up: no password (only an existing account's, to link it once).
+    password: _googleLink == null || _needAccountPassword
+        ? _password.text
+        : null,
+    email: _email.text.trim().isEmpty ? null : _email.text.trim(),
+    gender: _gender,
+    orgUnitId: _unitId,
+    googleLinkToken: _googleLink?.linkToken,
+    linkVia: _linkVia,
+    code: code,
+  );
 
   Widget _codeStep(TextTheme text) => Column(
     key: const ValueKey('code'),
@@ -693,6 +716,13 @@ class _SignInScreenState extends State<SignInScreen>
         tr('signin.sentTo', {'to': _sentTo ?? ''}),
         style: text.bodyMedium?.copyWith(color: AppColors.muted),
       ),
+      if (_signupStep) ...[
+        const SizedBox(height: 4),
+        Text(
+          t('Confirm your mobile number to finish creating your account.'),
+          style: text.bodyMedium?.copyWith(color: AppColors.muted),
+        ),
+      ],
       const SizedBox(height: 24),
       if (_error != null) ...[ErrorBanner(_error!), const SizedBox(height: 16)],
       TextField(
@@ -715,11 +745,13 @@ class _SignInScreenState extends State<SignInScreen>
         onPressed: _busy
             ? null
             : () => _run(
-                () => widget.session.verifyOtp(
-                  _mobile.text,
-                  _code.text,
-                  googleLinkToken: _googleLink?.linkToken,
-                ),
+                () => _signupStep
+                    ? _register(code: _code.text)
+                    : widget.session.verifyOtp(
+                        _mobile.text,
+                        _code.text,
+                        googleLinkToken: _googleLink?.linkToken,
+                      ),
               ),
         child: Text(_busy ? tr('signin.checking') : tr('signin.verify')),
       ),
@@ -727,10 +759,11 @@ class _SignInScreenState extends State<SignInScreen>
         onPressed: () => setState(() {
           FocusManager.instance.primaryFocus?.unfocus();
           _sentTo = null;
+          _signupStep = false;
           _code.clear();
           _error = null;
         }),
-        child: Text(tr('signin.other')),
+        child: Text(_signupStep ? t('Change details') : tr('signin.other')),
       ),
     ],
   );
