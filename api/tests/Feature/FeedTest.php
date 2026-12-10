@@ -392,4 +392,21 @@ class FeedTest extends TestCase
         $this->assertEqualsCanonicalizing(['Anusha', 'Ravi'], array_column($this->getJson('/api/v1/members/M3/following')->json('data'), 'name'));
         $this->getJson('/api/v1/members/M1/nonsense')->assertNotFound();
     }
+
+    public function test_reel_views_count_each_person_once_and_not_the_author(): void
+    {
+        $author = $this->member('Anil');
+        $a = $this->member('Bala');
+        $b = $this->member('Chitra');
+        Sanctum::actingAs($author);
+        $id = $this->postJson('/api/v1/posts', ['body' => 'Rally video', 'audience' => 'members'])->assertCreated()->json('data.id');
+
+        $this->postJson("/api/v1/posts/$id/view")->assertOk()->assertJsonPath('data.views', 0);
+        Sanctum::actingAs($a);
+        $this->postJson("/api/v1/posts/$id/view")->assertOk()->assertJsonPath('data.views', 1);
+        $this->postJson("/api/v1/posts/$id/view")->assertOk()->assertJsonPath('data.views', 1);
+        Sanctum::actingAs($b);
+        $this->postJson("/api/v1/posts/$id/view")->assertOk()->assertJsonPath('data.views', 2);
+        $this->getJson("/api/v1/posts/$id")->assertOk()->assertJsonPath('data.views', 2);
+    }
 }

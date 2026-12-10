@@ -207,6 +207,7 @@ Route::prefix('v1')->group(function () {
         Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
         Route::delete('posts/{post}', [FeedController::class, 'destroy']);
         Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id');
+        Route::post('posts/{id}/view', [FeedController::class, 'view'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('posts/{id}/comments', [FeedController::class, 'comment'])->whereNumber('id')->middleware('throttle:posts');
         Route::delete('comments/{comment}', [FeedController::class, 'deleteComment']);
         Route::post('posts/{id}/report', [FeedController::class, 'report'])->whereNumber('id');

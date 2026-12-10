@@ -418,6 +418,21 @@ class FeedController extends Controller
     }
 
     /** @param Collection<int, Post> $posts */
+    /** A reel was watched: each person counts once per post (the author doesn't count). */
+    public function view(Request $request, int $id)
+    {
+        $viewer = $this->member($request);
+        $post = Post::visibleTo($viewer)->findOrFail($id);
+        if ($post->user_id !== $viewer->id) {
+            $added = DB::table('post_views')->insertOrIgnore(['post_id' => $post->id, 'user_id' => $viewer->id, 'created_at' => now()]);
+            if ($added) {
+                Post::whereKey($post->id)->increment('views_count');
+            }
+        }
+
+        return $this->ok(['views' => (int) Post::whereKey($post->id)->value('views_count')]);
+    }
+
     private function present(Collection $posts, User $viewer): array
     {
         $posts->load('author.profile.orgUnit', 'vibhag', 'original.author.profile.orgUnit');
@@ -438,6 +453,7 @@ class FeedController extends Controller
                 'videos' => $p->videoList(),
                 // A link anyone can share; it opens the post on the website (after sign-in).
                 'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,
+                'views' => (int) $p->views_count,
                 'likes' => $p->likes_count,
                 'comments' => $p->comments_count,
                 'reposts' => $p->reposts_count,

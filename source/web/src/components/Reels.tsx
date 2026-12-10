@@ -12,6 +12,7 @@ export interface ReelPost {
   body: string | null
   at: string
   likes: number
+  views?: number
   comments: number
   liked: boolean
   is_mine: boolean
@@ -122,7 +123,17 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
   const [more, setMore] = useState(false)
   const [full, setFull] = useState(false)
   const [progress, setProgress] = useState(0)
+  const viewed = useRef(false)
   const url = fileOf(p)
+
+  // Counted as a view once it has played for two seconds (each person once).
+  function onTime(t: number) {
+    if (viewed.current || !active || t < 2) return
+    viewed.current = true
+    api.post<{ views: number }>(`/posts/${p.id}/view`)
+      .then((r) => onUpdate(p.id, (x) => ({ ...x, views: r.data.views })))
+      .catch(() => {})
+  }
 
   useEffect(() => {
     const el = v.current
@@ -180,7 +191,7 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
     <section className="reel">
       {url && near
         ? <video ref={v} className="reel-video" src={url} loop playsInline preload={active ? 'auto' : 'metadata'} muted={muted}
-            onTimeUpdate={(e) => setProgress(e.currentTarget.duration ? e.currentTarget.currentTime / e.currentTarget.duration : 0)} onClick={tap} />
+            onTimeUpdate={(e) => { const el = e.currentTarget; setProgress(el.duration ? el.currentTime / el.duration : 0); onTime(el.currentTime) }} onClick={tap} />
         : <div className="reel-video" />}
       <AnimatePresence>
         {paused && <motion.span key="pause" className="reel-paused" initial={{ opacity: 0, scale: .8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>▶</motion.span>}
@@ -199,6 +210,10 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
       </div>
 
       <div className="reel-side">
+        <div className="reel-views" aria-label={`${p.views ?? 0} views`}>
+          <svg width="30" height="30" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l10.5-6.5z" /></svg>
+          <span>{compact(p.views ?? 0)}</span>
+        </div>
         <button onClick={() => like()} aria-label={p.liked ? 'Unlike' : 'Like'} className={p.liked ? 'on' : ''}>
           <svg width="30" height="30" viewBox="0 0 24 24" fill={p.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg>
           <span>{p.likes}</span>
@@ -224,3 +239,12 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
 
 const SoundOn = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M15.5 8.5a5 5 0 010 7M19 5a10 10 0 010 14" /></svg>
 const SoundOff = () => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M11 5L6 9H2v6h4l5 4V5z" /><path d="M23 9l-6 6M17 9l6 6" /></svg>
+
+/** 950, 1.2K, 3.4M – how Instagram writes view counts. */
+function compact(n: number): string {
+  const one = (v: number) => String(+v.toFixed(v < 10 ? 1 : 0))
+  if (n >= 1_000_000) return `${one(n / 1_000_000)}M`
+  if (n >= 1000) return `${one(n / 1000)}K`
+  return String(n)
+}
+

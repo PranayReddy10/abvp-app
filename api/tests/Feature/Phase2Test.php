@@ -152,11 +152,17 @@ class Phase2Test extends TestCase
         $this->postJson('/api/v1/meetings/'.$call->json('data.id').'/rsvp', ['rsvp' => 'going'])->assertOk()->assertJsonPath('data.my_rsvp', 'going');
         $this->assertSame(1, AppNotification::where('user_id', $ravi->id)->where('type', 'call_reply')->count());
 
-        // "Show when I'm active": on by default; turned off, others see no last active.
+        // "Show when I'm active": off by default, so others see nothing until it is turned on.
         $kiran->forceFill(['last_seen_at' => now()])->save();
         Sanctum::actingAs($ravi);
-        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.active_now', true)
-            ->assertJsonMissingPath('data.mobile_verified');
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.active_now', false)
+            ->assertJsonPath('data.last_active_at', null)->assertJsonMissingPath('data.mobile_verified');
+        Sanctum::actingAs($kiran);
+        $this->getJson('/api/v1/me/profile')->assertJsonPath('data.show_activity', false);
+        $this->putJson('/api/v1/me/privacy', ['show_activity' => true])->assertOk()->assertJsonPath('data.show_activity', true);
+        $kiran->forceFill(['last_seen_at' => now()])->save();
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/members/'.$kiran->profile->member_id)->assertJsonPath('data.active_now', true);
         Sanctum::actingAs($kiran);
         $this->putJson('/api/v1/me/privacy', ['show_activity' => false])->assertOk()->assertJsonPath('data.show_activity', false);
         Sanctum::actingAs($ravi);

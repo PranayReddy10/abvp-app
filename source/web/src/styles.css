@@ -939,3 +939,4 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .reel-progress i { display: block; height: 100%; background: #fff }
 .reels-end { height: 30vh; display: grid; place-items: center; opacity: .7; scroll-snap-align: end }
 @media (min-width: 900px) { .reel-side { right: calc(50% - 340px) } .reel-info { left: calc(50% - 280px); right: auto; width: 480px } }
+.reel-views { display: grid; justify-items: center; gap: 2px; color: #fff; filter: drop-shadow(0 1px 6px rgba(0,0,0,.5)); font-weight: 700; font-size: 13px; padding: 6px 0 }
