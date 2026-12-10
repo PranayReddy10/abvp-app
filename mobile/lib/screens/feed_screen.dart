@@ -105,13 +105,14 @@ class _FeedScreenState extends State<FeedScreen> {
     }
   }
 
-  Future<void> _compose() async {
+  Future<void> _compose({bool photos = false}) async {
     final created = await Navigator.push<Post>(
       context,
       MaterialPageRoute(
         builder: (_) => ComposeScreen(
           session: widget.session,
           initialText: widget.tag != null ? '#${widget.tag} ' : null,
+          pickPhotos: photos,
         ),
       ),
     );
@@ -221,17 +222,25 @@ class _FeedScreenState extends State<FeedScreen> {
                   style: TextStyle(color: AppColors.muted, fontSize: 15.5),
                 ),
               ),
-              Container(
-                width: 40,
-                height: 40,
-                decoration: const BoxDecoration(
-                  color: AppColors.ground,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.photo_outlined,
-                  color: AppColors.ink,
-                  size: 20,
+              // Straight to the photo picker (up to 10 photos in one post).
+              Semantics(
+                button: true,
+                label: t('Photos'),
+                child: GestureDetector(
+                  onTap: () => _compose(photos: true),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: const BoxDecoration(
+                      color: AppColors.ground,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.photo_library_outlined,
+                      color: AppColors.ink,
+                      size: 20,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -2059,10 +2068,14 @@ class ComposeScreen extends StatefulWidget {
     required this.session,
     this.quote,
     this.initialText,
+    this.pickPhotos = false,
   });
   final Session session;
   final Post? quote;
   final String? initialText;
+
+  /// Open the photo picker straight away (the photo button on the feed).
+  final bool pickPhotos;
 
   @override
   State<ComposeScreen> createState() => _ComposeScreenState();
@@ -2070,6 +2083,17 @@ class ComposeScreen extends StatefulWidget {
 
 class _ComposeScreenState extends State<ComposeScreen> {
   late final _text = TextEditingController(text: widget.initialText);
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.pickPhotos) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _pick();
+      });
+    }
+  }
+
   final List<XFile> _photos = [];
   XFile? _video;
   final _link = TextEditingController();

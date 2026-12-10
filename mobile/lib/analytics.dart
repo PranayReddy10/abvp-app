@@ -96,6 +96,14 @@ class Analytics {
     final sender = fb['sender_id'] as String? ?? '';
     final project = fb['project_id'] as String? ?? '';
     if (appId.isEmpty || key.isEmpty || sender.isEmpty || project.isEmpty) {
+      // No app ID for this phone in the admin panel: use the Firebase file built
+      // into the app (GoogleService-Info.plist / google-services.json), if any.
+      try {
+        if (Firebase.apps.isEmpty) await Firebase.initializeApp();
+        _fa = FirebaseAnalytics.instance;
+      } catch (e) {
+        debugPrint('Firebase not set up for this phone: $e');
+      }
       return;
     }
     await _start(

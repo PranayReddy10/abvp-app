@@ -29,6 +29,27 @@ class PushNotifications {
       final fm = FirebaseMessaging.instance;
       final perm = await fm.requestPermission();
       if (perm.authorizationStatus == AuthorizationStatus.denied) return;
+      final ios = defaultTargetPlatform == TargetPlatform.iOS;
+      if (ios) {
+        // iPhone: show the banner from the top even while the app is open.
+        await fm.setForegroundNotificationPresentationOptions(
+          alert: true,
+          badge: true,
+          sound: true,
+        );
+        // Apple's address for this phone comes first; Firebase's token needs it.
+        String? apns;
+        for (var i = 0; i < 10 && apns == null; i++) {
+          apns = await fm.getAPNSToken();
+          if (apns == null) {
+            await Future<void>.delayed(const Duration(seconds: 1));
+          }
+        }
+        if (apns == null) {
+          debugPrint('push: no APNs token (Push Notifications capability?)');
+          return;
+        }
+      }
       final token = await fm.getToken();
       if (token == null) return;
       if (token != _token) {
@@ -51,7 +72,8 @@ class PushNotifications {
       // In the app: a banner at the top, with "View".
       FirebaseMessaging.onMessage.listen((m) {
         final n = m.notification;
-        if (n == null) return;
+        // On iPhone the system banner already shows at the top.
+        if (n == null || ios) return;
         messengerKey.currentState
           ?..hideCurrentMaterialBanner()
           ..showMaterialBanner(
