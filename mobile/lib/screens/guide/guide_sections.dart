@@ -16,6 +16,7 @@ import '../../widgets/kit.dart';
 import '../../widgets/loader.dart';
 import '../../widgets/motion.dart';
 import '../../analytics.dart';
+import '../../util/watermark.dart';
 import 'guide_widgets.dart';
 import 'campus_map_screen.dart';
 
@@ -2424,8 +2425,9 @@ class _PhotoViewerState extends State<_PhotoViewer> {
       }
       final r = await http.get(Uri.parse(widget.photos[_at]));
       if (r.statusCode != 200) throw Exception('HTTP ${r.statusCode}');
+      // Saved copies carry www.abvpconnect.org in the corner.
       await Gal.putImageBytes(
-        r.bodyBytes,
+        await watermarkImage(r.bodyBytes),
         name: 'abvp-${DateTime.now().millisecondsSinceEpoch}',
       );
       messenger.showSnackBar(
