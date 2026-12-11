@@ -31,12 +31,14 @@ class ModerationController extends Controller
             ->when($status === 'hidden', fn ($q) => (Post::canHoldForApproval() ? $q->whereNotNull('hidden_at')->whereNull('pending_at') : $q->whereNotNull('hidden_at'))->when($rej, fn ($w) => $w->whereNull('rejected_at')))
             ->when($status === 'rejected', fn ($q) => $rej ? $q->whereNotNull('rejected_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
             ->when($status === 'pending', fn ($q) => Post::canHoldForApproval() ? $q->whereNotNull('pending_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
-            ->when($status === 'reported', fn ($q) => $q->where('reports_count', '>', 0)->whereNull('reviewed_at')->orderByDesc('reports_count'))
+            ->when($status === 'reported', fn ($q) => $q->reportsToReview()->orderByDesc('reports_count'))
             ->when($request->input('q'), fn ($q, $t) => $q->where('body', 'like', "%$t%"))
             ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))
             ->with('author.profile.orgUnit')->latest('id')->limit(50)->get();
 
-        $reports = DB::table('post_reports')->whereIn('post_id', $posts->pluck('id'))->get()->groupBy('post_id');
+        $reports = DB::table('post_reports')->whereIn('post_id', $posts->pluck('id'))->orderByDesc('created_at')->get()->groupBy('post_id');
+        // Who reported: name, member number and @username, so the admin can judge the report.
+        $reporters = \App\Models\User::with('profile')->whereIn('id', $reports->flatten()->pluck('user_id')->unique())->get()->keyBy('id');
 
         return $this->ok($posts->map(fn (Post $p) => [
             'id' => $p->id,
@@ -52,6 +54,27 @@ class ModerationController extends Controller
             'reports_count' => $p->reports_count,
             'reasons' => collect($reports[$p->id] ?? [])->groupBy('reason')->map(fn ($g, $r) => ['reason' => FeedController::REPORT_REASONS[$r] ?? $r, 'count' => $g->count()])->values(),
             'notes' => collect($reports[$p->id] ?? [])->pluck('note')->filter()->values(),
+            // One person reporting two comments on a post is stored as one report with "a | b".
+            'reports' => collect($reports[$p->id] ?? [])->flatMap(fn ($r) => collect(explode(' | ', (string) $r->note))->map(fn ($n) => (object) ['user_id' => $r->user_id, 'reason' => $r->reason, 'created_at' => $r->created_at, 'note' => $n]))->map(function ($r) use ($reporters, $p) {
+                $u = $reporters[$r->user_id] ?? null;
+                $note = trim($r->note);
+                // Comments are reported on their post, quoted as "Comment #12 by Name: text – note".
+                $comment = null;
+                if (preg_match('/^Comment #(\d+) by (.*?): (.*?)(?: – (.*))?$/su', $note, $m)) {
+                    $comment = ['id' => (int) $m[1], 'author' => $m[2], 'text' => $m[3]];
+                    $note = $m[4] ?? '';
+                }
+
+                return [
+                    'reason' => FeedController::REPORT_REASONS[$r->reason] ?? $r->reason,
+                    'note' => $note !== '' ? $note : null,
+                    'comment' => $comment,
+                    'at' => $r->created_at ? \Illuminate\Support\Carbon::parse($r->created_at)->toIso8601String() : null,
+                    'new' => $p->reviewed_at === null || ($r->created_at && \Illuminate\Support\Carbon::parse($r->created_at)->gt($p->reviewed_at)),
+                    'by' => $u ? ['user_id' => $u->id, 'name' => $u->profile?->full_name ?: $u->name, 'member_id' => $u->profile?->member_id, 'username' => $u->profile?->username] : ['user_id' => null, 'name' => 'Deleted account', 'member_id' => null, 'username' => null],
+                ];
+            })->values(),
+            'reviewed_at' => $p->reviewed_at?->toIso8601String(),
             'hidden' => $p->hidden_at !== null,
             'pending' => $p->pending_at !== null && $p->hidden_at !== null,
             'hidden_reason' => $p->hidden_reason,
@@ -134,6 +157,7 @@ class ModerationController extends Controller
         return $this->ok([
             'approval_required' => Post::approvalRequired(),
             'pending' => $ready ? Post::whereNotNull('pending_at')->whereNotNull('hidden_at')->count() : 0,
+            'reported' => Post::query()->when(! $this->national($request), fn ($q) => $q->whereIn('user_id', $this->access->scopeQuery(MemberProfile::query(), $request->user(), 'feed.moderate')->select('user_id')))->reportsToReview()->count(),
             // False until `php artisan migrate --force` has added posts.pending_at on the server.
             'ready' => $ready,
         ]);

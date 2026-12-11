@@ -1046,3 +1046,15 @@ a.chip { text-decoration: none; color: inherit }
 .plat-bar { height: 10px; border-radius: 999px; background: var(--line, #eee); overflow: hidden }
 .plat-bar i { display: block; height: 100%; border-radius: 999px; background: var(--saffron, #E3620C) }
 @media (max-width: 560px) { .plat-row { grid-template-columns: 110px 1fr 44px } }
+
+/* Who reported a post, why and when */
+.mod-reports { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; background: color-mix(in srgb, var(--warn, #b45309) 5%, transparent) }
+.mod-reports summary { cursor: pointer; display: flex; gap: 8px; align-items: center; font-size: 14px }
+.mod-reports ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px }
+.mod-reports li { border-top: 1px solid var(--line); padding-top: 8px; display: grid; gap: 4px; font-size: 13.5px }
+.mod-reports li.new { border-left: 3px solid var(--warn, #b45309); padding-left: 8px }
+.mod-rep-head { display: flex; gap: 8px; flex-wrap: wrap; align-items: center }
+.mod-rep-head .muted { font-size: 12.5px }
+.mod-rep-comment { background: var(--bg-soft, rgba(0,0,0,.04)); border-radius: 8px; padding: 6px 10px; display: grid; gap: 2px }
+.mod-rep-comment small { color: var(--muted) }
+.mod-rep-note { color: var(--muted); font-style: italic }

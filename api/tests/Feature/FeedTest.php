@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AppNotification;
 use App\Models\MemberProfile;
 use App\Models\OrgUnit;
+use App\Http\Controllers\Api\V1\FeedController;
 use App\Models\Post;
 use App\Models\RoleAssignment;
 use App\Models\User;
@@ -246,6 +247,48 @@ class FeedTest extends TestCase
         $this->getJson('/api/v1/admin/moderation?status=reported')->assertJsonPath('data.0.reports_count', 5)->assertJsonPath('data.0.reasons.0.count', 5);
         $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'hide', 'reason' => 'Abusive language'])->assertJsonPath('data.hidden', true);
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_hidden')->count());
+    }
+
+    public function test_admins_see_who_reported_and_new_reports_come_back(): void
+    {
+        $author = $this->member('Poster');
+        $id = $this->createPost($author, ['body' => 'Hello'])->json('data.id');
+        $rep = $this->member('Ravi Reporter');
+        Sanctum::actingAs($rep);
+        $this->postJson("/api/v1/posts/$id/report", ['reason' => 'spam', 'note' => 'Comment #7 by Troll: buy now – selling links'])->assertOk();
+
+        $hyd = $this->member('Hyderabad admin');
+        RoleAssignment::create(['user_id' => $hyd->id, 'role' => 'district_admin', 'org_unit_id' => OrgUnit::where('name', 'Hyderabad')->value('id')]);
+        Sanctum::actingAs($hyd);
+        $this->getJson('/api/v1/admin/moderation?status=reported')
+            ->assertJsonPath('data.0.reports.0.by.name', 'Ravi Reporter')
+            ->assertJsonPath('data.0.reports.0.comment.id', 7)
+            ->assertJsonPath('data.0.reports.0.comment.text', 'buy now')
+            ->assertJsonPath('data.0.reports.0.note', 'selling links')
+            ->assertJsonPath('data.0.reports.0.new', true);
+        $this->getJson('/api/v1/admin/moderation/settings')->assertJsonPath('data.reported', 1);
+
+        // A second comment before any review: both show.
+        Sanctum::actingAs($rep);
+        $this->postJson("/api/v1/posts/$id/report", ['reason' => 'spam', 'note' => 'Comment #8 by Troll: more spam'])->assertOk();
+        Sanctum::actingAs($hyd);
+        $this->getJson('/api/v1/admin/moderation?status=reported')->assertJsonCount(2, 'data.0.reports')->assertJsonPath('data.0.reports.1.comment.id', 8);
+
+        $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'dismiss'])->assertOk();
+        $this->getJson('/api/v1/admin/moderation?status=reported')->assertJsonCount(0, 'data');
+
+        // The same person reports another comment on it later: it shows up again.
+        $this->travel(2)->minutes();
+        Sanctum::actingAs($rep);
+        $this->postJson("/api/v1/posts/$id/report", ['reason' => 'abuse', 'note' => 'Comment #9 by Troll: rude words'])->assertOk()->assertJsonMissingPath('data.already');
+        $this->assertSame(1, Post::find($id)->reports_count);
+        Sanctum::actingAs($hyd);
+        $this->getJson('/api/v1/admin/moderation?status=reported')
+            ->assertJsonCount(1, 'data')
+            ->assertJsonCount(1, 'data.0.reports')
+            ->assertJsonPath('data.0.reports.0.comment.id', 9)
+            ->assertJsonPath('data.0.reports.0.reason', FeedController::REPORT_REASONS['abuse'])
+            ->assertJsonPath('data.0.reports.0.new', true);
     }
 
     public function test_admins_in_scope_delete_a_post_for_good(): void

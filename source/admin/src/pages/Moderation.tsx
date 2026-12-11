@@ -21,6 +21,8 @@ interface Flagged {
   reports_count: number
   reasons: { reason: string; count: number }[]
   notes: string[]
+  reports?: { reason: string; note: string | null; comment: { id: number; author: string; text: string } | null; at: string | null; new: boolean; by: { user_id: number | null; name: string; member_id: string | null; username: string | null } }[]
+  reviewed_at?: string | null
   hidden: boolean
   pending?: boolean
   status?: string
@@ -45,7 +47,7 @@ export default function Moderation() {
   const [status, setStatus] = useState(params.get('status') ?? 'approved')
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
-  const settings = useFetch<{ approval_required: boolean; pending: number; ready?: boolean }>('/admin/moderation/settings')
+  const settings = useFetch<{ approval_required: boolean; pending: number; reported?: number; ready?: boolean }>('/admin/moderation/settings')
   const list = useFetch<Flagged[]>(`/admin/moderation?status=${status}${search ? `&q=${encodeURIComponent(search)}` : ''}`)
   const [busy, setBusy] = useState<number | null>(null)
   const [reasons, setReasons] = useState<Record<number, string>>({})
@@ -120,7 +122,7 @@ export default function Moderation() {
       <div className="chips" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={status === t.key} className={`chip ${status === t.key ? 'on' : ''}`} onClick={() => { setStatus(t.key); setFlash(null) }}>
-            {t.label}{t.key === 'pending' && settings.data?.pending ? ` · ${settings.data.pending}` : status === t.key && list.data ? ` · ${list.data.length}` : ''}
+            {t.label}{t.key === 'pending' && settings.data?.pending ? ` · ${settings.data.pending}` : t.key === 'reported' && settings.data?.reported ? ` · ${settings.data.reported}` : status === t.key && list.data ? ` · ${list.data.length}` : ''}
           </button>
         ))}
       </div>
@@ -156,7 +158,24 @@ export default function Moderation() {
               <span className="muted" style={{ fontSize: 12.5 }}>♥ {fmtNum(p.likes)} · 💬 {fmtNum(p.comments)}</span>
               {p.share_url && !p.hidden && <button type="button" className="btn small" style={{ marginLeft: 'auto' }} onClick={() => copyLink(p.share_url!, setFlash)}>🔗 Copy link</button>}
             </div>
-            {p.notes.length > 0 && <ul className="mod-notes">{p.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
+            {p.reports && p.reports.length > 0 ? (
+              <details className="mod-reports" open={status === 'reported' || p.reports.some((r) => r.new)}>
+                <summary><Icon name="flag" size={14} /> <b>{p.reports.length} report{p.reports.length === 1 ? '' : 's'}</b>{p.reports.some((r) => r.new) && p.reviewed_at ? <span className="pill warn">New since your last review</span> : null}</summary>
+                <ul>
+                  {p.reports.map((r, i) => (
+                    <li key={i} className={r.new ? 'new' : ''}>
+                      <div className="mod-rep-head">
+                        <span className="pill mute">{r.reason}</span>
+                        {r.by.user_id ? <Link to={`/people/${r.by.user_id}`} className="name-link"><b>{r.by.name}</b></Link> : <b>{r.by.name}</b>}
+                        <span className="muted">{[r.by.username ? '@' + r.by.username : null, r.by.member_id, r.at ? fmtTime(r.at) : null].filter(Boolean).join(' · ')}</span>
+                      </div>
+                      {r.comment && <div className="mod-rep-comment"><small>Reported comment #{r.comment.id} by <b>{r.comment.author}</b></small>“{r.comment.text}”</div>}
+                      {r.note && <div className="mod-rep-note">“{r.note}”</div>}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : p.notes.length > 0 && <ul className="mod-notes">{p.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
             {p.hidden && !p.pending && p.hidden_reason && <p className="muted" style={{ fontSize: 13 }}><Icon name="clock" size={14} /> {p.status === 'rejected' ? 'Reason given to the author: ' : ''}{p.hidden_reason}</p>}
             <footer className="mod-actions">
               {p.pending && (

@@ -59,7 +59,7 @@ class DashboardController extends Controller
             'recent_decisions' => $recent,
             'reported_posts' => $access->can($user, 'feed.moderate')
                 ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
-                    ->where('reports_count', '>', 0)->whereNull('reviewed_at')->count()
+                    ->reportsToReview()->count()
                 : 0,
             // Posts waiting for an admin's approval (Community → Waiting for approval).
             'pending_posts' => $access->can($user, 'feed.moderate') && Post::canHoldForApproval()

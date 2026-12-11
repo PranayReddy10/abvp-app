@@ -192,4 +192,14 @@ class Post extends Model
 
         return array_values(array_unique(array_map(fn ($t) => mb_strtolower($t), $m[1])));
     }
+
+    /**
+     * Reported posts an admin still has to look at: never reviewed, or reported again
+     * after an admin last reviewed them.
+     */
+    public function scopeReportsToReview($q)
+    {
+        return $q->where('reports_count', '>', 0)->where(fn ($w) => $w->whereNull('reviewed_at')
+            ->orWhereExists(fn ($e) => $e->from('post_reports')->whereColumn('post_reports.post_id', 'posts.id')->whereColumn('post_reports.created_at', '>', 'posts.reviewed_at')));
+    }
 }

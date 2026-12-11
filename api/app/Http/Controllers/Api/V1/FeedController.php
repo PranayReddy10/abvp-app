@@ -249,6 +249,19 @@ class FeedController extends Controller
             DB::table('post_reports')->insert(['post_id' => $post->id, 'user_id' => $viewer->id, 'reason' => $data['reason'], 'note' => $data['note'] ?? null, 'created_at' => now()]);
             $post->increment('reports_count');
         } catch (UniqueConstraintViolationException) {
+            // One report per person per post. A second one (another comment, or after an admin
+            // dismissed the first) updates it, so the admin sees it again under Reported.
+            $old = DB::table('post_reports')->where('post_id', $post->id)->where('user_id', $viewer->id)->first();
+            // Still waiting for review: keep both notes. Reviewed already: start afresh.
+            $reviewed = $post->reviewed_at && $old?->created_at && $post->reviewed_at->gte($old->created_at);
+            $note = collect([$reviewed ? null : $old?->note, $data['note'] ?? null])->filter()->unique()->implode(' | ');
+            if ($old && ($note !== (string) $old->note || $data['reason'] !== $old->reason || $reviewed)) {
+                DB::table('post_reports')->where('post_id', $post->id)->where('user_id', $viewer->id)
+                    ->update(['reason' => $data['reason'], 'note' => mb_substr($note, -300) ?: null, 'created_at' => now()]);
+
+                return $this->ok(['reported' => true]);
+            }
+
             return $this->ok(['reported' => true, 'already' => true]);
         }
 
