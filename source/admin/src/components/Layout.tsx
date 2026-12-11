@@ -41,7 +41,7 @@ export default function Layout() {
     if (q.trim()) navigate(`/members?q=${encodeURIComponent(q.trim())}`)
   }
   // Community: posts waiting for approval plus reported posts not yet reviewed.
-  const community = (dash?.pending_posts ?? 0) + (dash?.reported_posts ?? 0)
+  const community = dash?.pending_posts ?? 0 // only posts waiting for approval; reports are on the Reported tab
   const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0)
 
   // Keep the Approvals badge current after a decision.
@@ -106,7 +106,7 @@ export default function Layout() {
           <button className="icon-btn" onClick={toggleTheme} title={dark ? 'Light mode' : 'Dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={dark ? 'sun' : 'moon'} size={19} />
           </button>
-          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : dash?.pending_posts ? '/moderation?status=pending' : dash?.reported_posts ? '/moderation?status=reported' : '/help-desk')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
+          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : dash?.pending_posts ? '/moderation?status=pending' : '/help-desk')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
             <Icon name="bell" size={19} />{waiting > 0 && <i className="dot-badge" />}
           </button>
           <div className="me-chip">
