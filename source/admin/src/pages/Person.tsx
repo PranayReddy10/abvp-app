@@ -60,7 +60,7 @@ export default function Person() {
         <Avatar name={name} src={p?.photo_url} size={96} />
         <div style={{ minWidth: 0, flex: 1 }}>
           <h1 className="name-badge" style={{ margin: 0 }}>{name}{d.verified && <VerifiedBadge size={22} />}</h1>
-          <div className="muted mono">{p?.member_id ?? 'No member ID'}</div>
+          <div className="muted mono">{p?.username && <a href={`https://abvpconnect.org/@${p.username}`} target="_blank" rel="noreferrer" style={{ fontWeight: 700, marginRight: 8 }}>@{p.username}</a>}{p?.member_id ?? 'No member ID'}</div>
           <div className="toolbar" style={{ marginTop: 8 }}>
             {d.status === 'suspended' ? <span className="pill bad">Blocked</span> : <span className="pill ok">Active</span>}
             {d.roles.map((r) => <span key={r.label + r.org_unit} className="pill info">{r.label}, {r.org_unit}</span>)}

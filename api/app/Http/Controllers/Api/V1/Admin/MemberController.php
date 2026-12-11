@@ -32,6 +32,7 @@ class MemberController extends Controller
         if ($q = $request->input('q')) {
             $query->where(fn ($w) => $w->where('full_name', 'like', "%$q%")
                 ->orWhere('member_id', 'like', "%$q%")
+                ->orWhere('username', 'like', '%'.ltrim($q, '@').'%')
                 ->orWhereHas('user', fn ($u) => $u->where('mobile', 'like', "%$q%")));
         }
         if ($request->filled('org_unit_id')) {
@@ -131,7 +132,7 @@ class MemberController extends Controller
         }
         if ($q = $data['q'] ?? null) {
             $query->where(fn ($w) => $w->where('name', 'like', "%$q%")->orWhere('mobile', 'like', "%$q%")->orWhere('email', 'like', "%$q%")
-                ->orWhereHas('profile', fn ($p) => $p->where('full_name', 'like', "%$q%")->orWhere('member_id', 'like', "%$q%")));
+                ->orWhereHas('profile', fn ($p) => $p->where('full_name', 'like', "%$q%")->orWhere('member_id', 'like', "%$q%")->orWhere('username', 'like', '%'.ltrim($q, '@').'%')));
         }
         match ($data['status'] ?? 'all') {
             'not_applied' => $query->where(fn ($w) => $w->whereDoesntHave('profile')->orWhereHas('profile', fn ($p) => $p->where('membership_status', 'draft'))),

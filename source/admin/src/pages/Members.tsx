@@ -155,7 +155,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
           <Avatar name={data.name ?? '?'} src={p?.photo_url} size={56} />
           <div>
             <h2 style={{ fontSize: 18 }} className="name-badge">{data.name ?? 'No name yet'}{p?.verified && <VerifiedBadge size={18} />}</h2>
-            <span className="mono muted">{p?.member_id ?? 'No ID'}</span>
+            <span className="mono muted">{p?.username && <a href={`https://abvpconnect.org/@${p.username}`} target="_blank" rel="noreferrer" style={{ fontWeight: 700, marginRight: 8 }}>@{p.username}</a>}{p?.member_id ?? 'No ID'}</span>
           </div>
         </div>
         <div className="toolbar"><Link className="btn small primary" to={`/people/${id}`}>Full profile →</Link><button className="btn small" onClick={onClose}>Close</button></div>

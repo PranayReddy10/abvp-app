@@ -8,7 +8,7 @@ export interface Responsibility {
 }
 
 export interface Profile {
-  member_id: string | null; full_name: string; gender: string | null; date_of_birth: string | null
+  member_id: string | null; username?: string | null; full_name: string; gender: string | null; date_of_birth: string | null
   photo_url: string | null; org_unit: { id: number; name: string; label: string } | null
   institution: string | null; course: string | null; study_year: string | null; bio: string | null
   languages: string[]; skills: string[]; links: { label: string; url: string }[]
