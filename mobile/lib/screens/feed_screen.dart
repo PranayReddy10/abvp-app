@@ -2609,12 +2609,14 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     }
   }
 
-  void _share(String name) {
+  void _share(String name, [String? username]) {
     Analytics.event('share', {'content_type': 'profile'});
+    // Instagram-style link: abvpconnect.org/@username (member number before one exists).
+    final path = username != null && username.isNotEmpty
+        ? '@$username'
+        : 'people/${widget.memberId}';
     SharePlus.instance.share(
-      ShareParams(
-        uri: Uri.parse('https://abvpconnect.org/people/${widget.memberId}'),
-      ),
+      ShareParams(uri: Uri.parse('https://abvpconnect.org/$path')),
     );
   }
 
@@ -2710,13 +2712,35 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            child: Text(
-                              widget.memberId,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                                fontSize: 16,
-                              ),
+                            // Like Instagram: @username on top; the ABVP member number stays below it.
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  (p['username'] as String?)?.isNotEmpty == true
+                                      ? '@${p['username']}'
+                                      : widget.memberId,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 16,
+                                  ),
+                                ),
+                                if ((p['username'] as String?)?.isNotEmpty ==
+                                    true)
+                                  Text(
+                                    (p['member_id'] as String?) ??
+                                        widget.memberId,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
                             ),
                           ),
                           if (!self)
@@ -2811,7 +2835,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           IconButton(
                             tooltip: t('Share'),
                             icon: const Icon(Icons.share_outlined),
-                            onPressed: () => _share(name),
+                            onPressed: () =>
+                                _share(name, p['username'] as String?),
                           ),
                         ],
                       ),
@@ -3045,7 +3070,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                     style: OutlinedButton.styleFrom(
                                       minimumSize: const Size.fromHeight(42),
                                     ),
-                                    onPressed: () => _share(name),
+                                    onPressed: () =>
+                                        _share(name, p['username'] as String?),
                                     child: Text(t('Share profile')),
                                   ),
                                 ),

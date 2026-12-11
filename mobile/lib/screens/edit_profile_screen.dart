@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import '../l10n.dart';
@@ -29,6 +30,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   String get screenName => 'Edit profile';
 
   final _form = GlobalKey<FormState>();
+  late final TextEditingController _username;
   late final TextEditingController _name;
   late final TextEditingController _email;
   late final TextEditingController _institution;
@@ -54,6 +56,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   void initState() {
     super.initState();
     final p = _profile;
+    _username = TextEditingController(text: p?['username'] as String? ?? '');
     _name = TextEditingController(
       text: (p?['full_name'] as String?) ?? (_json['name'] as String?) ?? '',
     );
@@ -74,6 +77,48 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     final d = p?['date_of_birth'] as String?;
     _dob = d == null ? null : DateTime.tryParse(d);
     _unitId = _unit?['id'] as int?;
+  }
+
+  // Live "is this @username free?" check while typing, like Instagram.
+  Timer? _unTimer;
+  String? _unMsg;
+  bool? _unOk;
+  String? _unSuggestion;
+
+  String get _cleanUsername =>
+      _username.text.trim().toLowerCase().replaceFirst(RegExp(r'^@'), '');
+
+  void _checkUsername() {
+    _unTimer?.cancel();
+    final u = _cleanUsername;
+    if (u.isEmpty || u == (_profile?['username'] as String? ?? '')) {
+      setState(() {
+        _unOk = null;
+        _unMsg = null;
+      });
+      return;
+    }
+    _unTimer = Timer(const Duration(milliseconds: 450), () async {
+      try {
+        final r = await widget.session.api.get(
+          '/me/username-check?u=${Uri.encodeQueryComponent(u)}',
+        ) as Map<String, dynamic>;
+        if (!mounted || u != _cleanUsername) return;
+        setState(() {
+          _unOk = r['available'] == true;
+          _unMsg = r['message'] as String?;
+          _unSuggestion = r['suggestion'] as String?;
+        });
+      } catch (_) {
+        /* offline: the save will tell */
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _unTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _pick(ImageSource source) async {
@@ -128,6 +173,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     final api = widget.session.api;
     try {
       await api.patch('/me/profile', {
+        if (_cleanUsername.isNotEmpty &&
+            _cleanUsername != (_profile?['username'] as String? ?? ''))
+          'username': _cleanUsername,
         'full_name': _name.text.trim(),
         'gender': _gender,
         'date_of_birth': _dob == null
@@ -246,6 +294,51 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               const SizedBox(height: 12),
             ],
             _Group(t('About you')),
+            TextFormField(
+              controller: _username,
+              autocorrect: false,
+              enableSuggestions: false,
+              textCapitalization: TextCapitalization.none,
+              maxLength: 31,
+              onChanged: (_) => _checkUsername(),
+              decoration: InputDecoration(
+                labelText: t('Username'),
+                prefixText: '@',
+                prefixIcon: const Icon(Icons.alternate_email),
+                counterText: '',
+                helperText:
+                    'abvpconnect.org/@${_cleanUsername.isEmpty ? 'username' : _cleanUsername}',
+                suffixIcon: _unOk == null
+                    ? null
+                    : Icon(
+                        _unOk! ? Icons.check_circle : Icons.error_outline,
+                        color: _unOk! ? Colors.green : Colors.red,
+                      ),
+              ),
+            ),
+            if (_unOk == false && _unMsg != null)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, left: 12),
+                child: Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 6,
+                  children: [
+                    Text(
+                      _unMsg!,
+                      style: const TextStyle(color: Colors.red, fontSize: 13),
+                    ),
+                    if (_unSuggestion != null)
+                      TextButton(
+                        onPressed: () {
+                          _username.text = _unSuggestion!;
+                          _checkUsername();
+                        },
+                        child: Text('${t('Use')} @$_unSuggestion'),
+                      ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 14),
             TextFormField(
               controller: _name,
               textCapitalization: TextCapitalization.words,

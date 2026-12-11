@@ -13,6 +13,8 @@ const _phrases = <String, List<String>>{
   '{name} is blocked': ['{name} ब्लॉक हो गए', '{name} బ్లాక్ అయ్యారు'],
   '{name} is unblocked': ['{name} अनब्लॉक हो गए', '{name} అన్‌బ్లాక్ అయ్యారు'],
   'Blocked members': ['ब्लॉक किए गए सदस्य', 'బ్లాక్ చేసిన సభ్యులు'],
+  'Username': ['यूज़रनेम', 'యూజర్‌నేమ్'],
+  'Use': ['इस्तेमाल करें', 'వాడండి'],
   'Confirm your mobile number to finish creating your account.': [
     'खाता बनाना पूरा करने के लिए अपना मोबाइल नंबर पुष्टि करें।',
     'ఖాతా సృష్టించడం పూర్తి చేయడానికి మీ మొబైల్ నంబర్‌ను నిర్ధారించండి.',
