@@ -7,6 +7,7 @@ import { useConference } from '../components/Layout'
 import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
 import { useSeo } from '../seo'
 import { Icon, KIND, Orbs, Reveal, Tilt, fmtDate, grad, useCountdown } from '../components/ui'
+import { t, useLang } from '../i18n'
 
 const words = (s: string, delay = 0) => s.split(' ').map((w, i) => (
   <motion.span key={i} style={{ display: 'inline-block', marginRight: '.24em' }}
@@ -35,6 +36,7 @@ function Countdown({ id, iso, ends }: { id: number; iso: string; ends: string })
 }
 
 export default function Home() {
+  useLang() // re-draw the headline when the language changes
   const { conf } = useConference()
   const { me } = useAuth()
   const hero = useRef<HTMLElement>(null)
@@ -62,8 +64,8 @@ export default function Home() {
               <span className="live-dot" /> {e ? `${e.title} · ${fmtDate(e.starts_at)}` : 'Akhil Bharatiya Vidyarthi Parishad'}
             </motion.span>
             <h1 style={{ marginTop: 22 }}>
-              <span className="hl">{words('One app for', .1)}</span>
-              <span className="hl">{words('every karyakarta.', .35)}</span>
+              <span className="hl">{words(t('One app for'), .1)}</span>
+              <span className="hl">{words(t('every karyakarta.'), .35)}</span>
             </h1>
             <motion.p className="lead" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .8, duration: .6 }}>
               Your stay, transport, food, help desks and emergency contacts for the national conference – with a real person to call for each. Fill the delegate form once and the whole guide opens for you.

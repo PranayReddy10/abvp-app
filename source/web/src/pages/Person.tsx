@@ -199,7 +199,7 @@ export default function Person() {
             return (
               <article key={x.id} className="post clickable" onClick={() => nav(`/community/post/${s.id}`)}>
                 <span className="muted" style={{ fontSize: 13 }}>{x.repost_of && !x.body ? `Reposted ${x.repost_of.author.name} · ` : ''}{ago(x.at)}</span>
-                {s.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
+                {s.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
                 <Photos urls={s.photo_urls} onOpen={setPhoto} />
                 <Videos videos={s.videos} />
                 <span className="muted" style={{ fontSize: 13.5, fontWeight: 700 }}>♥ {x.likes} · 💬 {x.comments}</span>

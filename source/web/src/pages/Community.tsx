@@ -29,7 +29,7 @@ const byMember = (p: Post, id: string) => p.author.member_id === id || p.repost_
 const shown = (p: Post) => (!p.body && !p.photo_urls.length && !p.videos?.length && p.repost_of ? p.repost_of : p)
 
 function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
-  return <p style={{ fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{text.split(/(#[\p{L}\p{M}\p{N}_]{2,40})/u).map((part, i) => (
+  return <p translate="no" style={{ fontSize: 16, lineHeight: 1.6, whiteSpace: 'pre-line', overflowWrap: 'anywhere' }}>{text.split(/(#[\p{L}\p{M}\p{N}_]{2,40})/u).map((part, i) => (
     part.startsWith('#') ? <button key={i} className="tagged" onClick={(e) => { e.stopPropagation(); onTag(part.slice(1)) }}>{part}</button> : part
   ))}</p>
 }
@@ -262,7 +262,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComme
           <AnimatePresence>{replies?.map((c) => (
             <motion.div key={c.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0 }} className="reply">
               <ProfileLink a={c.author}><Avatar name={c.author.name} src={c.author.photo_url} size={34} /></ProfileLink>
-              <div style={{ flex: 1, minWidth: 0 }}><ProfileLink a={c.author}><b style={{ fontSize: 14.5 }}>{c.author.name}</b></ProfileLink> <span className="muted" style={{ fontSize: 12.5 }}>{ago(c.at)}</span><p style={{ overflowWrap: 'anywhere' }}>{c.body}</p></div>
+              <div style={{ flex: 1, minWidth: 0 }}><ProfileLink a={c.author}><b style={{ fontSize: 14.5 }}>{c.author.name}</b></ProfileLink> <span className="muted" style={{ fontSize: 12.5 }}>{ago(c.at)}</span><p translate="no" style={{ overflowWrap: 'anywhere' }}>{c.body}</p></div>
               {(c.is_mine || d.data!.is_mine) && <button className="icon-btn sm" aria-label="Remove reply" onClick={() => remove(c)}><Icon name="trash" size={15} /></button>}
               {!c.is_mine && (
                 <div style={{ position: 'relative' }}>
@@ -481,9 +481,9 @@ function PublicPost({ id }: { id: number }) {
             </div>
           </div>
           {p.repost_of && !p.body && <span className="muted" style={{ fontSize: 13 }}>Reposted from {p.repost_of.author.name}</span>}
-          {p.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p>}
+          {p.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p>}
           {p.repost_of && p.body && <div className="card" style={{ padding: 12, boxShadow: 'none', border: '1px solid var(--line)' }}><b style={{ fontSize: 14 }}>{p.repost_of.author.name}</b>{p.repost_of.body && <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{p.repost_of.body}</p>}</div>}
-          {!(p.repost_of && p.body) && s !== p && s.body && <p style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
+          {!(p.repost_of && p.body) && s !== p && s.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
           <Photos urls={s.photo_urls} onOpen={setPhoto} />
           <Videos videos={s.videos} />
           <div className="muted" style={{ display: 'flex', gap: 18, fontWeight: 700, fontSize: 14 }}><span>♥ {p.likes}</span><span>💬 {p.comments}</span><span>🔁 {p.reposts}</span></div>

@@ -8,6 +8,7 @@ import type { GuideSummary, Me } from '../types'
 import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
 import { pageView, track } from '../analytics'
+import { LANGS, setLang, useLang, type Lang } from '../i18n'
 
 /** The next conference with a guide (public). */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -60,6 +61,7 @@ function Nav() {
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
         </nav>
         <div className="grow" />
+        <LangPicker light={dark && !solid && !form} />
         <Link to="/search" className="icon-btn" aria-label="Search" title="Search" style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="search" size={18} /></Link>
         {me ? (
           <>
@@ -192,5 +194,19 @@ export function GoogleButton({ onNew }: { onNew: (d: { link_token: string; email
       {note && <div className="hint">Google sign-in is not switched on yet. Use your mobile number for now.</div>}
       {err && <div className="error">{err}</div>}
     </div>
+  )
+}
+
+/** English / हिंदी / తెలుగు – remembered on this device. */
+function LangPicker({ light }: { light: boolean }) {
+  const lang = useLang()
+  return (
+    <label className={`lang-pick ${light ? 'light' : ''}`} translate="no" title="Language · भाषा · భాష">
+      <span className="sr-only">Language</span>
+      <select value={lang} onChange={(e) => setLang(e.target.value as Lang)} aria-label="Language · भाषा · భాష">
+        {LANGS.map((l) => <option key={l.code} value={l.code}>{l.label}</option>)}
+      </select>
+      <span aria-hidden="true">{LANGS.find((l) => l.code === lang)?.short}</span>
+    </label>
   )
 }

@@ -8,8 +8,8 @@
   --saffron: #E3620C; --saffron-2: #F08A3C; --deep: #B84C04; --soft: #FFF1E6;
   --ink: #14161F; --ink-2: #2A2D3A; --muted: #646979; --line: #F1E4D8; --bg: #FFF6EE; --surface: #fff;
   --ok: #1C7F55; --ok-soft: #E3F4EC; --bad: #C81E1E; --bad-soft: #FFF1F1; --info: #2E55C9; --info-soft: #EAF0FD;
-  --f: "Plus Jakarta Sans", Mukta, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --f-hi: Anek, Mukta, sans-serif;
+  --f: "Plus Jakarta Sans", Mukta, "Noto Sans Telugu", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-hi: Anek, Mukta, "Noto Sans Telugu", sans-serif;
   --r: 24px; --ease: cubic-bezier(.2,.7,.2,1);
   --shadow: 0 1px 2px rgba(20,22,31,.05), 0 18px 40px -24px rgba(20,22,31,.35);
   --ring: 0 0 0 4px rgba(227,98,12,.18);
@@ -59,7 +59,7 @@ img { max-width: 100% }
 .btn.ghost { background: transparent; box-shadow: none }
 .btn.sm { height: 40px; padding: 0 16px; font-size: 14px }
 .btn.block { width: 100% }
-.icon-btn { width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; transition: transform .15s var(--ease) }
+.icon-btn { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); cursor: pointer; transition: transform .15s var(--ease) }
 .icon-btn:active { transform: scale(.94) }
 
 /* Hero */
@@ -940,3 +940,20 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .reels-end { height: 30vh; display: grid; place-items: center; opacity: .7; scroll-snap-align: end }
 @media (min-width: 900px) { .reel-side { right: calc(50% - 340px) } .reel-info { left: calc(50% - 280px); right: auto; width: 480px } }
 .reel-views { display: grid; justify-items: center; gap: 2px; color: #fff; filter: drop-shadow(0 1px 6px rgba(0,0,0,.5)); font-weight: 700; font-size: 13px; padding: 6px 0 }
+
+/* Language picker in the header: a small chip, the real <select> sits on top of it */
+.lang-pick { position: relative; display: inline-grid; place-items: center; min-width: 40px; height: 40px; padding: 0 10px; border-radius: 12px; background: rgba(20,22,31,.06); font-weight: 700; font-size: 14px; cursor: pointer; flex: none }
+.lang-pick.light { background: rgba(255,255,255,.16); color: #fff }
+.lang-pick select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px }
+.lang-pick:focus-within { outline: 2px solid var(--saffron, #f37021); outline-offset: 2px }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
+/* Phones: room for logo, language, search, sign-up and menu on one line */
+@media (max-width: 480px) {
+  .nav .wrap { gap: 8px }
+  .nav .icon-btn { width: 38px; height: 38px }
+  .lang-pick { min-width: 36px; height: 38px; padding: 0 8px }
+  .nav .btn.sm { padding-left: 12px; padding-right: 12px }
+}
+/* The name only fits beside a long Hindi or Telugu button on wider phones */
+@media (max-width: 420px) { html:not([data-lang="en"]) .nav .brand { font-size: 0; gap: 0 } }
+@media (max-width: 380px) { .nav .brand { font-size: 0; gap: 0 } }

@@ -150,7 +150,7 @@ export function MySeva() {
       {s.announcements.length > 0 && (
         <div className="card" style={{ background: 'var(--soft)', display: 'grid', gap: 10 }}>
           <b style={{ color: 'var(--deep)' }}>📣 Announcements</b>
-          {s.announcements.slice(0, 4).map((a) => <div key={a.id}><p>{a.body}</p><small className="muted">{a.by} · {a.team} · {ago(a.at)}</small></div>)}
+          {s.announcements.slice(0, 4).map((a) => <div key={a.id}><p translate="no">{a.body}</p><small className="muted">{a.by} · {a.team} · {ago(a.at)}</small></div>)}
         </div>
       )}
       <AnimatePresence>{chat && <ChatWindow key={chat} teamId={chat} onClose={() => { setChat(null); seva.reload() }} />}</AnimatePresence>
@@ -190,7 +190,7 @@ function ChatWindow({ teamId, onClose }: { teamId: number; onClose: () => void }
         <div className="tm-chat-head" style={{ background: team?.color ?? 'var(--saffron)' }}><b>{team?.name ?? 'Team chat'}</b><button className="icon-btn sm" onClick={onClose} aria-label="Close"><Icon name="close" size={18} /></button></div>
         <div className="tm-msgs">
           {msgs.length === 0 && <p className="muted">No messages yet. Say namaste to your team!</p>}
-          {msgs.map((m) => <div key={m.id} className={`tm-msg ${m.mine ? 'mine' : ''} ${m.announcement ? 'ann' : ''}`}>{(!m.mine || m.announcement) && <b>{m.announcement ? '📣 ' : ''}{m.by}</b>}<p>{m.body}</p><small>{ago(m.at)}</small></div>)}
+          {msgs.map((m) => <div key={m.id} className={`tm-msg ${m.mine ? 'mine' : ''} ${m.announcement ? 'ann' : ''}`}>{(!m.mine || m.announcement) && <b>{m.announcement ? '📣 ' : ''}{m.by}</b>}<p translate="no">{m.body}</p><small>{ago(m.at)}</small></div>)}
         </div>
         <ErrorBox error={err} />
         <form onSubmit={send} style={{ display: 'grid', gap: 8 }}>

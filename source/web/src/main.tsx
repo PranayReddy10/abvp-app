@@ -21,6 +21,7 @@ import TeamDelegates from './pages/TeamDelegates'
 import Complete from './pages/Complete'
 import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
+import { initI18n } from './i18n'
 import './styles.css'
 
 /** The public website is for visitors; signed-in members land on their own home (/me). */
@@ -30,6 +31,7 @@ function HomeOrMe() {
 }
 
 initSite()
+initI18n()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
