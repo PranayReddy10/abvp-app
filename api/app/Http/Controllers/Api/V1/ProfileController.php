@@ -21,6 +21,43 @@ class ProfileController extends Controller
         return $this->ok($profile ? new ProfileResource($profile->load('orgUnit', 'user.vibhags', 'user.responsibilities')) : null);
     }
 
+    /** Is this @username free? For the Edit profile screen while typing. */
+    public function usernameCheck(Request $request)
+    {
+        $u = \App\Support\Username::clean((string) $request->query('u'));
+        $mine = $request->user()->profile;
+        if ($mine && $u === $mine->username) {
+            return $this->ok(['username' => $u, 'available' => true, 'mine' => true]);
+        }
+        try {
+            $this->checkUsername($u, $mine?->id);
+        } catch (ApiException $e) {
+            return $this->ok(['username' => $u, 'available' => false, 'message' => $e->getMessage(),
+                // A reserved word (admin, abvp…) gets a suggestion from the person's name instead.
+                'suggestion' => \App\Support\Username::suggest($u !== '' && ! in_array($u, \App\Support\Username::RESERVED, true) ? $u : ($mine?->full_name ?? 'member'), $mine?->id)]);
+        }
+
+        return $this->ok(['username' => $u, 'available' => true]);
+    }
+
+    private function checkUsername(string $u, ?int $profileId): void
+    {
+        if (strlen($u) < 3 || strlen($u) > 30) {
+            throw new ApiException('USERNAME_INVALID', 'Use 3 to 30 characters.', 422);
+        }
+        if (! preg_match('/^[a-z0-9._]+$/', $u)) {
+            throw new ApiException('USERNAME_INVALID', 'Use only letters, numbers, dots (.) and underscores (_).', 422);
+        }
+        if (! \App\Support\Username::valid($u)) {
+            throw new ApiException('USERNAME_INVALID', in_array($u, \App\Support\Username::RESERVED, true)
+                ? 'This username is reserved. Try another.'
+                : 'A username cannot start or end with a dot, have two dots together, or be only numbers.', 422);
+        }
+        if (\App\Support\Username::taken($u, $profileId)) {
+            throw new ApiException('USERNAME_TAKEN', "@$u is already taken. Try another.", 422);
+        }
+    }
+
     public function update(Request $request)
     {
         $user = $request->user();
@@ -35,6 +72,8 @@ class ProfileController extends Controller
             'course' => ['nullable', 'string', 'max:120'],
             'study_year' => ['nullable', 'string', 'max:16'],
             'bio' => ['nullable', 'string', 'max:500'],
+            // Instagram-style @username for abvpconnect.org/@username.
+            'username' => ['sometimes', 'string', 'max:31'],
             // Shown to people who are not signed in (name, photo, area, bio and public posts only).
             'public_profile' => ['sometimes', 'boolean'],
             'languages' => ['nullable', 'array', 'max:8'],
@@ -76,9 +115,21 @@ class ProfileController extends Controller
 
         $profile ??= new MemberProfile(['user_id' => $user->id]);
         $profile->user_id = $user->id;
-        $profile->fill(collect($data)->except('vibhag_ids')->all())->save();
+        if (array_key_exists('username', $data)) {
+            $u = \App\Support\Username::clean($data['username']);
+            if ($u !== $profile->username) {
+                $this->checkUsername($u, $profile->id);
+                // Changing it too often breaks the links people shared: twice in 14 days at most.
+                if ($profile->username && $profile->username_changed_at && $profile->username_changed_at->gt(now()->subDays(14))) {
+                    throw new ApiException('USERNAME_RECENT', 'You changed your username recently. You can change it again on '.$profile->username_changed_at->addDays(14)->format('j M').'.', 422);
+                }
+                $profile->username = $u;
+                $profile->username_changed_at = $profile->exists ? now() : null;
+            }
+        }
+        $profile->fill(collect($data)->except('vibhag_ids', 'username')->all())->save();
         if (($profile->public_profile ?? true) && $profile->member_id) {
-            \App\Services\SearchIndex::submitLater([\App\Http\Controllers\Api\V1\ShareController::SITE.'/people/'.rawurlencode($profile->member_id)]);
+            \App\Services\SearchIndex::submitLater([\App\Http\Controllers\Api\V1\ShareController::SITE.$profile->profilePath()]);
         }
         $user->setRelation('profile', $profile);
         if (! $profile->member_id) {

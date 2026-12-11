@@ -1,6 +1,8 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Username": ["यूज़रनेम", "యూజర్‌నేమ్"],
+  "post": ["पोस्ट", "పోస్ట్"],
   "One app for": ["हर कार्यकर्ता के लिए", "ప్రతి కార్యకర్తకు"],
   "every karyakarta.": ["एक ऐप।", "ఒకే యాప్."],
   "or": ["या", "లేదా"],

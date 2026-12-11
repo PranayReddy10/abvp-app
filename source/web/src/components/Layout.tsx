@@ -9,6 +9,7 @@ import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
 import { pageView, track } from '../analytics'
 import { LANGS, setLang, useLang, type Lang } from '../i18n'
+import { profilePath } from '../paths'
 
 /** The next conference with a guide (public). */
 // eslint-disable-next-line react-refresh/only-export-components
@@ -57,7 +58,7 @@ function Nav() {
           <NavLink to="/community">Community</NavLink>
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
           {me && <NavLink to="/me">Home</NavLink>}
-          {me?.profile?.member_id && <NavLink to={`/people/${me.profile.member_id}`} className="only-sm">My profile</NavLink>}
+          {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
         </nav>
         <div className="grow" />
@@ -66,10 +67,10 @@ function Nav() {
         {me ? (
           <>
             {/* Like Instagram: my photo opens my profile and posts. */}
-            <Link to={me.profile?.member_id ? `/people/${me.profile.member_id}` : '/me'} title="My profile" className="btn sm hide-sm" style={dark && !solid ? { background: 'rgba(255,255,255,.16)', color: '#fff', boxShadow: 'none' } : undefined}>
+            <Link to={profilePath(me.profile)} title="My profile" className="btn sm hide-sm" style={dark && !solid ? { background: 'rgba(255,255,255,.16)', color: '#fff', boxShadow: 'none' } : undefined}>
               <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={28} /> {nameOf(me).split(' ')[0] || 'Me'}
             </Link>
-            {me.profile?.member_id && <Link to={`/people/${me.profile.member_id}`} className="only-sm me-avatar" aria-label="My profile" title="My profile"><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={36} /></Link>}
+            {me.profile?.member_id && <Link to={profilePath(me.profile)} className="only-sm me-avatar" aria-label="My profile" title="My profile"><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={36} /></Link>}
             <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon name="logout" size={18} /></button>
           </>
         ) : (

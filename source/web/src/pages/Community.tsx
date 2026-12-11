@@ -11,6 +11,7 @@ import { Avatar, ErrorBox, Icon, Orbs, Reveal, Skeleton, ago, Tick } from '../co
 import { applySeo, useSeo } from '../seo'
 import { track } from '../analytics'
 import { useFetch } from '../useFetch'
+import { profilePath } from '../paths'
 
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
@@ -37,7 +38,7 @@ function Body({ text, onTag }: { text: string; onTag: (t: string) => void }) {
 /** The author's name or photo: opens their profile page. */
 function ProfileLink({ a, children }: { a: Author; children: React.ReactNode }) {
   if (!a.member_id) return <>{children}</>
-  return <Link to={`/people/${encodeURIComponent(a.member_id)}`} className="profile-link" onClick={(e) => e.stopPropagation()}>{children}</Link>
+  return <Link to={profilePath(a)} className="profile-link" onClick={(e) => e.stopPropagation()}>{children}</Link>
 }
 
 /** What the author sees on their own post that is not public: waiting, not approved (with the admin's reason), or hidden. */
@@ -174,7 +175,7 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
       onDrop={(e) => { e.preventDefault(); const list = Array.from(e.dataTransfer.files); const v = list.find((f) => f.type.startsWith('video/')); if (v) addVideo(v); addPhotos(list) }}>
       <div className="who" style={{ alignItems: 'flex-start' }}>
         {me.profile?.member_id
-          ? <Link to={`/people/${me.profile.member_id}`} title="My profile" aria-label="My profile" style={{ display: 'inline-flex' }}><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} /></Link>
+          ? <Link to={profilePath(me.profile)} title="My profile" aria-label="My profile" style={{ display: 'inline-flex' }}><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} /></Link>
           : <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} />}
         <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} placeholder="Share news, photos or a video from your unit… add #hashtags" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
       </div>
@@ -322,7 +323,8 @@ export default function Community() {
   const [posts, setPosts] = useState<Post[] | null>(null)
   const [next, setNext] = useState<number | null>(null)
   const [tab, setTab] = useState<'for_you' | 'following'>('for_you')
-  const [tag, setTag] = useState<string | null>(null)
+  // ?tag=… opens the feed filtered to that #hashtag (links from shared posts and search).
+  const [tag, setTag] = useState<string | null>(() => { try { return new URLSearchParams(window.location.search).get('tag')?.toLowerCase() || null } catch { return null } })
   const [err, setErr] = useState<unknown>(null)
   const params = useParams()
   const nav = useNavigate()
@@ -408,7 +410,7 @@ export default function Community() {
           </div>
           <aside className="trends" style={{ display: 'grid', gap: 14, alignContent: 'start' }}>
             {me.profile?.member_id && (
-              <Link to={`/people/${me.profile.member_id}`} className="card my-profile-card">
+              <Link to={profilePath(me.profile)} className="card my-profile-card">
                 <Avatar name={nameOf(me) || '?'} src={me.profile.photo_url} size={52} />
                 <span><b>{nameOf(me)}</b><small className="muted">Your profile · posts & followers</small></span>
                 <Icon name="arrow" size={18} />
@@ -471,11 +473,11 @@ function PublicPost({ id }: { id: number }) {
         <motion.article className="post public-post" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
           <div className="who">
             {p.author.member_id
-              ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="profile-link"><Avatar name={p.author.name} src={p.author.photo_url} size={46} /></Link>
+              ? <Link to={profilePath(p.author)} className="profile-link"><Avatar name={p.author.name} src={p.author.photo_url} size={46} /></Link>
               : <Avatar name={p.author.name} size={46} />}
             <div style={{ minWidth: 0 }}>
               {p.author.member_id
-                ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="profile-link"><b>{p.author.name}{p.author.verified && <Tick size={16} />}</b></Link>
+                ? <Link to={profilePath(p.author)} className="profile-link"><b>{p.author.name}{p.author.verified && <Tick size={16} />}</b></Link>
                 : <b>{p.author.name}{p.author.verified && <Tick size={16} />}</b>}
               <div className="muted" style={{ fontSize: 13.5 }}>{[p.author.place, ago(p.at)].filter(Boolean).join(' · ')}</div>
             </div>

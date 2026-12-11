@@ -6,6 +6,7 @@ import { api } from '../api'
 import { BLOCKED_EVENT, blockMember } from '../blocking'
 import { Avatar, Icon, Tick, ago } from './ui'
 import type { Video } from './PostMedia'
+import { profilePath } from '../paths'
 
 export interface ReelPost {
   id: number
@@ -201,7 +202,7 @@ function Reel({ p, active, near, muted, onFollowed, onUpdate, onComments, onRepo
       <div className="reel-info">
         <div className="reel-who">
           {p.author.member_id
-            ? <Link to={`/people/${encodeURIComponent(p.author.member_id)}`} className="reel-name"><Avatar name={p.author.name} src={p.author.photo_url} size={36} /><b>{p.author.name}{p.author.verified && <Tick size={15} />}</b></Link>
+            ? <Link to={profilePath(p.author)} className="reel-name"><Avatar name={p.author.name} src={p.author.photo_url} size={36} /><b>{p.author.name}{p.author.verified && <Tick size={15} />}</b></Link>
             : <span className="reel-name"><Avatar name={p.author.name} src={p.author.photo_url} size={36} /><b>{p.author.name}</b></span>}
           {!p.is_mine && p.author.member_id && !p.following_author && <button className="reel-follow" onClick={follow}>Follow</button>}
         </div>

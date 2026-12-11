@@ -9,10 +9,11 @@ import { Photos, Videos, type Video } from '../components/PostMedia'
 import { Avatar, Icon, Skeleton, Tick, ago, telHref, waHref } from '../components/ui'
 import { useSeo } from '../seo'
 import { blockMember, unblockMember } from '../blocking'
+import { profilePath } from '../paths'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
-  member_id: string; full_name: string; verified: boolean; photo_url: string | null
+  member_id: string; username?: string | null; full_name: string; verified: boolean; photo_url: string | null
   org_unit?: string | null; place?: string | null; bio: string | null
   institution?: string | null; course?: string | null; mobile?: string | null; email?: string | null
   vibhags?: string[]
@@ -32,7 +33,9 @@ interface Post extends PostLite {
  * Call / WhatsApp and replies. Phone, email and other personal details never show signed out.
  */
 export default function Person() {
-  const { memberId = '' } = useParams()
+  // /@username or /people/<ABVP member number>: both open the same profile.
+  const { memberId: byNumber = '', handle = '' } = useParams()
+  const memberId = handle.startsWith('@') ? handle : byNumber
   const { me, loading } = useAuth()
   const nav = useNavigate()
   const loc = useLocation()
@@ -52,9 +55,10 @@ export default function Person() {
   const [list, setList] = useState<'followers' | 'following' | null>(null)
 
   useSeo({
-    title: p ? `${p.full_name}${p.place || p.org_unit ? ` · ${p.place ?? p.org_unit}` : ''}` : 'Member',
-    description: p ? (p.bio?.slice(0, 200) || `${p.full_name} on ABVP Connect – ${p.social.posts} posts.`) : 'Member profile on ABVP Connect.',
-    path: `/people/${memberId}`,
+    // Like Instagram: "Name (@username) · place".
+    title: p ? `${p.full_name}${p.username ? ` (@${p.username})` : ''}${p.place || p.org_unit ? ` · ${p.place ?? p.org_unit}` : ''}` : 'Member',
+    description: p ? `${p.social.followers} followers, ${p.social.following} following, ${p.social.posts} posts – see ${p.full_name}${p.username ? ` (@${p.username})` : ''} on ABVP Connect.${p.bio ? ' ' + p.bio.slice(0, 150) : ''}` : 'Member profile on ABVP Connect.',
+    path: p ? profilePath(p) : loc.pathname,
     // Only a profile that turned out not to be public is kept out of search – never while loading.
     // Not public, or nothing on it yet (no posts, bio or role): keep it out of search so Google
     // never sees an "empty" page. It becomes indexable as soon as the member adds something.
@@ -75,6 +79,11 @@ export default function Person() {
     loadPosts().catch(() => { if (live) setPosts([]) })
     return () => { live = false }
   }, [base, loading, loadPosts])
+
+  // One address per profile: /people/ABVP-… moves to /@username once we know it.
+  useEffect(() => {
+    if (p?.username && decodeURIComponent(loc.pathname) !== `/@${p.username}`) nav(`/@${p.username}${loc.search}`, { replace: true })
+  }, [p?.username, loc.pathname, loc.search, nav])
 
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(''), 2600); return () => clearTimeout(t) }, [toast])
 
@@ -113,7 +122,7 @@ export default function Person() {
     } catch { setToast('Could not change that. Try again.') }
   }
   async function shareProfile() {
-    const url = `https://abvpconnect.org/people/${p!.member_id}`
+    const url = `https://abvpconnect.org${profilePath(p)}`
     track('share', { content_type: 'profile' })
     try {
       if (navigator.share) { await navigator.share({ url }); return }
@@ -152,11 +161,12 @@ export default function Person() {
             </div>
           </div>
           <ul className="ig-stats">
-            <li><b>{p.social.posts}</b> posts</li>
+            <li><b>{p.social.posts}</b> {p.social.posts === 1 ? 'post' : 'posts'}</li>
             <li><button className="ig-stat" onClick={() => (signedIn ? setList('followers') : nav(loginLink))}><b>{followers}</b> followers</button></li>
             <li><button className="ig-stat" onClick={() => (signedIn ? setList('following') : nav(loginLink))}><b>{p.social.following}</b> following</button></li>
           </ul>
           <div className="ig-bio">
+            {p.username && <span className="ig-handle" translate="no">@{p.username}</span>}
             <span className="mono muted">{p.member_id}</span>
             {place && <span className="muted"><Icon name="pin" size={14} /> {place}</span>}
             {roles.length > 0 && <div className="ig-roles">{roles.map((r) => <span key={r}>{r}</span>)}</div>}
@@ -278,7 +288,7 @@ function PeopleList({ memberId, list, name, onClose }: { memberId: string; list:
           <div className="people-rows">
             {shown.map((r) => (
               <div key={r.member_id} className="people-row">
-                <Link to={`/people/${encodeURIComponent(r.member_id)}`} onClick={onClose} className="people-who">
+                <Link to={profilePath(r)} onClick={onClose} className="people-who">
                   <Avatar name={r.name} src={r.photo_url} size={44} />
                   <span><b>{r.name}{r.verified && <Tick size={15} />}</b><small className="muted">{[r.member_id, r.place].filter(Boolean).join(' · ')}</small></span>
                 </Link>

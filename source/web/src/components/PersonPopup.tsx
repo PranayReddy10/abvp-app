@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { useFetch } from '../useFetch'
 import { Avatar, ErrorBox, Icon, Skeleton, Tick, telHref, waHref } from './ui'
+import { profilePath } from '../paths'
 
 /** What we already know about the person (from search or the team list) before the profile loads. */
 export interface PersonBasics {
@@ -94,7 +95,7 @@ export default function PersonPopup({ person, onClose }: { person: PersonBasics;
           {mobile && <a className="btn" href={telHref(mobile)} style={{ background: 'var(--ok)', color: '#fff' }}><Icon name="phone" size={16} /> Call</a>}
           {mobile && <a className="btn" href={waHref(mobile)} target="_blank" rel="noreferrer" style={{ background: '#25D366', color: '#fff' }}><Icon name="chat" size={16} /> WhatsApp</a>}
           {p && !isMe && <button className={`btn ${following ? '' : 'primary'}`} disabled={busy} onClick={toggleFollow}>{following ? 'Following ✓' : 'Follow'}</button>}
-          {person.member_id && <Link className="btn" to={`/people/${encodeURIComponent(person.member_id)}`} onClick={onClose}>View profile</Link>}
+          {person.member_id && <Link className="btn" to={profilePath(person)} onClick={onClose}>View profile</Link>}
         </div>
       </motion.div>
     </motion.div>

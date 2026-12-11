@@ -51,6 +51,7 @@ class PublicCommunityController extends Controller
 
         return $this->ok([
             'member_id' => $profile->member_id,
+            'username' => $profile->username,
             'full_name' => $profile->full_name,
             'verified' => $profile->isVerified(),
             'photo_url' => $this->photo($profile),
@@ -64,7 +65,7 @@ class PublicCommunityController extends Controller
                 'followers' => DB::table('follows')->where('followee_id', $u->id)->count(),
                 'following' => DB::table('follows')->where('follower_id', $u->id)->count(),
             ],
-            'url' => ShareController::SITE.'/people/'.$profile->member_id,
+            'url' => ShareController::SITE.$profile->profilePath(),
         ]);
     }
 
@@ -88,7 +89,7 @@ class PublicCommunityController extends Controller
 
     private function profile(string $memberId): MemberProfile
     {
-        return self::publicProfiles()->where('member_id', $memberId)->with('orgUnit', 'user')->first()
+        return MemberProfile::findByHandle($memberId, self::publicProfiles()->with('orgUnit', 'user'))
             ?? throw new ApiException('NOT_PUBLIC', 'This profile is only visible to people signed in to ABVP Connect.', 404);
     }
 
@@ -112,6 +113,7 @@ class PublicCommunityController extends Controller
             'author' => [
                 'name' => $prof?->full_name ?: $p->author?->name ?: 'Member',
                 'member_id' => $open ? $prof->member_id : null,
+                'username' => $open ? $prof->username : null,
                 'verified' => (bool) $prof?->isVerified(),
                 'photo_url' => $open ? $this->photo($prof) : null,
                 'place' => $open ? ($prof->orgUnit?->ancestorOfType('district') ?? $prof->orgUnit)?->name : null,

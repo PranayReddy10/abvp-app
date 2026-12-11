@@ -88,7 +88,7 @@ class SearchController extends Controller
                 : $w->where('full_name', 'like', $like)->orWhere('member_id', $q)->orWhere('institution', 'like', $like))
             ->with('orgUnit')->orderBy('full_name')->limit(self::LIMIT)->get()
             ->map(fn (MemberProfile $p) => [
-                'member_id' => $p->member_id, 'name' => $p->full_name, 'verified' => $p->isVerified(), 'place' => $p->orgUnit?->name,
+                'member_id' => $p->member_id, 'username' => $p->username, 'name' => $p->full_name, 'verified' => $p->isVerified(), 'place' => $p->orgUnit?->name,
                 'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
             ])->values();
 

@@ -80,6 +80,7 @@ Route::prefix('v1')->group(function () {
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
         Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
         Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');
+        Route::get('share/posts/{id}/video', [\App\Http\Controllers\Api\V1\ShareController::class, 'video'])->whereNumber('id')->name('share.postVideo');
         Route::get('share/events/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'event'])->whereNumber('id');
         Route::get('share/events/{id}/cover', [\App\Http\Controllers\Api\V1\ShareController::class, 'eventCover'])->whereNumber('id')->name('share.eventCover');
         Route::get('share/members/{memberId}', [\App\Http\Controllers\Api\V1\ShareController::class, 'member']);
@@ -123,6 +124,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('me/profile', [ProfileController::class, 'show']);
         Route::patch('me/profile', [ProfileController::class, 'update']);
+        Route::get('me/username-check', [ProfileController::class, 'usernameCheck']);
         Route::put('me/privacy', [ProfileController::class, 'privacy']);
         Route::post('me/photo', [ProfileController::class, 'photo']);
         Route::get('me/qr', [MembershipController::class, 'qr']);

@@ -9,6 +9,7 @@ import { Avatar, Icon, Orbs, Skeleton, Tick, fmtDate, useCountdown } from '../co
 import type { Delegate } from '../types'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
+import { profilePath } from '../paths'
 
 const THOUGHTS: [string, string][] = [
   ['Take up one idea. Make that one idea your life.', 'Swami Vivekananda'],
@@ -74,7 +75,7 @@ export default function Me() {
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {me.profile?.member_id && <Link to={`/people/${me.profile.member_id}`} className="btn glass sm"><Icon name="user" size={16} /> My profile</Link>}
+            {me.profile?.member_id && <Link to={profilePath(me.profile)} className="btn glass sm"><Icon name="user" size={16} /> My profile</Link>}
             <Link to="/me/edit" className="btn glass sm"><Icon name="edit" size={16} /> Edit profile</Link>
           </div>
         </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\MemberProfile;
 use App\Models\Post;
 use App\Services\MediaStorage;
 use Illuminate\Support\Str;
@@ -49,15 +50,42 @@ class ShareController extends Controller
             'has_video' => (bool) $video,
             'text' => $text !== '' ? $text : null,
             'member_id' => $src->author?->profile?->member_id,
+            'username' => $src->author?->profile?->username,
+            'author_url' => $src->author?->profile ? self::SITE.$src->author->profile->profilePath() : null,
             'photos' => count($src->photos ?? []),
+            // Every photo, so Facebook/X/Google can show them all, like Instagram's carousel.
+            'images' => collect(range(0, max(0, count($src->photos ?? []) - 1)))->filter(fn ($i) => ! empty($src->photos[$i] ?? null))
+                ->map(fn ($i) => route('share.postImage', ['id' => $src->id, 'n' => $i]))->values()->all(),
+            // Uploaded videos play inside Facebook/X previews; YouTube links are shown as YouTube.
+            'video' => $video ? [
+                'kind' => $video['kind'],
+                'url' => $video['kind'] === 'file' ? route('share.postVideo', ['id' => $src->id]) : $video['url'],
+                'youtube_id' => $video['youtube_id'],
+                'thumb_url' => $video['thumb_url'] ?? (! empty($src->photos) ? route('share.postImage', ['id' => $src->id]) : null),
+            ] : null,
+            'likes' => (int) $src->likes_count,
+            'comments' => $src->comments()->count(),
+            'views' => (int) ($src->views_count ?? 0),
+            'modified_at' => ($src->updated_at ?? $src->created_at)->toIso8601String(),
+            'tags' => array_values(array_unique(array_map(fn ($t) => mb_strtolower($t), self::tags($text)))),
         ]);
     }
 
-    /** The first photo of a shareable post, for link previews (cached by WhatsApp and others). */
+    /** #hashtags in a post. */
+    public static function tags(string $text): array
+    {
+        preg_match_all('/#([\p{L}\p{M}\p{N}_]{2,40})/u', $text, $m);
+
+        return $m[1] ?? [];
+    }
+
+    /** A shareable post's photo (the first, or ?n=2 …), for link previews (cached by WhatsApp and others). */
     public function image(int $id)
     {
         $p = $this->shareable($id);
-        $path = $p?->photos[0] ?? null;
+        $p = $p && $p->original && ! $p->body ? $p->original : $p;
+        $n = max(0, min(9, (int) request()->query('n', 0)));
+        $path = $p?->photos[$n] ?? null;
         $disk = $path ? MediaStorage::read($path) : null;
         abort_unless($disk !== null, 404);
         if (! MediaStorage::isLocal($disk)) {
@@ -67,11 +95,22 @@ class ShareController extends Controller
         return response()->file($disk->path($path), ['Cache-Control' => 'public, max-age=86400']);
     }
 
+    /** An uploaded video of a shareable post, for players in Facebook/X previews and Google video results. */
+    public function video(int $id)
+    {
+        $p = $this->shareable($id);
+        $p = $p && $p->original && ! $p->body ? $p->original : $p;
+        $i = collect($p?->videos ?? [])->search(fn ($v) => ! empty($v['path']));
+        abort_if($i === false || $i === null, 404);
+
+        return redirect()->away(\App\Support\MediaUrl::make('media.postVideo', ['post' => $p->id, 'index' => $i], $p->videos[$i]['path'], 180), 302, ['Cache-Control' => 'public, max-age=600']);
+    }
+
     /** Link preview for a member's public profile page. Private profiles get a plain card. */
     public function member(string $memberId)
     {
-        $p = PublicCommunityController::publicProfiles()->where('member_id', $memberId)->with('orgUnit')->first();
-        $url = self::SITE.'/people/'.rawurlencode($memberId);
+        $p = MemberProfile::findByHandle($memberId, PublicCommunityController::publicProfiles()->with('orgUnit'));
+        $url = self::SITE.(str_starts_with($memberId, '@') ? '/'.$memberId : '/people/'.rawurlencode($memberId));
         if (! $p) {
             return $this->ok(['public' => false, 'url' => $url, 'title' => 'A member of ABVP Connect',
                 'description' => 'Sign in to ABVP Connect to see this profile.', 'image' => self::SITE.'/og-image.jpg', 'image_alt' => 'ABVP Connect']);
@@ -86,12 +125,22 @@ class ShareController extends Controller
             ->latest('id')->limit(6)->get(['id', 'body', 'created_at'])
             ->map(fn ($x) => ['id' => $x->id, 'text' => Str::limit(trim(preg_replace('/\s+/u', ' ', (string) $x->body)), 220, '…'), 'at' => $x->created_at->toIso8601String()])->values()->all();
 
+        $followers = \Illuminate\Support\Facades\DB::table('follows')->where('followee_id', $p->user_id)->count();
+        $following = \Illuminate\Support\Facades\DB::table('follows')->where('follower_id', $p->user_id)->count();
+        $handle = $p->username ? '@'.$p->username : null;
+
         return $this->ok([
             'public' => true,
             'kind' => 'profile',
-            'url' => $url,
-            'title' => $p->full_name.($place ? " · $place" : ''),
-            'description' => $bio !== '' ? Str::limit($bio, 200, '…') : "{$p->full_name} on ABVP Connect".($place ? " – $place" : '').". $posts posts.",
+            // Always the @username address, even when the member number link was opened.
+            'url' => self::SITE.$p->profilePath(),
+            'username' => $p->username,
+            'verified' => $p->isVerified(),
+            'followers' => $followers,
+            'following' => $following,
+            // Like Instagram: "Name (@username) • ABVP Connect".
+            'title' => $p->full_name.($handle ? " ($handle)" : '').($place ? " · $place" : ''),
+            'description' => Str::plural('follower', $followers, true).", $following following, ".Str::plural('post', $posts, true).' – see '.($handle ? "{$p->full_name} ($handle)" : $p->full_name).' on ABVP Connect'.($place ? " · $place" : '').'.'.($bio !== '' ? ' '.Str::limit($bio, 150, '…') : ''),
             'image' => $p->photo_path ? route('share.memberPhoto', ['memberId' => $p->member_id]) : self::SITE.'/og-image.jpg',
             'image_alt' => $p->full_name,
             'author' => $p->full_name,
@@ -116,7 +165,7 @@ class ShareController extends Controller
     /** A public profile's photo, for link previews. */
     public function memberPhoto(string $memberId)
     {
-        $p = PublicCommunityController::publicProfiles()->where('member_id', $memberId)->first();
+        $p = MemberProfile::findByHandle($memberId, PublicCommunityController::publicProfiles());
         $disk = $p?->photo_path ? MediaStorage::read($p->photo_path) : null;
         abort_unless($disk !== null, 404);
         if (! MediaStorage::isLocal($disk)) {

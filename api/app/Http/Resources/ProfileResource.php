@@ -15,6 +15,7 @@ class ProfileResource extends JsonResource
 
         return [
             'member_id' => $this->member_id,
+            'username' => $this->username,
             'full_name' => $this->full_name,
             'gender' => $this->gender,
             'date_of_birth' => $this->date_of_birth?->toDateString(),

@@ -34,6 +34,35 @@ class MemberProfile extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Every profile gets a username (Instagram-style) the first time it is saved with a name.
+        static::saving(function (MemberProfile $p) {
+            if (! $p->username && $p->full_name) {
+                $p->username = \App\Support\Username::suggest($p->full_name, $p->id);
+            }
+        });
+    }
+
+    /** Find a profile by @username or by ABVP member number. */
+    public static function findByHandle(string $handle, $query = null): ?self
+    {
+        $q = $query ?? static::query();
+        $h = trim($handle);
+        if (str_starts_with($h, '@') || ! preg_match('/^ABVP-/i', $h)) {
+            return (clone $q)->where('username', \App\Support\Username::clean($h))->first()
+                ?? (clone $q)->where('member_id', $h)->first();
+        }
+
+        return (clone $q)->where('member_id', $h)->first();
+    }
+
+    /** abvpconnect.org/@username – the member number link if there is no username yet. */
+    public function profilePath(): string
+    {
+        return $this->username ? '/@'.$this->username : '/people/'.rawurlencode((string) $this->member_id);
+    }
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

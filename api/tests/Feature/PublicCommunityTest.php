@@ -95,7 +95,7 @@ class PublicCommunityTest extends TestCase
         \Laravel\Sanctum\Sanctum::actingAs($u);
         $this->patchJson('/api/v1/me/profile', ['public_profile' => true])->assertOk();
         $this->getJson('/api/v1/public/members/ABVP-P-0003')->assertOk();
-        $this->getJson('/api/v1/share/members/ABVP-P-0003')->assertJsonPath('data.public', true)->assertJsonPath('data.title', 'Sita · Hyderabad');
+        $this->getJson('/api/v1/share/members/ABVP-P-0003')->assertJsonPath('data.public', true)->assertJsonPath('data.title', 'Sita (@sita) · Hyderabad')->assertJsonPath('data.url', 'https://abvpconnect.org/@sita');
     }
 
     public function test_admins_see_what_the_sitemap_holds_and_events_have_previews(): void

@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth'
 import Layout from './components/Layout'
 import { ForgotPassword, Login, Signup } from './pages/Auth'
@@ -25,6 +25,12 @@ import { initI18n } from './i18n'
 import './styles.css'
 
 /** The public website is for visitors; signed-in members land on their own home (/me). */
+/** abvpconnect.org/@username opens that member's profile; any other unknown address shows Home. */
+function AtProfile() {
+  const { handle = '' } = useParams()
+  return handle.startsWith('@') ? <Person /> : <Home />
+}
+
 function HomeOrMe() {
   const { me } = useAuth()
   return me ? <Navigate to="/me" replace /> : <Home />
@@ -56,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="me/blocked" element={<Blocked />} />
             <Route path="search" element={<Search />} />
             <Route path="people/:memberId" element={<Person />} />
+            <Route path=":handle" element={<AtProfile />} />
             <Route path="welcome" element={<Complete />} />
             <Route path="privacy" element={<Privacy />} />
             <Route path="terms" element={<Terms />} />

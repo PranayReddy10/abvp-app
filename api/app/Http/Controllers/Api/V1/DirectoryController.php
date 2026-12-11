@@ -28,7 +28,7 @@ class DirectoryController extends Controller
         }
         // Everyone signed in can open a profile (the community and the conference team are open to
         // all); details marked "All members" stay hidden from people who are not approved members.
-        $profile = MemberProfile::where('member_id', $memberId)
+        $profile = MemberProfile::whereKey(MemberProfile::findByHandle($memberId)?->id ?? 0)
             ->whereHas('user', fn ($q) => $q->where('status', 'active'))
             ->with('orgUnit', 'user.vibhags', 'user.responsibilities.orgUnit', 'user.responsibilities.vibhag')
             ->firstOrFail();
@@ -77,6 +77,7 @@ class DirectoryController extends Controller
 
         return $this->ok($page->getCollection()->map(fn (MemberProfile $p) => [
             'member_id' => $p->member_id,
+            'username' => $p->username,
             'full_name' => $p->full_name,
             'verified' => $p->isVerified(),
             'place' => $p->orgUnit?->name,
@@ -100,6 +101,7 @@ class DirectoryController extends Controller
 
         return $this->ok([
             'member_id' => $profile->member_id,
+            'username' => $profile->username,
             'full_name' => $profile->full_name,
             'verified' => $profile->isVerified(),
             'membership_status' => $profile->membership_status,
@@ -131,6 +133,7 @@ class DirectoryController extends Controller
 
         return [
             'member_id' => $p->member_id,
+            'username' => $p->username,
             'full_name' => $p->full_name,
             'verified' => $p->isVerified(),
             'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,

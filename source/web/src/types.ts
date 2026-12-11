@@ -21,6 +21,7 @@ export interface Me {
 export interface Profile {
   full_name: string
   member_id: string | null
+  username?: string | null
   photo_url: string | null
   verified?: boolean
   gender?: string | null

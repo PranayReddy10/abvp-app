@@ -957,3 +957,9 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 /* The name only fits beside a long Hindi or Telugu button on wider phones */
 @media (max-width: 420px) { html:not([data-lang="en"]) .nav .brand { font-size: 0; gap: 0 } }
 @media (max-width: 380px) { .nav .brand { font-size: 0; gap: 0 } }
+.ig-handle { font-weight: 700; font-size: 15px }
+.good-text { color: #15803d !important }
+.link-btn { background: none; border: 0; padding: 0; color: var(--saffron, #e3620c); font: inherit; font-weight: 700; cursor: pointer; text-decoration: underline }
+.input-at { position: relative }
+.input-at > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 700; opacity: .55; pointer-events: none }
+.input-at > .input { padding-left: 30px; width: 100% }

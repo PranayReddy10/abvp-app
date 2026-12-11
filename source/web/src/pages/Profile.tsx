@@ -26,7 +26,7 @@ export default function Profile() {
   const { me, loading, refresh } = useAuth()
   const states = useFetch<OrgUnit[]>('/org/units')
   const vibhags = useFetch<Vibhag[]>('/vibhags')
-  const [f, setF] = useState({ full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true })
+  const [f, setF] = useState({ username: '', full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true })
   const [stateId, setStateId] = useState<number | ''>('')
   const [districtId, setDistrictId] = useState<number | ''>('')
   const [districts, setDistricts] = useState<OrgUnit[] | null>(null)
@@ -43,7 +43,7 @@ export default function Profile() {
     loaded.current = true
     const p = me.profile
     setF({
-      full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '',
+      username: p?.username ?? '', full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '',
       occupation: me.occupation ?? 'Student', institution: p?.institution ?? me.institution ?? '', course: p?.course ?? '', study_year: p?.study_year ?? '',
       prant: me.prant ?? '', bio: p?.bio ?? '', public_profile: (p as { public_profile?: boolean } | null)?.public_profile ?? true,
     })
@@ -77,6 +77,7 @@ export default function Profile() {
     setBusy('save'); setErr(null); setSaved('')
     try {
       await api.patch('/me/profile', {
+        ...(f.username && f.username !== (me?.profile?.username ?? '') ? { username: f.username } : {}),
         full_name: f.full_name, email: f.email || null, gender: f.gender || null, date_of_birth: f.date_of_birth || null,
         occupation: f.occupation, institution: f.institution || null, course: f.course || null, study_year: f.study_year || null,
         prant: f.prant || chosenState?.name || null, bio: f.bio || null, public_profile: f.public_profile, vibhag_ids: vibs,
@@ -112,7 +113,7 @@ export default function Profile() {
           <div>
             <p style={{ opacity: .85 }}>{busy === 'photo' ? 'Uploading photo…' : 'Edit profile'}</p>
             <h1>{nameOf(me) || 'Your profile'}</h1>
-            <p style={{ opacity: .85 }}>{me.profile?.org_unit?.label ?? 'Area not chosen yet'}{me.profile?.member_id ? ` · ${me.profile.member_id}` : ''}</p>
+            <p style={{ opacity: .85 }}>{me.profile?.username ? `@${me.profile.username} · ` : ''}{me.profile?.org_unit?.label ?? 'Area not chosen yet'}{me.profile?.member_id ? ` · ${me.profile.member_id}` : ''}</p>
           </div>
         </div>
       </div>
@@ -124,6 +125,7 @@ export default function Profile() {
         <form onSubmit={save} style={{ display: 'grid', gap: 18 }}>
           <Section title="Your details">
             <div className="form-grid">
+              <UsernameField value={f.username} current={me.profile?.username ?? ''} onChange={(v) => set({ username: v })} error={fieldErr(err, 'username') || (err instanceof ApiError && err.code?.startsWith('USERNAME') ? err.message : '')} />
               <div className="field"><label htmlFor="n">Full name *</label><input id="n" className="input" required minLength={2} value={f.full_name} onChange={(e) => set({ full_name: e.target.value })} />{fieldErr(err, 'full_name') && <small className="bad-text">{fieldErr(err, 'full_name')}</small>}</div>
               <div className="field"><label htmlFor="em">Email</label><input id="em" className="input" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />{fieldErr(err, 'email') && <small className="bad-text">{fieldErr(err, 'email')}</small>}</div>
               <div className="field"><label htmlFor="dob">Date of birth</label><input id="dob" className="input" type="date" value={f.date_of_birth} onChange={(e) => set({ date_of_birth: e.target.value })} />{fieldErr(err, 'date_of_birth') && <small className="bad-text">{fieldErr(err, 'date_of_birth')}</small>}</div>
@@ -235,3 +237,35 @@ function MembershipCard({ memberId, verified }: { memberId: string | null; verif
     </Section>
   )
 }
+
+/** @username with a live "available / taken" check, like Instagram. */
+function UsernameField({ value, current, onChange, error }: { value: string; current: string; onChange: (v: string) => void; error?: string }) {
+  const [state, setState] = useState<{ for: string; ok: boolean; msg?: string; suggestion?: string } | null>(null)
+  useEffect(() => {
+    const u = value.trim().toLowerCase().replace(/^@/, '')
+    if (!u || u === current) return
+    const t = setTimeout(() => {
+      api.get<{ available: boolean; message?: string; suggestion?: string }>(`/me/username-check?u=${encodeURIComponent(u)}`)
+        .then((r) => setState({ for: u, ok: r.data.available, msg: r.data.message, suggestion: r.data.suggestion }))
+        .catch(() => setState(null))
+    }, 400)
+    return () => clearTimeout(t)
+  }, [value, current])
+  const u = value.trim().toLowerCase().replace(/^@/, '')
+  const s = state && state.for === u && u !== current ? state : null
+  return (
+    <div className="field" style={{ gridColumn: '1 / -1', maxWidth: 420 }}>
+      <label htmlFor="un">Username</label>
+      <div className="input-at"><span aria-hidden="true">@</span>
+        <input id="un" className="input" autoCapitalize="none" autoCorrect="off" spellCheck={false} maxLength={31} value={value}
+          onChange={(e) => onChange(e.target.value.toLowerCase().replace(/\s+/g, '').replace(/^@/, ''))} />
+      </div>
+      <small className="muted" translate="no">abvpconnect.org/@{u || 'username'}</small>
+      {s && (s.ok
+        ? <small className="good-text">@{u} is available ✓</small>
+        : <small className="bad-text">{s.msg}{s.suggestion && <> <button type="button" className="link-btn" onClick={() => onChange(s.suggestion!)}>Use @{s.suggestion}</button></>}</small>)}
+      {error && !s && <small className="bad-text">{error}</small>}
+    </div>
+  )
+}
+

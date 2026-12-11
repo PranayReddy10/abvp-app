@@ -45,7 +45,7 @@ class SearchIndex
                 ->orWhere(fn ($b) => $b->whereNotNull('bio')->where('bio', '!=', ''))
                 ->orWhereIn('user_id', $withRole))
             ->latest('updated_at')->limit(20000)
-            ->get(['id', 'user_id', 'member_id', 'full_name', 'photo_path', 'updated_at']);
+            ->get(['id', 'user_id', 'member_id', 'username', 'full_name', 'photo_path', 'updated_at']);
         $events = Event::where('status', 'published')->where('ends_at', '>=', now()->subDays(60))
             ->orderBy('starts_at')->limit(500)->get(['id', 'title', 'updated_at', 'starts_at']);
 
@@ -54,7 +54,7 @@ class SearchIndex
             'events' => $events->map(fn ($e) => ['id' => $e->id, 'loc' => ShareController::SITE.'/events/'.$e->id, 'updated_at' => $e->updated_at?->toIso8601String()])->values()->all(),
             'members' => $people->map(fn ($m) => [
                 'member_id' => $m->member_id,
-                'loc' => ShareController::SITE.'/people/'.rawurlencode($m->member_id),
+                'loc' => ShareController::SITE.$m->profilePath(),
                 // Fresh when the profile changes or they post.
                 'updated_at' => collect([$m->updated_at, $lastPost[$m->user_id] ?? null])->filter()->max()?->toIso8601String(),
                 'image' => $m->photo_path ? route('share.memberPhoto', ['memberId' => $m->member_id]) : null,

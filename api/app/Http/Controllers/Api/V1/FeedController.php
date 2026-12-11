@@ -52,7 +52,7 @@ class FeedController extends Controller
     public function memberPosts(Request $request, string $memberId)
     {
         $viewer = $this->member($request);
-        $userId = MemberProfile::where('member_id', $memberId)->value('user_id') ?? abort(404);
+        $userId = MemberProfile::findByHandle($memberId)?->user_id ?? abort(404);
         $posts = Post::visibleTo($viewer)->where('user_id', $userId)->newestFirst($request->integer('before') ?: null)->limit(20)->get();
 
         return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->cursor() : null]);
@@ -140,7 +140,7 @@ class FeedController extends Controller
         }
 
         if ($post->audience === 'members' && ! $post->hidden_at) {
-            \App\Services\SearchIndex::submitLater([ShareController::SITE.'/community/post/'.$post->id, $viewer->profile?->member_id ? ShareController::SITE.'/people/'.rawurlencode($viewer->profile->member_id) : null]);
+            \App\Services\SearchIndex::submitLater([ShareController::SITE.'/community/post/'.$post->id, $viewer->profile?->member_id ? ShareController::SITE.$viewer->profile->profilePath() : null]);
         }
 
         return $this->ok($this->present(new \Illuminate\Database\Eloquent\Collection([$post->fresh()]), $viewer)[0], 201);
@@ -265,7 +265,7 @@ class FeedController extends Controller
     public function follow(Request $request, string $memberId)
     {
         $viewer = $this->member($request);
-        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        $target = MemberProfile::findByHandle($memberId)?->user ?? abort(404);
         abort_unless($target->status === 'active', 404);
         if ($target->id === $viewer->id) {
             throw new ApiException('SELF_FOLLOW', 'You cannot follow yourself.');
@@ -290,7 +290,7 @@ class FeedController extends Controller
     public function block(Request $request, string $memberId)
     {
         $viewer = $this->member($request);
-        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        $target = MemberProfile::findByHandle($memberId)?->user ?? abort(404);
         if ($target->id === $viewer->id) {
             throw new ApiException('SELF_BLOCK', 'You cannot block yourself.');
         }
@@ -306,7 +306,7 @@ class FeedController extends Controller
     public function unblock(Request $request, string $memberId)
     {
         $viewer = $this->member($request);
-        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        $target = MemberProfile::findByHandle($memberId)?->user ?? abort(404);
         DB::table('user_blocks')->where('blocker_id', $viewer->id)->where('blocked_id', $target->id)->delete();
 
         return $this->ok(['blocked' => false]);
@@ -337,7 +337,7 @@ class FeedController extends Controller
     public function people(Request $request, string $memberId, string $list)
     {
         $viewer = $this->member($request);
-        $target = MemberProfile::where('member_id', $memberId)->first()?->user ?? abort(404);
+        $target = MemberProfile::findByHandle($memberId)?->user ?? abort(404);
         abort_unless($target->status === 'active', 404);
         [$mine, $other] = $list === 'followers' ? ['followee_id', 'follower_id'] : ['follower_id', 'followee_id'];
         $rows = DB::table('follows')->where($mine, $target->id)
@@ -355,6 +355,7 @@ class FeedController extends Controller
 
             return [
                 'member_id' => $p->member_id,
+                'username' => $p->username,
                 'name' => $p->full_name ?: $u->name,
                 'verified' => $p->isVerified(),
                 'place' => ($p->orgUnit?->ancestorOfType('district') ?? $p->orgUnit)?->name,
@@ -411,6 +412,7 @@ class FeedController extends Controller
         return [
             'name' => $p?->full_name ?: $u?->name,
             'member_id' => $p?->member_id,
+            'username' => $p?->username,
             'verified' => (bool) $p?->isVerified(),
             'place' => $p?->orgUnit?->name,
             'photo_url' => $p?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
