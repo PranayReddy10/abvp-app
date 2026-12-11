@@ -61,13 +61,18 @@ class DashboardController extends Controller
                 ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
                     ->where('reports_count', '>', 0)->whereNull('reviewed_at')->count()
                 : 0,
-            // New help desk tickets in events this admin coordinates (for the menu badge).
+            // Posts waiting for an admin's approval (Community → Waiting for approval).
+            'pending_posts' => $access->can($user, 'feed.moderate') && Post::canHoldForApproval()
+                ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
+                    ->whereNotNull('pending_at')->whereNotNull('hidden_at')->count()
+                : 0,
+            // Help desk tickets still to do (new or in progress) in events this admin coordinates.
             'open_help' => $access->can($user, 'events.manage')
                 ? rescue(function () use ($user) {
                     $events = app(\App\Services\EventService::class);
                     $ids = \App\Models\Event::with('orgUnit')->get()->filter(fn ($e) => $events->canCoordinate($user, $e))->pluck('id');
 
-                    return \App\Models\HelpRequest::whereIn('event_id', $ids)->where('status', 'open')->count();
+                    return \App\Models\HelpRequest::whereIn('event_id', $ids)->whereIn('status', ['open', 'in_progress'])->count();
                 }, 0, false)
                 : 0,
         ]);

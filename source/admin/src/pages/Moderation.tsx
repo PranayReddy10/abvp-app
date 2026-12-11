@@ -66,6 +66,7 @@ export default function Moderation() {
     try {
       await api.post(`/admin/moderation/posts/${p.id}`, { action, reason: action === 'hide' ? reasons[p.id] : undefined })
       settings.reload()
+      window.dispatchEvent(new Event('abvp:queue-changed'))
       setFlash(action === 'approve' ? 'Approved. The post is live and the author has been told.' : action === 'hide' ? (p.pending ? 'Not approved. The author has been told why.' : 'Post hidden. The author has been told why.') : action === 'restore' ? 'Post is visible again.' : 'Reports dismissed. The post stays up.')
       list.reload()
     } catch (e) {

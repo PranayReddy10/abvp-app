@@ -40,12 +40,16 @@ export default function Layout() {
     e.preventDefault()
     if (q.trim()) navigate(`/members?q=${encodeURIComponent(q.trim())}`)
   }
-  const waiting = (dash?.pending_applications ?? 0) + (dash?.reported_posts ?? 0)
+  // Community: posts waiting for approval plus reported posts not yet reviewed.
+  const community = (dash?.pending_posts ?? 0) + (dash?.reported_posts ?? 0)
+  const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0)
 
   // Keep the Approvals badge current after a decision.
   useEffect(() => {
     window.addEventListener('abvp:queue-changed', reload)
-    return () => window.removeEventListener('abvp:queue-changed', reload)
+    // New tickets and posts arrive all the time: refresh the badges every minute.
+    const timer = window.setInterval(() => { if (!document.hidden) reload() }, 60_000)
+    return () => { window.removeEventListener('abvp:queue-changed', reload); window.clearInterval(timer) }
   }, [reload])
 
   return (
@@ -68,7 +72,7 @@ export default function Layout() {
         {can('settings.manage') && <Item to="/thoughts" icon="quote" label="Thought for today" />}
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}
-        {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={dash?.reported_posts} />}
+        {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={community} />}
         <h6>Setup</h6>
         {can('org.manage') && <Item to="/areas" icon="map" label="Areas" />}
         <Item to="/vibhags" icon="vibhags" label="Vibhags" />
@@ -102,7 +106,7 @@ export default function Layout() {
           <button className="icon-btn" onClick={toggleTheme} title={dark ? 'Light mode' : 'Dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={dark ? 'sun' : 'moon'} size={19} />
           </button>
-          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : '/moderation?status=reported')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
+          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : dash?.pending_posts ? '/moderation?status=pending' : dash?.reported_posts ? '/moderation?status=reported' : '/help-desk')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
             <Icon name="bell" size={19} />{waiting > 0 && <i className="dot-badge" />}
           </button>
           <div className="me-chip">

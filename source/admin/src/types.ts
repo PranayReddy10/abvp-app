@@ -42,6 +42,7 @@ export interface Dashboard {
   pending_by_unit: { org_unit: { id: number; name: string }; pending: number }[]
   recent_decisions: { action: string; actor: string | null; at: string }[]
   reported_posts?: number
+  pending_posts?: number
   open_help?: number
 }
 

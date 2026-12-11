@@ -260,9 +260,12 @@ class GuideTest extends TestCase
             ->assertCreated()->assertJsonPath('data.category_label', 'General question')->json('data.id');
 
         Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.open_help', 1);
         $this->postJson("/api/v1/help/{$id}/reply", ['body' => 'Bus 4 from Gate 2, every 20 minutes.'])->assertOk()
             ->assertJsonPath('data.replies.0.mine', true)
             ->assertJsonPath('data.status', 'in_progress');
+        // Still to do while in progress: the Help desk menu badge keeps counting it.
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.open_help', 1);
 
         Sanctum::actingAs($guest);
         $this->getJson("/api/v1/help/{$id}")->assertOk()

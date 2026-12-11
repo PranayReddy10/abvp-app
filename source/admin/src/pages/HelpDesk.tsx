@@ -197,6 +197,7 @@ function TicketView({ id, onClose, onChanged, onOpen }: { id: number; onClose: (
       setErr(null)
       await reload()
       onChanged()
+      window.dispatchEvent(new Event('abvp:queue-changed'))
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 
@@ -207,6 +208,7 @@ function TicketView({ id, onClose, onChanged, onOpen }: { id: number; onClose: (
       setErr(null)
       await reload()
       onChanged()
+      window.dispatchEvent(new Event('abvp:queue-changed'))
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 

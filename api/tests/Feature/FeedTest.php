@@ -332,8 +332,11 @@ class FeedTest extends TestCase
 
         Sanctum::actingAs($admin);
         $this->getJson('/api/v1/admin/moderation/settings')->assertJsonPath('data.pending', 1);
+        // The Community menu badge counts it too.
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.pending_posts', 1);
         $this->getJson('/api/v1/admin/moderation?status=pending')->assertJsonCount(1, 'data')->assertJsonPath('data.0.pending', true);
         $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'approve'])->assertJsonPath('data.hidden', false);
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.pending_posts', 0);
         $this->assertSame(1, AppNotification::where('user_id', $author->id)->where('type', 'post_approved')->count());
 
         Sanctum::actingAs($reader);
