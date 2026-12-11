@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
 import { Icon } from './ui'
+import { watermark } from '../watermark'
 
 /**
  * Full-screen photo viewer: swipe or drag left and right (or use the arrow keys and buttons) to
@@ -30,7 +31,8 @@ export default function Lightbox({ photos, start, title, onClose }: { photos: st
     try {
       const r = await fetch(url)
       if (!r.ok) throw new Error()
-      const blob = await r.blob()
+      // Saved copies carry www.abvpconnect.org in the corner.
+      const blob = await watermark(await r.blob())
       const ext = (blob.type.split('/')[1] || 'jpg').replace('jpeg', 'jpg')
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
