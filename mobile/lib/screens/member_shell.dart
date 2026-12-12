@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../widgets/announcement_banner.dart';
 import '../state/session.dart';
 import '../widgets/kit.dart';
 import 'feed_screen.dart';
@@ -20,10 +21,23 @@ class MemberShell extends StatefulWidget {
 
 class _MemberShellState extends State<MemberShell> {
   int _tab = 0;
+  final _banner = ValueNotifier(false);
+  // Back in the app: fetch the latest announcement banner.
+  late final _life = AppLifecycleListener(
+    onResume: () => widget.session.loadSiteStatus(),
+  );
+
+  @override
+  void dispose() {
+    _life.dispose();
+    _banner.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
     super.initState();
+    _life;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => maybeOpenGuide(context, widget.session),
     );
@@ -43,7 +57,23 @@ class _MemberShellState extends State<MemberShell> {
 
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: _tab, children: pages),
+      body: Column(
+        children: [
+          AnnouncementBanner(session: widget.session, visible: _banner),
+          Expanded(
+            child: ValueListenableBuilder<bool>(
+              valueListenable: _banner,
+              // The banner already sits below the status bar.
+              builder: (context, shown, child) => MediaQuery.removePadding(
+                context: context,
+                removeTop: shown,
+                child: child!,
+              ),
+              child: IndexedStack(index: _tab, children: pages),
+            ),
+          ),
+        ],
+      ),
       bottomNavigationBar: FloatingNavBar(
         index: _tab,
         onTap: (i) {

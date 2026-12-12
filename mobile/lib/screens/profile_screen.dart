@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'qr_screen.dart';
 import '../rate_app.dart';
 import '../api/api_client.dart';
 import '../state/session.dart';
@@ -191,6 +192,37 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: const Icon(Icons.edit_rounded),
             label: Text(t('Edit profile – photo, name, area and more')),
           ),
+          const SizedBox(height: 10),
+          // Like WhatsApp: my QR code, and a scanner for other members' codes.
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => MyQrScreen(session: widget.session),
+                    ),
+                  ),
+                  icon: const Icon(Icons.qr_code_2_rounded),
+                  label: Text(t('My QR code')),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => ScanQrScreen(session: widget.session),
+                    ),
+                  ),
+                  icon: const Icon(Icons.qr_code_scanner_rounded),
+                  label: Text(t('Scan')),
+                ),
+              ),
+            ],
+          ),
 
           const SizedBox(height: 20),
           if (_message != null) ...[
@@ -315,7 +347,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
               children: [
                 SwitchListTile(
-                  secondary: const Icon(Icons.circle, size: 14, color: AppColors.ok),
+                  secondary: const Icon(
+                    Icons.circle,
+                    size: 14,
+                    color: AppColors.ok,
+                  ),
                   title: Text(t('Show when I am active')),
                   subtitle: Text(
                     t('Others see "Active now" or when you were last active.'),
@@ -328,7 +364,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   secondary: const Icon(Icons.videocam_outlined),
                   title: Text(t('Allow video calls')),
                   subtitle: Text(
-                    t('Members see a video call button on your profile and can schedule a call with you.'),
+                    t(
+                      'Members see a video call button on your profile and can schedule a call with you.',
+                    ),
                   ),
                   value: p.allowCalls,
                   onChanged: (v) => _setPrivacy('allow_calls', v),

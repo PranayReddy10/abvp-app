@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+
+import 'links.dart';
+
 import 'package:flutter/rendering.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -40,6 +43,8 @@ Future<void> main() async {
   await Analytics.init(api);
   final session = Session(api)..start();
   runApp(AbvpConnectApp(session: session));
+  // abvpconnect.org profile, post and event links open in the app (like WhatsApp).
+  AbvpLinks.start(session);
 }
 
 class AbvpConnectApp extends StatelessWidget {

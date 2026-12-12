@@ -190,6 +190,9 @@ class Session extends ChangeNotifier {
   /// Play Store / App Store links from Admin → Settings → App links (for "Rate the app").
   Map<String, dynamic>? appLinks;
 
+  /// The admin's pinned message for the top of the home screen (Admin → Settings → Banner & status).
+  Map<String, dynamic>? announcement;
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -202,6 +205,8 @@ class Session extends ChangeNotifier {
       final site = await api.get('/site') as Map<String, dynamic>;
       siteStatus = (site['status'] as Map?)?.cast<String, dynamic>();
       appLinks = (site['apps'] as Map?)?.cast<String, dynamic>();
+      final a = (site['announcement'] as Map?)?.cast<String, dynamic>();
+      announcement = a != null && a['app'] != false ? a : null;
       notifyListeners();
     } catch (_) {
       // Offline: keep the app open.

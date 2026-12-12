@@ -19,6 +19,33 @@ const _phrases = <String, List<String>>{
   'Username': ['यूज़रनेम', 'యూజర్‌నేమ్'],
   'Use': ['इस्तेमाल करें', 'వాడండి'],
   'Preparing video…': ['वीडियो तैयार हो रहा है…', 'వీడియో సిద్ధమవుతోంది…'],
+  'My QR code': ['मेरा QR कोड', 'నా QR కోడ్'],
+  'Scan': ['स्कैन करें', 'స్కాన్ చేయండి'],
+  'Scan QR code': ['QR कोड स्कैन करें', 'QR కోడ్ స్కాన్ చేయండి'],
+  'Scan again': ['फिर से स्कैन करें', 'మళ్ళీ స్కాన్ చేయండి'],
+  'Open link': ['लिंक खोलें', 'లింక్ తెరవండి'],
+  'Torch': ['टॉर्च', 'టార్చ్'],
+  'Not an ABVP Connect code': [
+    'यह ABVP Connect कोड नहीं है',
+    'ఇది ABVP Connect కోడ్ కాదు',
+  ],
+  "Point the camera at a member's QR code": [
+    'कैमरा किसी सदस्य के QR कोड पर रखें',
+    'కెమెరాను సభ్యుడి QR కోడ్ వైపు చూపండి',
+  ],
+  'Allow camera access in Settings to scan QR codes.': [
+    'QR कोड स्कैन करने के लिए सेटिंग्स में कैमरा की अनुमति दें।',
+    'QR కోడ్‌లు స్కాన్ చేయడానికి సెట్టింగ్స్‌లో కెమెరా అనుమతి ఇవ్వండి.',
+  ],
+  'The camera could not start.': [
+    'कैमरा शुरू नहीं हो सका।',
+    'కెమెరా ప్రారంభం కాలేదు.',
+  ],
+  'Others can scan this with their phone camera or the ABVP Connect app to open your profile.':
+      [
+        'दूसरे लोग इसे फ़ोन के कैमरे या ABVP Connect ऐप से स्कैन करके आपकी प्रोफ़ाइल खोल सकते हैं।',
+        'ఇతరులు దీన్ని ఫోన్ కెమెరా లేదా ABVP Connect యాప్‌తో స్కాన్ చేసి మీ ప్రొఫైల్ తెరవవచ్చు.',
+      ],
   'Confirm your mobile number to finish creating your account.': [
     'खाता बनाना पूरा करने के लिए अपना मोबाइल नंबर पुष्टि करें।',
     'ఖాతా సృష్టించడం పూర్తి చేయడానికి మీ మొబైల్ నంబర్‌ను నిర్ధారించండి.',
