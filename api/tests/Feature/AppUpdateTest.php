@@ -50,6 +50,22 @@ class AppUpdateTest extends TestCase
             ->assertJsonPath('data.message', 'New help desk and campus map.');
     }
 
+    public function test_allow_not_now_is_on_by_default_and_can_be_switched_off(): void
+    {
+        $this->getJson('/api/v1/app/version')->assertJsonPath('data.allow_skip', true);
+
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/app-update', ['min_android' => '1.1.5', 'allow_skip' => false])->assertOk();
+        $this->getJson('/api/v1/app/version')->assertJsonPath('data.allow_skip', false);
+
+        // Saving without the switch keeps the choice.
+        $this->putJson('/api/v1/admin/app-update', ['min_android' => '1.1.6'])->assertOk();
+        $this->getJson('/api/v1/app/version')->assertJsonPath('data.allow_skip', false);
+
+        $this->putJson('/api/v1/admin/app-update', ['allow_skip' => true])->assertOk();
+        $this->getJson('/api/v1/app/version')->assertJsonPath('data.allow_skip', true);
+    }
+
     public function test_bad_versions_are_refused(): void
     {
         Sanctum::actingAs($this->admin());

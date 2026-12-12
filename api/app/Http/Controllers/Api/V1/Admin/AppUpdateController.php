@@ -32,6 +32,8 @@ class AppUpdateController extends Controller
             'android' => $one('android'),
             'ios' => $one('ios'),
             'message' => $s['app.update_message'] ?? null,
+            // "Not now" on the Update required screen. On unless the admin switched it off.
+            'allow_skip' => ($s['app.allow_skip'] ?? '1') !== '0',
         ];
     }
 
@@ -55,6 +57,7 @@ class AppUpdateController extends Controller
             'min_android' => $v, 'latest_android' => $v,
             'min_ios' => $v, 'latest_ios' => $v,
             'message' => ['nullable', 'string', 'max:300'],
+            'allow_skip' => ['sometimes', 'boolean'],
         ], ['*.regex' => 'Write the version like 1.2.0 – the "Version" in Play Console or App Store Connect.']);
 
         foreach (['android', 'ios'] as $os) {
@@ -71,6 +74,7 @@ class AppUpdateController extends Controller
             'app.min_ios' => ($data['min_ios'] ?? null) ?: null,
             'app.latest_ios' => ($data['latest_ios'] ?? null) ?: null,
             'app.update_message' => trim((string) ($data['message'] ?? '')) ?: null,
+            'app.allow_skip' => array_key_exists('allow_skip', $data) ? ($data['allow_skip'] ? '1' : '0') : (Setting::value('app.allow_skip') ?? '1'),
         ], $request->user()->id);
 
         return $this->ok(self::current());
