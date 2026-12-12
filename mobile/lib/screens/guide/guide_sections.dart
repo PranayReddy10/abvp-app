@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
@@ -185,94 +186,99 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         child: CustomScrollView(
           slivers: [
             SliverToBoxAdapter(
-              child: Container(
-                height: 190 + top,
-                decoration: BoxDecoration(
-                  gradient: k.gradient,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(34),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    const Positioned.fill(child: FloatingOrbs()),
-                    Positioned(
-                      left: 16,
-                      top: top + 10,
-                      child: CircleIconButton(
-                        icon: Icons.arrow_back,
-                        tooltip: t('Back'),
-                        onTap: () => Navigator.pop(context),
-                      ),
+              child: AnnotatedRegion<SystemUiOverlayStyle>(
+                value: lightStatusBar,
+                child: Container(
+                  height: 190 + top,
+                  decoration: BoxDecoration(
+                    gradient: k.gradient,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(34),
                     ),
-                    Positioned(
-                      right: 20,
-                      bottom: 22,
-                      child: Hero(
-                        tag: 'guide-${widget.kind}',
-                        child: Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(26),
-                          ),
-                          child: Icon(k.icon, color: Colors.white, size: 40),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FloatingOrbs()),
+                      Positioned(
+                        left: 16,
+                        top: top + 10,
+                        child: CircleIconButton(
+                          icon: Icons.arrow_back,
+                          tooltip: t('Back'),
+                          onTap: () => Navigator.pop(context),
                         ),
                       ),
-                    ),
-                    Positioned(
-                      left: 22,
-                      right: 110,
-                      bottom: 24,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            appLang.value == 'en' ? widget.hindi : widget.title,
-                            style: const TextStyle(
-                              fontFamily: 'Anek',
-                              color: Colors.white70,
-                              fontSize: 18,
-                              fontWeight: FontWeight.w600,
+                      Positioned(
+                        right: 20,
+                        bottom: 22,
+                        child: Hero(
+                          tag: 'guide-${widget.kind}',
+                          child: Container(
+                            width: 76,
+                            height: 76,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(26),
                             ),
+                            child: Icon(k.icon, color: Colors.white, size: 40),
                           ),
-                          Text(
-                            widget.region ?? tr('kind.${widget.kind}'),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              fontFamily: 'Anek',
-                              color: Colors.white,
-                              fontSize: 30,
-                              fontWeight: FontWeight.w800,
-                              height: 1.05,
-                            ),
-                          ),
-                          if (count != null)
-                            Text(
-                              widget.kind == 'stay' && widget.region == null
-                                  ? tr('sec.prantsPlaces', {
-                                      'p': _regions.length,
-                                      'n': count,
-                                    })
-                                  : tr(
-                                      widget.kind == 'gallery'
-                                          ? (count == 1
-                                                ? 'sec.album'
-                                                : 'sec.albums')
-                                          : widget.kind == 'session'
-                                          ? 'sec.sessions'
-                                          : 'sec.places',
-                                      {'n': count},
-                                    ),
-                              style: const TextStyle(color: Colors.white70),
-                            ),
-                        ],
+                        ),
                       ),
-                    ),
-                  ],
+                      Positioned(
+                        left: 22,
+                        right: 110,
+                        bottom: 24,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              appLang.value == 'en'
+                                  ? widget.hindi
+                                  : widget.title,
+                              style: const TextStyle(
+                                fontFamily: 'Anek',
+                                color: Colors.white70,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            Text(
+                              widget.region ?? tr('kind.${widget.kind}'),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Anek',
+                                color: Colors.white,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
+                                height: 1.05,
+                              ),
+                            ),
+                            if (count != null)
+                              Text(
+                                widget.kind == 'stay' && widget.region == null
+                                    ? tr('sec.prantsPlaces', {
+                                        'p': _regions.length,
+                                        'n': count,
+                                      })
+                                    : tr(
+                                        widget.kind == 'gallery'
+                                            ? (count == 1
+                                                  ? 'sec.album'
+                                                  : 'sec.albums')
+                                            : widget.kind == 'session'
+                                            ? 'sec.sessions'
+                                            : 'sec.places',
+                                        {'n': count},
+                                      ),
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -2114,6 +2120,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
       body: CustomScrollView(
         slivers: [
           SliverAppBar(
+            systemOverlayStyle: lightStatusBar,
             pinned: true,
             stretch: true,
             expandedHeight: photos.isEmpty ? 230 : 320,

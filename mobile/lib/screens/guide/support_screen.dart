@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/api_client.dart';
 import '../../l10n.dart';
@@ -104,69 +105,76 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
             child: ListView(
               padding: EdgeInsets.zero,
               children: [
-                Container(
-                  height: 170 + top,
-                  decoration: BoxDecoration(
-                    gradient: k.gradient,
-                    borderRadius: const BorderRadius.vertical(
-                      bottom: Radius.circular(34),
-                    ),
-                  ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Stack(
-                    children: [
-                      const Positioned.fill(child: FloatingOrbs()),
-                      Positioned(
-                        left: 16,
-                        top: top + 10,
-                        child: CircleIconButton(
-                          icon: Icons.arrow_back,
-                          tooltip: t('Back'),
-                          onTap: () => Navigator.pop(context),
-                        ),
+                AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: lightStatusBar,
+                  child: Container(
+                    height: 170 + top,
+                    decoration: BoxDecoration(
+                      gradient: k.gradient,
+                      borderRadius: const BorderRadius.vertical(
+                        bottom: Radius.circular(34),
                       ),
-                      Positioned(
-                        right: 20,
-                        bottom: 22,
-                        child: Hero(
-                          tag: 'guide-support',
-                          child: Container(
-                            width: 70,
-                            height: 70,
-                            decoration: BoxDecoration(
-                              color: Colors.white24,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            child: Icon(k.icon, color: Colors.white, size: 36),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      children: [
+                        const Positioned.fill(child: FloatingOrbs()),
+                        Positioned(
+                          left: 16,
+                          top: top + 10,
+                          child: CircleIconButton(
+                            icon: Icons.arrow_back,
+                            tooltip: t('Back'),
+                            onTap: () => Navigator.pop(context),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        left: 22,
-                        right: 110,
-                        bottom: 24,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              widget.eventTitle,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(color: Colors.white70),
-                            ),
-                            Text(
-                              tr('kind.support'),
-                              style: const TextStyle(
-                                fontFamily: 'Anek',
+                        Positioned(
+                          right: 20,
+                          bottom: 22,
+                          child: Hero(
+                            tag: 'guide-support',
+                            child: Container(
+                              width: 70,
+                              height: 70,
+                              decoration: BoxDecoration(
+                                color: Colors.white24,
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              child: Icon(
+                                k.icon,
                                 color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
+                                size: 36,
                               ),
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    ],
+                        Positioned(
+                          left: 22,
+                          right: 110,
+                          bottom: 24,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                widget.eventTitle,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(color: Colors.white70),
+                              ),
+                              Text(
+                                tr('kind.support'),
+                                style: const TextStyle(
+                                  fontFamily: 'Anek',
+                                  color: Colors.white,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
                 Padding(

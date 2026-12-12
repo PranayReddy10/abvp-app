@@ -86,7 +86,11 @@ void main() {
     final api = ApiClient(
       client: MockClient(
         (_) async => http.Response(
-          jsonEncode({'success': true, 'data': items, 'meta': <String, dynamic>{}}),
+          jsonEncode({
+            'success': true,
+            'data': items,
+            'meta': <String, dynamic>{},
+          }),
           200,
         ),
       ),
@@ -113,6 +117,8 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.text('Inaugural session'), findsOneWidget);
     expect(find.textContaining('2 sessions'), findsOneWidget);
+    // White time and battery over the coloured header.
+    expect(SystemChrome.latestStyle?.statusBarIconBrightness, Brightness.light);
     if (shot != null) {
       await tester.runAsync(() async {
         final b =

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'links.dart';
 
@@ -66,7 +67,10 @@ class AbvpConnectApp extends StatelessWidget {
         scaffoldMessengerKey: messengerKey,
         navigatorObservers: [KeyboardCloser()],
         // Tapping anywhere outside a text field closes the keyboard.
-        builder: (context, child) => TapOutsideCloser(child: child!),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: darkStatusBar,
+          child: TapOutsideCloser(child: child!),
+        ),
         locale: Locale(lang),
         supportedLocales: [for (final l in appLanguages) Locale(l.code)],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,

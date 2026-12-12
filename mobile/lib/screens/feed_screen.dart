@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 import '../l10n.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:share_plus/share_plus.dart';
 import 'package:image_picker/image_picker.dart';
@@ -1191,35 +1192,38 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black,
-    body: SafeArea(
-      child: Stack(
-        children: [
-          Center(child: YoutubePlayer(controller: _c)),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: CircleIconButton(
-              icon: Icons.close,
-              tooltip: t('Close'),
-              dark: true,
-              onTap: () => Navigator.pop(context),
-            ),
-          ),
-          Positioned(
-            right: 12,
-            top: 12,
-            child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: Colors.white70),
-              onPressed: () => launchUrl(
-                Uri.parse(widget.url),
-                mode: LaunchMode.externalApplication,
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: lightStatusBar,
+    child: Scaffold(
+      backgroundColor: Colors.black,
+      body: SafeArea(
+        child: Stack(
+          children: [
+            Center(child: YoutubePlayer(controller: _c)),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: CircleIconButton(
+                icon: Icons.close,
+                tooltip: t('Close'),
+                dark: true,
+                onTap: () => Navigator.pop(context),
               ),
-              icon: const Icon(Icons.open_in_new_rounded, size: 18),
-              label: const Text('YouTube'),
             ),
-          ),
-        ],
+            Positioned(
+              right: 12,
+              top: 12,
+              child: TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                onPressed: () => launchUrl(
+                  Uri.parse(widget.url),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                label: const Text('YouTube'),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );
@@ -1268,104 +1272,107 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
   @override
   Widget build(BuildContext context) {
     final v = _c.value;
-    return Scaffold(
-      backgroundColor: Colors.black,
-      body: SafeArea(
-        child: Stack(
-          children: [
-            Center(
-              child: _failed
-                  ? Padding(
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            t('This video could not be played here.'),
-                            style: const TextStyle(color: Colors.white),
-                            textAlign: TextAlign.center,
-                          ),
-                          const SizedBox(height: 12),
-                          FilledButton(
-                            onPressed: () => launchUrl(
-                              Uri.parse(widget.url),
-                              mode: LaunchMode.externalApplication,
-                            ),
-                            child: Text(t('Open in browser')),
-                          ),
-                        ],
-                      ),
-                    )
-                  : !v.isInitialized
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : GestureDetector(
-                      onTap: () => v.isPlaying ? _c.pause() : _c.play(),
-                      child: AspectRatio(
-                        aspectRatio: v.aspectRatio,
-                        child: Stack(
-                          alignment: Alignment.center,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: lightStatusBar,
+      child: Scaffold(
+        backgroundColor: Colors.black,
+        body: SafeArea(
+          child: Stack(
+            children: [
+              Center(
+                child: _failed
+                    ? Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            VideoPlayer(_c),
-                            if (!v.isPlaying)
-                              Container(
-                                width: 64,
-                                height: 64,
-                                decoration: const BoxDecoration(
-                                  color: Colors.white,
-                                  shape: BoxShape.circle,
-                                ),
-                                child: const Icon(
-                                  Icons.play_arrow_rounded,
-                                  size: 40,
-                                  color: Colors.black,
-                                ),
+                            Text(
+                              t('This video could not be played here.'),
+                              style: const TextStyle(color: Colors.white),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 12),
+                            FilledButton(
+                              onPressed: () => launchUrl(
+                                Uri.parse(widget.url),
+                                mode: LaunchMode.externalApplication,
                               ),
+                              child: Text(t('Open in browser')),
+                            ),
                           ],
                         ),
-                      ),
-                    ),
-            ),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: CircleIconButton(
-                icon: Icons.close,
-                tooltip: t('Close'),
-                dark: true,
-                onTap: () => Navigator.pop(context),
-              ),
-            ),
-            if (v.isInitialized)
-              Positioned(
-                left: 16,
-                right: 16,
-                bottom: 16,
-                child: Row(
-                  children: [
-                    Text(
-                      _time(v.position),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: VideoProgressIndicator(
-                        _c,
-                        allowScrubbing: true,
-                        colors: const VideoProgressColors(
-                          playedColor: AppColors.saffron,
-                          bufferedColor: Colors.white38,
-                          backgroundColor: Colors.white12,
+                      )
+                    : !v.isInitialized
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : GestureDetector(
+                        onTap: () => v.isPlaying ? _c.pause() : _c.play(),
+                        child: AspectRatio(
+                          aspectRatio: v.aspectRatio,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              VideoPlayer(_c),
+                              if (!v.isPlaying)
+                                Container(
+                                  width: 64,
+                                  height: 64,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.play_arrow_rounded,
+                                    size: 40,
+                                    color: Colors.black,
+                                  ),
+                                ),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      _time(v.duration),
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: CircleIconButton(
+                  icon: Icons.close,
+                  tooltip: t('Close'),
+                  dark: true,
+                  onTap: () => Navigator.pop(context),
                 ),
               ),
-          ],
+              if (v.isInitialized)
+                Positioned(
+                  left: 16,
+                  right: 16,
+                  bottom: 16,
+                  child: Row(
+                    children: [
+                      Text(
+                        _time(v.position),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: VideoProgressIndicator(
+                          _c,
+                          allowScrubbing: true,
+                          colors: const VideoProgressColors(
+                            playedColor: AppColors.saffron,
+                            bufferedColor: Colors.white38,
+                            backgroundColor: Colors.white12,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        _time(v.duration),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -1603,28 +1610,31 @@ class _PhotoViewer extends StatelessWidget {
   final int index;
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    backgroundColor: Colors.black.withValues(alpha: 0.94),
-    body: Stack(
-      children: [
-        PageView.builder(
-          controller: PageController(initialPage: index),
-          itemCount: urls.length,
-          itemBuilder: (_, i) =>
-              InteractiveViewer(child: Center(child: Image.network(urls[i]))),
-        ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: CircleIconButton(
-              icon: Icons.close,
-              tooltip: t('Close'),
-              dark: true,
-              onTap: () => Navigator.pop(context),
+  Widget build(BuildContext context) => AnnotatedRegion<SystemUiOverlayStyle>(
+    value: lightStatusBar,
+    child: Scaffold(
+      backgroundColor: Colors.black.withValues(alpha: 0.94),
+      body: Stack(
+        children: [
+          PageView.builder(
+            controller: PageController(initialPage: index),
+            itemCount: urls.length,
+            itemBuilder: (_, i) =>
+                InteractiveViewer(child: Center(child: Image.network(urls[i]))),
+          ),
+          SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: CircleIconButton(
+                icon: Icons.close,
+                tooltip: t('Close'),
+                dark: true,
+                onTap: () => Navigator.pop(context),
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 }
@@ -3526,86 +3536,91 @@ class _FollowListScreenState extends State<FollowListScreen> {
       backgroundColor: AppColors.ground,
       body: Column(
         children: [
-          Container(
-            padding: EdgeInsets.fromLTRB(12, top + 8, 16, 16),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  Color(0xFFF59A4C),
-                  AppColors.saffron,
-                  Color(0xFFB8430A),
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+          AnnotatedRegion<SystemUiOverlayStyle>(
+            value: lightStatusBar,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(12, top + 8, 16, 16),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Color(0xFFF59A4C),
+                    AppColors.saffron,
+                    Color(0xFFB8430A),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(28),
+                ),
               ),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      tooltip: t('Back'),
-                      color: Colors.white,
-                      icon: const Icon(Icons.arrow_back_rounded),
-                      onPressed: () => Navigator.pop(context),
-                    ),
-                    Expanded(
-                      child: Text(
-                        who,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontFamily: 'Anek',
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: t('Back'),
+                        color: Colors.white,
+                        icon: const Icon(Icons.arrow_back_rounded),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                      Expanded(
+                        child: Text(
+                          who,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: 'Anek',
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(4),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: [
-                      tab('followers', t('Followers')),
-                      const SizedBox(width: 4),
-                      tab('following', t('Following')),
                     ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _q,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    hintText: t('Search by name, member ID or place'),
-                    prefixIcon: const Icon(Icons.search_rounded),
-                    suffixIcon: _q.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: t('Clear'),
-                            icon: const Icon(Icons.close_rounded),
-                            onPressed: _q.clear,
-                          ),
-                    filled: true,
-                    fillColor: Colors.white,
-                    isDense: true,
-                    contentPadding: const EdgeInsets.symmetric(vertical: 12),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide.none,
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Row(
+                      children: [
+                        tab('followers', t('Followers')),
+                        const SizedBox(width: 4),
+                        tab('following', t('Following')),
+                      ],
                     ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _q,
+                    textInputAction: TextInputAction.search,
+                    decoration: InputDecoration(
+                      hintText: t('Search by name, member ID or place'),
+                      prefixIcon: const Icon(Icons.search_rounded),
+                      suffixIcon: _q.text.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: t('Clear'),
+                              icon: const Icon(Icons.close_rounded),
+                              onPressed: _q.clear,
+                            ),
+                      filled: true,
+                      fillColor: Colors.white,
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(vertical: 12),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(16),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
           Expanded(child: body),

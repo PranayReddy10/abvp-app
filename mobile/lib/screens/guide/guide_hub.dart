@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../api/api_client.dart';
 import '../../l10n.dart';
@@ -340,202 +341,206 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
         SliverToBoxAdapter(
           child: Column(
             children: [
-              Container(
-                height: 330 + top,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [
-                      AppColors.saffron,
-                      AppColors.saffronDeep,
-                      AppColors.ink,
-                    ],
-                    stops: [0, 0.42, 1],
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: lightStatusBar,
+                child: Container(
+                  height: 330 + top,
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        AppColors.saffron,
+                        AppColors.saffronDeep,
+                        AppColors.ink,
+                      ],
+                      stops: [0, 0.42, 1],
+                    ),
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(36),
+                    ),
                   ),
-                  borderRadius: BorderRadius.vertical(
-                    bottom: Radius.circular(36),
-                  ),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: Stack(
-                  children: [
-                    if (event['cover_url'] != null)
-                      Positioned.fill(
-                        child: Opacity(
-                          opacity: 0.22,
-                          child: Image.network(
-                            event['cover_url'] as String,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      if (event['cover_url'] != null)
+                        Positioned.fill(
+                          child: Opacity(
+                            opacity: 0.22,
+                            child: Image.network(
+                              event['cover_url'] as String,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) =>
+                                  const SizedBox.shrink(),
+                            ),
                           ),
                         ),
-                      ),
-                    const Positioned.fill(child: FloatingOrbs()),
-                    Positioned(
-                      left: 16,
-                      right: 16,
-                      top: top + 10,
-                      child: Row(
-                        children: [
-                          if (!widget.landing)
-                            CircleIconButton(
-                              icon: Icons.arrow_back,
-                              tooltip: t('Back'),
-                              onTap: () => Navigator.pop(context),
-                            )
-                          else
-                            Pressable(
-                              onTap: () => Navigator.pop(context),
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 16,
-                                  vertical: 10,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.18),
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  tr('guide.skip'),
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          const Spacer(),
-                          LanguageButton(
-                            light: true,
-                            save: (c) =>
-                                widget.session.api.writeCache('lang', c),
-                          ),
-                          const SizedBox(width: 8),
-                          if (helpline != null)
-                            Tooltip(
-                              message: '${tr('guide.helpline')} $helpline',
-                              child: Pressable(
-                                onTap: () => _openSection(support),
+                      const Positioned.fill(child: FloatingOrbs()),
+                      Positioned(
+                        left: 16,
+                        right: 16,
+                        top: top + 10,
+                        child: Row(
+                          children: [
+                            if (!widget.landing)
+                              CircleIconButton(
+                                icon: Icons.arrow_back,
+                                tooltip: t('Back'),
+                                onTap: () => Navigator.pop(context),
+                              )
+                            else
+                              Pressable(
+                                onTap: () => Navigator.pop(context),
                                 child: Container(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    12,
-                                    10,
-                                    16,
-                                    10,
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
+                                    vertical: 10,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: Colors.white.withValues(alpha: 0.18),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
-                                  child: Row(
-                                    children: [
-                                      Icon(
-                                        Icons.headset_mic_rounded,
-                                        size: 18,
-                                        color: AppColors.saffronInk,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        tr('guide.helpline'),
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.ink,
-                                        ),
-                                      ),
-                                    ],
+                                  child: Text(
+                                    tr('guide.skip'),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w700,
+                                    ),
                                   ),
                                 ),
                               ),
+                            const Spacer(),
+                            LanguageButton(
+                              light: true,
+                              save: (c) =>
+                                  widget.session.api.writeCache('lang', c),
                             ),
-                        ],
-                      ),
-                    ),
-                    Positioned(
-                      left: 22,
-                      right: 22,
-                      bottom: 64,
-                      child: FadeSlideIn(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
-                              decoration: BoxDecoration(
-                                color: Colors.white.withValues(alpha: 0.16),
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  if (live)
-                                    const PulseDot(
-                                      color: Color(0xFF4ADE80),
-                                      size: 8,
-                                    )
-                                  else
-                                    const SizedBox(width: 6),
-                                  Text(
-                                    whenText,
-                                    style: const TextStyle(
+                            const SizedBox(width: 8),
+                            if (helpline != null)
+                              Tooltip(
+                                message: '${tr('guide.helpline')} $helpline',
+                                child: Pressable(
+                                  onTap: () => _openSection(support),
+                                  child: Container(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      12,
+                                      10,
+                                      16,
+                                      10,
+                                    ),
+                                    decoration: BoxDecoration(
                                       color: Colors.white,
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 13,
+                                      borderRadius: BorderRadius.circular(999),
+                                    ),
+                                    child: Row(
+                                      children: [
+                                        Icon(
+                                          Icons.headset_mic_rounded,
+                                          size: 18,
+                                          color: AppColors.saffronInk,
+                                        ),
+                                        SizedBox(width: 6),
+                                        Text(
+                                          tr('guide.helpline'),
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            color: AppColors.ink,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 22,
+                        right: 22,
+                        bottom: 64,
+                        child: FadeSlideIn(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+                                decoration: BoxDecoration(
+                                  color: Colors.white.withValues(alpha: 0.16),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (live)
+                                      const PulseDot(
+                                        color: Color(0xFF4ADE80),
+                                        size: 8,
+                                      )
+                                    else
+                                      const SizedBox(width: 6),
+                                    Text(
+                                      whenText,
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                appLang.value == 'hi'
+                                    ? tr('guide.title')
+                                    : '${tr('guide.title')} · अधिवेशन मार्गदर्शिका',
+                                style: TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                event['title'] as String,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Anek',
+                                  color: Colors.white,
+                                  fontSize: 30,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.05,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  const Icon(
+                                    Icons.place_rounded,
+                                    color: Colors.white70,
+                                    size: 16,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Expanded(
+                                    child: Text(
+                                      event['venue'] as String,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                        color: Colors.white70,
+                                      ),
                                     ),
                                   ),
                                 ],
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Text(
-                              appLang.value == 'hi'
-                                  ? tr('guide.title')
-                                  : '${tr('guide.title')} · अधिवेशन मार्गदर्शिका',
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              event['title'] as String,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontFamily: 'Anek',
-                                color: Colors.white,
-                                fontSize: 30,
-                                fontWeight: FontWeight.w800,
-                                height: 1.05,
-                              ),
-                            ),
-                            const SizedBox(height: 6),
-                            Row(
-                              children: [
-                                const Icon(
-                                  Icons.place_rounded,
-                                  color: Colors.white70,
-                                  size: 16,
-                                ),
-                                const SizedBox(width: 4),
-                                Expanded(
-                                  child: Text(
-                                    event['venue'] as String,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
               Transform.translate(

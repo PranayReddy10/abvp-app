@@ -226,68 +226,71 @@ class _SignInScreenState extends State<SignInScreen>
         padding: EdgeInsets.zero,
         children: [
           // Brand band: saffron into ink, with the torch.
-          Container(
-            padding: EdgeInsets.fromLTRB(24, top + 36, 24, 44),
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  AppColors.saffron,
-                  AppColors.saffronDeep,
-                  AppColors.ink,
-                ],
-                stops: [0, 0.35, 1],
+          AnnotatedRegion<SystemUiOverlayStyle>(
+            value: lightStatusBar,
+            child: Container(
+              padding: EdgeInsets.fromLTRB(24, top + 36, 24, 44),
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.saffron,
+                    AppColors.saffronDeep,
+                    AppColors.ink,
+                  ],
+                  stops: [0, 0.35, 1],
+                ),
               ),
-            ),
-            child: FadeSlideIn(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      // The ABVP emblem in a soft white ring.
-                      Container(
-                        width: 64,
-                        height: 64,
-                        padding: const EdgeInsets.all(3),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(
-                              color: Colors.black.withValues(alpha: 0.18),
-                              blurRadius: 14,
-                              offset: const Offset(0, 6),
-                            ),
-                          ],
+              child: FadeSlideIn(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        // The ABVP emblem in a soft white ring.
+                        Container(
+                          width: 64,
+                          height: 64,
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.18),
+                                blurRadius: 14,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Image.asset('assets/brand/emblem.png'),
                         ),
-                        child: Image.asset('assets/brand/emblem.png'),
-                      ),
-                      const Spacer(),
-                      LanguageButton(
-                        light: true,
-                        save: (c) => widget.session.api.writeCache('lang', c),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 22),
-                  const Text(
-                    'ABVP Connect',
-                    style: TextStyle(
-                      fontFamily: 'Anek',
-                      color: Colors.white,
-                      fontSize: 34,
-                      fontWeight: FontWeight.w800,
-                      height: 1,
+                        const Spacer(),
+                        LanguageButton(
+                          light: true,
+                          save: (c) => widget.session.api.writeCache('lang', c),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(height: 6),
-                  const Text(
-                    'एक सदस्य · एक पहचान · हर कार्यक्रम',
-                    style: TextStyle(color: Colors.white70, fontSize: 15),
-                  ),
-                ],
+                    const SizedBox(height: 22),
+                    const Text(
+                      'ABVP Connect',
+                      style: TextStyle(
+                        fontFamily: 'Anek',
+                        color: Colors.white,
+                        fontSize: 34,
+                        fontWeight: FontWeight.w800,
+                        height: 1,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'एक सदस्य · एक पहचान · हर कार्यक्रम',
+                      style: TextStyle(color: Colors.white70, fontSize: 15),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

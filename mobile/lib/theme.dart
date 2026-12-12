@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 /// Saffron marks the one thing to do on each screen; ink carries the rest.
 class AppColors {
@@ -268,3 +269,17 @@ ThemeData buildTheme() {
     ),
   );
 }
+
+/// Status bar (time, battery) in dark icons: for light screens.
+const darkStatusBar = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark, // Android
+  statusBarBrightness: Brightness.light, // iPhone
+);
+
+/// Status bar in white icons: over coloured headers and photos.
+const lightStatusBar = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.light,
+  statusBarBrightness: Brightness.dark,
+);
