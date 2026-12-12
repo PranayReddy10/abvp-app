@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion'
 import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { nameOf, useAuth } from '../auth'
-import { useConference } from '../components/Layout'
+import { LangPicker, useConference } from '../components/Layout'
 import { MySeva } from './Team'
 import MyVehicles from '../components/MyVehicles'
 import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
@@ -136,7 +136,12 @@ export default function Me() {
       </div>
       <Link to="/me/edit" className="btn primary" style={{ marginTop: 20, marginRight: 10 }}><Icon name="edit" size={18} /> Edit profile</Link>
       <Link to="/me/blocked" className="btn" style={{ marginTop: 20, marginRight: 10 }}><Icon name="close" size={18} /> Blocked members</Link>
-      <button className="btn" style={{ marginTop: 20 }} onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>
+        <span className="muted" style={{ fontWeight: 600 }}>Language</span>
+        <LangPicker light={false} />
+        <div className="grow" />
+        <button className="btn" onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
+      </div>
 
     </div>
   )

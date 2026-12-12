@@ -149,7 +149,7 @@ export default function Person() {
               {!signedIn && <Link className="btn sm primary" to={loginLink}>Follow</Link>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={telHref(p.mobile)} aria-label={`Call ${p.full_name}`}><Icon name="phone" size={16} /></a>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={waHref(p.mobile)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Icon name="chat" size={16} /></a>}
-              <button className="btn sm" onClick={() => setQr(true)} aria-label="QR code" title="QR code"><span aria-hidden style={{ fontSize: 15 }}>▦</span></button>
+              <button className="btn sm" onClick={() => setQr(true)} aria-label="QR code" title="My QR code"><Icon name="qr" size={18} /></button>
               <button className="btn sm" onClick={shareProfile} aria-label="Share profile"><Icon name="send" size={16} /></button>
               {signedIn && !isMe && (
                 <div style={{ position: 'relative' }}>

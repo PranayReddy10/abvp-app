@@ -61,9 +61,11 @@ function Nav() {
           {me && <NavLink to="/me">Home</NavLink>}
           {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
+          {me && <button type="button" className="only-sm nav-signout" onClick={signOut}>Sign out</button>}
         </nav>
         <div className="grow" />
-        <LangPicker light={dark && !solid && !form} />
+        {/* Signed in: the top bar stays light – language and sign out live on Home and in the menu. */}
+        {!me && <LangPicker light={dark && !solid && !form} />}
         <Link to="/search" className="icon-btn" aria-label="Search" title="Search" style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="search" size={18} /></Link>
         {me ? (
           <>
@@ -72,7 +74,6 @@ function Nav() {
               <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={28} /> {nameOf(me).split(' ')[0] || 'Me'}
             </Link>
             {me.profile?.member_id && <Link to={profilePath(me.profile)} className="only-sm me-avatar" aria-label="My profile" title="My profile"><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={36} /></Link>}
-            <button className="icon-btn" onClick={signOut} title="Sign out" aria-label="Sign out"><Icon name="logout" size={18} /></button>
           </>
         ) : (
           <>
@@ -201,7 +202,7 @@ export function GoogleButton({ onNew }: { onNew: (d: { link_token: string; email
 }
 
 /** English / हिंदी / తెలుగు – remembered on this device. */
-function LangPicker({ light }: { light: boolean }) {
+export function LangPicker({ light }: { light: boolean }) {
   const lang = useLang()
   return (
     <label className={`lang-pick ${light ? 'light' : ''}`} translate="no" title="Language · भाषा · భాష">

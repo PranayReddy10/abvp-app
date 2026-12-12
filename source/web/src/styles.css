@@ -998,3 +998,4 @@ body { padding-top: var(--ann-h, 0px) }
 .campus-place-chip.more { color: var(--saffron) }
 .campus-outside { display: block; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: 11px; margin: 10px 4px 2px }
 @media (max-width: 760px) { .campus-big { grid-template-columns: 1fr } .campus-big-img { min-height: 0; aspect-ratio: 16 / 9 } }
+.nav-signout { border: 0; background: none; font: inherit; color: var(--danger, #C62828); font-weight: 700; padding: 10px 14px; text-align: left; cursor: pointer }

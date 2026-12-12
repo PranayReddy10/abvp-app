@@ -116,7 +116,6 @@ export function GuideHub() {
             {lead?.phone ? <a className="call" href={telHref(lead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${lead.name}`}><Icon name="phone" size={18} /></a> : <Icon name="arrow" />}
           </div>
         </Reveal>
-        {hub.campus_map && <Reveal i={1}><div style={{ marginTop: 22 }}><CampusMapCard eventId={id} map={hub.campus_map} /></div></Reveal>}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
