@@ -1508,4 +1508,5 @@ const _phrases = <String, List<String>>{
     'Play Store या App Store खोलें और ABVP Connect अपडेट करें।',
     'Play Store లేదా App Store తెరిచి ABVP Connect అప్‌డేట్ చేయండి.',
   ],
+  'Not now': ['अभी नहीं', 'ఇప్పుడు కాదు'],
 };

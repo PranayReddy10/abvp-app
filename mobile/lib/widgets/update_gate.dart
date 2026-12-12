@@ -56,6 +56,9 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   String? _forceUrl;
   String? _message;
   bool _forced = false;
+
+  /// "Not now" on the Update required screen: let them in until the app is opened again.
+  bool _skippedForce = false;
   bool _prompting = false;
 
   String? get _os {
@@ -99,7 +102,10 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
       final latest = (p['latest'] ?? '').toString();
       final url = (p['url'] ?? '').toString();
       final message = (data['message'] ?? '').toString().trim();
-      final forced = min.isNotEmpty && compareVersions(_version!, min) < 0;
+      final forced =
+          !_skippedForce &&
+          min.isNotEmpty &&
+          compareVersions(_version!, min) < 0;
       setState(() {
         _forced = forced;
         _forceUrl = url.isEmpty ? null : url;
@@ -163,16 +169,26 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     if (!_forced) return widget.child;
-    return ForceUpdateScreen(url: _forceUrl, message: _message);
+    return ForceUpdateScreen(
+      url: _forceUrl,
+      message: _message,
+      onCancel: () => setState(() {
+        _skippedForce = true;
+        _forced = false;
+      }),
+    );
   }
 }
 
 /// Covers the whole app until the person installs the new version.
 class ForceUpdateScreen extends StatelessWidget {
-  const ForceUpdateScreen({super.key, this.url, this.message});
+  const ForceUpdateScreen({super.key, this.url, this.message, this.onCancel});
 
   final String? url;
   final String? message;
+
+  /// Closes the screen for now; it comes back the next time the app is opened.
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -236,6 +252,16 @@ class ForceUpdateScreen extends StatelessWidget {
                       textAlign: TextAlign.center,
                       style: const TextStyle(color: AppColors.inkSoft),
                     ),
+                  if (onCancel != null) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: onCancel,
+                        child: Text(t('Not now')),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

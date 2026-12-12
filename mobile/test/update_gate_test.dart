@@ -66,6 +66,11 @@ void main() {
     expect(find.text('HOME'), findsNothing);
     expect(find.text('Update required'), findsOneWidget);
     expect(find.text('Update now'), findsOneWidget);
+    // "Not now" lets them in for this time.
+    await tester.tap(find.text('Not now'));
+    await tester.pump();
+    expect(find.text('Update required'), findsNothing);
+    expect(find.text('HOME'), findsOneWidget);
   });
 
   testWidgets('older than the latest: a skippable prompt', (tester) async {
