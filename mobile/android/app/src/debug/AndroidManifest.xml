@@ -1,9 +1,17 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- The INTERNET permission is required for development. Specifically,
          the Flutter tool needs it to communicate with the running application
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Lets debug builds reach a local API over http. Release builds require https. -->
-    <application android:usesCleartextTraffic="true"/>
+    <application android:usesCleartextTraffic="true">
+        <!-- Debug builds open from MainActivity (so `flutter run` works); hide the default alias
+             so there is still only one icon. -->
+        <activity-alias
+            android:name=".DEFAULT"
+            android:enabled="false"
+            tools:replace="android:enabled" />
+    </application>
 </manifest>

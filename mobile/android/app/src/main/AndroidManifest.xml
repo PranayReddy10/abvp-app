@@ -28,8 +28,13 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- The home-screen entry is the ".DEFAULT" alias below, so the icon can be switched
-                 from admin → Settings → Logo & app icon (lib/brand.dart). -->
+            <!-- Lets `flutter run` find the app on every Flutter version. Release and profile builds
+                 remove this (src/release, src/profile): there the home-screen entry is the ".DEFAULT"
+                 alias below, so the icon can be switched from admin → Settings → Logo & app icon. -->
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
             <!-- abvpconnect.org profile, post and event links open in the app (like WhatsApp).
                  Verified by https://abvpconnect.org/.well-known/assetlinks.json (admin → Settings). -->
             <intent-filter android:autoVerify="true">
