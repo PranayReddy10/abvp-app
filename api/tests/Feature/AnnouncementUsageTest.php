@@ -38,6 +38,15 @@ class AnnouncementUsageTest extends TestCase
         return $u;
     }
 
+    public function test_banner_page_opens_before_anything_was_saved(): void
+    {
+        Sanctum::actingAs($this->person('+919700000001', 'Bharat', 'super_admin'));
+        $this->getJson('/api/v1/admin/announcement')->assertOk()
+            ->assertJsonPath('data.on', false)
+            ->assertJsonPath('data.level', 'info')
+            ->assertJsonPath('data.text', '');
+    }
+
     public function test_admin_pins_an_announcement_and_everyone_sees_it_until_it_ends(): void
     {
         $this->getJson('/api/v1/site')->assertJsonPath('data.announcement', null);

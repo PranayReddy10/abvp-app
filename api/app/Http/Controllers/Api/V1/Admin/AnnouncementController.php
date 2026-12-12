@@ -34,7 +34,7 @@ class AnnouncementController extends Controller
             'text' => $text,
             'link' => $s['announce.link'] ?? null,
             'link_label' => $s['announce.link_label'] ?? null,
-            'level' => in_array($s['announce.level'] ?? 'info', self::LEVELS, true) ? $s['announce.level'] : 'info',
+            'level' => in_array($s['announce.level'] ?? null, self::LEVELS, true) ? $s['announce.level'] : 'info',
             'until' => $until,
             'web' => ($s['announce.web'] ?? '1') === '1',
             'app' => ($s['announce.app'] ?? '1') === '1',
