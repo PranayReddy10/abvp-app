@@ -80,6 +80,8 @@ Route::prefix('v1')->group(function () {
         // One search box (signed-in users get more) and the website's public settings.
         Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search']);
         Route::get('site', [\App\Http\Controllers\Api\V1\SearchController::class, 'site']);
+        // Which app versions are still allowed (force update) – read by the app at start.
+        Route::get('app/version', [Admin\AppUpdateController::class, 'public']);
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
         Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
         Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');
@@ -368,6 +370,8 @@ Route::prefix('v1')->group(function () {
             Route::post('broadcasts', [Admin\BroadcastController::class, 'store'])->middleware('throttle:10,60');
             Route::get('app-links', [Admin\AppLinksController::class, 'show']);
             Route::put('app-links', [Admin\AppLinksController::class, 'update']);
+            Route::get('app-update', [Admin\AppUpdateController::class, 'show']);
+            Route::put('app-update', [Admin\AppUpdateController::class, 'update']);
             Route::get('seo', [Admin\SeoController::class, 'show']);
             Route::post('seo/submit', [Admin\SeoController::class, 'submit'])->middleware('throttle:6,60');
             Route::get('access/roles', [Admin\AccessRolesController::class, 'index']);

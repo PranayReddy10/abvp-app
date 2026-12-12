@@ -14,6 +14,7 @@ import HealthCheck from '../components/HealthCheck'
 import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
 import AppLinksSettings from '../components/AppLinksSettings'
+import AppUpdateSettings from '../components/AppUpdateSettings'
 import SiteStatusSettings from '../components/SiteStatusSettings'
 import AnnouncementSettings from '../components/AnnouncementSettings'
 
@@ -242,7 +243,7 @@ export default function Settings() {
         </section>
       </div>}
       {sec === 'signin' && <div className="settings-stack"><SignInSettings /><TwoStepSettings /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
-      {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppLinksSettings /></div>}
+      {sec === 'website' && <div className="settings-stack"><WebsiteSettings /><SeoSettings /><AppUpdateSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><AnnouncementSettings /><SiteStatusSettings /><PushSettings /></div>}
       {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}
       </div>
