@@ -2109,33 +2109,31 @@ class _LeadCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Pressable(
         onTap: () => showPersonSheet(context, p, team: team, session: session),
-        // Plain white so the name and details read clearly; the role colour is a strip
-        // on the left edge, the photo ring and the role badge.
+        // White behind the photo and name so they read clearly; the role colour
+        // fades in on the right side.
         child: Container(
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            color: Colors.white,
-            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.16)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: const [0, 0.5, 1],
+            ),
+            border: Border.all(color: rc.withValues(alpha: 0.22)),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF171A2E).withValues(alpha: 0.06),
-                blurRadius: 14,
-                offset: const Offset(0, 5),
+                color: rc.withValues(alpha: 0.12),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
               ),
             ],
           ),
           clipBehavior: Clip.antiAlias,
           child: Stack(
             children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 5,
-                child: ColoredBox(color: rc),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+                padding: const EdgeInsets.all(14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
