@@ -2807,35 +2807,17 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                           const SizedBox(width: 10),
                           Expanded(
-                            // Like Instagram: @username on top; the ABVP member number stays below it.
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Text(
-                                  (p['username'] as String?)?.isNotEmpty == true
-                                      ? '@${p['username']}'
-                                      : widget.memberId,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
-                                    fontSize: 16,
-                                  ),
-                                ),
-                                if ((p['username'] as String?)?.isNotEmpty ==
-                                    true)
-                                  Text(
-                                    (p['member_id'] as String?) ??
-                                        widget.memberId,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
-                                  ),
-                              ],
+                            // Like Instagram: just the username on top.
+                            child: Text(
+                              (p['username'] as String?)?.isNotEmpty == true
+                                  ? p['username'] as String
+                                  : widget.memberId,
+                              overflow: TextOverflow.ellipsis,
+                              maxLines: 1,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 18,
+                              ),
                             ),
                           ),
                           if (!self)
@@ -3000,6 +2982,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                               color: AppColors.ink,
                             ),
                           ),
+                          // The ABVP member number, right under the name.
+                          Padding(
+                            padding: const EdgeInsets.only(top: 1),
+                            child: Text(
+                              (p['member_id'] as String?) ?? widget.memberId,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                letterSpacing: .4,
+                              ),
+                            ),
+                          ),
                           if (place != null)
                             Padding(
                               padding: const EdgeInsets.only(top: 2),
@@ -3150,12 +3145,29 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                             }
                                           }
                                         : _follow,
-                                    child: Text(
-                                      blocked
-                                          ? t('Unblock')
-                                          : following
-                                          ? t('Following ✓')
-                                          : t('Follow'),
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          if (following && !blocked) ...[
+                                            const Icon(
+                                              Icons.check_rounded,
+                                              size: 18,
+                                            ),
+                                            const SizedBox(width: 4),
+                                          ],
+                                          Text(
+                                            blocked
+                                                ? t('Unblock')
+                                                : following
+                                                ? t('Following')
+                                                : t('Follow'),
+                                            maxLines: 1,
+                                            softWrap: false,
+                                          ),
+                                        ],
+                                      ),
                                     ),
                                   ),
                                 ),
