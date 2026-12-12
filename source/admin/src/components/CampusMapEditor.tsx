@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type MouseEvent } from 'react'
+import { Fragment, useMemo, useRef, useState, type MouseEvent } from 'react'
 import { api } from '../api'
 import { ErrorBox } from './ui'
 
@@ -13,6 +13,12 @@ const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: 
 export const PIN_COLOR: Record<string, string> = { stay: '#7C4DDB', arrival: '#2E55C9', food: '#1C9C6B', office: '#5D6178', session: '#E3620C', exhibit: '#C2410C', facility: '#0E8AA8', tourist: '#A16207', emergency: '#C62828' }
 // Places off the campus or with no single spot are not offered for the map.
 const OFF_MAP = new Set(['gallery', 'tourist'])
+// Stations and airports are outside the campus: listed last, under their own heading.
+const OUTSIDE = new Set(['arrival'])
+// Quick names for spots on a campus that usually are not in any guide section yet.
+const QUICK = ['Main gate', 'VIP entry', 'Registration desk', 'Washrooms', 'Drinking water', 'Medical room', 'Help desk', 'Parking', 'Stage', 'Cloak room', 'Mobile charging', 'Lost and found']
+// Kinds an admin can add straight from the map (each is also a guide section).
+const ADDABLE = ['facility', 'office', 'food', 'session', 'stay', 'emergency', 'exhibit']
 
 /**
  * Campus map: one picture of the whole conference place (a layout drawing, the organisers' plan
@@ -27,6 +33,9 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
   const [err, setErr] = useState<unknown>(null)
   const [q, setQ] = useState('')
   const [local, setLocal] = useState<Record<number, { x: number; y: number } | null>>({})
+  const [adding, setAdding] = useState(false)
+  const [nw, setNw] = useState({ title: '', kind: 'facility', location: '' })
+  const [fresh, setFresh] = useState<Place[]>([]) // just added, until the page reloads with them
   const file = useRef<HTMLInputElement>(null)
 
   const pins = useMemo(() => {
@@ -35,7 +44,9 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
     for (const [id, v] of Object.entries(local)) { if (v) m.set(Number(id), v); else m.delete(Number(id)) }
     return m
   }, [map, local])
-  const offered = places.filter((p) => !OFF_MAP.has(p.kind))
+  const all = [...places, ...fresh.filter((f) => !places.some((p) => p.id === f.id))]
+  const offered = all.filter((p) => !OFF_MAP.has(p.kind))
+    .sort((a, b) => Number(OUTSIDE.has(a.kind)) - Number(OUTSIDE.has(b.kind)))
   const list = offered.filter((p) => !q || `${p.title} ${p.location ?? ''}`.toLowerCase().includes(q.toLowerCase()))
   const kindTitle = (k: string) => kinds.find((x) => x.kind === k)?.title ?? k
   const selected = offered.find((p) => p.id === sel) ?? null
@@ -64,6 +75,20 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
     setErr(null)
     try { await api.put(`/admin/guide-items/${id}/pin`, at ?? { x: null, y: null }) }
     catch (x) { setErr(x); setLocal((l) => ({ ...l, [id]: before ?? (map?.pins.find((p) => p.id === id) ?? null) })) }
+  }
+
+  async function addPlace() {
+    const title = nw.title.trim()
+    if (!title) return
+    setBusy(true); setErr(null)
+    try {
+      const it = (await api.post<Place>(`/admin/events/${eventId}/guide/items`, { kind: nw.kind, title, location: nw.location.trim() || null })).data
+      setFresh((f) => [...f, it])
+      setSel(it.id)
+      setAdding(false)
+      setNw({ title: '', kind: nw.kind, location: '' })
+      onChanged(`${title} added to the guide (${kindTitle(nw.kind)}). Now click where it is on the map.`)
+    } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 
   function onStage(e: MouseEvent<HTMLDivElement>) {
@@ -130,6 +155,30 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
         <div style={{ display: 'grid', gap: 8 }}>
           <input className="input" placeholder="Search places" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search places" />
           <span className="muted" style={{ fontSize: 12 }}>{offered.filter((p) => pins.has(p.id)).length} of {offered.length} places on the map</span>
+          {!adding ? (
+            <button type="button" className="btn small" onClick={() => setAdding(true)}>+ Add a place that is not listed</button>
+          ) : (
+            <div className="campus-add">
+              <b style={{ fontSize: 13 }}>New place on the campus</b>
+              <div className="chips">
+                {QUICK.map((n) => (
+                  <button key={n} type="button" className={nw.title === n ? 'on' : ''} onClick={() => setNw({ ...nw, title: n })}>{n}</button>
+                ))}
+              </div>
+              <input className="input" placeholder="Name, e.g. Gate 2 or Hall B washrooms" value={nw.title} maxLength={120}
+                onChange={(e) => setNw({ ...nw, title: e.target.value })} onKeyDown={(e) => { if (e.key === 'Enter') addPlace() }} autoFocus />
+              <select className="input" value={nw.kind} onChange={(e) => setNw({ ...nw, kind: e.target.value })} aria-label="Guide section">
+                {ADDABLE.filter((k) => kinds.some((x) => x.kind === k)).map((k) => <option key={k} value={k}>{EMOJI[k]} {kindTitle(k)}</option>)}
+              </select>
+              <input className="input" placeholder="Where, in words (optional) – e.g. behind the dining hall" value={nw.location} maxLength={160}
+                onChange={(e) => setNw({ ...nw, location: e.target.value })} />
+              <span className="muted" style={{ fontSize: 12 }}>It is also added to that section of the guide, so delegates can open it.</span>
+              <div className="toolbar">
+                <button type="button" className="btn small primary" disabled={busy || !nw.title.trim()} onClick={addPlace}>{busy ? 'Adding…' : 'Add, then click on the map'}</button>
+                <button type="button" className="btn small ghost" onClick={() => setAdding(false)}>Cancel</button>
+              </div>
+            </div>
+          )}
           {selected && pins.has(selected.id) && (
             <div className="toolbar">
               <button className="btn small" onClick={() => { place(selected.id, null); setSel(null) }}>Take {selected.title} off the map</button>
@@ -138,13 +187,16 @@ export default function CampusMapEditor({ eventId, map, places, kinds, onChanged
           )}
           {offered.length === 0 && <p className="muted" style={{ fontSize: 13 }}>Add places in the other guide sections first (sessions, food, offices, stay…). They appear here to pin.</p>}
           <div className="campus-list">
-            {list.map((p) => (
+            {list.map((p, i) => (<Fragment key={p.id}>
+              {OUTSIDE.has(p.kind) && !OUTSIDE.has(list[i - 1]?.kind ?? '') && (
+                <span className="muted campus-group">Outside the campus</span>
+              )}
               <button key={p.id} type="button" className={sel === p.id ? 'on' : ''} onClick={() => setSel(sel === p.id ? null : p.id)}>
                 <span className="dot" style={{ background: p.color ?? PIN_COLOR[p.kind] ?? 'var(--saffron)' }} />
                 <span>{EMOJI[p.kind]} {p.title}</span>
                 <small>{pins.has(p.id) ? '📍 on map' : kindTitle(p.kind)}</small>
               </button>
-            ))}
+            </Fragment>))}
           </div>
         </div>
       </div>
