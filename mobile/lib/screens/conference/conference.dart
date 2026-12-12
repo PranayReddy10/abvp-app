@@ -2109,108 +2109,118 @@ class _LeadCard extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: Pressable(
         onTap: () => showPersonSheet(context, p, team: team, session: session),
+        // Plain white so the name and details read clearly; the role colour is a strip
+        // on the left edge, the photo ring and the role badge.
         child: Container(
-          padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(24),
-            gradient: LinearGradient(
-              colors: [rc.withValues(alpha: 0.07), Colors.white],
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.6],
-            ),
+            borderRadius: BorderRadius.circular(22),
             color: Colors.white,
-            border: Border.all(color: rc.withValues(alpha: 0.18)),
+            border: Border.all(color: AppColors.line),
             boxShadow: [
               BoxShadow(
-                color: rc.withValues(alpha: 0.10),
-                blurRadius: 16,
-                offset: const Offset(0, 6),
+                color: const Color(0xFF171A2E).withValues(alpha: 0.06),
+                blurRadius: 14,
+                offset: const Offset(0, 5),
               ),
             ],
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
             children: [
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(3),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [rc, Color.lerp(rc, Colors.white, 0.45)!],
-                      ),
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(2),
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                      ),
-                      child: Initials(
-                        p['name'] as String,
-                        photoUrl: p['photo_url'] as String?,
-                        size: 56,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+              Positioned(
+                left: 0,
+                top: 0,
+                bottom: 0,
+                width: 5,
+                child: ColoredBox(color: rc),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 14, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
                       children: [
-                        _TeamRoleChip(p, star: true),
-                        const SizedBox(height: 5),
-                        NameWithBadge(
-                          p['name'] as String,
-                          verified: p['verified'] == true,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 17,
-                            color: AppColors.ink,
-                          ),
-                          badgeSize: 17,
-                        ),
-                        if (line.isNotEmpty)
-                          Text(
-                            line,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 13,
+                        Container(
+                          padding: const EdgeInsets.all(3),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(
+                              colors: [rc, Color.lerp(rc, Colors.white, 0.45)!],
                             ),
                           ),
+                          child: Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Initials(
+                              p['name'] as String,
+                              photoUrl: p['photo_url'] as String?,
+                              size: 56,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _TeamRoleChip(p, star: true),
+                              const SizedBox(height: 5),
+                              NameWithBadge(
+                                p['name'] as String,
+                                verified: p['verified'] == true,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 17,
+                                  color: AppColors.ink,
+                                ),
+                                badgeSize: 17,
+                              ),
+                              if (line.isNotEmpty)
+                                Text(
+                                  line,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ],
                     ),
-                  ),
-                ],
-              ),
-              if (m != null) ...[
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _ActionPill(
-                        icon: Icons.call_rounded,
-                        label: t('Call'),
-                        color: AppColors.ok,
-                        onTap: () => _call(m),
+                    if (m != null) ...[
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _ActionPill(
+                              icon: Icons.call_rounded,
+                              label: t('Call'),
+                              color: AppColors.ok,
+                              onTap: () => _call(m),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _ActionPill(
+                              icon: Icons.chat_rounded,
+                              label: 'WhatsApp',
+                              color: const Color(0xFF1DA851),
+                              onTap: () => _wa(m),
+                            ),
+                          ),
+                        ],
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _ActionPill(
-                        icon: Icons.chat_rounded,
-                        label: 'WhatsApp',
-                        color: const Color(0xFF1DA851),
-                        onTap: () => _wa(m),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
-              ],
+              ),
             ],
           ),
         ),
@@ -2762,43 +2772,17 @@ class GhatScreen extends StatelessWidget {
               children: [
                 _Heading(t('Ghat heads')),
                 const SizedBox(height: 10),
-                // Every head in one card, one below the other, so none is hidden off screen.
-                Container(
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    border: Border.all(color: c.withValues(alpha: 0.25)),
-                    boxShadow: [
-                      BoxShadow(
-                        color: c.withValues(alpha: 0.10),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
+                // Each head as a card with Call and WhatsApp, like a department's leads.
+                for (var i = 0; i < heads.length; i++)
+                  FadeSlideIn(
+                    index: i,
+                    child: _LeadCard(
+                      p: heads[i],
+                      team: ghat['name'] as String,
+                      session: session,
+                    ),
                   ),
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < heads.length; i++) ...[
-                        if (i > 0)
-                          Divider(
-                            height: 1,
-                            indent: 72,
-                            color: c.withValues(alpha: 0.15),
-                          ),
-                        FadeSlideIn(
-                          index: i,
-                          child: _HeadRow(
-                            p: heads[i],
-                            color: c,
-                            team: ghat['name'] as String,
-                            session: session,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+                if (heads.isEmpty) EmptyNote(t('No ghat heads yet.')),
                 if (canGhat) ...[
                   const SizedBox(height: 12),
                   _HeadActions(
@@ -2967,100 +2951,6 @@ Color _tint(Color c, int i) {
 Color _deep(Color tint) {
   final hsl = HSLColor.fromColor(tint);
   return hsl.withLightness(0.36).withSaturation(0.6).toColor();
-}
-
-/// One ghat head: Pramukh, Saha Pramukh or Palak.
-/// One ghat head as a row: photo, name and role, then call and WhatsApp.
-class _HeadRow extends StatelessWidget {
-  const _HeadRow({
-    required this.p,
-    required this.color,
-    this.team,
-    this.session,
-  });
-  final Session? session;
-  final Json p;
-  final Color color;
-  final String? team;
-
-  @override
-  Widget build(BuildContext context) {
-    final m = p['mobile'] as String?;
-    return InkWell(
-      onTap: () => showPersonSheet(context, p, team: team, session: session),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        child: Row(
-          children: [
-            Initials(
-              p['name'] as String,
-              photoUrl: p['photo_url'] as String?,
-              size: 46,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      text: p['name'] as String,
-                      children: [
-                        if (p['verified'] == true)
-                          const WidgetSpan(
-                            alignment: PlaceholderAlignment.middle,
-                            child: Padding(
-                              padding: EdgeInsets.only(left: 4),
-                              child: VerifiedBadge(size: 15),
-                            ),
-                          ),
-                      ],
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 15,
-                      height: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    t(p['role_label'] as String? ?? ''),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: color,
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (m == null)
-                    Text(
-                      t('No phone yet'),
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (m != null) ...[
-              const SizedBox(width: 8),
-              _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
-              const SizedBox(width: 8),
-              _RoundIcon(
-                Icons.chat_rounded,
-                const Color(0xFF25D366),
-                () => _wa(m),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 class _RoundIcon extends StatelessWidget {
