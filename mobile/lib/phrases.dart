@@ -1488,4 +1488,24 @@ const _phrases = <String, List<String>>{
   'LIVE NOW': ['अभी चल रहा', 'ఇప్పుడు జరుగుతోంది'],
   'UP NEXT': ['अगला', 'తదుపరి'],
   'OVER': ['समाप्त', 'ముగిసింది'],
+  'New version available': [
+    'नया संस्करण उपलब्ध है',
+    'కొత్త వెర్షన్ అందుబాటులో ఉంది',
+  ],
+  'Version {v} of ABVP Connect is out with new features and fixes.': [
+    'ABVP Connect का संस्करण {v} नई सुविधाओं और सुधारों के साथ आ गया है।',
+    'ABVP Connect వెర్షన్ {v} కొత్త ఫీచర్లు, సవరణలతో వచ్చింది.',
+  ],
+  'Update': ['अपडेट करें', 'అప్‌డేట్ చేయండి'],
+  'Update required': ['अपडेट ज़रूरी है', 'అప్‌డేట్ తప్పనిసరి'],
+  'This version of ABVP Connect is no longer supported. Please update to keep using the app.':
+      [
+        'ABVP Connect का यह संस्करण अब समर्थित नहीं है। ऐप चलाते रहने के लिए कृपया अपडेट करें।',
+        'ABVP Connect ఈ వెర్షన్‌కు ఇక మద్దతు లేదు. యాప్ వాడుతూ ఉండటానికి దయచేసి అప్‌డేట్ చేయండి.',
+      ],
+  'Update now': ['अभी अपडेट करें', 'ఇప్పుడే అప్‌డేట్ చేయండి'],
+  'Open the Play Store or App Store and update ABVP Connect.': [
+    'Play Store या App Store खोलें और ABVP Connect अपडेट करें।',
+    'Play Store లేదా App Store తెరిచి ABVP Connect అప్‌డేట్ చేయండి.',
+  ],
 };

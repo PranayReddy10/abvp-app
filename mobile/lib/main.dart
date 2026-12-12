@@ -23,6 +23,7 @@ import 'screens/complete_profile_screen.dart';
 import 'theme.dart';
 import 'push.dart';
 import 'screens/closed_screen.dart';
+import 'widgets/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -78,28 +79,32 @@ class AbvpConnectApp extends StatelessWidget {
         home: _SplashGate(
           enabled: splash,
           session: session,
-          child: ListenableBuilder(
-            listenable: session,
-            // Maintenance / Coming soon: everyone sees the page; admins can still sign in and use the app.
-            builder: (context, _) =>
-                session.closed &&
-                    !(session.stage == SessionStage.signedOut &&
-                        session.adminSignIn)
-                ? ClosedScreen(session: session)
-                : switch (session.stage) {
-                    SessionStage.loading => const Scaffold(
-                      body: Center(child: CircularProgressIndicator()),
-                    ),
-                    SessionStage.signedOut => SignInScreen(session: session),
-                    SessionStage.completing => CompleteProfileScreen(
-                      session: session,
-                    ),
-                    SessionStage.applying => ApplyScreen(session: session),
-                    SessionStage.waiting => StatusScreen(session: session),
-                    SessionStage.member => MemberShell(session: session),
-                    SessionStage.guest => GuestShell(session: session),
-                    SessionStage.account => AccountShell(session: session),
-                  },
+          child: UpdateGate(
+            api: session.api,
+            navigatorKey: navigatorKey,
+            child: ListenableBuilder(
+              listenable: session,
+              // Maintenance / Coming soon: everyone sees the page; admins can still sign in and use the app.
+              builder: (context, _) =>
+                  session.closed &&
+                      !(session.stage == SessionStage.signedOut &&
+                          session.adminSignIn)
+                  ? ClosedScreen(session: session)
+                  : switch (session.stage) {
+                      SessionStage.loading => const Scaffold(
+                        body: Center(child: CircularProgressIndicator()),
+                      ),
+                      SessionStage.signedOut => SignInScreen(session: session),
+                      SessionStage.completing => CompleteProfileScreen(
+                        session: session,
+                      ),
+                      SessionStage.applying => ApplyScreen(session: session),
+                      SessionStage.waiting => StatusScreen(session: session),
+                      SessionStage.member => MemberShell(session: session),
+                      SessionStage.guest => GuestShell(session: session),
+                      SessionStage.account => AccountShell(session: session),
+                    },
+            ),
           ),
         ),
       ),
