@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../api/api_client.dart';
@@ -30,6 +32,9 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
   int? _hot;
   bool _opening = false;
   double _zoom = 1;
+  bool _full = false; // map uses the whole screen, list hidden
+  Size? _viewSize; // last viewport, to re-fit when it changes
+  Offset _origin = Offset.zero; // where the map sits inside the viewport
 
   List<Json> get _allPins => (widget.map['pins'] as List).cast<Json>();
   List<Json> get _pins =>
@@ -74,9 +79,8 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
       );
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _opening = false);
@@ -85,20 +89,32 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
 
   /// Zoom in on a place picked from the list below the map.
   void _focus(Json pin, Size size) {
-    const z = 2.6;
-    final x = (pin['x'] as num).toDouble() / 100 * size.width;
-    final y = (pin['y'] as num).toDouble() / 100 * size.height;
-    final dx = (size.width / 2 - x * z).clamp(size.width - size.width * z, 0.0);
-    final dy = (size.height / 2 - y * z).clamp(
-      size.height - size.height * z,
-      0.0,
-    );
+    final v = _viewSize ?? size;
+    final z = math.max(2.6, _coverScale(v, size) * 1.6);
+    final x = _origin.dx + (pin['x'] as num).toDouble() / 100 * size.width;
+    final y = _origin.dy + (pin['y'] as num).toDouble() / 100 * size.height;
+    _setView(v, z, Offset(x, y));
+    setState(() => _hot = pin['id'] as int);
+  }
+
+  /// The zoom at which the map fills the whole viewport (no empty bands).
+  double _coverScale(Size view, Size map) =>
+      math.max(view.width / map.width, view.height / map.height);
+
+  /// Zoom to [z] with [at] (in viewport units) in the middle, kept in bounds.
+  void _setView(Size v, double z, Offset at) {
+    final dx = (v.width / 2 - at.dx * z).clamp(v.width - v.width * z, 0.0);
+    final dy = (v.height / 2 - at.dy * z).clamp(v.height - v.height * z, 0.0);
     _view.value = Matrix4.identity()
       ..setEntry(0, 0, z)
       ..setEntry(1, 1, z)
       ..setEntry(0, 3, dx)
       ..setEntry(1, 3, dy);
-    setState(() => _hot = pin['id'] as int);
+  }
+
+  /// Start filled: a wide map on a phone opens big, and you slide sideways.
+  void _fill(Size v, Size map) {
+    _setView(v, _coverScale(v, map), Offset(v.width / 2, v.height / 2));
   }
 
   @override
@@ -118,22 +134,44 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
         actions: [
           IconButton(
             tooltip: t('Show the whole map'),
-            icon: const Icon(Icons.zoom_out_map_rounded),
+            icon: const Icon(Icons.fit_screen_rounded),
             onPressed: () => _view.value = Matrix4.identity(),
+          ),
+          IconButton(
+            tooltip: _full ? t('Exit full screen') : t('Full screen'),
+            icon: Icon(
+              _full ? Icons.fullscreen_exit_rounded : Icons.fullscreen_rounded,
+            ),
+            onPressed: () => setState(() {
+              _full = !_full;
+              _viewSize = null; // re-fill for the new size
+            }),
           ),
         ],
       ),
       body: LayoutBuilder(
         builder: (context, box) {
-          // The picture fills the width; very tall maps are capped so the list stays in view.
-          final maxH = box.maxHeight * 0.62;
-          var mapW = box.maxWidth;
+          // The map area is most of the screen (all of it in full screen).
+          // The picture is fitted inside it, then opened zoomed in to fill it,
+          // so a wide layout drawing is big on a phone and you slide sideways.
+          final viewH = _full
+              ? box.maxHeight - 52
+              : math.min(box.maxHeight * 0.66, box.maxWidth * 1.25);
+          final view = Size(box.maxWidth, viewH);
+          var mapW = view.width;
           var mapH = mapW / ratio;
-          if (mapH > maxH) {
-            mapH = maxH;
+          if (mapH > view.height) {
+            mapH = view.height;
             mapW = mapH * ratio;
           }
           final size = Size(mapW, mapH);
+          _origin = Offset((view.width - mapW) / 2, (view.height - mapH) / 2);
+          if (_viewSize != view) {
+            _viewSize = view;
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              if (mounted) _fill(view, size);
+            });
+          }
 
           return Column(
             children: [
@@ -165,139 +203,147 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
               ),
               Container(
                 width: double.infinity,
+                height: view.height,
                 color: Theme.of(context).colorScheme.surfaceContainerHighest,
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: mapW,
-                  height: mapH,
-                  child: ClipRect(
-                    child: InteractiveViewer(
-                      transformationController: _view,
-                      minScale: 1,
-                      maxScale: 6,
-                      child: SizedBox(
-                        width: mapW,
-                        height: mapH,
-                        child: Stack(
-                          clipBehavior: Clip.none,
-                          children: [
-                            Positioned.fill(
-                              child: Image.network(
-                                widget.map['url'] as String,
-                                fit: BoxFit.fill,
-                                loadingBuilder: (_, child, p) => p == null
-                                    ? child
-                                    : const Center(
-                                        child: CircularProgressIndicator(),
-                                      ),
-                                errorBuilder: (_, _, _) => Center(
-                                  child: Text(t('Could not load the map')),
+                child: ClipRect(
+                  child: InteractiveViewer(
+                    transformationController: _view,
+                    minScale: 1,
+                    maxScale: 10,
+                    child: SizedBox(
+                      width: view.width,
+                      height: view.height,
+                      child: Stack(
+                        children: [
+                          Positioned(
+                            left: _origin.dx,
+                            top: _origin.dy,
+                            width: mapW,
+                            height: mapH,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Positioned.fill(
+                                  child: Image.network(
+                                    widget.map['url'] as String,
+                                    fit: BoxFit.fill,
+                                    loadingBuilder: (_, child, p) => p == null
+                                        ? child
+                                        : const Center(
+                                            child: CircularProgressIndicator(),
+                                          ),
+                                    errorBuilder: (_, _, _) => Center(
+                                      child: Text(t('Could not load the map')),
+                                    ),
+                                  ),
                                 ),
-                              ),
+                                for (final p in _pins)
+                                  _Pin(
+                                    pin: p,
+                                    size: size,
+                                    zoom: _zoom,
+                                    hot: _hot == p['id'],
+                                    showLabel:
+                                        _zoom >= 1.8 ||
+                                        _pins.length <= 4 ||
+                                        _hot == p['id'],
+                                    onTap: () => _open(p),
+                                  ),
+                              ],
                             ),
-                            for (final p in _pins)
-                              _Pin(
-                                pin: p,
-                                size: size,
-                                zoom: _zoom,
-                                hot: _hot == p['id'],
-                                showLabel:
-                                    _zoom >= 1.8 ||
-                                    _pins.length <= 4 ||
-                                    _hot == p['id'],
-                                onTap: () => _open(p),
-                              ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.touch_app_rounded,
-                      size: 16,
-                      color: Theme.of(context).hintColor,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        t('Pinch to zoom · tap a pin to open the place'),
-                        style: TextStyle(
-                          fontSize: 12.5,
-                          color: Theme.of(context).hintColor,
-                        ),
+              if (!_full) ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.touch_app_rounded,
+                        size: 16,
+                        color: Theme.of(context).hintColor,
                       ),
-                    ),
-                    if (_opening)
-                      const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
-                  itemCount: _pins.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 6),
-                  itemBuilder: (_, i) {
-                    final p = _pins[i];
-                    final k = kindOf(p['kind'] as String);
-                    final color = hexColor(p['color'] as String?) ?? k.b;
-                    final sub = [
-                      p['section'],
-                      p['location'],
-                    ].where((x) => x != null && '$x'.isNotEmpty).join(' · ');
-                    return Material(
-                      color: _hot == p['id']
-                          ? AppColors.saffron.withValues(alpha: 0.1)
-                          : Theme.of(context).colorScheme.surface,
-                      borderRadius: BorderRadius.circular(14),
-                      child: ListTile(
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: BorderSide(
-                            color: _hot == p['id']
-                                ? AppColors.saffron
-                                : Theme.of(context).dividerColor,
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          t('Pinch to zoom · tap a pin to open the place'),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Theme.of(context).hintColor,
                           ),
                         ),
-                        leading: CircleAvatar(
-                          backgroundColor: color,
-                          foregroundColor: Colors.white,
-                          child: Icon(k.icon, size: 20),
-                        ),
-                        title: Text(
-                          p['title'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        subtitle: sub.isEmpty
-                            ? null
-                            : Text(
-                                sub,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                        trailing: IconButton(
-                          tooltip: t('Open'),
-                          icon: const Icon(Icons.chevron_right_rounded),
-                          onPressed: () => _open(p),
-                        ),
-                        onTap: () => _focus(p, size),
                       ),
-                    );
-                  },
+                      if (_opening)
+                        const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+                    itemCount: _pins.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (_, i) {
+                      final p = _pins[i];
+                      final k = kindOf(p['kind'] as String);
+                      final color = hexColor(p['color'] as String?) ?? k.b;
+                      final sub = [
+                        p['section'],
+                        p['location'],
+                      ].where((x) => x != null && '$x'.isNotEmpty).join(' · ');
+                      return Material(
+                        color: _hot == p['id']
+                            ? AppColors.saffron.withValues(alpha: 0.1)
+                            : Theme.of(context).colorScheme.surface,
+                        borderRadius: BorderRadius.circular(14),
+                        child: ListTile(
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: _hot == p['id']
+                                  ? AppColors.saffron
+                                  : Theme.of(context).dividerColor,
+                            ),
+                          ),
+                          leading: CircleAvatar(
+                            backgroundColor: color,
+                            foregroundColor: Colors.white,
+                            child: Icon(k.icon, size: 20),
+                          ),
+                          title: Text(
+                            p['title'] as String,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: sub.isEmpty
+                              ? null
+                              : Text(
+                                  sub,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                          trailing: IconButton(
+                            tooltip: t('Open'),
+                            icon: const Icon(Icons.chevron_right_rounded),
+                            onPressed: () => _open(p),
+                          ),
+                          onTap: () => _focus(p, size),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
             ],
           );
         },
@@ -429,64 +475,104 @@ class CampusMapCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onOpen,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(14),
-                child: SizedBox(
-                  width: 92,
-                  height: 66,
-                  child: Image.network(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // A big preview of the map, so the place is visible straight away.
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.network(
                     map['url'] as String,
                     fit: BoxFit.cover,
                     errorBuilder: (_, _, _) => Container(
                       color: AppColors.saffron.withValues(alpha: 0.12),
                       child: const Icon(
                         Icons.map_rounded,
+                        size: 40,
                         color: AppColors.saffron,
                       ),
                     ),
                   ),
-                ),
+                  Positioned(
+                    right: 10,
+                    bottom: 10,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.62),
+                        borderRadius: BorderRadius.circular(99),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.open_in_full_rounded,
+                            size: 15,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            t('Open map'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      t('CAMPUS MAP'),
-                      style: const TextStyle(
-                        color: AppColors.saffron,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
-                        letterSpacing: 0.6,
-                      ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 10, 10, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t('CAMPUS MAP'),
+                          style: const TextStyle(
+                            color: AppColors.saffron,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 11.5,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t('See the whole conference place'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          t('{n} places marked', {'n': pins}),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            color: Theme.of(context).hintColor,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t('See the whole conference place'),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      t('{n} places marked', {'n': pins}),
-                      style: TextStyle(
-                        fontSize: 12.5,
-                        color: Theme.of(context).hintColor,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.chevron_right_rounded),
+                ],
               ),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
