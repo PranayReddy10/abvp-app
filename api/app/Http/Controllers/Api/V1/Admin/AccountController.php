@@ -179,6 +179,7 @@ class AccountController extends Controller
                 'user_id' => $u->id,
                 'name' => $u->profile?->full_name ?: $u->name,
                 'member_id' => $u->profile?->member_id,
+                'username' => $u->profile?->username,
                 'place' => $u->profile?->orgUnit?->name,
                 'verified' => (bool) $u->profile?->isVerified(),
                 'photo_url' => $photo($u->profile),

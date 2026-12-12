@@ -12,7 +12,7 @@ import { useFetch } from '../useFetch'
 
 interface Account {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; area: string | null
-  institution: string | null; occupation: string | null; membership: string; member_id: string | null; profile_id: number | null
+  institution: string | null; occupation: string | null; membership: string; member_id: string | null; username?: string | null; profile_id: number | null
   delegate: boolean; signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; status: string
   verified?: boolean; photo_url?: string | null
 }
@@ -58,7 +58,7 @@ function Accounts() {
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
-                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
+                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{a.username && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)' }}>@{a.username}</div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
                       </div>
                     </td>
                     <td className="mono"><a href={`tel:${a.mobile}`} onClick={(e) => e.stopPropagation()}>{a.mobile}</a></td>

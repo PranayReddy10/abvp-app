@@ -22,7 +22,7 @@ interface PostRow {
   likes: number; comments: number; reposts: number; reports: number
   status: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; hidden_reason: string | null; share_url: string; at: string
 }
-interface PersonRow { user_id: number; name: string; member_id: string | null; place: string | null; verified: boolean; photo_url: string | null; since: string | null }
+interface PersonRow { user_id: number; name: string; member_id: string | null; username?: string | null; place: string | null; verified: boolean; photo_url: string | null; since: string | null }
 
 const STATUS: Record<PostRow['status'], [string, string]> = {
   live: ['Live', 'ok'], pending: ['Waiting approval', 'warn'], rejected: ['Not approved', 'bad'], hidden: ['Hidden', 'bad'], review: ['Hidden after reports', 'warn'],
@@ -128,7 +128,7 @@ export default function Person() {
               <Avatar name={u.name} src={u.photo_url} size={40} />
               <span style={{ flex: 1, minWidth: 0 }}>
                 <b className="name-badge">{u.name}{u.verified && <VerifiedBadge />}</b>
-                <span className="muted" style={{ display: 'block', fontSize: 12.5 }}>{[u.member_id, u.place, u.since ? `since ${fmtDate(u.since)}` : null].filter(Boolean).join(' · ')}</span>
+                <span className="muted" style={{ display: 'block', fontSize: 12.5 }}>{[u.username ? `@${u.username}` : null, u.member_id, u.place, u.since ? `since ${fmtDate(u.since)}` : null].filter(Boolean).join(' · ')}</span>
               </span>
               <span aria-hidden>›</span>
             </Link>

@@ -49,6 +49,7 @@ class MemberController extends Controller
             $page->getCollection()->map(fn (MemberProfile $p) => [
                 'user_id' => $p->user_id,
                 'member_id' => $p->member_id,
+                'username' => $p->username,
                 'full_name' => $p->full_name,
                 'verified' => $p->isVerified(),
                 'mobile' => Mobile::mask($p->user->mobile),
@@ -91,6 +92,7 @@ class MemberController extends Controller
                 'occupation' => $u->occupation,
                 'membership' => $u->profile?->membership_status ?? 'draft',
                 'member_id' => $u->profile?->member_id,
+                'username' => $u->profile?->username,
                 'verified' => (bool) $u->profile?->isVerified(),
                 'photo_url' => $u->profile?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $u->profile->id], $u->profile?->photo_path, 60) : null,
                 'profile_id' => $u->profile?->membership_status === MemberProfile::STATUS_APPROVED ? $u->profile->id : null,
