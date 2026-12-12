@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../l10n.dart';
+import '../brand.dart';
 import '../theme.dart';
 
 /// Compares two versions like "1.2.0" and "1.10" number by number.
@@ -207,11 +208,7 @@ class ForceUpdateScreen extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Image.asset(
-                    'assets/brand/emblem.png',
-                    width: 110,
-                    height: 110,
-                  ),
+                  const BrandLogo(size: 110),
                   const SizedBox(height: 26),
                   Text(
                     t('Update required'),

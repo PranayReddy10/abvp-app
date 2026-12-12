@@ -10,6 +10,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
+import '../brand.dart';
 import 'feed_screen.dart';
 
 /// The address a member's QR code holds: their profile on abvpconnect.org.
@@ -88,9 +89,7 @@ class MyQrScreen extends StatelessWidget {
                         dataModuleShape: QrDataModuleShape.square,
                         color: Color(0xFF13234B),
                       ),
-                      embeddedImage: const AssetImage(
-                        'assets/brand/emblem.png',
-                      ),
+                      embeddedImage: brandLogoImage(),
                       embeddedImageStyle: const QrEmbeddedImageStyle(
                         size: Size(56, 56),
                       ),

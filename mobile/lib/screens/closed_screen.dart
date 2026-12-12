@@ -1,6 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import '../brand.dart';
+
 import 'package:intl/intl.dart';
 
 import '../l10n.dart';
@@ -111,13 +114,7 @@ class _ClosedScreenState extends State<ClosedScreen> {
                           color: Colors.white,
                           shape: BoxShape.circle,
                         ),
-                        child: Image.asset(
-                          'assets/brand/emblem.png',
-                          width: 80,
-                          height: 80,
-                          errorBuilder: (_, _, _) =>
-                              const SizedBox(width: 80, height: 80),
-                        ),
+                        child: const BrandLogo(size: 80),
                       ),
                       const SizedBox(height: 16),
                       Container(

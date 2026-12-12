@@ -23,6 +23,7 @@ import 'screens/complete_profile_screen.dart';
 import 'theme.dart';
 import 'push.dart';
 import 'screens/closed_screen.dart';
+import 'brand.dart';
 import 'widgets/update_gate.dart';
 
 Future<void> main() async {
@@ -42,6 +43,7 @@ Future<void> main() async {
   } catch (_) {}
   Intl.defaultLocale = appLang.value;
   appLang.addListener(() => Intl.defaultLocale = appLang.value);
+  await Brand.restore();
   await Analytics.init(api);
   final session = Session(api)..start();
   runApp(AbvpConnectApp(session: session));

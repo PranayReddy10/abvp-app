@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../brand.dart';
 import '../theme.dart';
 
 /// Opening animation: the ABVP emblem rises in a saffron glow with a flickering torch halo,
@@ -94,7 +95,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
                             ),
                           ],
                         ),
-                        child: Image.asset('assets/brand/emblem.png'),
+                        child: const BrandLogo(),
                       ),
                     ),
                   ),

@@ -12,6 +12,7 @@ import '../widgets/motion.dart';
 import '../widgets/area_picker.dart';
 import '../l10n.dart';
 import '../app_info.dart';
+import '../brand.dart';
 import 'forgot_password_screen.dart';
 
 class SignInScreen extends StatefulWidget {
@@ -264,7 +265,7 @@ class _SignInScreenState extends State<SignInScreen>
                               ),
                             ],
                           ),
-                          child: Image.asset('assets/brand/emblem.png'),
+                          child: const BrandLogo(),
                         ),
                         const Spacer(),
                         LanguageButton(

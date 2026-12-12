@@ -59,6 +59,8 @@ dependencies:
   mobile_scanner: ^7.0.0
   app_links: ^7.0.0
   package_info_plus: ^10.2.2
+  flutter_dynamic_icon_plus: ^1.6.0
+  path_provider: ^2.1.6
 
 dev_dependencies:
   flutter_test:

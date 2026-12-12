@@ -25,6 +25,7 @@ import '../meeting_screen.dart';
 import '../search_screen.dart';
 import '../../analytics.dart';
 import '../notifications_screen.dart';
+import '../../brand.dart';
 import '../my_vehicles.dart' show MyVehiclesCard;
 
 typedef Json = Map<String, dynamic>;
@@ -928,7 +929,7 @@ class _CountdownState extends State<_Countdown> {
                   shape: BoxShape.circle,
                   border: Border.all(color: AppColors.saffronSoft, width: 2),
                 ),
-                child: Image.asset('assets/brand/emblem.png'),
+                child: const BrandLogo(),
               ),
               const SizedBox(width: 12),
               Expanded(

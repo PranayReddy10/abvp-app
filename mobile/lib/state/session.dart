@@ -13,6 +13,7 @@ import '../models.dart';
 import '../analytics.dart';
 import 'location_sharer.dart';
 import '../push.dart';
+import '../brand.dart';
 import '../rate_app.dart';
 
 enum SessionStage {
@@ -207,6 +208,7 @@ class Session extends ChangeNotifier {
       appLinks = (site['apps'] as Map?)?.cast<String, dynamic>();
       final a = (site['announcement'] as Map?)?.cast<String, dynamic>();
       announcement = a != null && a['app'] != false ? a : null;
+      Brand.apply((site['brand'] as Map?)?.cast<String, dynamic>());
       notifyListeners();
     } catch (_) {
       // Offline: keep the app open.
