@@ -147,7 +147,7 @@ export default function Login() {
       </section>
       <div className="form-side">
       <div className="box">
-        <img src="/abvp-emblem.png" alt="ABVP" width={64} height={64} style={{ borderRadius: '50%', boxShadow: '0 8px 20px -8px rgba(19,35,91,.45)' }} />
+        <img src="/abvp-emblem-r.png" alt="ABVP" width={64} height={64} style={{ borderRadius: '50%', boxShadow: '0 8px 20px -8px rgba(19,35,91,.45)' }} />
         <div style={{ display: 'grid', gap: 4 }}>
           <h1>ABVP Connect Admin</h1>
           <p className="muted">Sign in with the mobile number your admin role is linked to.</p>

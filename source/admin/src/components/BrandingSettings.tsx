@@ -62,7 +62,7 @@ export default function BrandingSettings() {
           <h4 style={{ margin: '6px 0 8px' }}>Logo</h4>
           <div className="brand-logo-row">
             <div className="brand-logo-preview">
-              <img src={data.logo_url ?? '/abvp-emblem.png'} alt="Current logo" />
+              <img src={data.logo_url ?? '/abvp-emblem-r.png'} alt="Current logo" />
             </div>
             <div>
               <p style={{ margin: '0 0 6px' }}><b>{data.logo_url ? 'Your uploaded logo' : 'Built-in ABVP emblem'}</b></p>

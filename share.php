@@ -216,7 +216,7 @@ if ($d && $html !== '') {
             'dateModified' => $d['modified_at'] ?? $d['published_at'],
             'keywords' => ! empty($d['tags']) ? implode(', ', $d['tags']) : null,
             'author' => array_filter(['@type' => 'Person', 'name' => $d['author'], 'alternateName' => ! empty($d['username']) ? '@' . $d['username'] : null, 'url' => $d['author_url'] ?? null]),
-            'publisher' => ['@type' => 'Organization', 'name' => 'ABVP Connect', 'url' => 'https://abvpconnect.org/', 'logo' => 'https://abvpconnect.org/img/abvp-logo.png'],
+            'publisher' => ['@type' => 'Organization', 'name' => 'ABVP Connect', 'url' => 'https://abvpconnect.org/', 'logo' => 'https://abvpconnect.org/img/abvp-logo-r.png'],
             'video' => $video ? array_filter([
                 '@type' => 'VideoObject',
                 'name' => $d['title'],

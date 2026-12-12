@@ -34,7 +34,7 @@ export default function ProfileQr({ url, name, handle, photo, verified, onClose 
           <div><b translate="no">{name}{verified && <Tick size={16} />}</b>{handle && <span className="muted qr-handle" translate="no">@{handle}</span>}</div>
         </div>
         <div className="qr-code" ref={box}>
-          <QRCodeCanvas value={url} size={600} level="Q" marginSize={2} imageSettings={{ src: '/abvp-emblem.png', height: 120, width: 120, excavate: true }} style={{ width: '100%', height: 'auto' }} />
+          <QRCodeCanvas value={url} size={600} level="Q" marginSize={2} imageSettings={{ src: '/abvp-emblem-r.png', height: 120, width: 120, excavate: true }} style={{ width: '100%', height: 'auto' }} />
         </div>
         <p className="muted qr-hint">Scan with a phone camera or the ABVP Connect app to open this profile.</p>
         <div className="qr-actions">

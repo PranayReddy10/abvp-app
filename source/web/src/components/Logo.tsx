@@ -7,12 +7,12 @@ export default function Logo({ size, alt = '' }: { size: number; alt?: string })
   useEffect(() => onLogo(setUrl), [])
   return (
     <img
-      src={url ?? '/abvp-emblem.png'}
+      src={url ?? '/abvp-emblem-r.png'}
       alt={alt}
       width={size}
       height={size}
       style={url ? { borderRadius: '50%', objectFit: 'cover' } : undefined}
-      onError={(e) => { if (url) e.currentTarget.src = '/abvp-emblem.png' }}
+      onError={(e) => { if (url) e.currentTarget.src = '/abvp-emblem-r.png' }}
     />
   )
 }
