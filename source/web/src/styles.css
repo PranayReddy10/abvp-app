@@ -999,3 +999,36 @@ body { padding-top: var(--ann-h, 0px) }
 .campus-outside { display: block; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: 11px; margin: 10px 4px 2px }
 @media (max-width: 760px) { .campus-big { grid-template-columns: 1fr } .campus-big-img { min-height: 0; aspect-ratio: 16 / 9 } }
 .nav-signout { border: 0; background: none; font: inherit; color: var(--danger, #C62828); font-weight: 700; padding: 10px 14px; text-align: left; cursor: pointer }
+
+/* Programme like the app: day tabs, summary, ticket cards */
+.prog-days button { min-width: 112px; padding: 10px 16px }
+.prog-days button.on { background: linear-gradient(135deg, #7B88FF, #3B47C4); box-shadow: 0 8px 18px rgba(59, 71, 196, .28) }
+.prog-days button.today:not(.on) { border-color: rgba(59, 71, 196, .5) }
+.prog-days button.today:not(.on) small { color: #3B47C4 }
+.prog-summary { display: flex; align-items: center; gap: 6px; color: var(--muted); font-weight: 600; font-size: 14px; margin: 0 0 12px }
+.prog-summary svg { color: #3B47C4 }
+.prog-list { display: grid; gap: 12px }
+.ticket { display: grid; padding: 0; border: 1px solid var(--line); border-radius: 22px; background: var(--surface); overflow: hidden; text-align: left; font: inherit; color: var(--ink); cursor: pointer; box-shadow: 0 5px 14px rgba(20, 22, 40, .05); transition: transform .15s var(--ease), box-shadow .15s }
+.ticket:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(20, 22, 40, .09) }
+.ticket.live, .ticket.next { border-color: color-mix(in srgb, var(--acc) 55%, transparent) }
+.ticket.live { border-width: 1.6px; box-shadow: 0 6px 18px color-mix(in srgb, var(--acc) 18%, transparent) }
+.ticket-row { display: flex; align-items: stretch }
+.ticket-time { flex: 0 0 92px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px 6px; background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 14%, white), color-mix(in srgb, var(--acc) 5%, white)) }
+.ticket-time b { font-size: 24px; font-weight: 800; line-height: 1; color: var(--acc) }
+.ticket-time small { font-size: 11.5px; font-weight: 800; color: var(--acc); opacity: .8 }
+.ticket-time i { width: 18px; height: 2px; border-radius: 2px; background: var(--acc); opacity: .35; margin: 7px 0 }
+.ticket-time span { font-size: 12px; font-weight: 600; color: var(--muted); text-align: center }
+.ticket-body { flex: 1; min-width: 0; display: grid; gap: 4px; align-content: start; padding: 12px 16px 14px }
+.ticket-tags { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12.5px; font-weight: 600 }
+.tbadge { padding: 3px 9px; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: .04em; color: var(--acc); background: color-mix(in srgb, var(--acc) 12%, transparent) }
+.tbadge.live { color: #C62828; background: rgba(198, 40, 40, .12) }
+.tbadge.over { color: var(--muted); background: rgba(0, 0, 0, .06) }
+.ticket-title { font-size: 17px; font-weight: 800; line-height: 1.25 }
+.ticket-speaker { display: flex; align-items: center; gap: 10px; margin-top: 6px }
+.ticket-speaker > i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: var(--acc); background: color-mix(in srgb, var(--acc) 14%, transparent) }
+.ticket-speaker > span { display: grid; min-width: 0 } .ticket-speaker b { font-size: 14.5px } .ticket-speaker small { font-size: 13px }
+.ticket-where { justify-self: start; display: inline-flex; align-items: center; gap: 5px; margin-top: 8px; padding: 5px 10px; border-radius: 10px; background: var(--bg); font-size: 13.5px; font-weight: 600 }
+.ticket-where svg { color: var(--muted) }
+.ticket-progress { display: block; height: 4px; background: color-mix(in srgb, var(--acc) 12%, transparent) }
+.ticket-progress i { display: block; height: 100%; background: var(--acc) }
+@media (max-width: 560px) { .ticket-time { flex-basis: 78px } .ticket-time b { font-size: 21px } }

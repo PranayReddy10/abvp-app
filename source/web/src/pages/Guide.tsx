@@ -487,6 +487,11 @@ function PickupCard({ p }: { p: MyPickup }) {
 const istDayLabel = (iso: string) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'long', day: 'numeric', month: 'long' }).format(new Date(iso))
 
 /** Sessions day by day: Day 1, Day 2… tabs, then each time slot with the programme, the hall and who is addressing. */
+const span = (ms: number) => { const m = Math.round(ms / 60000), h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r}m` : r === 0 ? `${h}h` : `${h}h ${r}m` }
+// "9:00 am" → ["9:00", "AM"]
+const timeParts = (iso: string) => { const [t, ap] = istTime(iso).split(/\s+/); return [t, (ap ?? '').toUpperCase()] }
+
+/** The programme like the app: day tabs, a day summary, and each session as a ticket. */
 function Programme({ items, onOpen }: { items: GuideItem[]; onOpen: (i: GuideItem) => void }) {
   const timed = items.filter((i) => i.starts_at).sort((a, b) => a.starts_at!.localeCompare(b.starts_at!))
   const untimed = items.filter((i) => !i.starts_at)
@@ -497,42 +502,61 @@ function Programme({ items, onOpen }: { items: GuideItem[]; onOpen: (i: GuideIte
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 60_000); return () => clearInterval(t) }, [])
   const list = timed.filter((i) => istDay(i.starts_at!) === day)
   if (timed.length === 0 && untimed.length === 0) return <p className="muted">The programme will appear here.</p>
+  const endOf = (s: GuideItem) => s.ends_at ? Date.parse(s.ends_at) : Date.parse(s.starts_at!) + 60 * 60 * 1000
+  const upNext = day === today ? list.find((s) => Date.parse(s.starts_at!) > now) : undefined
+  const lastEnd = list.length ? list.reduce((m, s) => Math.max(m, s.ends_at ? Date.parse(s.ends_at) : Date.parse(s.starts_at!)), 0) : 0
+  const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', ...o }).format(new Date(`${d}T00:00:00Z`))
   return (
     <div className="prog">
       {days.length > 0 && (
         <div className="prog-days" role="tablist" aria-label="Days">
           {days.map((d, n) => (
-            <button key={d} role="tab" aria-selected={d === day} className={d === day ? 'on' : ''} onClick={() => setDay(d)}>
-              <small>Day {n + 1}</small>
-              <b>{new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short' }).format(new Date(`${d}T00:00:00Z`))}</b>
-              <span>{new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', weekday: 'short' }).format(new Date(`${d}T00:00:00Z`))}{d === today ? ' · Today' : ''}</span>
+            <button key={d} role="tab" aria-selected={d === day} className={`${d === day ? 'on' : ''} ${d === today ? 'today' : ''}`} onClick={() => setDay(d)}>
+              <small>{d === today ? 'Today' : `Day ${n + 1}`}</small>
+              <b>{fmt(d, { day: 'numeric', month: 'short' })}</b>
+              <span>{fmt(d, { weekday: 'long' })}</span>
             </button>
           ))}
         </div>
       )}
+      {list.length > 0 && (
+        <p className="prog-summary"><Icon name="mic" size={15} /> {list.length} session{list.length === 1 ? '' : 's'} · {istTime(list[0].starts_at!).toUpperCase()} – {istTime(new Date(lastEnd).toISOString()).toUpperCase()}</p>
+      )}
       <div className="prog-list">
         {list.map((s, i) => {
           const start = Date.parse(s.starts_at!)
-          const end = s.ends_at ? Date.parse(s.ends_at) : start + 60 * 60 * 1000
+          const end = endOf(s)
           const live = now >= start && now < end
           const done = now >= end
+          const next = s === upNext
+          const [t, ap] = timeParts(s.starts_at!)
+          const speakers = (s.speakers ?? []).filter((x) => x.name?.trim())
           return (
-            <motion.button key={s.id} className={`prog-row ${live ? 'live' : ''} ${done ? 'done' : ''}`} onClick={() => onOpen(s)}
-              initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(i, 10) * .04 }}
-              style={{ ['--acc' as string]: s.color ?? '#E3620C' }}>
-              <span className="prog-time"><b>{istTime(s.starts_at!)}</b>{s.ends_at && <small>{istTime(s.ends_at)}</small>}</span>
-              <span className="prog-dot" aria-hidden />
-              <span className="prog-body">
-                {live && <span className="prog-live">● Now</span>}
-                <b className="prog-title">{s.title}</b>
-                {s.subtitle && <span className="muted">{s.subtitle}</span>}
-                {(s.speakers?.length ?? 0) > 0 && (
-                  <span className="prog-speakers">
-                    {s.speakers!.map((x) => <span key={x.name}><Icon name="mic" size={14} /> <b>{x.name}</b>{x.role && <small> · {x.role}</small>}</span>)}
+            <motion.button key={s.id} className={`ticket ${live ? 'live' : ''} ${next ? 'next' : ''} ${done ? 'done' : ''}`} onClick={() => onOpen(s)}
+              initial={{ opacity: 0, y: 12 }} animate={{ opacity: done ? .55 : 1, y: 0 }} transition={{ delay: Math.min(i, 10) * .04 }}
+              style={{ ['--acc' as string]: s.color ?? KIND.session.b }}>
+              <span className="ticket-row">
+                <span className="ticket-time">
+                  <b>{t}</b><small>{ap}</small><i aria-hidden />
+                  <span>{s.ends_at ? istTime(s.ends_at).toUpperCase() : '—'}</span>
+                </span>
+                <span className="ticket-body">
+                  <span className="ticket-tags">
+                    {live ? <span className="tbadge live">● LIVE NOW</span> : next ? <span className="tbadge">UP NEXT</span> : done ? <span className="tbadge over">✓ OVER</span> : null}
+                    {s.ends_at && <span className="muted">{span(end - start)}</span>}
                   </span>
-                )}
-                {s.location && <span className="prog-where"><Icon name="pin" size={14} /> {s.location}</span>}
+                  <b className="ticket-title">{s.title}</b>
+                  {s.subtitle && <span className="muted">{s.subtitle}</span>}
+                  {speakers.map((x) => (
+                    <span key={x.name} className="ticket-speaker">
+                      <i><Icon name="mic" size={15} /></i>
+                      <span><b>{x.name}</b>{x.role && <small className="muted">{x.role}</small>}</span>
+                    </span>
+                  ))}
+                  {s.location && <span className="ticket-where"><Icon name="pin" size={14} /> {s.location}</span>}
+                </span>
               </span>
+              {live && <span className="ticket-progress"><i style={{ width: `${Math.min(100, ((now - start) / (end - start)) * 100)}%` }} /></span>}
             </motion.button>
           )
         })}
