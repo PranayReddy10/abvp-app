@@ -70,6 +70,7 @@ class BrandingTest extends TestCase
         Sanctum::actingAs($this->admin());
         $this->putJson('/api/v1/admin/branding/icon', ['app_icon' => 'tiranga'])->assertOk();
         $this->getJson('/api/v1/site')->assertJsonPath('data.brand.app_icon', 'tiranga');
+        $this->putJson('/api/v1/admin/branding/icon', ['app_icon' => 'adhiveshan'])->assertOk();
         $this->putJson('/api/v1/admin/branding/icon', ['app_icon' => 'something'])->assertStatus(422);
     }
 

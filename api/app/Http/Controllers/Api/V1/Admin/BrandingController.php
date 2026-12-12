@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
  */
 class BrandingController extends Controller
 {
-    public const ICONS = ['default', 'night', 'tiranga', 'utsav'];
+    public const ICONS = ['default', 'night', 'tiranga', 'utsav', 'adhiveshan'];
 
     public static function current(): array
     {

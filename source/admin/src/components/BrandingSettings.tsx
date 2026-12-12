@@ -10,6 +10,7 @@ const ICONS: { id: string; name: string; note: string }[] = [
   { id: 'night', name: 'Night', note: 'Navy blue' },
   { id: 'tiranga', name: 'Tiranga', note: 'Independence / Republic Day' },
   { id: 'utsav', name: 'Utsav', note: 'Festivals and conferences' },
+  { id: 'adhiveshan', name: 'Adhiveshan', note: '72nd Rashtriya Adhiveshan, Dec 2026' },
 ]
 
 /**
@@ -89,7 +90,7 @@ export default function BrandingSettings() {
             ))}
           </div>
           <p className="muted" style={{ fontSize: 13, marginTop: 10 }}>
-            Phones only allow icons that are built into the app, so these four are the choices (a new design needs a new app build).
+            Phones only allow icons that are built into the app, so these are the choices (a new design needs a new app build).
             The change reaches people the next time they open the app: on iPhone it shows a short "You have changed the icon" message;
             on Android the icon changes after they close the app. Works on app builds that include this update.
           </p>
