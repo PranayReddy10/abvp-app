@@ -30,15 +30,22 @@ let announcement: Announcement | null = null
 const annListeners = new Set<(a: Announcement | null) => void>()
 export const getAnnouncement = () => announcement
 export function onAnnouncement(f: (a: Announcement | null) => void) { annListeners.add(f); return () => { annListeners.delete(f) } }
+/** The logo uploaded in the admin panel (Settings → Logo & app icon); null = the built-in emblem. */
+let logo: string | null = null
+const logoListeners = new Set<(u: string | null) => void>()
+export const getLogo = () => logo
+export function onLogo(f: (u: string | null) => void) { logoListeners.add(f); return () => { logoListeners.delete(f) } }
 // Only real store addresses are ever shown (the server checks too).
 const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u) ? u : null)
 
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null } }>('/site')
     const s = r.data
     announcement = s.announcement && s.announcement.web ? s.announcement : null
     annListeners.forEach((f) => f(announcement))
+    logo = typeof s.brand?.logo_url === 'string' && /^https?:\/\//.test(s.brand.logo_url) ? s.brand.logo_url : null
+    logoListeners.forEach((f) => f(logo))
     status = s.status ?? null
     listeners.forEach((f) => f(status))
     apps = { android: safe(s.apps?.android, /^https:\/\/play\.google\.com\//), ios: safe(s.apps?.ios, /^https:\/\/(apps|itunes)\.apple\.com\//) }

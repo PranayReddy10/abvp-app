@@ -10,6 +10,7 @@ import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
 import { pageView, track } from '../analytics'
 import { LANGS, setLang, useLang, type Lang } from '../i18n'
+import Logo from './Logo'
 import { profilePath } from '../paths'
 
 /** The next conference with a guide (public). */
@@ -24,7 +25,7 @@ export function Brand() {
   const { me } = useAuth()
   return (
     <Link to={me ? '/me' : '/'} className="brand" aria-label="ABVP Connect home">
-      <span className="mark"><img src="/abvp-emblem.png" alt="" width={38} height={38} /></span>
+      <span className="mark"><Logo size={38} /></span>
       ABVP Connect
     </Link>
   )
@@ -93,7 +94,7 @@ function Footer() {
     <footer>
       <div className="wrap">
         <div style={{ display: 'grid', gap: 10, maxWidth: 360 }}>
-          <div className="brand" style={{ color: '#fff' }}><span className="mark"><img src="/abvp-emblem.png" alt="" width={38} height={38} /></span>ABVP Connect</div>
+          <div className="brand" style={{ color: '#fff' }}><span className="mark"><Logo size={38} /></span>ABVP Connect</div>
           <p className="hi" style={{ fontSize: 17 }}>एक सदस्य · एक पहचान · हर कार्यक्रम</p>
           <p style={{ fontSize: 14 }}>The conference guide, delegate registration, volunteers and help desk – and the online home of ABVP members.</p>
           <AppBadges where="footer" />

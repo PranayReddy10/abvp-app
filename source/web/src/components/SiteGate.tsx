@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { getSiteStatus, onSiteStatus, type SiteStatus } from '../analytics'
 import { useAuth } from '../auth'
 import { Orbs } from './ui'
+import Logo from './Logo'
 import AppBadges from './AppBadges'
 
 /**
@@ -40,7 +41,7 @@ function ClosedPage({ s }: { s: SiteStatus }) {
     <div className="closed-page">
       <Orbs />
       <div className="closed-card">
-        <img src="/abvp-emblem.png" alt="ABVP" width={84} height={84} />
+        <Logo size={84} alt="ABVP" />
         <span className="closed-tag">{soon ? '🚀 Coming soon' : '🛠 Maintenance'}</span>
         <h1>{s.title || (soon ? 'ABVP Connect is coming soon' : 'We are making ABVP Connect better')}</h1>
         <p>{s.message || (soon ? 'Delegate registration, the conference guide and the members community open soon.' : 'We will be back shortly. Thank you for your patience.')}</p>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import Logo from './Logo'
 import { getAppLinks, onAppLinks, track, type AppLinks } from '../analytics'
 
 export type Platform = 'android' | 'ios' | 'desktop'
@@ -72,7 +73,7 @@ export function AppBanner() {
   return (
     <div className="app-banner" role="region" aria-label="Get the app">
       <button className="app-banner-x" onClick={close} aria-label="Close">×</button>
-      <img src="/abvp-emblem.png" alt="" width={36} height={36} />
+      <Logo size={36} />
       <span><b>ABVP Connect app</b><small>{p === 'android' ? 'Free on Google Play' : 'Free on the App Store'}</small></span>
       <a className="btn sm primary" href={link} target="_blank" rel="noopener noreferrer" onClick={() => track('app_store_click', { store: p === 'android' ? 'play' : 'app_store', where: 'banner' })}>Get</a>
     </div>

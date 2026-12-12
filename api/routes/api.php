@@ -80,6 +80,7 @@ Route::prefix('v1')->group(function () {
         // One search box (signed-in users get more) and the website's public settings.
         Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search']);
         Route::get('site', [\App\Http\Controllers\Api\V1\SearchController::class, 'site']);
+        Route::get('brand/logo', [Admin\BrandingController::class, 'logo']);
         // Which app versions are still allowed (force update) – read by the app at start.
         Route::get('app/version', [Admin\AppUpdateController::class, 'public']);
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
@@ -363,6 +364,10 @@ Route::prefix('v1')->group(function () {
             Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');
             Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
             Route::get('announcement', [Admin\AnnouncementController::class, 'show']);
+            Route::get('branding', [Admin\BrandingController::class, 'show']);
+            Route::post('branding/logo', [Admin\BrandingController::class, 'uploadLogo']);
+            Route::delete('branding/logo', [Admin\BrandingController::class, 'removeLogo']);
+            Route::put('branding/icon', [Admin\BrandingController::class, 'setIcon']);
             Route::put('announcement', [Admin\AnnouncementController::class, 'update']);
             Route::put('site-status', [Admin\SiteStatusController::class, 'update']);
             Route::get('broadcasts', [Admin\BroadcastController::class, 'index']);

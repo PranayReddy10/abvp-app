@@ -123,6 +123,8 @@ class SearchController extends Controller
             // The pinned message at the top of the app and website (null when there is none).
             'announcement' => \App\Http\Controllers\Api\V1\Admin\AnnouncementController::current(),
             'push' => \App\Services\Push::enabled(),
+            // Logo uploaded in admin (null = built-in emblem) and which home-screen icon the app uses.
+            'brand' => \App\Http\Controllers\Api\V1\Admin\BrandingController::current(),
             // Store links: Play Store for Android, App Store for iPhone/iPad, both on computers.
             'apps' => \App\Http\Controllers\Api\V1\Admin\AppLinksController::current(),
             // The app switches Firebase Analytics on from these (no rebuild needed).
