@@ -29,8 +29,8 @@ export async function watermark(blob: Blob): Promise<Blob> {
     g.drawImage(bmp, 0, 0, w, h)
 
     // Size follows the photo: about 2.4% of the shorter side, never tiny.
-    const fs = Math.max(13, Math.round(Math.min(w, h) * 0.034))
-    const pad = Math.round(fs * 0.55), gap = Math.round(fs * 0.4), margin = Math.round(fs * 0.8)
+    const fs = Math.max(10, Math.round(Math.min(w, h) * 0.02)) // small: about 2% of the photo
+    const pad = Math.round(fs * 0.5), gap = Math.round(fs * 0.35), margin = Math.round(fs * 0.9)
     g.font = `700 ${fs}px "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif`
     const tw = g.measureText(WATERMARK_TEXT).width
     const icon = await loadEmblem()
