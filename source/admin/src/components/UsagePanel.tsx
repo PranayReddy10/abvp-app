@@ -19,11 +19,14 @@ interface Usage {
 
 const CHARTS = [['active', 'Active people', 'active'], ['signups', 'New sign-ups', 'new'], ['posts', 'Posts', 'posts'], ['comments', 'Comments', 'comments'], ['tickets', 'Help desk tickets', 'tickets']] as const
 const COLORS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-mute)', 'var(--saffron)']
+const RANGES = [[1, 'Today'], [3, 'Last 3 days'], [7, 'Last 7 days'], [30, 'Last 30 days'], [90, 'Last 90 days']] as const
+/** "today", "in 3 days" … for the small print under each number. */
+export const inDays = (d: number) => (d === 1 ? 'today' : `in ${d} days`)
 const DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
 
 /** Analysis → App usage: people using ABVP Connect each day, sign-ups, posts, busiest districts. */
 export default function UsagePanel({ unitId }: { unitId: number | null }) {
-  const [days, setDays] = useState(30)
+  const [days, setDays] = useState<number>(30)
   const [chart, setChart] = useState<(typeof CHARTS)[number][0]>('active')
   const { data: u, error, loading } = useFetch<Usage>(`/admin/analytics/usage${qs({ days, unit_id: unitId })}`)
   const t = u?.totals
@@ -33,7 +36,7 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
     <>
       <div className="toolbar" style={{ justifyContent: 'space-between' }}>
         <div className="chips" role="group" aria-label="Period">
-          {[7, 30, 90].map((d) => <button key={d} className={`chip ${days === d ? 'on' : ''}`} onClick={() => setDays(d)}>Last {d} days</button>)}
+          {RANGES.map(([d, l]) => <button key={d} className={`chip ${days === d ? 'on' : ''}`} onClick={() => setDays(d)}>{l}</button>)}
         </div>
         {u && <button className="btn small" onClick={() => downloadCsv(`app-usage-${days}-days.csv`, u.series as unknown as Record<string, unknown>[])}>⬇ Download CSV</button>}
       </div>
@@ -45,12 +48,12 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
             <div className="kpi"><span>Active today</span><b>{fmtNum(t.active_today)}</b><small>people who opened the app or website</small></div>
             <div className="kpi"><span>Active this week</span><b>{fmtNum(t.active_7d)}</b><small>last 7 days</small></div>
             <div className="kpi"><span>Active this month</span><b>{fmtNum(t.active_30d)}</b><small>{t.people ? Math.round((t.active_30d / t.people) * 100) : 0}% of {fmtNum(t.people)} people</small></div>
-            <div className="kpi"><span>New sign-ups</span><b>{fmtNum(t.signups)}</b><small>in {days} days</small></div>
+            <div className="kpi"><span>New sign-ups</span><b>{fmtNum(t.signups)}</b><small>{inDays(days)}</small></div>
             <div className="kpi"><span>Posts</span><b>{fmtNum(t.posts)}</b><small>{fmtNum(t.comments)} comments</small></div>
-            <div className="kpi"><span>Help desk tickets</span><b>{fmtNum(t.tickets)}</b><small>in {days} days</small></div>
+            <div className="kpi"><span>Help desk tickets</span><b>{fmtNum(t.tickets)}</b><small>{inDays(days)}</small></div>
           </div>
 
-          <section className="card">
+          {days > 1 && <section className="card">
             <div className="page-head">
               <h3>Day by day</h3>
               <div className="chips" role="group" aria-label="Chart">
@@ -58,12 +61,12 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
               </div>
             </div>
             <Columns data={u.series.map((s) => ({ label: days <= 30 ? s.day.slice(8) : (s.day.endsWith('01') ? s.day.slice(5, 7) + '/1' : ''), full: DAY.format(new Date(s.day)), value: s[chart] }))} unit={unit} />
-          </section>
+          </section>}
 
           <div className="grid2">
             <section className="card">
               <h3>Busiest places</h3>
-              <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Active people in the last {days} days</p>
+              <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>Active people {days === 1 ? 'today' : `in the last ${days} days`}</p>
               <HBars rows={u.top_units.map((r) => ({ label: r.name, value: r.active, hint: `${fmtNum(r.active)} active · ${fmtNum(r.posts)} posts` }))} />
             </section>
             <section className="card">

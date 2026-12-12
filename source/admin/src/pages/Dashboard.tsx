@@ -5,6 +5,13 @@ import { Avatar, ErrorBox, Skeleton } from '../components/ui'
 import { ACTION_LABEL, fmtNum, fmtTime } from '../format'
 import type { Dashboard as D } from '../types'
 import { useFetch } from '../useFetch'
+import { Columns } from '../components/charts'
+
+interface Week { totals: { active_today: number; active_7d: number; people: number }; series: { day: string; active: number; signups: number; posts: number; comments: number; tickets: number }[] }
+const WEEKDAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short' })
+const LONG_DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
+const EVENT_DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
+const EVENT_TIME = new Intl.DateTimeFormat('en-IN', { hour: 'numeric', minute: '2-digit' })
 
 function Stat({ tone, icon, label, value, to, children }: { tone: 1 | 2 | 3 | 4; icon: IconName; label: string; value: number; to: string; children?: React.ReactNode }) {
   return (
@@ -20,8 +27,11 @@ function Stat({ tone, icon, label, value, to, children }: { tone: 1 | 2 | 3 | 4;
 const DECISION_TONE: Record<string, string> = { approved: 'ok', returned: 'warn', rejected: 'bad' }
 
 export default function Dashboard() {
-  const { me } = useAuth()
+  const { me, can } = useAuth()
   const { data: d, error, loading } = useFetch<D>('/admin/dashboard')
+  // The last 7 days of app use, for admins who can see Analysis.
+  const { data: w } = useFetch<Week>(can('analytics.view') ? '/admin/analytics/usage?days=7' : null)
+  const today = w?.series[w.series.length - 1]
   const max = Math.max(1, ...(d?.pending_by_unit.map((u) => u.pending) ?? [1]))
   const first = (me?.profile?.full_name || me?.name || '').split(' ')[0]
   const hour = new Date().getHours()
@@ -57,6 +67,51 @@ export default function Dashboard() {
               Approved, returned or rejected
             </Stat>
           </div>
+          {d.announcement && (
+            <Link to="/settings#status" className={`dash-banner ${d.announcement.level}`}>
+              <span>📌 Banner showing now</span><b>{d.announcement.text}</b>
+              <small>{d.announcement.until ? `until ${fmtTime(d.announcement.until)}` : 'Edit'} ›</small>
+            </Link>
+          )}
+
+          <div className="grid2">
+            <section className="card">
+              <div className="card-head">
+                <div><h3>To do</h3><p className="sub">Things waiting for someone in your team</p></div>
+              </div>
+              {(() => {
+                const items: { n: number; label: string; to: string; tone: string }[] = [
+                  { n: d.pending_applications, label: 'Membership applications to review', to: '/approvals', tone: 'warn' },
+                  { n: d.pending_posts ?? 0, label: 'Community posts waiting for approval', to: '/moderation?status=pending', tone: 'warn' },
+                  { n: d.open_help ?? 0, label: 'Help desk tickets still open', to: '/help-desk', tone: 'warn' },
+                  { n: d.reported_posts ?? 0, label: 'Reported posts to check', to: '/moderation?status=reported', tone: 'bad' },
+                  { n: d.returned_for_correction, label: 'Applications sent back – waiting on applicants', to: '/approvals', tone: 'mute' },
+                ].filter((i) => i.n > 0)
+                return items.length === 0
+                  ? <p className="muted">✅ All caught up. Nothing is waiting.</p>
+                  : <div className="todo-list">{items.map((i) => (
+                      <Link key={i.label} to={i.to} className="todo"><b className={`pill ${i.tone}`}>{fmtNum(i.n)}</b><span>{i.label}</span><span className="chev">›</span></Link>
+                    ))}</div>
+              })()}
+            </section>
+            {w && today ? (
+              <section className="card">
+                <div className="card-head">
+                  <div><h3>App today</h3><p className="sub">People using the app and website</p></div>
+                  <Link className="btn small" to="/analytics">Open analysis</Link>
+                </div>
+                <div className="today-nums">
+                  <div><b>{fmtNum(w.totals.active_today)}</b><span>active today</span></div>
+                  <div><b>{fmtNum(today.signups)}</b><span>new sign-ups</span></div>
+                  <div><b>{fmtNum(today.posts)}</b><span>posts</span></div>
+                  <div><b>{fmtNum(today.tickets)}</b><span>help desk tickets</span></div>
+                </div>
+                <Columns data={w.series.map((s) => ({ label: WEEKDAY.format(new Date(s.day)), full: LONG_DAY.format(new Date(s.day)), value: s.active }))} unit="active" />
+                <p className="muted" style={{ margin: '6px 0 0', fontSize: 13 }}>{fmtNum(w.totals.active_7d)} of {fmtNum(w.totals.people)} people active in the last 7 days</p>
+              </section>
+            ) : <section className="card"><div className="card-head"><div><h3>Decided today</h3><p className="sub">Approved, returned or rejected</p></div></div><b style={{ fontSize: 34 }}>{fmtNum(d.decided_today)}</b></section>}
+          </div>
+
           <div className="grid2">
             <section className="card">
               <div className="card-head">
@@ -90,6 +145,43 @@ export default function Dashboard() {
                       <div className="who"><b>{r.actor ?? 'Someone'}</b><span>{fmtTime(r.at)}</span></div>
                       <span className={`pill ${DECISION_TONE[r.action] ?? 'mute'}`}>{ACTION_LABEL[r.action] ?? r.action}</span>
                     </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          </div>
+
+          <div className="grid2">
+            <section className="card">
+              <div className="card-head">
+                <div><h3>New members</h3><p className="sub">Latest approved{d.scope ? ` in ${d.scope.label}` : ''}</p></div>
+                <Link className="btn small" to="/members">All members</Link>
+              </div>
+              {!d.new_members?.length ? <p className="muted">No approved members yet.</p> : (
+                <div>
+                  {d.new_members.map((m) => (
+                    <Link className="act link" key={m.user_id} to={`/people/${m.user_id}`}>
+                      <Avatar name={m.name} src={m.photo_url} size={38} />
+                      <div className="who"><b>{m.name ?? 'Member'}</b><span>{[m.username ? `@${m.username}` : m.member_id, m.place].filter(Boolean).join(' · ')}</span></div>
+                      <span className="muted" style={{ fontSize: 12.5 }}>{fmtTime(m.at)}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+            <section className="card">
+              <div className="card-head">
+                <div><h3>Upcoming events</h3><p className="sub">Published and not finished yet</p></div>
+                <Link className="btn small" to="/events">All events</Link>
+              </div>
+              {!d.upcoming_events?.length ? <p className="muted">No upcoming events. <Link to="/events">Create one</Link>.</p> : (
+                <div>
+                  {d.upcoming_events.map((e) => (
+                    <Link className="act link" key={e.id} to={`/events/${e.id}`}>
+                      <span className="ev-date">{e.starts_at ? <><b>{EVENT_DAY.format(new Date(e.starts_at)).split(' ')[0]}</b><small>{EVENT_DAY.format(new Date(e.starts_at)).split(' ')[1]}</small></> : '–'}</span>
+                      <div className="who"><b>{e.title}</b><span>{[e.starts_at ? EVENT_TIME.format(new Date(e.starts_at)) : null, e.venue].filter(Boolean).join(' · ')}</span></div>
+                      {e.live ? <span className="pill ok">Happening now</span> : <span className="pill mute">{fmtNum(e.registered)} registered</span>}
+                    </Link>
                   ))}
                 </div>
               )}

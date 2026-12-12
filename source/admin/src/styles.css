@@ -1068,3 +1068,18 @@ a.chip { text-decoration: none; color: inherit }
 .top-posts li > * { display: inline }
 .top-posts li { font-size: 14px }
 .top-posts li > span { float: right; margin-left: 12px }
+
+/* Dashboard: banner strip, to-do list, today's numbers, event dates */
+.dash-banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; text-decoration: none; color: #fff; background: #2563eb }
+.dash-banner.urgent { background: #b91c1c } .dash-banner.good { background: #15803d }
+.dash-banner span { font-size: 12.5px; opacity: .85 } .dash-banner b { flex: 1; min-width: 0 } .dash-banner small { opacity: .85 }
+.todo-list { display: grid; gap: 8px }
+.todo { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; text-decoration: none; color: var(--ink); transition: background .2s }
+.todo:hover { background: var(--surface-2, rgba(0,0,0,.03)) }
+.todo .pill { min-width: 36px; text-align: center } .todo span:not(.chev) { flex: 1 } .todo .chev { color: var(--muted); font-size: 20px; line-height: 1 }
+.today-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px }
+.today-nums div { display: grid; gap: 2px } .today-nums b { font-size: 26px; font-weight: 800; letter-spacing: -.03em } .today-nums span { font-size: 12.5px; color: var(--muted) }
+.act.link { text-decoration: none; color: inherit } .act.link:hover .who b { color: var(--saffron) }
+.ev-date { width: 44px; height: 44px; border-radius: 12px; background: var(--tint-1); color: var(--tint-1-ink); display: grid; place-content: center; text-align: center; line-height: 1.05; flex: none }
+.ev-date b { font-size: 17px } .ev-date small { font-size: 11px; text-transform: uppercase }
+@media (max-width: 640px) { .today-nums { grid-template-columns: repeat(2, minmax(0, 1fr)) } }

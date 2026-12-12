@@ -44,6 +44,9 @@ export interface Dashboard {
   reported_posts?: number
   pending_posts?: number
   open_help?: number
+  new_members?: { user_id: number; name: string | null; username: string | null; member_id: string | null; place: string | null; at: string | null; photo_url: string | null }[]
+  upcoming_events?: { id: number; title: string; venue: string | null; starts_at: string | null; ends_at: string | null; registered: number; live: boolean }[]
+  announcement?: { text: string; level: string; until: string | null } | null
 }
 
 export interface Vibhag { id: number; name: string; code: string; description: string | null; is_active: boolean; members_count?: number }

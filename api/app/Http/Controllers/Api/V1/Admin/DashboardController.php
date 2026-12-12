@@ -66,6 +66,32 @@ class DashboardController extends Controller
                 ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
                     ->whereNotNull('pending_at')->whereNotNull('hidden_at')->count()
                 : 0,
+            // Newest approved members in this admin's area.
+            'new_members' => $members()->where('membership_status', MemberProfile::STATUS_APPROVED)->with('orgUnit')
+                ->latest('approved_at')->take(6)->get()
+                ->map(fn (MemberProfile $m) => [
+                    'user_id' => $m->user_id,
+                    'name' => $m->full_name,
+                    'username' => $m->username,
+                    'member_id' => $m->member_id,
+                    'place' => $m->orgUnit?->name,
+                    'at' => $m->approved_at?->toIso8601String(),
+                    'photo_url' => $m->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $m->id], $m->photo_path, 60) : null,
+                ])->values(),
+            // Published events that have not ended yet.
+            'upcoming_events' => \App\Models\Event::where('status', 'published')
+                ->where(fn ($q) => $q->where('ends_at', '>=', now())->orWhere(fn ($q) => $q->whereNull('ends_at')->where('starts_at', '>=', now()->startOfDay())))
+                ->orderBy('starts_at')->take(4)->get()
+                ->map(fn ($e) => [
+                    'id' => $e->id,
+                    'title' => $e->title,
+                    'venue' => $e->venue,
+                    'starts_at' => $e->starts_at?->toIso8601String(),
+                    'ends_at' => $e->ends_at?->toIso8601String(),
+                    'registered' => rescue(fn () => $e->seatsTaken(), 0, false),
+                    'live' => $e->starts_at?->isPast() ?? false,
+                ])->values(),
+            'announcement' => AnnouncementController::current(),
             // Help desk tickets still to do (new or in progress) in events this admin coordinates.
             'open_help' => $access->can($user, 'events.manage')
                 ? rescue(function () use ($user) {

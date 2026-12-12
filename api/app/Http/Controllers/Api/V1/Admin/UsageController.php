@@ -26,7 +26,7 @@ class UsageController extends Controller
 
     public function __invoke(Request $request, AccessControl $access)
     {
-        $request->validate(['days' => ['nullable', 'integer', 'in:7,30,90'], 'unit_id' => ['nullable', 'integer', 'exists:org_units,id']]);
+        $request->validate(['days' => ['nullable', 'integer', 'in:1,3,7,30,90'], 'unit_id' => ['nullable', 'integer', 'exists:org_units,id']]);
         $this->authorizeIn('analytics.view');
         $user = $request->user();
         $scope = $request->filled('unit_id') ? OrgUnit::find($request->integer('unit_id')) : $access->primaryScope($user);

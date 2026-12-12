@@ -83,6 +83,16 @@ class AnnouncementUsageTest extends TestCase
         $this->assertCount(7, $r->json('data.series'));
         $this->assertContains('Hyderabad', collect($r->json('data.top_units'))->pluck('name')->all());
         $this->assertSame('Hello Hyderabad', $r->json('data.top_posts.0.body'));
+        // Today and the last 3 days.
+        $this->assertCount(1, $this->getJson('/api/v1/admin/analytics/usage?days=1')->assertOk()->json('data.series'));
+        $this->assertCount(3, $this->getJson('/api/v1/admin/analytics/usage?days=3')->assertOk()->json('data.series'));
+        $this->getJson('/api/v1/admin/analytics/usage?days=5')->assertStatus(422);
+
+        // The dashboard lists new members, upcoming events and the banner.
+        $d = $this->getJson('/api/v1/admin/dashboard')->assertOk();
+        $this->assertIsArray($d->json('data.new_members'));
+        $this->assertIsArray($d->json('data.upcoming_events'));
+        $this->assertNull($d->json('data.announcement'));
 
         // A district admin sees only their district.
         Sanctum::actingAs($this->person('+919700000021', 'Warangal', 'district_admin'));
