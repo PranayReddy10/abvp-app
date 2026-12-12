@@ -4,6 +4,7 @@ import 'dart:io';
 import '../l10n.dart';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../api/api_client.dart';
@@ -294,6 +295,31 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               const SizedBox(height: 12),
             ],
             _Group(t('About you')),
+            // The ABVP member number: shown first, it cannot be changed.
+            if ((_profile?['member_id'] as String?)?.isNotEmpty ?? false) ...[
+              TextFormField(
+                initialValue: _profile!['member_id'] as String,
+                readOnly: true,
+                enableInteractiveSelection: true,
+                decoration: InputDecoration(
+                  labelText: t('ABVP member number'),
+                  prefixIcon: const Icon(Icons.badge_outlined),
+                  suffixIcon: IconButton(
+                    tooltip: t('Copy'),
+                    icon: const Icon(Icons.copy_rounded, size: 20),
+                    onPressed: () {
+                      Clipboard.setData(
+                        ClipboardData(text: _profile!['member_id'] as String),
+                      );
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(t('Copied'))));
+                    },
+                  ),
+                  helperText: t('Your permanent number – it never changes'),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
             TextFormField(
               controller: _username,
               autocorrect: false,
@@ -304,7 +330,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               decoration: InputDecoration(
                 labelText: t('Username'),
                 prefixText: '@',
-                prefixIcon: const Icon(Icons.alternate_email),
+                prefixIcon: const Icon(Icons.link_rounded),
                 counterText: '',
                 helperText:
                     'abvpconnect.org/@${_cleanUsername.isEmpty ? 'username' : _cleanUsername}',
@@ -385,7 +411,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: t('Email (optional)'),
-                prefixIcon: Icon(Icons.alternate_email_rounded),
+                prefixIcon: Icon(Icons.mail_outline_rounded),
               ),
             ),
             _Group(t('Area')),
