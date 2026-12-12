@@ -53,6 +53,8 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('index')->middleware('signed')->name('media.report');
     Route::get('media/posts/{post}/{index}', [MediaController::class, 'post'])
         ->whereNumber('index')->middleware('signed')->name('media.post');
+    Route::get('media/posts/{post}/{index}/thumb', [MediaController::class, 'postThumb'])
+        ->whereNumber('index')->middleware('signed')->name('media.postThumb');
     Route::get('media/posts/{post}/video/{index}', [MediaController::class, 'postVideo'])
         ->whereNumber('index')->middleware('signed')->name('media.postVideo');
     Route::get('media/events/{event}/cover', [MediaController::class, 'eventCover'])

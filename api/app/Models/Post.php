@@ -12,7 +12,7 @@ class Post extends Model
     /** Five reports hide a post until an admin reviews it. */
     public const AUTO_HIDE_REPORTS = 5;
 
-    protected $fillable = ['user_id', 'body', 'audience', 'org_unit_id', 'vibhag_id', 'repost_of_id', 'photos', 'videos'];
+    protected $fillable = ['user_id', 'body', 'audience', 'org_unit_id', 'vibhag_id', 'repost_of_id', 'photos', 'photo_thumbs', 'videos'];
 
     protected static function booted(): void
     {
@@ -27,6 +27,7 @@ class Post extends Model
             foreach ($files as $path) {
                 rescue(fn () => \App\Services\MediaStorage::read($path)?->delete($path), null, false);
             }
+            \App\Support\Thumbnail::delete($post->photo_thumbs ?? [], $post->photos ?? []);
         });
     }
 
@@ -53,7 +54,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['photos' => 'array', 'photo_thumbs' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime'];
     }
 
     public function author(): BelongsTo
@@ -201,5 +202,13 @@ class Post extends Model
     {
         return $q->where('reports_count', '>', 0)->where(fn ($w) => $w->whereNull('reviewed_at')
             ->orWhereExists(fn ($e) => $e->from('post_reports')->whereColumn('post_reports.post_id', 'posts.id')->whereColumn('post_reports.created_at', '>', 'posts.reviewed_at')));
+    }
+
+    /** Feed-size photo links (smaller copies; made on first view for older posts). */
+    public function thumbUrls(int $minutes = 60): array
+    {
+        $thumbs = $this->photo_thumbs ?? [];
+
+        return collect($this->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.postThumb', ['post' => $this->id, 'index' => $i], $thumbs[$i] ?? null, $minutes))->values()->all();
     }
 }

@@ -291,6 +291,31 @@ class FeedTest extends TestCase
             ->assertJsonPath('data.0.reports.0.new', true);
     }
 
+    public function test_big_photos_get_a_small_feed_copy(): void
+    {
+        $u = $this->member('Photographer');
+        $res = $this->createPost($u, ['body' => 'Big'], ['photos' => [UploadedFile::fake()->image('big.jpg', 3000, 2000), UploadedFile::fake()->image('small.jpg', 400, 300)]])->assertCreated();
+        $post = Post::find($res->json('data.id'));
+        $this->assertCount(2, $post->photo_thumbs);
+        $this->assertStringContainsString('/thumbs/', $post->photo_thumbs[0]);
+        [$w, $h] = getimagesizefromstring(Storage::disk('local')->get($post->photo_thumbs[0]));
+        $this->assertSame([1080, 720], [$w, $h]);
+        $this->assertSame($post->photos[1], $post->photo_thumbs[1]); // already small: used as it is
+
+        $this->getJson('/api/v1/feed')->assertJsonCount(2, 'data.0.thumb_urls');
+
+        // An older post without copies gets them the first time the feed asks.
+        $post->forceFill(['photo_thumbs' => null])->saveQuietly();
+        $url = $this->getJson('/api/v1/feed')->json('data.0.thumb_urls.0');
+        $this->get($url)->assertOk();
+        $this->assertNotEmpty(Post::find($post->id)->photo_thumbs[0]);
+
+        // Deleting the post removes the copy too.
+        $thumb = Post::find($post->id)->photo_thumbs[0];
+        Post::find($post->id)->delete();
+        $this->assertFalse(Storage::disk('local')->exists($thumb));
+    }
+
     public function test_admins_in_scope_delete_a_post_for_good(): void
     {
         $author = $this->member('Troll');

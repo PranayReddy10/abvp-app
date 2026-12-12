@@ -111,7 +111,10 @@ class FeedController extends Controller
             && ! $viewer->profile?->isVerified()
             && ! app(\App\Services\AccessControl::class)->can($viewer, 'feed.moderate');
 
-        $post = DB::transaction(function () use ($data, $viewer, $photos, $videos, $original, $needsApproval) {
+        // Feed-size copies, so the feed loads fast (older posts get theirs on first view).
+        $thumbs = collect($photos)->map(fn ($p) => \App\Support\Thumbnail::make($p))->all();
+
+        $post = DB::transaction(function () use ($data, $viewer, $photos, $thumbs, $videos, $original, $needsApproval) {
             $post = Post::create([
                 'user_id' => $viewer->id,
                 'body' => $data['body'] ?? null,
@@ -120,6 +123,7 @@ class FeedController extends Controller
                 'vibhag_id' => $data['audience'] === 'vibhag' ? $data['vibhag_id'] : null,
                 'repost_of_id' => $original?->id,
                 'photos' => $photos ?: null,
+                'photo_thumbs' => array_filter($thumbs) ? $thumbs : null,
                 'videos' => $videos ?: null,
             ]);
             if ($needsApproval) {
@@ -465,6 +469,7 @@ class FeedController extends Controller
                 'audience' => $p->audience,
                 'audience_label' => match ($p->audience) { 'area' => 'Only my district', 'vibhag' => $p->vibhag?->name ?? 'Vibhag', default => 'All members' },
                 'photo_urls' => collect($p->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $p->id, 'index' => $i], ($p->photos[$i] ?? null), 60))->values(),
+                'thumb_urls' => $p->thumbUrls(60),
                 'videos' => $p->videoList(),
                 // A link anyone can share; it opens the post on the website (after sign-in).
                 'share_url' => 'https://abvpconnect.org/community/post/'.$p->id,

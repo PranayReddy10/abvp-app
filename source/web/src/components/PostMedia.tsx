@@ -4,7 +4,8 @@ import { Icon } from './ui'
 export interface Video { kind: 'file' | 'youtube' | 'link'; url: string; youtube_id: string | null; thumb_url: string | null }
 
 /** A post's photos (whole, never cropped; several swipe). */
-export function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) => void }) {
+/** `thumbs` are the small feed copies; tapping opens the full photo. */
+export function Photos({ urls, thumbs, onOpen }: { urls: string[]; thumbs?: string[]; onOpen: (u: string) => void }) {
   const [at, setAt] = useState(0)
   const strip = useRef<HTMLDivElement>(null)
   if (!urls.length) return null
@@ -12,8 +13,8 @@ export function Photos({ urls, onOpen }: { urls: string[]; onOpen: (u: string) =
   // The whole photo, never cropped: a soft blurred copy fills the space around it.
   const slide = (u: string, i: number) => (
     <button key={u} className="pg-slide" onClick={(e) => { e.stopPropagation(); onOpen(u) }} aria-label={`Open photo ${i + 1}`}>
-      <span className="pg-blur" style={{ backgroundImage: `url("${u}")` }} />
-      <img src={u} alt="" loading="lazy" />
+      <span className="pg-blur" style={{ backgroundImage: `url("${thumbs?.[i] || u}")` }} />
+      <img src={thumbs?.[i] || u} alt="" loading="lazy" />
     </button>
   )
   if (urls.length === 1) return <div className="pg one">{slide(urls[0], 0)}</div>

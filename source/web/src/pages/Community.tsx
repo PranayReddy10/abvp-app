@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import { shrinkImage } from '../shrink'
 import { Photos, Videos, type Video } from '../components/PostMedia'
 import Reels from '../components/Reels'
 import { BLOCKED_EVENT, blockMember } from '../blocking'
@@ -15,7 +16,7 @@ import { profilePath } from '../paths'
 
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
-  id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]
+  id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]; thumb_urls?: string[]
   likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string
   repost_of: Post | null
   videos?: Video[]
@@ -100,7 +101,7 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
       </div>
       {p !== s && p.body && <Body text={p.body} onTag={onTag} />}
       {s.body && <Body text={s.body} onTag={onTag} />}
-      <Photos urls={s.photo_urls} onOpen={onPhoto} />
+      <Photos urls={s.photo_urls} thumbs={s.thumb_urls} onOpen={onPhoto} />
       <Videos videos={s.videos} onReel={s.hidden ? undefined : () => onReel(s)} />
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpen} aria-label="Replies"><Icon name="reply" size={18} /> {s.comments || ''}</button>
@@ -138,13 +139,17 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
   const hasVideo = !!video || !!link.trim()
   const ready = !!text.trim() || files.length > 0 || hasVideo
 
-  function addPhotos(list: File[]) {
-    const imgs = list.filter((f) => f.type.startsWith('image/'))
+  async function addPhotos(list: File[]) {
+    const picked = list.filter((f) => f.type.startsWith('image/'))
+    if (!picked.length) return
+    setNote('Preparing photos…')
+    // Made smaller here first, so even 10 camera photos upload quickly.
+    const imgs = await Promise.all(picked.slice(0, MAX_PHOTOS).map(shrinkImage))
     const big = imgs.filter((f) => f.size > 5 * 1024 * 1024)
     const ok = imgs.filter((f) => f.size <= 5 * 1024 * 1024)
-    const next = [...files, ...ok].slice(0, MAX_PHOTOS)
-    setFiles(next)
-    setNote(big.length ? `${big.length} photo${big.length === 1 ? ' is' : 's are'} over 5 MB and was left out.` : imgs.length + files.length > MAX_PHOTOS ? `Up to ${MAX_PHOTOS} photos in one post.` : '')
+    const over = files.length + ok.length > MAX_PHOTOS || picked.length > MAX_PHOTOS
+    setFiles((cur) => [...cur, ...ok].slice(0, MAX_PHOTOS))
+    setNote(big.length ? `${big.length} photo${big.length === 1 ? ' is' : 's are'} over 5 MB and was left out.` : over ? `Up to ${MAX_PHOTOS} photos in one post.` : '')
   }
   function addVideo(f?: File) {
     if (!f) return
@@ -255,7 +260,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComme
         <div style={{ display: 'grid', gap: 14 }}>
           <div className="who"><ProfileLink a={d.data.author}><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /></ProfileLink><div><ProfileLink a={d.data.author}><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b></ProfileLink><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at)].filter(Boolean).join(' · ')}</div></div></div>
           {d.data.body && <Body text={d.data.body} onTag={(t) => { onClose(); onTag(t) }} />}
-          <Photos urls={d.data.photo_urls} onOpen={onPhoto} />
+          <Photos urls={d.data.photo_urls} thumbs={d.data.thumb_urls} onOpen={onPhoto} />
           <Videos videos={d.data.videos} />
           <div><button className="btn sm" onClick={() => sharePost(d.data!, onToast)}><Icon name="send" size={16} /> Share</button></div>
           <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 6 }}>Replies</h3>
@@ -441,10 +446,10 @@ export default function Community() {
 }
 
 interface PublicPostData {
-  id: number; body: string | null; photo_urls: string[]; videos?: Video[]
+  id: number; body: string | null; photo_urls: string[]; thumb_urls?: string[]; videos?: Video[]
   author: { name: string; member_id: string | null; verified: boolean; photo_url: string | null; place: string | null }
   likes: number; comments: number; reposts: number; at: string
-  repost_of: { id: number; body: string | null; photo_urls: string[]; videos?: Video[]; author: { name: string } } | null
+  repost_of: { id: number; body: string | null; photo_urls: string[]; thumb_urls?: string[]; videos?: Video[]; author: { name: string } } | null
 }
 
 /** A post anyone can open by its link: author, text, photos, video and counts. Replies, likes and follow need sign-in. */
@@ -486,7 +491,7 @@ function PublicPost({ id }: { id: number }) {
           {p.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{p.body}</p>}
           {p.repost_of && p.body && <div className="card" style={{ padding: 12, boxShadow: 'none', border: '1px solid var(--line)' }}><b style={{ fontSize: 14 }}>{p.repost_of.author.name}</b>{p.repost_of.body && <p style={{ margin: '4px 0 0', whiteSpace: 'pre-wrap' }}>{p.repost_of.body}</p>}</div>}
           {!(p.repost_of && p.body) && s !== p && s.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
-          <Photos urls={s.photo_urls} onOpen={setPhoto} />
+          <Photos urls={s.photo_urls} thumbs={s.thumb_urls} onOpen={setPhoto} />
           <Videos videos={s.videos} />
           <div className="muted" style={{ display: 'flex', gap: 18, fontWeight: 700, fontSize: 14 }}><span>♥ {p.likes}</span><span>💬 {p.comments}</span><span>🔁 {p.reposts}</span></div>
           <div className="cta">

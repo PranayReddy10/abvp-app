@@ -21,7 +21,7 @@ interface Profile {
   roles?: string[]
   social: { posts: number; followers: number; following: number; is_following?: boolean; is_blocked?: boolean }
 }
-interface PostLite { id: number; body: string | null; photo_urls: string[]; videos?: Video[] }
+interface PostLite { id: number; body: string | null; photo_urls: string[]; thumb_urls?: string[]; videos?: Video[] }
 interface Post extends PostLite {
   likes: number; comments: number; reposts: number; at: string
   repost_of?: (PostLite & { author: { name: string } }) | null
@@ -210,7 +210,7 @@ export default function Person() {
               <article key={x.id} className="post clickable" onClick={() => nav(`/community/post/${s.id}`)}>
                 <span className="muted" style={{ fontSize: 13 }}>{x.repost_of && !x.body ? `Reposted ${x.repost_of.author.name} · ` : ''}{ago(x.at)}</span>
                 {s.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{s.body}</p>}
-                <Photos urls={s.photo_urls} onOpen={setPhoto} />
+                <Photos urls={s.photo_urls} thumbs={s.thumb_urls} onOpen={setPhoto} />
                 <Videos videos={s.videos} />
                 <span className="muted" style={{ fontSize: 13.5, fontWeight: 700 }}>♥ {x.likes} · 💬 {x.comments}</span>
               </article>
@@ -237,7 +237,7 @@ export default function Person() {
 /** One square in the grid: the first photo, the video thumbnail, or the text itself. */
 function Tile({ x, i, onOpen }: { x: Post; i: number; onOpen: () => void }) {
   const s = x.repost_of && !x.body ? x.repost_of : x
-  const img = s.photo_urls[0] ?? s.videos?.find((v) => v.thumb_url)?.thumb_url ?? null
+  const img = s.thumb_urls?.[0] ?? s.photo_urls[0] ?? s.videos?.find((v) => v.thumb_url)?.thumb_url ?? null
   const isVideo = (s.videos?.length ?? 0) > 0
   return (
     <motion.button className="ig-tile" onClick={onOpen} initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: Math.min(i, 12) * .03 }}

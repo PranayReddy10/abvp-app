@@ -28,6 +28,15 @@ class MediaController extends Controller
         return $this->stream($post->photos[$index] ?? null);
     }
 
+    /** The feed-size copy, made now if this older post does not have one yet; the original if that fails. */
+    public function postThumb(\App\Models\Post $post, int $index)
+    {
+        abort_unless(isset($post->photos[$index]), 404);
+        $thumb = ($post->photo_thumbs ?? [])[$index] ?? (\App\Support\Thumbnail::forPost($post)[$index] ?? null);
+
+        return $this->stream($thumb && MediaStorage::read($thumb) ? $thumb : $post->photos[$index]);
+    }
+
     public function eventCover(\App\Models\Event $event)
     {
         return $this->stream($event->cover_path);
