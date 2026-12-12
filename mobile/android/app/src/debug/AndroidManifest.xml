@@ -7,11 +7,13 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Lets debug builds reach a local API over http. Release builds require https. -->
     <application android:usesCleartextTraffic="true">
-        <!-- Debug builds open from MainActivity (so `flutter run` works); hide the default alias
-             so there is still only one icon. -->
-        <activity-alias
-            android:name=".DEFAULT"
-            android:enabled="false"
-            tools:replace="android:enabled" />
+        <!-- Same as release: one home-screen icon, the switchable aliases. `flutter run` still
+             starts MainActivity directly (it is exported), so it does not need a LAUNCHER entry. -->
+        <activity android:name=".MainActivity">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

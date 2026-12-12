@@ -28,9 +28,9 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- Lets `flutter run` find the app on every Flutter version. Release and profile builds
-                 remove this (src/release, src/profile): there the home-screen entry is the ".DEFAULT"
-                 alias below, so the icon can be switched from admin → Settings → Logo & app icon. -->
+            <!-- Only so `flutter run` finds the app on every Flutter version. Every build removes it
+                 (src/debug, src/profile, src/release): the home-screen entry is the ".DEFAULT" alias
+                 below, so the icon can be switched from admin → Settings → Logo & app icon. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
