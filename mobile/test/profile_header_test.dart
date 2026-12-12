@@ -59,6 +59,8 @@ void main() {
     }
     expect(tester.takeException(), isNull);
     expect(find.text('sumanth.neriya'), findsOneWidget);
+    // One pull-to-refresh spinner, not two.
+    expect(find.byType(RefreshIndicator), findsOneWidget);
     expect(find.text('@sumanth.neriya'), findsNothing);
     expect(find.text('ABVP-IN-000007'), findsOneWidget);
     final following = find.text('Following').last;

@@ -100,140 +100,133 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
           final all = rows.cast<Json>();
           final open = all.where((h) => h['status'] != 'resolved').toList();
           final closed = all.where((h) => h['status'] == 'resolved').toList();
-          return RefreshIndicator(
-            onRefresh: reload,
-            child: ListView(
-              padding: EdgeInsets.zero,
-              children: [
-                AnnotatedRegion<SystemUiOverlayStyle>(
-                  value: lightStatusBar,
-                  child: Container(
-                    height: 170 + top,
-                    decoration: BoxDecoration(
-                      gradient: k.gradient,
-                      borderRadius: const BorderRadius.vertical(
-                        bottom: Radius.circular(34),
-                      ),
+          return ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              AnnotatedRegion<SystemUiOverlayStyle>(
+                value: lightStatusBar,
+                child: Container(
+                  height: 170 + top,
+                  decoration: BoxDecoration(
+                    gradient: k.gradient,
+                    borderRadius: const BorderRadius.vertical(
+                      bottom: Radius.circular(34),
                     ),
-                    clipBehavior: Clip.antiAlias,
-                    child: Stack(
-                      children: [
-                        const Positioned.fill(child: FloatingOrbs()),
-                        Positioned(
-                          left: 16,
-                          top: top + 10,
-                          child: CircleIconButton(
-                            icon: Icons.arrow_back,
-                            tooltip: t('Back'),
-                            onTap: () => Navigator.pop(context),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      const Positioned.fill(child: FloatingOrbs()),
+                      Positioned(
+                        left: 16,
+                        top: top + 10,
+                        child: CircleIconButton(
+                          icon: Icons.arrow_back,
+                          tooltip: t('Back'),
+                          onTap: () => Navigator.pop(context),
+                        ),
+                      ),
+                      Positioned(
+                        right: 20,
+                        bottom: 22,
+                        child: Hero(
+                          tag: 'guide-support',
+                          child: Container(
+                            width: 70,
+                            height: 70,
+                            decoration: BoxDecoration(
+                              color: Colors.white24,
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Icon(k.icon, color: Colors.white, size: 36),
                           ),
                         ),
-                        Positioned(
-                          right: 20,
-                          bottom: 22,
-                          child: Hero(
-                            tag: 'guide-support',
-                            child: Container(
-                              width: 70,
-                              height: 70,
-                              decoration: BoxDecoration(
-                                color: Colors.white24,
-                                borderRadius: BorderRadius.circular(24),
-                              ),
-                              child: Icon(
-                                k.icon,
+                      ),
+                      Positioned(
+                        left: 22,
+                        right: 110,
+                        bottom: 24,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              widget.eventTitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Colors.white70),
+                            ),
+                            Text(
+                              tr('kind.support'),
+                              style: const TextStyle(
+                                fontFamily: 'Anek',
                                 color: Colors.white,
-                                size: 36,
+                                fontSize: 30,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
-                          ),
-                        ),
-                        Positioned(
-                          left: 22,
-                          right: 110,
-                          bottom: 24,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                widget.eventTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white70),
-                              ),
-                              Text(
-                                tr('kind.support'),
-                                style: const TextStyle(
-                                  fontFamily: 'Anek',
-                                  color: Colors.white,
-                                  fontSize: 30,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: staggered([
-                      if (widget.helpline != null) ...[
-                        _Action(
-                          icon: Icons.emergency_rounded,
-                          title: t('Emergency – call now'),
-                          subtitle: t('Helpline {n} · or dial 112 / 108', {
-                            'n': widget.helpline!,
-                          }),
-                          gradient: const LinearGradient(
-                            colors: [Color(0xFFFF6B4A), Color(0xFFC81E1E)],
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                          ),
-                          onTap: () => callNumber(widget.helpline!),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
-                      _Action(
-                        icon: Icons.confirmation_number_rounded,
-                        title: tr('support.ask'),
-                        subtitle: tr('support.askSub'),
-                        gradient: k.gradient,
-                        onTap: () => _go(
-                          TicketScreen(
-                            session: widget.session,
-                            eventId: widget.eventId,
-                          ),
+                          ],
                         ),
                       ),
-                      const SizedBox(height: 24),
-                      SectionTitle(tr('support.mine')),
-                      const SizedBox(height: 8),
-                      if (open.isEmpty) EmptyNote(tr('support.none')),
-                      for (final h in open) _tile(h),
-                      if (closed.isNotEmpty) ...[
-                        const SizedBox(height: 16),
-                        SectionTitle(tr('support.closedList')),
-                        const SizedBox(height: 8),
-                        for (final h in _allClosed ? closed : closed.take(3))
-                          _tile(h),
-                        if (!_allClosed && closed.length > 3)
-                          TextButton(
-                            onPressed: () => setState(() => _allClosed = true),
-                            child: Text(
-                              tr('support.showAll', {'n': closed.length}),
-                            ),
-                          ),
-                      ],
-                    ]),
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 40),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: staggered([
+                    if (widget.helpline != null) ...[
+                      _Action(
+                        icon: Icons.emergency_rounded,
+                        title: t('Emergency – call now'),
+                        subtitle: t('Helpline {n} · or dial 112 / 108', {
+                          'n': widget.helpline!,
+                        }),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF6B4A), Color(0xFFC81E1E)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        onTap: () => callNumber(widget.helpline!),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    _Action(
+                      icon: Icons.confirmation_number_rounded,
+                      title: tr('support.ask'),
+                      subtitle: tr('support.askSub'),
+                      gradient: k.gradient,
+                      onTap: () => _go(
+                        TicketScreen(
+                          session: widget.session,
+                          eventId: widget.eventId,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    SectionTitle(tr('support.mine')),
+                    const SizedBox(height: 8),
+                    if (open.isEmpty) EmptyNote(tr('support.none')),
+                    for (final h in open) _tile(h),
+                    if (closed.isNotEmpty) ...[
+                      const SizedBox(height: 16),
+                      SectionTitle(tr('support.closedList')),
+                      const SizedBox(height: 8),
+                      for (final h in _allClosed ? closed : closed.take(3))
+                        _tile(h),
+                      if (!_allClosed && closed.length > 3)
+                        TextButton(
+                          onPressed: () => setState(() => _allClosed = true),
+                          child: Text(
+                            tr('support.showAll', {'n': closed.length}),
+                          ),
+                        ),
+                    ],
+                  ]),
+                ),
+              ),
+            ],
           );
         },
       ),

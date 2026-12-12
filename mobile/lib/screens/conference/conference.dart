@@ -127,75 +127,69 @@ class ConferenceHome extends StatelessWidget {
   Widget build(BuildContext context) {
     return Loader<_HomeData>(
       load: () => _loadHome(session),
-      builder: (context, d, reload) => RefreshIndicator(
-        onRefresh: reload,
-        child: ListView(
-          padding: const EdgeInsets.only(bottom: 120),
-          children: [
-            _HomeHeader(session: session, data: d),
-            Transform.translate(
-              offset: const Offset(0, -46),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (d.conference == null)
-                      Panel(
-                        child: EmptyNote(
-                          t(
-                            'The conference details appear here once it is published.',
-                          ),
-                        ),
-                      )
-                    else ...[
-                      FadeSlideIn(
-                        child: _Countdown(
-                          session: session,
-                          conf: d.conference!,
+      builder: (context, d, reload) => ListView(
+        padding: const EdgeInsets.only(bottom: 120),
+        children: [
+          _HomeHeader(session: session, data: d),
+          Transform.translate(
+            offset: const Offset(0, -46),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (d.conference == null)
+                    Panel(
+                      child: EmptyNote(
+                        t(
+                          'The conference details appear here once it is published.',
                         ),
                       ),
-                      const SizedBox(height: 18),
-                      FadeSlideIn(
-                        index: 2,
-                        child: _SideTiles(
-                          session: session,
-                          data: d,
-                          onChanged: reload,
-                        ),
-                      ),
-                    ],
+                    )
+                  else ...[
+                    FadeSlideIn(
+                      child: _Countdown(session: session, conf: d.conference!),
+                    ),
                     const SizedBox(height: 18),
-                    FadeSlideIn(index: 3, child: _Thought(custom: d.thought)),
-                    // Only for the karyakarta in charge of a vehicle: its passengers.
-                    MyVehiclesCard(session: session),
-                    if (d.places.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      FadeSlideIn(
-                        index: 4,
-                        child: _MySeva(
-                          session: session,
-                          data: d,
-                          onChanged: reload,
-                        ),
+                    FadeSlideIn(
+                      index: 2,
+                      child: _SideTiles(
+                        session: session,
+                        data: d,
+                        onChanged: reload,
                       ),
-                    ],
-                    if (d.posts.isNotEmpty) ...[
-                      const SizedBox(height: 22),
-                      FadeSlideIn(
-                        index: 5,
-                        child: _CommunityStrip(
-                          posts: d.posts,
-                          onOpen: onOpenCommunity,
-                        ),
-                      ),
-                    ],
+                    ),
                   ],
-                ),
+                  const SizedBox(height: 18),
+                  FadeSlideIn(index: 3, child: _Thought(custom: d.thought)),
+                  // Only for the karyakarta in charge of a vehicle: its passengers.
+                  MyVehiclesCard(session: session),
+                  if (d.places.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 4,
+                      child: _MySeva(
+                        session: session,
+                        data: d,
+                        onChanged: reload,
+                      ),
+                    ),
+                  ],
+                  if (d.posts.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 5,
+                      child: _CommunityStrip(
+                        posts: d.posts,
+                        onOpen: onOpenCommunity,
+                      ),
+                    ),
+                  ],
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -211,83 +205,80 @@ class VolunteerScreen extends StatelessWidget {
     return Scaffold(
       body: Loader<_HomeData>(
         load: () => _loadHome(session),
-        builder: (context, d, reload) => RefreshIndicator(
-          onRefresh: reload,
-          child: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                systemOverlayStyle: lightStatusBar,
-                pinned: true,
-                expandedHeight: 150,
-                backgroundColor: const Color(0xFFC24F06),
-                foregroundColor: Colors.white,
-                actions: [
-                  if (d.ghats.isNotEmpty)
-                    IconButton(
-                      tooltip: t('Search the team'),
-                      icon: const Icon(Icons.search_rounded),
-                      onPressed: () => showSearch(
-                        context: context,
-                        delegate: _TeamSearch(
-                          session: session,
-                          ghats: d.ghats,
-                          manageable: d.manageable,
-                        ),
-                      ),
-                    ),
-                ],
-                flexibleSpace: FlexibleSpaceBar(
-                  title: Text(
-                    t('Volunteer'),
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: Colors.white,
-                    ),
-                  ),
-                  background: DecoratedBox(
-                    decoration: const BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [Color(0xFFF08A3C), Color(0xFFC24F06)],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                    ),
-                    child: Align(
-                      alignment: const Alignment(0.85, 0.1),
-                      child: Icon(
-                        Icons.volunteer_activism_rounded,
-                        size: 90,
-                        color: Colors.white.withValues(alpha: 0.18),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
-                sliver: SliverList.list(
-                  children: [
-                    if (d.places.isNotEmpty) ...[
-                      _MySeva(session: session, data: d, onChanged: reload),
-                      const SizedBox(height: 22),
-                    ],
-                    if (d.ghats.isEmpty)
-                      EmptyNote(t('The conference team appears here soon.'))
-                    else ...[
-                      SectionTitle(t('Conference team')),
-                      const SizedBox(height: 10),
-                      _GhatGrid(
+        builder: (context, d, reload) => CustomScrollView(
+          slivers: [
+            SliverAppBar(
+              systemOverlayStyle: lightStatusBar,
+              pinned: true,
+              expandedHeight: 150,
+              backgroundColor: const Color(0xFFC24F06),
+              foregroundColor: Colors.white,
+              actions: [
+                if (d.ghats.isNotEmpty)
+                  IconButton(
+                    tooltip: t('Search the team'),
+                    icon: const Icon(Icons.search_rounded),
+                    onPressed: () => showSearch(
+                      context: context,
+                      delegate: _TeamSearch(
                         session: session,
                         ghats: d.ghats,
                         manageable: d.manageable,
-                        onChanged: reload,
                       ),
-                    ],
-                  ],
+                    ),
+                  ),
+              ],
+              flexibleSpace: FlexibleSpaceBar(
+                title: Text(
+                  t('Volunteer'),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+                background: DecoratedBox(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFF08A3C), Color(0xFFC24F06)],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Align(
+                    alignment: const Alignment(0.85, 0.1),
+                    child: Icon(
+                      Icons.volunteer_activism_rounded,
+                      size: 90,
+                      color: Colors.white.withValues(alpha: 0.18),
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
+            ),
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 40),
+              sliver: SliverList.list(
+                children: [
+                  if (d.places.isNotEmpty) ...[
+                    _MySeva(session: session, data: d, onChanged: reload),
+                    const SizedBox(height: 22),
+                  ],
+                  if (d.ghats.isEmpty)
+                    EmptyNote(t('The conference team appears here soon.'))
+                  else ...[
+                    SectionTitle(t('Conference team')),
+                    const SizedBox(height: 10),
+                    _GhatGrid(
+                      session: session,
+                      ghats: d.ghats,
+                      manageable: d.manageable,
+                      onChanged: reload,
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
