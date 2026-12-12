@@ -61,6 +61,7 @@ class Profile {
   final Map<String, dynamic> json;
 
   String? get memberId => json['member_id'] as String?;
+  String? get username => json['username'] as String?;
   String get fullName => json['full_name'] as String? ?? '';
   String? get gender => json['gender'] as String?;
   String? get dateOfBirth => json['date_of_birth'] as String?;
@@ -146,7 +147,10 @@ class Me {
   /// The hint under "Set a password": Google/Apple users learn they can add a password too.
   String get passwordHint => !hasPassword && (googleLinked || appleLinked)
       ? tr('me.passwordHintLinked', {
-          'via': [if (googleLinked) 'Google', if (appleLinked) 'Apple'].join(' / '),
+          'via': [
+            if (googleLinked) 'Google',
+            if (appleLinked) 'Apple',
+          ].join(' / '),
         })
       : tr('me.passwordHint');
   String? get email => json['email'] as String?;

@@ -159,6 +159,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       style: text.headlineSmall,
                       badgeSize: 20,
                     ),
+                    if (p.username?.isNotEmpty ?? false)
+                      Text(
+                        '@${p.username}',
+                        style: text.titleSmall?.copyWith(
+                          color: AppColors.saffron,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     Text(
                       p.memberId ?? '',
                       style: text.bodySmall?.copyWith(fontFamily: 'monospace'),
