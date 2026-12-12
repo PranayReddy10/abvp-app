@@ -2090,10 +2090,10 @@ class _LeadCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
-              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.09)],
+              colors: _softFade(rc, 0.18),
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              stops: const [0, 0.5, 1],
+              stops: _softFadeStops,
             ),
             border: Border.all(color: rc.withValues(alpha: 0.15)),
             boxShadow: [
@@ -2267,10 +2267,10 @@ class _MemberRow extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             gradient: LinearGradient(
-              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.06)],
+              colors: _softFade(rc, 0.14),
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
-              stops: const [0, 0.55, 1],
+              stops: _softFadeStops,
             ),
             border: Border.all(color: rc.withValues(alpha: 0.12)),
             boxShadow: [
@@ -4279,3 +4279,11 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
     );
   }
 }
+
+/// A slow, eased fade from white on the left to a faint role colour on the
+/// right, so there is no visible edge in the middle of the card.
+const _softFadeStops = [0.0, 0.25, 0.45, 0.62, 0.78, 0.9, 1.0];
+List<Color> _softFade(Color c, double max) => [
+  for (final f in const [0.0, 0.0, 0.08, 0.25, 0.5, 0.78, 1.0])
+    Color.alphaBlend(c.withValues(alpha: max * f), Colors.white),
+];
