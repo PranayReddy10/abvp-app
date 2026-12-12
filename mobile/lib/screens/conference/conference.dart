@@ -1970,36 +1970,11 @@ class TeamPeopleList extends StatelessWidget {
         ],
         if (rest.isNotEmpty) ...[
           _PeopleHeading(t('Volunteers'), rest.length),
-          FadeSlideIn(
-            index: leads.length,
-            child: Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF171A2E).withValues(alpha: 0.05),
-                    blurRadius: 14,
-                    offset: const Offset(0, 4),
-                  ),
-                ],
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                children: [
-                  for (var i = 0; i < rest.length; i++) ...[
-                    if (i > 0)
-                      const Divider(
-                        height: 1,
-                        indent: 72,
-                        color: AppColors.line,
-                      ),
-                    _MemberRow(p: rest[i], session: session, team: team),
-                  ],
-                ],
-              ),
+          for (var i = 0; i < rest.length; i++)
+            FadeSlideIn(
+              index: leads.length + i,
+              child: _MemberRow(p: rest[i], session: session, team: team),
             ),
-          ),
         ],
       ],
     );
@@ -2281,73 +2256,98 @@ class _MemberRow extends StatelessWidget {
     final m = p['mobile'] as String?;
     final rc = _roleColor(p['role'] as String?);
     final line = _personLine(p);
-    return InkWell(
-      onTap: () => showPersonSheet(context, p, team: team, session: session),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: rc.withValues(alpha: 0.6), width: 2),
-              ),
-              child: Initials(
-                p['name'] as String,
-                photoUrl: p['photo_url'] as String?,
-                size: 40,
-              ),
+    // A smaller, lighter version of the lead card: white on the left, a faint
+    // role colour on the right, role badge beside the name.
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Pressable(
+        onTap: () => showPersonSheet(context, p, team: team, session: session),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            gradient: LinearGradient(
+              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.06)],
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              stops: const [0, 0.55, 1],
             ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  NameWithBadge(
-                    p['name'] as String,
-                    verified: p['verified'] == true,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
-                      color: AppColors.ink,
-                    ),
-                    badgeSize: 15,
+            border: Border.all(color: rc.withValues(alpha: 0.12)),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF171A2E).withValues(alpha: 0.04),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: rc.withValues(alpha: 0.55),
+                    width: 2,
                   ),
-                  const SizedBox(height: 3),
-                  Row(
-                    children: [
-                      _TeamRoleChip(p),
-                      if (line.isNotEmpty) ...[
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            line,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12.5,
+                ),
+                child: Initials(
+                  p['name'] as String,
+                  photoUrl: p['photo_url'] as String?,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NameWithBadge(
+                      p['name'] as String,
+                      verified: p['verified'] == true,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 15,
+                        color: AppColors.ink,
+                      ),
+                      badgeSize: 15,
+                    ),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        _TeamRoleChip(p),
+                        if (line.isNotEmpty) ...[
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
+                              line,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12.5,
+                              ),
                             ),
                           ),
-                        ),
+                        ],
                       ],
-                    ],
-                  ),
-                ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (m != null) ...[
-              _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
-              const SizedBox(width: 6),
-              _RoundIcon(
-                Icons.chat_rounded,
-                const Color(0xFF1DA851),
-                () => _wa(m),
-              ),
-            ] else
-              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-          ],
+              if (m != null) ...[
+                _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
+                const SizedBox(width: 6),
+                _RoundIcon(
+                  Icons.chat_rounded,
+                  const Color(0xFF1DA851),
+                  () => _wa(m),
+                ),
+              ] else
+                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            ],
+          ),
         ),
       ),
     );
@@ -2959,7 +2959,7 @@ class _RoundIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: color.withValues(alpha: 0.12),
+    color: Color.alphaBlend(color.withValues(alpha: 0.12), Colors.white),
     shape: const CircleBorder(),
     child: InkWell(
       customBorder: const CircleBorder(),
