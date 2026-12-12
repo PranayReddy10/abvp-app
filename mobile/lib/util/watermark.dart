@@ -41,8 +41,11 @@ Future<Uint8List> watermarkImage(Uint8List bytes, {int maxSide = 2560}) async {
     final c = Canvas(rec);
     c.drawImage(photo, Offset.zero, Paint());
 
-    final fs = math.max(13.0, (math.min(w, h) * 0.034).roundToDouble());
-    final pad = fs * 0.55, gap = fs * 0.4, margin = fs * 0.8;
+    final fs = math.max(
+      10.0,
+      (math.min(w, h) * 0.02).roundToDouble(),
+    ); // small: about 2% of the photo
+    final pad = fs * 0.5, gap = fs * 0.35, margin = fs * 0.9;
     final tp = TextPainter(
       text: TextSpan(
         text: watermarkText,
