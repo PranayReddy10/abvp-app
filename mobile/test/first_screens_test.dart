@@ -345,13 +345,13 @@ void main() {
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('Gowtham'), findsOneWidget);
+    expect(find.textContaining('Gowtham', findRichText: true), findsOneWidget);
     expect(find.text('KARYALAYA'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     // Tapping someone opens their card first; members' cards have View
     // profile, which opens the profile page with the team's work number.
-    await tester.tap(find.text('Gowtham'));
+    await tester.tap(find.textContaining('Gowtham', findRichText: true));
     for (var i = 0; i < 10; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }

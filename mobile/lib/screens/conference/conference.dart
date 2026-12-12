@@ -1932,6 +1932,420 @@ class PersonTile extends StatelessWidget {
   }
 }
 
+/// A team's people: leads (Pramukh, Saha pramukh) as bigger cards with Call and
+/// WhatsApp buttons, then everyone else in one grouped list.
+class TeamPeopleList extends StatelessWidget {
+  const TeamPeopleList({
+    super.key,
+    required this.people,
+    this.session,
+    this.team,
+  });
+  final List<Json> people;
+  final Session? session;
+  final String? team;
+
+  static bool isLead(Json p) => const {
+    'pramukh',
+    'saha_pramukh',
+    'ghat_pramukh',
+    'ghat_saha_pramukh',
+  }.contains(p['role']);
+
+  @override
+  Widget build(BuildContext context) {
+    final leads = people.where(isLead).toList();
+    final rest = people.where((p) => !isLead(p)).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (leads.isNotEmpty) ...[
+          _PeopleHeading(t('Team leads'), leads.length),
+          for (var i = 0; i < leads.length; i++)
+            FadeSlideIn(
+              index: i,
+              child: _LeadCard(p: leads[i], session: session, team: team),
+            ),
+          const SizedBox(height: 10),
+        ],
+        if (rest.isNotEmpty) ...[
+          _PeopleHeading(t('Volunteers'), rest.length),
+          FadeSlideIn(
+            index: leads.length,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF171A2E).withValues(alpha: 0.05),
+                    blurRadius: 14,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                children: [
+                  for (var i = 0; i < rest.length; i++) ...[
+                    if (i > 0)
+                      const Divider(
+                        height: 1,
+                        indent: 72,
+                        color: AppColors.line,
+                      ),
+                    _MemberRow(p: rest[i], session: session, team: team),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+class _PeopleHeading extends StatelessWidget {
+  const _PeopleHeading(this.label, this.count);
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(4, 6, 4, 10),
+    child: Row(
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            fontSize: 12,
+            letterSpacing: 1,
+            fontWeight: FontWeight.w800,
+            color: AppColors.muted,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 1),
+          decoration: BoxDecoration(
+            color: AppColors.line,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$count',
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: AppColors.inkSoft,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// "@username · Hyderabad", or their note, for the line under a name.
+String _personLine(Json p) {
+  final bits = <String>[
+    if ((p['username'] as String?)?.isNotEmpty ?? false) '@${p['username']}',
+    if ((p['place'] as String?)?.isNotEmpty ?? false) p['place'] as String,
+  ];
+  if (bits.isEmpty && ((p['note'] as String?)?.isNotEmpty ?? false)) {
+    bits.add(p['note'] as String);
+  }
+  return bits.join(' · ');
+}
+
+class _TeamRoleChip extends StatelessWidget {
+  const _TeamRoleChip(this.p, {this.star = false});
+  final Json p;
+  final bool star;
+
+  @override
+  Widget build(BuildContext context) {
+    final rc = _roleColor(p['role'] as String?);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: rc.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (star) ...[
+            Icon(Icons.star_rounded, size: 13, color: rc),
+            const SizedBox(width: 3),
+          ],
+          Text(
+            t(p['role_label'] as String? ?? ''),
+            style: TextStyle(
+              color: rc,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A Pramukh or Saha pramukh: big photo, role, @username, and labelled Call / WhatsApp.
+class _LeadCard extends StatelessWidget {
+  const _LeadCard({required this.p, this.session, this.team});
+  final Json p;
+  final Session? session;
+  final String? team;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = p['mobile'] as String?;
+    final rc = _roleColor(p['role'] as String?);
+    final line = _personLine(p);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Pressable(
+        onTap: () => showPersonSheet(context, p, team: team, session: session),
+        child: Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(24),
+            gradient: LinearGradient(
+              colors: [rc.withValues(alpha: 0.07), Colors.white],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              stops: const [0, 0.6],
+            ),
+            color: Colors.white,
+            border: Border.all(color: rc.withValues(alpha: 0.18)),
+            boxShadow: [
+              BoxShadow(
+                color: rc.withValues(alpha: 0.10),
+                blurRadius: 16,
+                offset: const Offset(0, 6),
+              ),
+            ],
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [rc, Color.lerp(rc, Colors.white, 0.45)!],
+                      ),
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Initials(
+                        p['name'] as String,
+                        photoUrl: p['photo_url'] as String?,
+                        size: 56,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _TeamRoleChip(p, star: true),
+                        const SizedBox(height: 5),
+                        NameWithBadge(
+                          p['name'] as String,
+                          verified: p['verified'] == true,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 17,
+                            color: AppColors.ink,
+                          ),
+                          badgeSize: 17,
+                        ),
+                        if (line.isNotEmpty)
+                          Text(
+                            line,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 13,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (m != null) ...[
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _ActionPill(
+                        icon: Icons.call_rounded,
+                        label: t('Call'),
+                        color: AppColors.ok,
+                        onTap: () => _call(m),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: _ActionPill(
+                        icon: Icons.chat_rounded,
+                        label: 'WhatsApp',
+                        color: const Color(0xFF1DA851),
+                        onTap: () => _wa(m),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ActionPill extends StatelessWidget {
+  const _ActionPill({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.onTap,
+  });
+  final IconData icon;
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    // Solid, so the card's tint does not show through.
+    color: Color.alphaBlend(color.withValues(alpha: 0.12), Colors.white),
+    borderRadius: BorderRadius.circular(14),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 18, color: color),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: color, fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// One volunteer in the grouped list: photo, name, role, @username, call and WhatsApp.
+class _MemberRow extends StatelessWidget {
+  const _MemberRow({required this.p, this.session, this.team});
+  final Json p;
+  final Session? session;
+  final String? team;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = p['mobile'] as String?;
+    final rc = _roleColor(p['role'] as String?);
+    final line = _personLine(p);
+    return InkWell(
+      onTap: () => showPersonSheet(context, p, team: team, session: session),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(14, 12, 12, 12),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: rc.withValues(alpha: 0.6), width: 2),
+              ),
+              child: Initials(
+                p['name'] as String,
+                photoUrl: p['photo_url'] as String?,
+                size: 40,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NameWithBadge(
+                    p['name'] as String,
+                    verified: p['verified'] == true,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 15,
+                      color: AppColors.ink,
+                    ),
+                    badgeSize: 15,
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      _TeamRoleChip(p),
+                      if (line.isNotEmpty) ...[
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            line,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (m != null) ...[
+              _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
+              const SizedBox(width: 6),
+              _RoundIcon(
+                Icons.chat_rounded,
+                const Color(0xFF1DA851),
+                () => _wa(m),
+              ),
+            ] else
+              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 /// A person's details as a popup: photo, role, team, phone, and Call / WhatsApp / Copy.
 Future<void> showPersonSheet(
   BuildContext context,
@@ -2991,15 +3405,11 @@ class DepartmentScreen extends StatelessWidget {
                 if (sorted.isEmpty)
                   EmptyNote(t('No one in this department yet.'))
                 else
-                  for (var i = 0; i < sorted.length; i++)
-                    FadeSlideIn(
-                      index: i,
-                      child: PersonTile(
-                        p: sorted[i],
-                        session: session,
-                        team: '$name · $ghatName',
-                      ),
-                    ),
+                  TeamPeopleList(
+                    people: sorted,
+                    session: session,
+                    team: '$name · $ghatName',
+                  ),
               ],
             ),
           ),
