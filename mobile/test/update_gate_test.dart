@@ -9,23 +9,25 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-ApiClient _api(Map<String, dynamic> android) => ApiClient(
-  client: MockClient(
-    (req) async => http.Response(
-      jsonEncode({
-        'success': true,
-        'data': {
-          'android': android,
-          'ios': {'min': null, 'latest': null, 'url': null},
-          'message': null,
-        },
-        'meta': {},
-      }),
-      200,
-      headers: {'content-type': 'application/json'},
-    ),
-  ),
-);
+ApiClient _api(Map<String, dynamic> android, {bool allowSkip = true}) =>
+    ApiClient(
+      client: MockClient(
+        (req) async => http.Response(
+          jsonEncode({
+            'success': true,
+            'data': {
+              'android': android,
+              'ios': {'min': null, 'latest': null, 'url': null},
+              'message': null,
+              'allow_skip': allowSkip,
+            },
+            'meta': {},
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
 
 Future<void> _pump(WidgetTester tester, ApiClient api, String version) async {
   final nav = GlobalKey<NavigatorState>();
@@ -71,6 +73,21 @@ void main() {
     await tester.pump();
     expect(find.text('Update required'), findsNothing);
     expect(find.text('HOME'), findsOneWidget);
+  });
+
+  testWidgets('Not now switched off in admin: a real block', (tester) async {
+    await _pump(
+      tester,
+      _api({
+        'min': '1.2.0',
+        'latest': '1.2.0',
+        'url': 'https://example.com',
+      }, allowSkip: false),
+      '1.1.5',
+    );
+    expect(find.text('Update required'), findsOneWidget);
+    expect(find.text('Not now'), findsNothing);
+    expect(find.text('HOME'), findsNothing);
   });
 
   testWidgets('older than the latest: a skippable prompt', (tester) async {

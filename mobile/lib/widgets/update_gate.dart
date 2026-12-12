@@ -56,6 +56,7 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
   String? _forceUrl;
   String? _message;
   bool _forced = false;
+  bool _allowSkip = true;
 
   /// "Not now" on the Update required screen: let them in until the app is opened again.
   bool _skippedForce = false;
@@ -108,6 +109,7 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
           compareVersions(_version!, min) < 0;
       setState(() {
         _forced = forced;
+        _allowSkip = data['allow_skip'] != false;
         _forceUrl = url.isEmpty ? null : url;
         _message = message.isEmpty ? null : message;
       });
@@ -172,10 +174,12 @@ class _UpdateGateState extends State<UpdateGate> with WidgetsBindingObserver {
     return ForceUpdateScreen(
       url: _forceUrl,
       message: _message,
-      onCancel: () => setState(() {
-        _skippedForce = true;
-        _forced = false;
-      }),
+      onCancel: !_allowSkip
+          ? null
+          : () => setState(() {
+              _skippedForce = true;
+              _forced = false;
+            }),
     );
   }
 }
