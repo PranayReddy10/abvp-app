@@ -66,6 +66,7 @@ export default function Me() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <p style={{ opacity: .9 }}>Namaste 🙏</p>
             <h1 style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>{name || 'Welcome'}{verified && <Tick size={26} />}</h1>
+            {me.profile?.username && <p style={{ fontWeight: 700, fontSize: 17 }} translate="no">@{me.profile.username}</p>}
             <p style={{ opacity: .85 }} className="mono">{me.profile?.member_id ?? me.mobile}</p>
             <div className="me-chips">
               {registered && <span><Icon name="ticket" size={14} /> Delegate</span>}
@@ -125,6 +126,7 @@ export default function Me() {
       <h2 style={{ fontSize: 28, fontWeight: 800, margin: '40px 0 16px' }}>My details</h2>
       <div className="review" style={{ maxWidth: 640 }}>
         <div><span>Name</span><b>{name || '–'}{verified && <Tick />}</b></div>
+        <div><span>Username</span><b translate="no">{me.profile?.username ? `@${me.profile.username}` : '–'}</b></div>
         <div><span>Member ID</span><b>{me.profile?.member_id ?? '–'}</b></div>
         <div><span>Mobile</span><b>{me.mobile}</b></div>
         <div><span>Email</span><b>{me.email ?? '–'}</b></div>
