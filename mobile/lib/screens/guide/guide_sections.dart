@@ -262,6 +262,8 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                           ? (count == 1
                                                 ? 'sec.album'
                                                 : 'sec.albums')
+                                          : widget.kind == 'session'
+                                          ? 'sec.sessions'
                                           : 'sec.places',
                                       {'n': count},
                                     ),
@@ -747,62 +749,107 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         .where((s) => _dayKey(_ist(s['starts_at'] as String)) == day)
         .toList();
 
+    // The next session still to come today, to mark it "Up next".
+    final upNext = day == today
+        ? list
+              .where((s) => _ist(s['starts_at'] as String).isAfter(now))
+              .firstOrNull
+        : null;
+    final first = list.isEmpty ? null : _ist(list.first['starts_at'] as String);
+    final last = list.isEmpty
+        ? null
+        : list
+              .map(
+                (s) => s['ends_at'] != null
+                    ? _ist(s['ends_at'] as String)
+                    : _ist(s['starts_at'] as String),
+              )
+              .reduce((a, b) => a.isAfter(b) ? a : b);
+
     return [
       if (days.isNotEmpty)
         SizedBox(
-          height: 84,
+          height: 76,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
+            clipBehavior: Clip.none,
             itemCount: days.length,
             separatorBuilder: (_, _) => const SizedBox(width: 10),
             itemBuilder: (_, n) {
               final d = DateTime.parse(days[n]);
               final on = days[n] == day;
+              final isToday = days[n] == today;
               return Pressable(
                 onTap: () => setState(() => _day = days[n]),
                 child: AnimatedContainer(
                   duration: const Duration(milliseconds: 220),
-                  width: 104,
+                  width: 92,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
+                    horizontal: 12,
+                    vertical: 8,
                   ),
                   decoration: BoxDecoration(
                     gradient: on ? k.gradient : null,
                     color: on ? null : AppColors.surface,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
-                      color: on ? Colors.transparent : AppColors.line,
+                      color: on
+                          ? Colors.transparent
+                          : isToday
+                          ? k.b.withValues(alpha: 0.5)
+                          : AppColors.line,
                     ),
+                    boxShadow: on
+                        ? [
+                            BoxShadow(
+                              color: k.b.withValues(alpha: 0.28),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ]
+                        : null,
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
+                    mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        t('Day {x}', {'x': '${n + 1}'}).toUpperCase(),
+                        isToday
+                            ? t('Today').toUpperCase()
+                            : t('Day {x}', {'x': '${n + 1}'}).toUpperCase(),
+                        maxLines: 1,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: 10.5,
+                          height: 1.2,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .6,
-                          color: on ? Colors.white70 : AppColors.muted,
+                          color: on
+                              ? Colors.white70
+                              : isToday
+                              ? k.b
+                              : AppColors.muted,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Text(
                         DateFormat('d MMM').format(d),
+                        maxLines: 1,
                         style: TextStyle(
                           fontFamily: 'Anek',
-                          fontSize: 20,
+                          fontSize: 18,
+                          height: 1.1,
                           fontWeight: FontWeight.w800,
                           color: on ? Colors.white : AppColors.ink,
                         ),
                       ),
                       Text(
-                        days[n] == today
-                            ? t('Today')
-                            : DateFormat('EEE').format(d),
+                        DateFormat('EEEE').format(d),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 12.5,
+                          fontSize: 11.5,
+                          height: 1.2,
                           color: on ? Colors.white70 : AppColors.muted,
                         ),
                       ),
@@ -813,9 +860,31 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             },
           ),
         ),
-      const SizedBox(height: 16),
+      if (list.isNotEmpty) ...[
+        const SizedBox(height: 14),
+        Row(
+          children: [
+            Icon(Icons.event_note_rounded, size: 16, color: k.b),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                '${t('{n} sessions', {'n': list.length})} · ${_hm(first!)} – ${_hm(last!)}',
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+      const SizedBox(height: 12),
       for (final (i, s) in list.indexed)
-        FadeSlideIn(index: i, child: _sessionRow(s, now)),
+        FadeSlideIn(
+          index: i,
+          child: _sessionRow(s, now, next: identical(s, upNext)),
+        ),
       if (untimed.isNotEmpty) ...[
         if (list.isNotEmpty) const SizedBox(height: 12),
         ..._cards(untimed),
@@ -828,150 +897,302 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
     ];
   }
 
-  Widget _sessionRow(Json s, DateTime now) {
+  static String _span(Duration d) {
+    final h = d.inHours, m = d.inMinutes % 60;
+    if (h == 0) return '${m}m';
+    return m == 0 ? '${h}h' : '${h}h ${m}m';
+  }
+
+  /// One session as a ticket: the time on the left, the session on the right.
+  Widget _sessionRow(Json s, DateTime now, {bool next = false}) {
     final start = _ist(s['starts_at'] as String);
-    final end = s['ends_at'] != null
+    final hasEnd = s['ends_at'] != null;
+    final end = hasEnd
         ? _ist(s['ends_at'] as String)
         : start.add(const Duration(hours: 1));
     final live = !now.isBefore(start) && now.isBefore(end);
     final done = !now.isBefore(end);
     final accent = hexColor(s['color'] as String?) ?? k.b;
     final speakers = (s['speakers'] as List? ?? [])
-        .cast<Map<String, dynamic>>();
+        .cast<Map<String, dynamic>>()
+        .where((sp) => (sp['name'] as String? ?? '').trim().isNotEmpty)
+        .toList();
+    final progress = live
+        ? now.difference(start).inSeconds / end.difference(start).inSeconds
+        : 0.0;
+
+    Widget badge(String text, Color c, {IconData? icon}) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 12, color: c),
+            const SizedBox(width: 4),
+          ],
+          Text(
+            text,
+            style: TextStyle(
+              color: c,
+              fontWeight: FontWeight.w800,
+              fontSize: 11,
+              letterSpacing: .4,
+            ),
+          ),
+        ],
+      ),
+    );
+
     return Opacity(
-      opacity: done ? 0.6 : 1,
-      child: IntrinsicHeight(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SizedBox(
-              width: 66,
-              child: Padding(
-                padding: const EdgeInsets.only(top: 14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      _hm(start),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 13.5,
-                      ),
-                    ),
-                    if (s['ends_at'] != null)
-                      Text(
-                        _hm(end),
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                  ],
-                ),
+      opacity: done ? 0.55 : 1,
+      child: Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Pressable(
+          onTap: () => _open(s),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(
+                color: live || next
+                    ? accent.withValues(alpha: 0.55)
+                    : AppColors.line,
+                width: live ? 1.6 : 1,
               ),
-            ),
-            SizedBox(
-              width: 22,
-              child: Stack(
-                alignment: Alignment.topCenter,
-                children: [
-                  Container(width: 2, color: AppColors.line),
-                  Container(
-                    margin: const EdgeInsets.only(top: 18),
-                    width: 12,
-                    height: 12,
-                    decoration: BoxDecoration(
-                      color: accent,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.ground, width: 3),
-                    ),
+              boxShadow: [
+                BoxShadow(
+                  color: (live ? accent : AppColors.ink).withValues(
+                    alpha: live ? 0.16 : 0.05,
                   ),
-                ],
-              ),
+                  blurRadius: 14,
+                  offset: const Offset(0, 5),
+                ),
+              ],
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(bottom: 12, left: 4),
-                child: Panel(
-                  onTap: () => _open(s),
-                  padding: const EdgeInsets.all(14),
-                  child: Container(
-                    decoration: BoxDecoration(
-                      border: Border(left: BorderSide(color: accent, width: 3)),
-                    ),
-                    padding: const EdgeInsets.only(left: 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        if (live)
-                          Text(
-                            '● ${t('Now')}',
-                            style: const TextStyle(
-                              color: AppColors.bad,
-                              fontWeight: FontWeight.w800,
-                              fontSize: 12,
-                            ),
-                          ),
-                        Text(
-                          s['title'] as String,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 16,
+            child: Column(
+              children: [
+                IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Time block, tinted in the session's colour.
+                      Container(
+                        width: 78,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 14,
+                        ),
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                              accent.withValues(alpha: 0.14),
+                              accent.withValues(alpha: 0.05),
+                            ],
                           ),
                         ),
-                        if (s['subtitle'] != null)
-                          Text(
-                            s['subtitle'] as String,
-                            style: const TextStyle(color: AppColors.muted),
-                          ),
-                        for (final sp in speakers)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 4),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.mic_rounded,
-                                  size: 15,
-                                  color: accent,
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              DateFormat('h:mm').format(start),
+                              style: TextStyle(
+                                fontFamily: 'Anek',
+                                fontSize: 21,
+                                height: 1,
+                                fontWeight: FontWeight.w800,
+                                color: accent,
+                              ),
+                            ),
+                            Text(
+                              DateFormat('a').format(start),
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w800,
+                                color: accent.withValues(alpha: 0.8),
+                              ),
+                            ),
+                            Container(
+                              margin: const EdgeInsets.symmetric(vertical: 6),
+                              width: 18,
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: accent.withValues(alpha: 0.35),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                            Text(
+                              hasEnd ? _hm(end) : '—',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(14, 12, 12, 14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 4,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  if (live)
+                                    badge(
+                                      t('LIVE NOW'),
+                                      AppColors.bad,
+                                      icon: Icons.circle,
+                                    )
+                                  else if (next)
+                                    badge(
+                                      t('UP NEXT'),
+                                      accent,
+                                      icon: Icons.schedule_rounded,
+                                    )
+                                  else if (done)
+                                    badge(
+                                      t('OVER'),
+                                      AppColors.muted,
+                                      icon: Icons.check_rounded,
+                                    ),
+                                  if (hasEnd)
+                                    Text(
+                                      _span(end.difference(start)),
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                s['title'] as String,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 16.5,
+                                  height: 1.25,
                                 ),
-                                const SizedBox(width: 5),
-                                Expanded(
-                                  child: Text.rich(
-                                    TextSpan(
-                                      children: [
-                                        TextSpan(
-                                          text: sp['name'] as String,
+                              ),
+                              if (s['subtitle'] != null)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 2),
+                                  child: Text(
+                                    s['subtitle'] as String,
+                                    style: const TextStyle(
+                                      color: AppColors.muted,
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ),
+                              for (final sp in speakers)
+                                Padding(
+                                  padding: const EdgeInsets.only(top: 10),
+                                  child: Row(
+                                    children: [
+                                      CircleAvatar(
+                                        radius: 15,
+                                        backgroundColor: accent.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        child: Icon(
+                                          Icons.mic_rounded,
+                                          size: 16,
+                                          color: accent,
+                                        ),
+                                      ),
+                                      const SizedBox(width: 9),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              sp['name'] as String,
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 14,
+                                              ),
+                                            ),
+                                            if ((sp['role'] as String? ?? '')
+                                                .isNotEmpty)
+                                              Text(
+                                                sp['role'] as String,
+                                                style: const TextStyle(
+                                                  color: AppColors.muted,
+                                                  fontSize: 12.5,
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              if (s['location'] != null) ...[
+                                const SizedBox(height: 10),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.ground,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      const Icon(
+                                        Icons.place_rounded,
+                                        size: 15,
+                                        color: AppColors.muted,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Flexible(
+                                        child: Text(
+                                          s['location'] as String,
                                           style: const TextStyle(
-                                            fontWeight: FontWeight.w700,
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                         ),
-                                        if (sp['role'] != null)
-                                          TextSpan(
-                                            text: ' · ${sp['role']}',
-                                            style: const TextStyle(
-                                              color: AppColors.muted,
-                                            ),
-                                          ),
-                                      ],
-                                    ),
-                                    style: const TextStyle(fontSize: 13.5),
+                                      ),
+                                    ],
                                   ),
                                 ),
                               ],
-                            ),
+                            ],
                           ),
-                        if (s['location'] != null) ...[
-                          const SizedBox(height: 6),
-                          _Line(Icons.place_rounded, s['location'] as String),
-                        ],
-                      ],
-                    ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
+                if (live)
+                  LinearProgressIndicator(
+                    value: progress.clamp(0.0, 1.0),
+                    minHeight: 4,
+                    color: accent,
+                    backgroundColor: accent.withValues(alpha: 0.12),
+                  ),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );

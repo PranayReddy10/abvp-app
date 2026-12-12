@@ -319,6 +319,7 @@ const _t = <String, Map<String, String>>{
 
   // Section screens
   'sec.places': {'en': '{n} places', 'hi': '{n} स्थान', 'te': '{n} ప్రదేశాలు'},
+  'sec.sessions': {'en': '{n} sessions', 'hi': '{n} सत्र', 'te': '{n} సెషన్లు'},
   'sec.prantsPlaces': {
     'en': '{p} prants · {n} places',
     'hi': '{p} प्रांत · {n} स्थान',
@@ -465,7 +466,8 @@ const _t = <String, Map<String, String>>{
   'support.cardNone': {
     'en': 'Ask the help desk – every request gets a ticket number',
     'hi': 'हेल्प डेस्क से पूछें – हर अनुरोध को टिकट नंबर मिलता है',
-    'te': 'హెల్ప్ డెస్క్\u200cను అడగండి – ప్రతి అభ్యర్థనకు టికెట్ నంబర్ వస్తుంది',
+    'te':
+        'హెల్ప్ డెస్క్\u200cను అడగండి – ప్రతి అభ్యర్థనకు టికెట్ నంబర్ వస్తుంది',
   },
   'support.needHelp': {
     'en': 'Need help?',
@@ -513,7 +515,8 @@ const _t = <String, Map<String, String>>{
     'te': 'తెరిచి ఉన్న టికెట్లు',
   },
   'support.none': {
-    'en': 'No open tickets. Ask the help desk any time – they are here for you.',
+    'en':
+        'No open tickets. Ask the help desk any time – they are here for you.',
     'hi': 'कोई खुला टिकट नहीं। कभी भी हेल्प डेस्क से पूछें – वे आपके लिए हैं।',
     'te': 'తెరిచి ఉన్న టికెట్లు లేవు. ఎప్పుడైనా హెల్ప్ డెస్క్\u200cను అడగండి – వారు మీ కోసం ఉన్నారు.',
   },
@@ -565,11 +568,7 @@ const _t = <String, Map<String, String>>{
     'hi': 'देखा जा रहा है',
     'te': 'పరిశీలనలో ఉంది',
   },
-  'support.status.resolved': {
-    'en': 'Closed',
-    'hi': 'बंद',
-    'te': 'ముగిసింది',
-  },
+  'support.status.resolved': {'en': 'Closed', 'hi': 'बंद', 'te': 'ముగిసింది'},
   'support.status.closed': {'en': 'Closed', 'hi': 'बंद', 'te': 'ముగిసింది'},
   'support.ask': {
     'en': 'Ask the help desk',
@@ -626,11 +625,7 @@ const _t = <String, Map<String, String>>{
     'hi': 'नया टिकट दर्ज करें',
     'te': 'కొత్త టికెట్ నమోదు చేయండి',
   },
-  'support.topic': {
-    'en': 'Topic',
-    'hi': 'विषय',
-    'te': 'విషయం',
-  },
+  'support.topic': {'en': 'Topic', 'hi': 'विषय', 'te': 'విషయం'},
   'cat.chat': {
     'en': 'General question',
     'hi': 'सामान्य प्रश्न',
