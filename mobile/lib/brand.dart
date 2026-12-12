@@ -14,7 +14,7 @@ const _builtIn = 'assets/brand/emblem.png';
 
 /// Home-screen icons built into the app (see AndroidManifest activity-alias and
 /// ios/Runner/Assets.xcassets/AppIcon-*.appiconset). Admin picks one of these.
-const appIcons = ['default', 'night', 'tiranga', 'utsav'];
+const appIcons = ['default', 'night', 'tiranga', 'utsav', 'adhiveshan'];
 
 class Brand {
   static Future<File?> _file(String name) async {
