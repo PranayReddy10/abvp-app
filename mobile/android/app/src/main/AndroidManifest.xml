@@ -28,12 +28,14 @@
               android:name="io.flutter.embedding.android.NormalTheme"
               android:resource="@style/NormalTheme"
               />
-            <!-- Only so `flutter run` finds the app on every Flutter version. Every build removes it
-                 (src/debug, src/profile, src/release): the home-screen entry is the ".DEFAULT" alias
-                 below, so the icon can be switched from admin → Settings → Logo & app icon. -->
+            <!-- Only so `flutter run` (any Flutter version) starts MainActivity directly. The data scheme
+                 keeps it off the home screen: launchers never match a filter that needs data. The real
+                 home-screen entries are the ".DEFAULT"/icon aliases below, switched from admin
+                 (Settings → Logo & app icon); a disabled alias cannot be started, MainActivity always can. -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
+                <data android:scheme="abvpconnect-dev"/>
             </intent-filter>
             <!-- abvpconnect.org profile, post and event links open in the app (like WhatsApp).
                  Verified by https://abvpconnect.org/.well-known/assetlinks.json (admin → Settings). -->
