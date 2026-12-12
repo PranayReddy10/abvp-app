@@ -1,6 +1,6 @@
 import { AnimatePresence } from 'framer-motion'
-import { useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent } from 'react'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent } from 'react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { ErrorBox, Icon, KIND, Skeleton } from '../components/ui'
@@ -36,7 +36,8 @@ export default function CampusMapPage() {
     map?.pins.forEach((p) => { const s = m.get(p.kind); m.set(p.kind, { kind: p.kind, title: p.section, n: (s?.n ?? 0) + 1 }) })
     return [...m.values()]
   }, [map])
-  const pins = (map?.pins ?? []).filter((p) => (!only || p.kind === only) && (!q || `${p.title} ${p.location ?? ''}`.toLowerCase().includes(q.toLowerCase())))
+  // Places on the campus first; stations and airports (outside it) last.
+  const pins = [...(map?.pins ?? [])].sort((a, b) => Number(a.kind === 'arrival') - Number(b.kind === 'arrival')).filter((p) => (!only || p.kind === only) && (!q || `${p.title} ${p.location ?? ''}`.toLowerCase().includes(q.toLowerCase())))
 
   // Keep the picture inside the frame at every zoom.
   const clamp = (v: { z: number; x: number; y: number }) => {
@@ -101,6 +102,19 @@ export default function CampusMapPage() {
     } catch (x) { setOpenErr(x) }
   }
 
+  // Opened from a place on the guide page: zoom to that pin.
+  const [params] = useSearchParams()
+  const want = Number(params.get('place')) || null
+  const [jumped, setJumped] = useState(false)
+  useEffect(() => {
+    if (jumped || !want || !map || !box.current) return
+    const p = map.pins.find((x) => x.id === want)
+    if (!p) return
+    setJumped(true); setHot(p.id)
+    // wait a frame so the frame has its size
+    requestAnimationFrame(() => focus(p.x, p.y))
+  })
+
   useEffect(() => {
     const onResize = () => setView((v) => clamp(v))
     window.addEventListener('resize', onResize)
@@ -158,13 +172,14 @@ export default function CampusMapPage() {
           <input className="input" placeholder="Find a place: hall, food, office…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Find a place" />
           <div className="campus-places">
             {pins.length === 0 && <p className="muted">No place matches.</p>}
-            {pins.map((p) => (
-              <button key={p.id} className={hot === p.id ? 'on' : ''} onClick={() => { setHot(p.id); focus(p.x, p.y) }}>
+            {pins.map((p, i) => (<Fragment key={p.id}>
+              {p.kind === 'arrival' && pins[i - 1]?.kind !== 'arrival' && <small className="muted campus-outside">Outside the campus</small>}
+              <button className={hot === p.id ? 'on' : ''} onClick={() => { setHot(p.id); focus(p.x, p.y) }}>
                 <span className="campus-ic" style={{ background: p.color ?? KIND[p.kind]?.b ?? 'var(--saffron)' }}><Icon name={KIND[p.kind]?.icon ?? 'pin'} size={15} /></span>
                 <span style={{ flex: 1, minWidth: 0 }}><b>{p.title}</b><small className="muted">{[p.section, p.location].filter(Boolean).join(' · ')}</small></span>
                 <span className="campus-more" onClick={(e) => { e.stopPropagation(); gesture.current = null; openPin(p.id, p.kind) }} role="button" aria-label={`Details of ${p.title}`}><Icon name="arrow" size={16} /></span>
               </button>
-            ))}
+            </Fragment>))}
           </div>
         </aside>
       </div>

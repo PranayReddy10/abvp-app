@@ -526,4 +526,6 @@ export const PHRASES: Record<string, [string, string]> = {
   "🙏 Thank you for being part of it.": ["🙏 इसका हिस्सा बनने के लिए धन्यवाद।", "🙏 ఇందులో భాగమైనందుకు ధన్యవాదాలు."],
   "🚆 Arrivals": ["🚆 आगमन", "🚆 రాకలు"],
   "🪪 All delegates": ["🪪 सभी प्रतिनिधि", "🪪 అందరు ప్రతినిధులు"],
+  "Open map": ["नक्शा खोलें", "మ్యాప్ తెరవండి"],
+  "Outside the campus": ["परिसर के बाहर", "ప్రాంగణం బయట"],
 }

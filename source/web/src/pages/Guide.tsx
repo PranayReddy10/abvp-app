@@ -19,6 +19,35 @@ function When({ starts, ends }: { starts: string; ends: string }) {
 /** Sections that need the delegate form first. */
 const FORM_KINDS = ['stay', 'arrival']
 
+/** The campus map, big: a preview of the whole place plus its marked places to jump to. */
+function CampusMapCard({ eventId, map }: { eventId: string | undefined; map: NonNullable<Hub['campus_map']> }) {
+  // Places on the campus first; stations and airports are outside it.
+  const on = map.pins.filter((p) => p.kind !== 'arrival')
+  return (
+    <div className="card campus-big">
+      <Link to={`/guide/${eventId}/map`} className="campus-big-img" aria-label="Open the campus map">
+        <img src={map.url} alt="Campus map" loading="lazy" />
+        <span className="campus-open"><Icon name="arrow" size={15} /> Open map</span>
+      </Link>
+      <div className="campus-big-body">
+        <small>CAMPUS MAP · <span className="hi">परिसर मानचित्र</span></small>
+        <b>See the whole conference place</b>
+        <span className="muted">{map.pins.length} places marked{on.length ? ' – tap one to find it on the map' : ''}</span>
+        {on.length > 0 && (
+          <div className="campus-big-places">
+            {on.slice(0, 14).map((p) => (
+              <Link key={p.id} to={`/guide/${eventId}/map?place=${p.id}`} className="campus-place-chip">
+                <span className="campus-dot" style={{ background: p.color ?? KIND[p.kind]?.b ?? 'var(--saffron)' }} />{p.title}
+              </Link>
+            ))}
+            {on.length > 14 && <Link to={`/guide/${eventId}/map`} className="campus-place-chip more">+{on.length - 14} more</Link>}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
 export function GuideHub() {
   useSeo({ title: 'Conference guide', description: 'Stay, transport, food, sessions, gallery and help for delegates of the ABVP Rashtriya Adhiveshan.', noindex: true })
   const { id } = useParams()
@@ -87,6 +116,7 @@ export function GuideHub() {
             {lead?.phone ? <a className="call" href={telHref(lead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${lead.name}`}><Icon name="phone" size={18} /></a> : <Icon name="arrow" />}
           </div>
         </Reveal>
+        {hub.campus_map && <Reveal i={1}><div style={{ marginTop: 22 }}><CampusMapCard eventId={id} map={hub.campus_map} /></div></Reveal>}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
@@ -402,15 +432,7 @@ export function GuideSection() {
       </div>
       <div className="wrap">
         {kind === 'facility' && campus.data?.campus_map && (
-          <Link to={`/guide/${id}/map`} className="card campus-card" style={{ marginTop: 0, marginBottom: 22 }} aria-label="Open the campus map">
-            <img src={campus.data.campus_map.url} alt="" loading="lazy" />
-            <span className="campus-card-text">
-              <small>CAMPUS MAP · परिसर मानचित्र</small>
-              <b>See the whole conference place</b>
-              <span className="muted">{campus.data.campus_map.pins.length} places marked: halls, food, stay, offices and help points</span>
-            </span>
-            <Icon name="arrow" />
-          </Link>
+          <div style={{ marginBottom: 22 }}><CampusMapCard eventId={id} map={campus.data.campus_map} /></div>
         )}
         {myPickup && <PickupCard p={myPickup} />}
         {myRoom && (

@@ -983,3 +983,18 @@ body { padding-top: var(--ann-h, 0px) }
 .qr-code { background: #fff; border-radius: 18px; padding: 12px; border: 1px solid var(--line, #eee) }
 .qr-hint { text-align: center; margin: 0; font-size: 13.5px }
 .qr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }
+
+/* Campus map card on the guide: big preview plus the marked places */
+.campus-big { padding: 0; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) }
+.campus-big-img { position: relative; display: block; min-height: 220px; background: var(--bg) }
+.campus-big-img img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover }
+.campus-open { position: absolute; right: 12px; bottom: 12px; display: inline-flex; gap: 6px; align-items: center; background: rgba(0,0,0,.62); color: #fff; font-weight: 700; font-size: 13px; padding: 7px 12px; border-radius: 99px }
+.campus-big-body { display: grid; gap: 4px; align-content: start; padding: 18px 20px }
+.campus-big-body small { color: var(--saffron); font-weight: 800; letter-spacing: .06em; font-size: 12px }
+.campus-big-body b { font-size: 19px; font-weight: 800 }
+.campus-big-places { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px }
+.campus-place-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600 }
+.campus-place-chip:hover { border-color: var(--saffron) }
+.campus-place-chip.more { color: var(--saffron) }
+.campus-outside { display: block; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; font-size: 11px; margin: 10px 4px 2px }
+@media (max-width: 760px) { .campus-big { grid-template-columns: 1fr } .campus-big-img { min-height: 0; aspect-ratio: 16 / 9 } }
