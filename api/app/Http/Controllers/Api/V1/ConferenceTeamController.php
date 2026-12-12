@@ -388,7 +388,7 @@ class ConferenceTeamController extends Controller
     public static function present(Event $event, bool $phones): array
     {
         $ghats = EventTeam::where('event_id', $event->id)->whereNull('parent_id')->where('kind', 'ghat')
-            ->with(['members.user.profile', 'children.members.user.profile'])->orderBy('sort')->orderBy('id')->get();
+            ->with(['members.user.profile.orgUnit', 'children.members.user.profile.orgUnit'])->orderBy('sort')->orderBy('id')->get();
 
         return $ghats->map(fn (EventTeam $g) => [
             'id' => $g->id,
@@ -425,6 +425,8 @@ class ConferenceTeamController extends Controller
             'linked' => $m->user_id !== null,
             // Their member ID, to open their profile or follow them in the app.
             'member_id' => $p?->member_id,
+            'username' => $p?->username,
+            'place' => $p?->orgUnit?->name,
             'verified' => (bool) $p?->isVerified(),
             'note' => $m->note,
             'photo_url' => $p?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 60) : null,
