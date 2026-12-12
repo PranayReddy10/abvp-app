@@ -15,6 +15,10 @@ RewriteRule ^events/([0-9]+)/?$ share.php?event=$1 [QSA,L]
 RewriteRule ^([a-z0-9]{32})\.txt$ indexnow.php?k=$1 [L]
 # Public posts and profiles for search engines, always up to date.
 RewriteRule ^sitemap-community\.xml$ sitemap-community.php [L]
+# Files phones read to open abvpconnect.org links straight in the app (made from admin settings).
+RewriteRule ^\.well-known/apple-app-site-association$ wellknown.php?kind=apple [L]
+RewriteRule ^apple-app-site-association$ wellknown.php?kind=apple [L]
+RewriteRule ^\.well-known/assetlinks\.json$ wellknown.php?kind=android [L]
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.html [QSA,L]

@@ -7,6 +7,7 @@ import { track } from '../analytics'
 import { useAuth } from '../auth'
 import { Photos, Videos, type Video } from '../components/PostMedia'
 import { Avatar, Icon, Skeleton, Tick, ago, telHref, waHref } from '../components/ui'
+import ProfileQr from '../components/ProfileQr'
 import { useSeo } from '../seo'
 import { blockMember, unblockMember } from '../blocking'
 import { profilePath } from '../paths'
@@ -48,6 +49,7 @@ export default function Person() {
   const [more, setMore] = useState(false)
   const [next, setNext] = useState<number | null>(null)
   const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [qr, setQr] = useState(false)
   const [follow, setFollow] = useState<{ following: boolean; followers: number } | null>(null)
   const [busy, setBusy] = useState(false)
   const [photo, setPhoto] = useState<string | null>(null)
@@ -147,6 +149,7 @@ export default function Person() {
               {!signedIn && <Link className="btn sm primary" to={loginLink}>Follow</Link>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={telHref(p.mobile)} aria-label={`Call ${p.full_name}`}><Icon name="phone" size={16} /></a>}
               {signedIn && !isMe && p.mobile && <a className="btn sm" href={waHref(p.mobile)} target="_blank" rel="noreferrer" aria-label="WhatsApp"><Icon name="chat" size={16} /></a>}
+              <button className="btn sm" onClick={() => setQr(true)} aria-label="QR code" title="QR code"><span aria-hidden style={{ fontSize: 15 }}>▦</span></button>
               <button className="btn sm" onClick={shareProfile} aria-label="Share profile"><Icon name="send" size={16} /></button>
               {signedIn && !isMe && (
                 <div style={{ position: 'relative' }}>
@@ -220,6 +223,7 @@ export default function Person() {
       )}
       {next && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
 
+      {createPortal(<AnimatePresence>{qr && <ProfileQr key="qr" url={`https://abvpconnect.org${profilePath(p)}`} name={p.full_name} handle={p.username ?? null} photo={p.photo_url} verified={p.verified} onClose={() => setQr(false)} />}</AnimatePresence>, document.body)}
       {createPortal(
         <AnimatePresence>
           {photo && (

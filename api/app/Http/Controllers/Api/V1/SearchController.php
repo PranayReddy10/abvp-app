@@ -120,6 +120,8 @@ class SearchController extends Controller
             'bing_verification' => $s['seo.bing_verification'] ?? null,
             // Live / maintenance / coming soon, for the website and the app (admins still get in).
             'status' => \App\Http\Controllers\Api\V1\Admin\SiteStatusController::current(),
+            // The pinned message at the top of the app and website (null when there is none).
+            'announcement' => \App\Http\Controllers\Api\V1\Admin\AnnouncementController::current(),
             'push' => \App\Services\Push::enabled(),
             // Store links: Play Store for Android, App Store for iPhone/iPad, both on computers.
             'apps' => \App\Http\Controllers\Api\V1\Admin\AppLinksController::current(),

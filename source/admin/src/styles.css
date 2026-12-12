@@ -1058,3 +1058,13 @@ a.chip { text-decoration: none; color: inherit }
 .mod-rep-comment { background: var(--bg-soft, rgba(0,0,0,.04)); border-radius: 8px; padding: 6px 10px; display: grid; gap: 2px }
 .mod-rep-comment small { color: var(--muted) }
 .mod-rep-note { color: var(--muted); font-style: italic }
+
+/* Announcement banner preview */
+.ann-preview { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 14px; border-radius: 10px; font-weight: 600; font-size: 14px; color: #fff; background: #1e3a8a }
+.ann-preview.urgent { background: #b91c1c }
+.ann-preview.good { background: #15803d }
+.ann-preview b { white-space: nowrap }
+.top-posts { margin: 0 0 12px; padding-left: 20px; display: grid; gap: 8px }
+.top-posts li > * { display: inline }
+.top-posts li { font-size: 14px }
+.top-posts li > span { float: right; margin-left: 12px }

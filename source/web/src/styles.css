@@ -963,3 +963,23 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .input-at { position: relative }
 .input-at > span { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-weight: 700; opacity: .55; pointer-events: none }
 .input-at > .input { padding-left: 30px; width: 100% }
+
+/* Admin's pinned announcement */
+.ann-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; color: #fff; background: #1e3a8a; font-size: 14.5px; font-weight: 600; position: fixed; inset: 0 0 auto; z-index: 45 }
+body { padding-top: var(--ann-h, 0px) }
+.nav { top: var(--ann-h, 0px) }
+.ann-bar.urgent { background: #b91c1c }
+.ann-bar.good { background: #15803d }
+.ann-bar p { margin: 0; flex: 1; min-width: 0; line-height: 1.35 }
+.ann-go { color: #fff; text-decoration: underline; white-space: nowrap }
+.ann-x { background: none; border: 0; color: #fff; font-size: 22px; line-height: 1; cursor: pointer; padding: 0 2px; opacity: .85 }
+.ann-x:hover { opacity: 1 }
+
+/* Member QR code card */
+.qr-card { max-width: 380px; display: grid; gap: 14px; padding: 24px; position: relative }
+.qr-who { display: flex; align-items: center; gap: 12px }
+.qr-who b { display: flex; align-items: center; gap: 4px; font-size: 17px }
+.qr-who .qr-handle { display: block; font-size: 14px }
+.qr-code { background: #fff; border-radius: 18px; padding: 12px; border: 1px solid var(--line, #eee) }
+.qr-hint { text-align: center; margin: 0; font-size: 13.5px }
+.qr-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px }

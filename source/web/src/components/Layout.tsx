@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import AnnouncementBar from './AnnouncementBar'
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { nameOf, useAuth } from '../auth'
@@ -135,6 +136,7 @@ export default function Layout() {
   if (me?.missing?.length && !free) return <Navigate to={`/welcome?next=${encodeURIComponent(location.pathname + location.search)}`} replace />
   return (
     <SiteGate>
+      {!bare && <AnnouncementBar />}
       {!bare && <AppBanner />}
       <Nav />
       {/* A CSS fade-in only: no exit animation to wait on, so a page can never be left blank

@@ -24,13 +24,21 @@ let apps: AppLinks = { android: null, ios: null }
 const appListeners = new Set<(a: AppLinks) => void>()
 export const getAppLinks = () => apps
 export function onAppLinks(f: (a: AppLinks) => void) { appListeners.add(f); return () => { appListeners.delete(f) } }
+/** The pinned message at the top of the site, set in the admin panel (Settings → Banner & status). */
+export interface Announcement { id: string; text: string; link: string | null; link_label: string | null; level: 'info' | 'urgent' | 'good'; web: boolean }
+let announcement: Announcement | null = null
+const annListeners = new Set<(a: Announcement | null) => void>()
+export const getAnnouncement = () => announcement
+export function onAnnouncement(f: (a: Announcement | null) => void) { annListeners.add(f); return () => { annListeners.delete(f) } }
 // Only real store addresses are ever shown (the server checks too).
 const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u) ? u : null)
 
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null }>('/site')
     const s = r.data
+    announcement = s.announcement && s.announcement.web ? s.announcement : null
+    annListeners.forEach((f) => f(announcement))
     status = s.status ?? null
     listeners.forEach((f) => f(status))
     apps = { android: safe(s.apps?.android, /^https:\/\/play\.google\.com\//), ios: safe(s.apps?.ios, /^https:\/\/(apps|itunes)\.apple\.com\//) }

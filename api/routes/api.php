@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function () {
     });
     Route::post('auth/google', [AuthController::class, 'google'])->middleware('throttle:20,1');
     Route::get('auth/options', [AuthController::class, 'options'])->middleware('throttle:60,1');
+    Route::get('app-association/{kind}', [\App\Http\Controllers\Api\V1\Admin\AppLinksController::class, 'association'])->whereIn('kind', ['apple', 'android']);
     Route::post('auth/password', [AuthController::class, 'passwordLogin'])->middleware('throttle:password');
     Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,10');
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10');
@@ -275,6 +276,7 @@ Route::prefix('v1')->group(function () {
 
 
             Route::get('analytics', Admin\AnalyticsController::class);
+            Route::get('analytics/usage', Admin\UsageController::class);
             Route::get('circulars', [Admin\CircularController::class, 'index']);
             Route::post('circulars', [Admin\CircularController::class, 'store']);
             Route::post('circulars/{circular}/remind', [Admin\CircularController::class, 'remind']);
@@ -358,6 +360,8 @@ Route::prefix('v1')->group(function () {
             Route::put('push', [Admin\PushController::class, 'update']);
             Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');
             Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
+            Route::get('announcement', [Admin\AnnouncementController::class, 'show']);
+            Route::put('announcement', [Admin\AnnouncementController::class, 'update']);
             Route::put('site-status', [Admin\SiteStatusController::class, 'update']);
             Route::get('broadcasts', [Admin\BroadcastController::class, 'index']);
             Route::post('broadcasts/preview', [Admin\BroadcastController::class, 'preview']);
