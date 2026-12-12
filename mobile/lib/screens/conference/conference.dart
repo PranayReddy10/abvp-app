@@ -2115,15 +2115,15 @@ class _LeadCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(24),
             gradient: LinearGradient(
-              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.16)],
+              colors: [Colors.white, Colors.white, rc.withValues(alpha: 0.09)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
               stops: const [0, 0.5, 1],
             ),
-            border: Border.all(color: rc.withValues(alpha: 0.22)),
+            border: Border.all(color: rc.withValues(alpha: 0.15)),
             boxShadow: [
               BoxShadow(
-                color: rc.withValues(alpha: 0.12),
+                color: rc.withValues(alpha: 0.08),
                 blurRadius: 16,
                 offset: const Offset(0, 6),
               ),
