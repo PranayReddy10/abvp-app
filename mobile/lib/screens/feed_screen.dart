@@ -22,6 +22,7 @@ import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import '../analytics.dart';
+import '../util/video_shrink.dart';
 import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
 
@@ -734,7 +735,10 @@ class _PostCardState extends State<PostCard> {
                 ],
                 if ((m['photo_urls'] as List).isNotEmpty) ...[
                   const SizedBox(height: 10),
-                  PhotoGrid((m['photo_urls'] as List).cast<String>()),
+                  PhotoGrid(
+                    (m['photo_urls'] as List).cast<String>(),
+                    thumbs: (m['thumb_urls'] as List?)?.cast<String>(),
+                  ),
                 ],
                 if (((m['videos'] as List?) ?? const []).isNotEmpty) ...[
                   const SizedBox(height: 10),
@@ -923,7 +927,11 @@ class _Quoted extends StatelessWidget {
           ],
           if ((post['photo_urls'] as List).isNotEmpty) ...[
             const SizedBox(height: 8),
-            PhotoGrid((post['photo_urls'] as List).cast<String>(), height: 140),
+            PhotoGrid(
+              (post['photo_urls'] as List).cast<String>(),
+              height: 140,
+              thumbs: (post['thumb_urls'] as List?)?.cast<String>(),
+            ),
           ],
           if (((post['videos'] as List?) ?? const []).isNotEmpty) ...[
             const SizedBox(height: 8),
@@ -1367,8 +1375,11 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
 /// A post's photos, always whole (never cropped): one photo at its own shape, several as a
 /// swipeable strip with a counter and dots. A soft blurred copy fills any space around a photo.
 class PhotoGrid extends StatefulWidget {
-  const PhotoGrid(this.urls, {super.key, this.height = 220});
+  const PhotoGrid(this.urls, {super.key, this.height = 220, this.thumbs});
   final List<String> urls;
+
+  /// Small feed copies (same order); tapping opens the full photos.
+  final List<String>? thumbs;
   final double height;
 
   @override
@@ -1389,7 +1400,10 @@ class _PhotoGridState extends State<PhotoGrid> {
   );
 
   Widget _photo(int i, {bool fill = false}) {
-    final url = widget.urls[i];
+    final t = widget.thumbs;
+    final url = t != null && i < t.length && t[i].isNotEmpty
+        ? t[i]
+        : widget.urls[i];
     Widget broken() => Container(
       height: widget.height,
       color: AppColors.line,
@@ -2096,6 +2110,19 @@ class _ComposeScreenState extends State<ComposeScreen> {
 
   final List<XFile> _photos = [];
   XFile? _video;
+
+  /// 0–100 while a video is being made smaller, null otherwise.
+  double? _shrinking;
+  bool _shrinkCancelled = false;
+
+  @override
+  void dispose() {
+    if (_shrinking != null) VideoShrink.cancel();
+    _text.dispose();
+    _link.dispose();
+    super.dispose();
+  }
+
   final _link = TextEditingController();
   bool _showLink = false;
   static const _maxPhotos = 10;
@@ -2120,8 +2147,23 @@ class _ComposeScreenState extends State<ComposeScreen> {
       source: source,
       maxDuration: const Duration(minutes: 10),
     );
-    if (v == null) return;
-    if (await v.length() > 50 * 1024 * 1024) {
+    if (v == null || !mounted) return;
+    setState(() {
+      _shrinking = 0;
+      _shrinkCancelled = false;
+      _error = null;
+    });
+    final small = await VideoShrink.run(
+      v,
+      onProgress: (p) {
+        if (mounted) setState(() => _shrinking = p);
+      },
+    );
+    if (!mounted) return;
+    setState(() => _shrinking = null);
+    if (_shrinkCancelled) return;
+    if (await small.length() > 50 * 1024 * 1024) {
+      if (!mounted) return;
       setState(
         () => _error = t(
           'Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.',
@@ -2129,8 +2171,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
       );
       return;
     }
+    if (!mounted) return;
     setState(() {
-      _video = v;
+      _video = small;
       _showLink = false;
       _link.clear();
       _error = null;
@@ -2218,6 +2261,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
           ),
         );
       }
+      if (_video != null) VideoShrink.cleanUp();
       if (mounted) Navigator.pop(context, created);
     } on ApiException catch (e) {
       setState(() => _error = e.message);
@@ -2263,7 +2307,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(0, 48),
                       ),
-                      onPressed: _busy || left < 0 ? null : _post,
+                      onPressed: _busy || left < 0 || _shrinking != null
+                          ? null
+                          : _post,
                       child: Text(_busy ? 'Posting…' : t('Post')),
                     ),
                   ),
@@ -2374,6 +2420,43 @@ class _ComposeScreenState extends State<ComposeScreen> {
                             ),
                           ),
                         ],
+                        if (_shrinking != null) ...[
+                          const SizedBox(height: 12),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: AppColors.ground,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Row(
+                              children: [
+                                const SizedBox(
+                                  width: 20,
+                                  height: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2.4,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    '${t('Preparing video…')} ${_shrinking!.clamp(0, 100).round()}%',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () {
+                                    _shrinkCancelled = true;
+                                    VideoShrink.cancel();
+                                  },
+                                  child: Text(t('Cancel')),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
                         if (_video != null) ...[
                           const SizedBox(height: 12),
                           Container(
@@ -2442,7 +2525,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
                               ),
                             ),
                             TextButton.icon(
-                              onPressed: _video != null ? null : _videoSheet,
+                              onPressed: _video != null || _shrinking != null
+                                  ? null
+                                  : _videoSheet,
                               icon: const Icon(Icons.videocam_outlined),
                               label: Text(t('Video')),
                             ),
@@ -3693,7 +3778,8 @@ class _GridTile extends StatelessWidget {
     final plain =
         post['repost_of'] != null && ((post['body'] as String?) ?? '').isEmpty;
     final s = plain ? post['repost_of'] as Post : post;
-    final photos = (s['photo_urls'] as List? ?? []).cast<String>();
+    final photos = ((s['thumb_urls'] ?? s['photo_urls']) as List? ?? [])
+        .cast<String>();
     final videos = (s['videos'] as List? ?? []).cast<Map<String, dynamic>>();
     final thumb = photos.isNotEmpty
         ? photos.first

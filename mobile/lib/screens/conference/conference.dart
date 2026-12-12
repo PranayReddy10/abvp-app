@@ -150,7 +150,10 @@ class ConferenceHome extends StatelessWidget {
                       )
                     else ...[
                       FadeSlideIn(
-                        child: _Countdown(session: session, conf: d.conference!),
+                        child: _Countdown(
+                          session: session,
+                          conf: d.conference!,
+                        ),
                       ),
                       const SizedBox(height: 18),
                       FadeSlideIn(
@@ -859,6 +862,7 @@ class _CountdownState extends State<_Countdown> {
           ? '${t('Next')} · ${_ist(at, 'h:mm a')}'
           : '${t('Next')} · ${_ist(at, 'EEE, h:mm a')}';
     }
+
     Widget unit(int v, String label) => Expanded(
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 4),
@@ -1209,13 +1213,13 @@ class _Thought extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 if (by.isNotEmpty)
-                Text(
-                  '— $by',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 12.5,
+                  Text(
+                    '— $by',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12.5,
+                    ),
                   ),
-                ),
               ],
             ),
           ),
@@ -1252,7 +1256,9 @@ class _CommunityStrip extends StatelessWidget {
             itemBuilder: (context, i) {
               final p = posts[i];
               final a = (p['author'] as Json?) ?? {};
-              final photos = ((p['photo_urls'] as List?) ?? []).cast<String>();
+              final photos =
+                  ((p['thumb_urls'] ?? p['photo_urls']) as List? ?? [])
+                      .cast<String>();
               return Pressable(
                 onTap: onOpen,
                 child: Container(
@@ -2133,7 +2139,11 @@ Future<void> showPersonSheet(
 
 /// Follow and View profile, for people who use the app.
 class _ProfileActions extends StatefulWidget {
-  const _ProfileActions({required this.session, required this.memberId, this.mobile});
+  const _ProfileActions({
+    required this.session,
+    required this.memberId,
+    this.mobile,
+  });
   final Session session;
   final String memberId;
   final String? mobile;
@@ -2357,7 +2367,11 @@ class GhatScreen extends StatelessWidget {
                     children: [
                       for (var i = 0; i < heads.length; i++) ...[
                         if (i > 0)
-                          Divider(height: 1, indent: 72, color: c.withValues(alpha: 0.15)),
+                          Divider(
+                            height: 1,
+                            indent: 72,
+                            color: c.withValues(alpha: 0.15),
+                          ),
                         FadeSlideIn(
                           index: i,
                           child: _HeadRow(
@@ -2544,7 +2558,12 @@ Color _deep(Color tint) {
 /// One ghat head: Pramukh, Saha Pramukh or Palak.
 /// One ghat head as a row: photo, name and role, then call and WhatsApp.
 class _HeadRow extends StatelessWidget {
-  const _HeadRow({required this.p, required this.color, this.team, this.session});
+  const _HeadRow({
+    required this.p,
+    required this.color,
+    this.team,
+    this.session,
+  });
   final Session? session;
   final Json p;
   final Color color;
@@ -2585,19 +2604,30 @@ class _HeadRow extends StatelessWidget {
                     ),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15, height: 1.2),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15,
+                      height: 1.2,
+                    ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     t(p['role_label'] as String? ?? ''),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700),
+                    style: TextStyle(
+                      color: color,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   if (m == null)
                     Text(
                       t('No phone yet'),
-                      style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
                     ),
                 ],
               ),
@@ -2606,7 +2636,11 @@ class _HeadRow extends StatelessWidget {
               const SizedBox(width: 8),
               _RoundIcon(Icons.call_rounded, AppColors.ok, () => _call(m)),
               const SizedBox(width: 8),
-              _RoundIcon(Icons.chat_rounded, const Color(0xFF25D366), () => _wa(m)),
+              _RoundIcon(
+                Icons.chat_rounded,
+                const Color(0xFF25D366),
+                () => _wa(m),
+              ),
             ],
           ],
         ),
