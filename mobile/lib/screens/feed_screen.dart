@@ -2751,12 +2751,16 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     return Scaffold(
       // My own profile: write a post from the bottom-right corner.
       floatingActionButton: self
-          ? FloatingActionButton(
-              tooltip: t('New post'),
-              backgroundColor: AppColors.saffron,
-              foregroundColor: Colors.white,
-              onPressed: () => _newPost(_reload ?? () {}),
-              child: const Icon(Icons.add_rounded, size: 30),
+          ? Padding(
+              // As the Me tab, sit just above the floating bottom menu.
+              padding: EdgeInsets.only(bottom: widget.asTab ? 84 : 0),
+              child: FloatingActionButton(
+                tooltip: t('New post'),
+                backgroundColor: AppColors.saffron,
+                foregroundColor: Colors.white,
+                onPressed: () => _newPost(_reload ?? () {}),
+                child: const Icon(Icons.add_rounded, size: 30),
+              ),
             )
           : null,
       body: Loader<(Map<String, dynamic>, List<Post>)>(
