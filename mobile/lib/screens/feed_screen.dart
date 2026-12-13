@@ -2691,6 +2691,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     return (r[0] as Map<String, dynamic>, (r[1] as List).cast<Post>());
   }
 
+  VoidCallback? _reload;
+
   /// Write a post from my own profile, then show it in my posts.
   Future<void> _newPost(VoidCallback reload) async {
     final created = await Navigator.push<Post>(
@@ -2747,9 +2749,20 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   Widget build(BuildContext context) {
     final self = widget.session.me?.profile?.memberId == widget.memberId;
     return Scaffold(
+      // My own profile: write a post from the bottom-right corner.
+      floatingActionButton: self
+          ? FloatingActionButton(
+              tooltip: t('New post'),
+              backgroundColor: AppColors.saffron,
+              foregroundColor: Colors.white,
+              onPressed: () => _newPost(_reload ?? () {}),
+              child: const Icon(Icons.add_rounded, size: 30),
+            )
+          : null,
       body: Loader<(Map<String, dynamic>, List<Post>)>(
         load: _load,
         builder: (context, data, reload) {
+          _reload = reload;
           final (p, posts) = data;
           final social = Map<String, dynamic>.from(p['social'] as Map? ?? {});
           final following = _following ?? social['is_following'] == true;
@@ -2838,11 +2851,6 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                         ),
                         if (self) ...[
-                          IconButton(
-                            tooltip: t('New post'),
-                            icon: const Icon(Icons.add_box_outlined),
-                            onPressed: () => _newPost(reload),
-                          ),
                           IconButton(
                             tooltip: t('My QR code'),
                             icon: const Icon(Icons.qr_code_2_rounded),
