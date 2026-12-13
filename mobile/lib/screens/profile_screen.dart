@@ -11,20 +11,47 @@ import '../widgets/motion.dart';
 import '../widgets/password_sheet.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
-import 'feed_screen.dart' show openMember;
+import 'feed_screen.dart' show MemberProfileScreen;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
 import 'guide/support_screen.dart';
 
-class ProfileScreen extends StatefulWidget {
+/// The Me tab. Like Instagram / X: my own profile with my posts; the ☰ button opens
+/// Settings with everything else. Before a member number exists, Settings is shown directly.
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key, required this.session});
   final Session session;
 
   @override
-  State<ProfileScreen> createState() => _ProfileScreenState();
+  Widget build(BuildContext context) {
+    final id = session.me?.profile?.memberId;
+    if (id == null) return SettingsScreen(session: session, embedded: true);
+    return MemberProfileScreen(
+      key: ValueKey(id),
+      session: session,
+      memberId: id,
+      asTab: true,
+    );
+  }
 }
 
-class _ProfileScreenState extends State<ProfileScreen> {
+/// Settings: account, privacy, help, events, language, legal and sign out.
+class SettingsScreen extends StatefulWidget {
+  const SettingsScreen({
+    super.key,
+    required this.session,
+    this.embedded = false,
+  });
+  final Session session;
+
+  /// Shown as the Me tab itself (no member number yet): keeps the name header, no top bar.
+  final bool embedded;
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
   static Map<String, String> get _fields => {
     'mobile': t('Mobile number'),
     'email': t('Email'),
@@ -125,10 +152,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final p = me.profile!;
     final text = Theme.of(context).textTheme;
 
-    return SafeArea(
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
-        children: staggered([
+    final list = ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+      children: staggered([
+        if (widget.embedded) ...[
           Row(
             children: [
               Container(
@@ -140,13 +167,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     width: 2.5,
                   ),
                 ),
-                child: GestureDetector(
-                  // Like Instagram: my photo opens my profile with my posts.
-                  onTap: p.memberId == null
-                      ? null
-                      : () => openMember(context, widget.session, p.memberId!),
-                  child: Initials(p.fullName, size: 68, photoUrl: p.photoUrl),
-                ),
+                child: Initials(p.fullName, size: 68, photoUrl: p.photoUrl),
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -190,303 +211,285 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => EditProfileScreen(session: widget.session),
+        ],
+        OutlinedButton.icon(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => EditProfileScreen(session: widget.session),
+            ),
+          ),
+          icon: const Icon(Icons.edit_rounded),
+          label: Text(t('Edit profile – photo, name, area and more')),
+        ),
+        const SizedBox(height: 10),
+        // Like WhatsApp: my QR code, and a scanner for other members' codes.
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MyQrScreen(session: widget.session),
+                  ),
+                ),
+                icon: const Icon(Icons.qr_code_2_rounded),
+                label: Text(t('My QR code')),
               ),
             ),
-            icon: const Icon(Icons.edit_rounded),
-            label: Text(t('Edit profile – photo, name, area and more')),
-          ),
-          const SizedBox(height: 10),
-          // Like WhatsApp: my QR code, and a scanner for other members' codes.
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => MyQrScreen(session: widget.session),
-                    ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => ScanQrScreen(session: widget.session),
                   ),
-                  icon: const Icon(Icons.qr_code_2_rounded),
-                  label: Text(t('My QR code')),
                 ),
+                icon: const Icon(Icons.qr_code_scanner_rounded),
+                label: Text(t('Scan')),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => ScanQrScreen(session: widget.session),
-                    ),
-                  ),
-                  icon: const Icon(Icons.qr_code_scanner_rounded),
-                  label: Text(t('Scan')),
-                ),
-              ),
-            ],
-          ),
-
-          const SizedBox(height: 20),
-          if (_message != null) ...[
-            ErrorBanner(_message!),
-            const SizedBox(height: 12),
+            ),
           ],
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Fact(t('Mobile'), me.mobile),
-                  Fact(t('Area'), p.orgUnitLabel ?? ''),
-                  Fact(
-                    t('College'),
-                    [p.institution, p.course, p.studyYear]
-                        .whereType<String>()
-                        .where((s) => s.isNotEmpty)
-                        .join(' · '),
-                  ),
-                  Fact(t('Vibhags'), p.vibhags.map((v) => v.name).join(', ')),
-                  Fact(t('Bio'), p.bio ?? ''),
-                  Fact(t('Skills'), p.skills.join(', ')),
-                  Fact(t('Languages'), p.languages.join(', ')),
-                  const SizedBox(height: 6),
-                  OutlinedButton(
-                    onPressed: _editAbout,
-                    child: Text(t('Edit bio, skills and languages')),
-                  ),
-                ],
+        ),
+
+        const SizedBox(height: 20),
+        if (_message != null) ...[
+          ErrorBanner(_message!),
+          const SizedBox(height: 12),
+        ],
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Fact(t('Mobile'), me.mobile),
+                Fact(t('Area'), p.orgUnitLabel ?? ''),
+                Fact(
+                  t('College'),
+                  [
+                    p.institution,
+                    p.course,
+                    p.studyYear,
+                  ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
+                ),
+                Fact(t('Vibhags'), p.vibhags.map((v) => v.name).join(', ')),
+                Fact(t('Bio'), p.bio ?? ''),
+                Fact(t('Skills'), p.skills.join(', ')),
+                Fact(t('Languages'), p.languages.join(', ')),
+                const SizedBox(height: 6),
+                OutlinedButton(
+                  onPressed: _editAbout,
+                  child: Text(t('Edit bio, skills and languages')),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: Column(
+            children: [
+              FutureBuilder<dynamic>(
+                future: widget.session.api
+                    .get('/me/teams')
+                    .catchError((_) => <dynamic>[]),
+                builder: (context, snap) =>
+                    (snap.data as List?)?.isNotEmpty == true
+                    ? ListTile(
+                        leading: const Icon(
+                          Icons.groups_2_outlined,
+                          color: AppColors.saffron,
+                        ),
+                        title: Text(
+                          t('My teams'),
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          t('You lead {n} team(s)', {
+                            'n': (snap.data as List).length,
+                          }),
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                MyTeamsScreen(session: widget.session),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
               ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                FutureBuilder<dynamic>(
-                  future: widget.session.api
-                      .get('/me/teams')
-                      .catchError((_) => <dynamic>[]),
-                  builder: (context, snap) =>
-                      (snap.data as List?)?.isNotEmpty == true
-                      ? ListTile(
-                          leading: const Icon(
-                            Icons.groups_2_outlined,
-                            color: AppColors.saffron,
-                          ),
-                          title: Text(
-                            t('My teams'),
-                            style: TextStyle(fontWeight: FontWeight.w700),
-                          ),
-                          subtitle: Text(
-                            t('You lead {n} team(s)', {
-                              'n': (snap.data as List).length,
-                            }),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) =>
-                                  MyTeamsScreen(session: widget.session),
-                            ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
-                ),
-                ListTile(
-                  leading: const Icon(
-                    Icons.support_agent,
-                    color: AppColors.saffron,
-                  ),
-                  title: Text(
-                    t('My help requests'),
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => openHelp(context, widget.session),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          Text(t('Who can see my details'), style: text.titleMedium),
-          const SizedBox(height: 4),
-          Text(
-            t(
-              'Your name, photo, area and Vibhags are visible to members. Choose who sees the rest.',
-            ),
-            style: text.bodySmall,
-          ),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: _fields.entries
-                  .map(
-                    (f) => ListTile(
-                      title: Text(f.value),
-                      trailing: DropdownButton<String>(
-                        value: p.privacy[f.key] ?? 'nobody',
-                        underline: const SizedBox.shrink(),
-                        items: _levels.entries
-                            .map(
-                              (l) => DropdownMenuItem(
-                                value: l.key,
-                                child: Text(l.value),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (v) =>
-                            v == null ? null : _setPrivacy(f.key, v),
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          const SizedBox(height: 10),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  secondary: const Icon(
-                    Icons.circle,
-                    size: 14,
-                    color: AppColors.ok,
-                  ),
-                  title: Text(t('Show when I am active')),
-                  subtitle: Text(
-                    t('Others see "Active now" or when you were last active.'),
-                  ),
-                  value: p.showActivity,
-                  onChanged: (v) => _setPrivacy('show_activity', v),
-                ),
-                const Divider(height: 1),
-                SwitchListTile(
-                  secondary: const Icon(Icons.videocam_outlined),
-                  title: Text(t('Allow video calls')),
-                  subtitle: Text(
-                    t(
-                      'Members see a video call button on your profile and can schedule a call with you.',
-                    ),
-                  ),
-                  value: p.allowCalls,
-                  onChanged: (v) => _setPrivacy('allow_calls', v),
-                ),
-              ],
-            ),
-          ),
-          if (me.profile?.memberId != null) ...[
-            const SizedBox(height: 16),
-            Card(
-              child: ListTile(
+              ListTile(
                 leading: const Icon(
-                  Icons.dynamic_feed_rounded,
+                  Icons.support_agent,
                   color: AppColors.saffron,
                 ),
                 title: Text(
-                  t('My profile and posts'),
-                  style: const TextStyle(fontWeight: FontWeight.w700),
+                  t('My help requests'),
+                  style: TextStyle(fontWeight: FontWeight.w700),
                 ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => openHelp(context, widget.session),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 24),
+        Text(t('Who can see my details'), style: text.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          t(
+            'Your name, photo, area and Vibhags are visible to members. Choose who sees the rest.',
+          ),
+          style: text.bodySmall,
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Column(
+            children: _fields.entries
+                .map(
+                  (f) => ListTile(
+                    title: Text(f.value),
+                    trailing: DropdownButton<String>(
+                      value: p.privacy[f.key] ?? 'nobody',
+                      underline: const SizedBox.shrink(),
+                      items: _levels.entries
+                          .map(
+                            (l) => DropdownMenuItem(
+                              value: l.key,
+                              child: Text(l.value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (v) =>
+                          v == null ? null : _setPrivacy(f.key, v),
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Card(
+          child: Column(
+            children: [
+              SwitchListTile(
+                secondary: const Icon(
+                  Icons.circle,
+                  size: 14,
+                  color: AppColors.ok,
+                ),
+                title: Text(t('Show when I am active')),
                 subtitle: Text(
-                  t('How others see you, your posts and followers'),
+                  t('Others see "Active now" or when you were last active.'),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
-                onTap: () =>
-                    openMember(context, widget.session, me.profile!.memberId!),
+                value: p.showActivity,
+                onChanged: (v) => _setPrivacy('show_activity', v),
               ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(Icons.lock_outline, color: AppColors.saffron),
-              title: Text(
-                me.hasPassword ? tr('me.passwordChange') : tr('me.passwordSet'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(me.passwordHint),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () async {
-                await showPasswordSheet(context, widget.session);
-                if (mounted) setState(() {});
-              },
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.event_outlined,
-                color: AppColors.saffron,
-              ),
-              title: Text(
-                tr('nav.events'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(t('Other programmes and your registrations')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => AllEventsScreen(session: widget.session),
+              const Divider(height: 1),
+              SwitchListTile(
+                secondary: const Icon(Icons.videocam_outlined),
+                title: Text(t('Allow video calls')),
+                subtitle: Text(
+                  t(
+                    'Members see a video call button on your profile and can schedule a call with you.',
+                  ),
                 ),
+                value: p.allowCalls,
+                onChanged: (v) => _setPrivacy('allow_calls', v),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.lock_outline, color: AppColors.saffron),
+            title: Text(
+              me.hasPassword ? tr('me.passwordChange') : tr('me.passwordSet'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(me.passwordHint),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () async {
+              await showPasswordSheet(context, widget.session);
+              if (mounted) setState(() {});
+            },
+          ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.event_outlined, color: AppColors.saffron),
+            title: Text(
+              tr('nav.events'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(t('Other programmes and your registrations')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => AllEventsScreen(session: widget.session),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.translate_rounded,
-                color: AppColors.saffron,
-              ),
-              title: Text(
-                tr('lang.title'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                appLanguages.firstWhere((l) => l.code == appLang.value).native,
-              ),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => showLanguagePicker(
-                context,
-                save: (c) => widget.session.api.writeCache('lang', c),
-              ),
+        ),
+        const SizedBox(height: 16),
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.translate_rounded,
+              color: AppColors.saffron,
+            ),
+            title: Text(
+              tr('lang.title'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(
+              appLanguages.firstWhere((l) => l.code == appLang.value).native,
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => showLanguagePicker(
+              context,
+              save: (c) => widget.session.api.writeCache('lang', c),
             ),
           ),
-          const SizedBox(height: 12),
-          Card(
-            child: ListTile(
-              leading: const Icon(
-                Icons.star_rate_rounded,
-                color: AppColors.saffron,
-              ),
-              title: Text(
-                t('Rate the app'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(t('Tell others what you think on the store')),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => RateApp.openStore(widget.session),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: ListTile(
+            leading: const Icon(
+              Icons.star_rate_rounded,
+              color: AppColors.saffron,
             ),
+            title: Text(
+              t('Rate the app'),
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+            subtitle: Text(t('Tell others what you think on the store')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => RateApp.openStore(widget.session),
           ),
-          const SizedBox(height: 16),
-          Card(child: AccountLegal(session: widget.session)),
-          const SizedBox(height: 24),
-          OutlinedButton(
-            onPressed: widget.session.signOut,
-            style: OutlinedButton.styleFrom(foregroundColor: AppColors.bad),
-            child: Text(t('Sign out')),
-          ),
-        ]),
-      ),
+        ),
+        const SizedBox(height: 16),
+        Card(child: AccountLegal(session: widget.session)),
+        const SizedBox(height: 24),
+        OutlinedButton(
+          onPressed: widget.session.signOut,
+          style: OutlinedButton.styleFrom(foregroundColor: AppColors.bad),
+          child: Text(t('Sign out')),
+        ),
+      ]),
+    );
+    if (widget.embedded) return SafeArea(child: list);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Settings'))),
+      body: list,
     );
   }
 }

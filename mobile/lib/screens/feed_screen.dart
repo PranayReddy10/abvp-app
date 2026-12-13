@@ -26,6 +26,9 @@ import '../analytics.dart';
 import '../util/video_shrink.dart';
 import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
+import 'edit_profile_screen.dart';
+import 'profile_screen.dart' show SettingsScreen;
+import 'qr_screen.dart';
 
 typedef Post = Map<String, dynamic>;
 
@@ -2657,9 +2660,13 @@ class MemberProfileScreen extends StatefulWidget {
     required this.session,
     required this.memberId,
     this.mobile,
+    this.asTab = false,
   });
   final Session session;
   final String memberId;
+
+  /// My own profile as the Me tab: no back arrow; QR and ☰ (Settings) on top.
+  final bool asTab;
 
   /// A work number already known (e.g. from the conference team), used when the profile hides it.
   final String? mobile;
@@ -2798,12 +2805,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                     child: Row(
                       children: [
-                        CircleIconButton(
-                          icon: Icons.arrow_back,
-                          tooltip: t('Back'),
-                          onTap: () => Navigator.pop(context),
-                        ),
-                        const SizedBox(width: 10),
+                        if (!widget.asTab) ...[
+                          CircleIconButton(
+                            icon: Icons.arrow_back,
+                            tooltip: t('Back'),
+                            onTap: () => Navigator.pop(context),
+                          ),
+                          const SizedBox(width: 10),
+                        ] else
+                          const SizedBox(width: 6),
                         Expanded(
                           // Like Instagram: just the username on top.
                           child: Text(
@@ -2818,6 +2828,33 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             ),
                           ),
                         ),
+                        if (self) ...[
+                          IconButton(
+                            tooltip: t('My QR code'),
+                            icon: const Icon(Icons.qr_code_2_rounded),
+                            onPressed: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    MyQrScreen(session: widget.session),
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: t('Settings'),
+                            icon: const Icon(Icons.menu_rounded),
+                            onPressed: () async {
+                              await Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) =>
+                                      SettingsScreen(session: widget.session),
+                                ),
+                              );
+                              reload();
+                            },
+                          ),
+                        ],
                         if (!self)
                           IconButton(
                             tooltip: t('More options'),
@@ -3167,7 +3204,27 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   ),
                                 ),
                               ),
-                            if (self)
+                            if (self) ...[
+                              Expanded(
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(42),
+                                  ),
+                                  onPressed: () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditProfileScreen(
+                                          session: widget.session,
+                                        ),
+                                      ),
+                                    );
+                                    reload();
+                                  },
+                                  child: Text(t('Edit profile')),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
                                 child: OutlinedButton(
                                   style: OutlinedButton.styleFrom(
@@ -3178,6 +3235,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   child: Text(t('Share profile')),
                                 ),
                               ),
+                            ],
                             if (!self && mobile != null) ...[
                               const SizedBox(width: 8),
                               Expanded(

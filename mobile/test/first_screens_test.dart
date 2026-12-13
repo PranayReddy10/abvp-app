@@ -90,10 +90,10 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
           ? {..._delegate, 'open': _delegateOpen}
           : path.contains('/teams/') && path.endsWith('/messages')
           ? _chat
-          : path.endsWith('/members/ABVP-TS-HYD-000009')
+          : RegExp(r'/members/[^/]+$').hasMatch(path)
           ? {
-              'member_id': 'ABVP-TS-HYD-000009',
-              'full_name': 'Gowtham',
+              'member_id': path.split('/').last,
+              'full_name': path.endsWith('000009') ? 'Gowtham' : 'Ravi',
               'verified': true,
               'photo_url': null,
               'org_unit': 'Hyderabad',
@@ -160,6 +160,19 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
       await tester.pageBack();
       await settle();
       expect(find.text('Gate check-in'), findsNothing);
+      // Everything else lives behind ☰ Settings.
+      if (!member) continue;
+      await tester.tap(find.byTooltip('Settings'));
+      await settle();
+      await tester.scrollUntilVisible(
+        find.text('Sign out'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text('Sign out'), findsOneWidget);
+      expect(tester.takeException(), isNull, reason: 'settings');
+      await tester.pageBack();
+      await settle();
     }
   }
 }
