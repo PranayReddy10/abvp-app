@@ -162,6 +162,7 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
       expect(find.text('Gate check-in'), findsNothing);
       // Everything else lives behind ☰ Settings.
       if (!member) continue;
+      expect(find.byTooltip('New post'), findsOneWidget);
       await tester.tap(find.byTooltip('Settings'));
       await settle();
       await tester.scrollUntilVisible(

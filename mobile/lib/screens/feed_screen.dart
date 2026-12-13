@@ -2691,6 +2691,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
     return (r[0] as Map<String, dynamic>, (r[1] as List).cast<Post>());
   }
 
+  /// Write a post from my own profile, then show it in my posts.
+  Future<void> _newPost(VoidCallback reload) async {
+    final created = await Navigator.push<Post>(
+      context,
+      MaterialPageRoute(builder: (_) => ComposeScreen(session: widget.session)),
+    );
+    if (created != null && mounted) reload();
+  }
+
   Future<void> _follow() async {
     setState(() => _busy = true);
     try {
@@ -2829,6 +2838,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                         ),
                         if (self) ...[
+                          IconButton(
+                            tooltip: t('New post'),
+                            icon: const Icon(Icons.add_box_outlined),
+                            onPressed: () => _newPost(reload),
+                          ),
                           IconButton(
                             tooltip: t('My QR code'),
                             icon: const Icon(Icons.qr_code_2_rounded),
@@ -3318,9 +3332,21 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     child: Padding(
                       padding: const EdgeInsets.all(40),
                       child: Center(
-                        child: Text(
-                          t('No posts yet'),
-                          style: const TextStyle(color: AppColors.muted),
+                        child: Column(
+                          children: [
+                            Text(
+                              t('No posts yet'),
+                              style: const TextStyle(color: AppColors.muted),
+                            ),
+                            if (self) ...[
+                              const SizedBox(height: 12),
+                              FilledButton.icon(
+                                onPressed: () => _newPost(reload),
+                                icon: const Icon(Icons.add_rounded),
+                                label: Text(t('New post')),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                     ),
