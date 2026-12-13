@@ -2842,7 +2842,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           ),
                           IconButton(
                             tooltip: t('Settings'),
-                            icon: const Icon(Icons.menu_rounded),
+                            icon: const Icon(Icons.settings_outlined),
                             onPressed: () async {
                               await Navigator.push(
                                 context,
