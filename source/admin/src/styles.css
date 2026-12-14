@@ -1120,3 +1120,11 @@ a.chip { text-decoration: none; color: inherit }
 .ad-networks { display: grid; gap: 10px; margin: 8px 0 14px }
 .ad-network { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line) }
 .ad-network-logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px }
+
+/* Settings → Email: provider picker and setup steps */
+.seg-row { display: flex; flex-wrap: wrap; gap: 6px; }
+.seg-btn { border: 1px solid var(--line, #e5e5ea); background: #fff; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: 14px; font-weight: 600; color: inherit; cursor: pointer; }
+.seg-btn.on { background: #1b1b2f; border-color: #1b1b2f; color: #fff; }
+.help-box { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55; }
+.help-box ol { margin: 6px 0 8px; padding-left: 20px; }
+.help-box li { margin-bottom: 4px; }
