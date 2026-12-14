@@ -22,6 +22,7 @@ import '../widgets/format.dart';
 import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
+import '../ads.dart';
 import '../analytics.dart';
 import '../util/video_shrink.dart';
 import 'reels_screen.dart';
@@ -65,7 +66,12 @@ class _FeedScreenState extends State<FeedScreen> {
     if (before != null) 'before=$before',
   ].join('&');
 
+  AdConfig _ads = AdConfig.off;
+
   Future<void> _load() async {
+    Ads.load(widget.session).then((c) {
+      if (mounted) setState(() => _ads = c);
+    });
     setState(() {
       _loading = _posts.isEmpty;
       _error = null;
@@ -343,12 +349,28 @@ class _FeedScreenState extends State<FeedScreen> {
               padding: const EdgeInsets.only(bottom: 12),
               child: FadeSlideIn(
                 index: j < 6 ? j : 0,
-                child: PostCard(
-                  key: ValueKey(_posts[j]['id']),
-                  session: widget.session,
-                  post: _posts[j],
-                  onRemoved: () => setState(() => _posts.removeAt(j)),
-                  onReposted: (p) => setState(() => _posts.insert(0, p)),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    PostCard(
+                      key: ValueKey(_posts[j]['id']),
+                      session: widget.session,
+                      post: _posts[j],
+                      onRemoved: () => setState(() => _posts.removeAt(j)),
+                      onReposted: (p) => setState(() => _posts.insert(0, p)),
+                    ),
+                    // An ad after every N posts (admin → Ads).
+                    if (_ads.enabled && (j + 1) % _ads.feedEvery == 0)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: FeedAdSlot(
+                          key: ValueKey('ad-slot-$j'),
+                          session: widget.session,
+                          config: _ads,
+                          slot: (j + 1) ~/ _ads.feedEvery - 1,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             );

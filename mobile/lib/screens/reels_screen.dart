@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart' show NativeAd;
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import '../ads.dart';
 import '../api/api_client.dart';
 import '../l10n.dart';
 import '../state/session.dart';
@@ -253,11 +255,42 @@ class _ReelsScreenState extends State<ReelsScreen> {
   bool _more = false;
   bool _end = false;
 
+  // Ads between reels (admin → Ads). Each slot is decided once, so pages never
+  // shift under the person: a sponsored video, a ready AdMob ad, or nothing.
+  AdConfig _ads = AdConfig.off;
+  ReelAdPool? _pool;
+  final Map<int, Object?> _slots = {};
+
   @override
   void initState() {
     super.initState();
     blockedNow.addListener(_dropBlocked);
     _load();
+    Ads.load(widget.session).then((c) {
+      if (!mounted) return;
+      final unit = c.admobUnit('reels');
+      setState(() {
+        _ads = c;
+        if (unit != null) _pool = ReelAdPool(unit)..fill();
+      });
+    });
+  }
+
+  /// Posts with their ad pages, for the pager.
+  List<Object> get _items {
+    final out = <Object>[];
+    for (var i = 0; i < _posts.length; i++) {
+      out.add(_posts[i]);
+      if (!_ads.enabled || (i + 1) % _ads.reelsEvery != 0) continue;
+      final slot = (i + 1) ~/ _ads.reelsEvery - 1;
+      // Decide a slot only once it is ahead of the person, never behind.
+      if (!_slots.containsKey(slot) && out.length > _at + 1) {
+        _slots[slot] = _ads.sponsored('reels', slot) ?? _pool?.take();
+      }
+      final ad = _slots[slot];
+      if (ad != null) out.add(ad);
+    }
+    return out;
   }
 
   /// After a block, that person's videos leave the reels at once.
@@ -275,6 +308,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   void dispose() {
     blockedNow.removeListener(_dropBlocked);
+    _pool?.dispose();
     _pages.dispose();
     _muted.dispose();
     super.dispose();
@@ -328,6 +362,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final items = _items;
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
@@ -339,17 +374,30 @@ class _ReelsScreenState extends State<ReelsScreen> {
               scrollDirection: Axis.vertical,
               // Builds the next reel early so it starts at once.
               allowImplicitScrolling: true,
-              itemCount: _posts.length,
+              itemCount: items.length,
               onPageChanged: (i) {
                 setState(() => _at = i);
-                if (i >= _posts.length - 2) _load();
+                if (i >= items.length - 2) _load();
               },
               itemBuilder: (_, i) {
-                final url = _file(_posts[i]);
+                final it = items[i];
+                if (it is NativeAd) {
+                  return AdMobReel(key: ObjectKey(it), ad: it);
+                }
+                final post = it as Post;
+                if (post.containsKey('advertiser')) {
+                  return SponsoredReel(
+                    key: ValueKey('ad-$i-${post['id']}'),
+                    session: widget.session,
+                    ad: post,
+                    active: i == _at,
+                    muted: _muted,
+                  );
+                }
                 return _Reel(
-                  key: ValueKey(_posts[i]['id']),
-                  post: _posts[i],
-                  url: url,
+                  key: ValueKey(post['id']),
+                  post: post,
+                  url: _file(post),
                   active: i == _at,
                   muted: _muted,
                   session: widget.session,
