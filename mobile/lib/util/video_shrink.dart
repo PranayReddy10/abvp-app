@@ -6,9 +6,20 @@ import 'package:video_compress/video_compress.dart';
 /// Videos are made smaller on the phone before upload: 720p, about 8–15 MB a minute. A phone
 /// video of 40–100 MB a minute becomes 5–10 times smaller, so it uploads faster, fits the 50 MB
 /// limit and uses less space on the server.
-/// Small videos (10 MB or less) go up as they are.
+/// Small MP4 videos (10 MB or less) go up as they are. Anything else – above all iPhone .mov
+/// files, which are often HDR HEVC that many Android phones and browsers cannot play – is always
+/// converted to a normal H.264 MP4, whatever its size.
 class VideoShrink {
   static const skipBelowBytes = 10 * 1024 * 1024;
+
+  /// True when the file is not an MP4 (e.g. an iPhone .mov), so it must be converted.
+  static bool mustConvert(XFile video) {
+    final name = (video.name.isNotEmpty ? video.name : video.path)
+        .toLowerCase();
+    final mime = (video.mimeType ?? '').toLowerCase();
+    if (mime.isNotEmpty && mime != 'video/mp4') return true;
+    return !name.endsWith('.mp4');
+  }
 
   /// Returns the smaller video, or the original when it is already small or shrinking fails.
   /// [onProgress] gets 0–100.
@@ -16,7 +27,8 @@ class VideoShrink {
     XFile video, {
     void Function(double)? onProgress,
   }) async {
-    if (await video.length() <= skipBelowBytes) return video;
+    final convert = mustConvert(video);
+    if (!convert && await video.length() <= skipBelowBytes) return video;
     final sub = VideoCompress.compressProgress$.subscribe(
       (p) => onProgress?.call(p),
     );
@@ -29,8 +41,13 @@ class VideoShrink {
       );
       final path = info?.path;
       if (path == null || info?.isCancel == true) return video;
-      final out = XFile(path, name: video.name, mimeType: 'video/mp4');
-      // Keep whichever is smaller (an already-small 720p video can come out bigger).
+      final base = video.name.contains('.')
+          ? video.name.substring(0, video.name.lastIndexOf('.'))
+          : video.name;
+      final out = XFile(path, name: '$base.mp4', mimeType: 'video/mp4');
+      // A converted .mov is always used, so everyone can play it. For an MP4, keep whichever is
+      // smaller (an already-small 720p video can come out bigger).
+      if (convert) return out;
       return await out.length() < await video.length() ? out : video;
     } catch (_) {
       return video;
