@@ -166,6 +166,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  Future<void> _setEmailUpdates(bool on) async {
+    try {
+      await widget.session.api.put('/me/email-updates', {'on': on});
+      await widget.session.refresh();
+      setState(() => _message = null);
+    } on ApiException catch (e) {
+      setState(() => _message = e.message);
+    }
+  }
+
   Future<void> _editAbout() async {
     final p = widget.session.me!.profile!;
     final bio = TextEditingController(text: p.bio ?? '');
@@ -457,6 +467,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
 
         _SettingsGroup(t('App'), [
+          _SettingsRow(
+            icon: Icons.mail_outline_rounded,
+            color: AppColors.info,
+            title: t('Email me updates'),
+            subtitle: (me.email ?? '').isEmpty
+                ? t('Add an email in Edit profile to get news by email.')
+                : t(
+                    'News about events and the Rashtriya Adhiveshan. Unsubscribe any time.',
+                  ),
+            onTap: (me.email ?? '').isEmpty
+                ? () => go(EditProfileScreen(session: widget.session))
+                : null,
+            trailing: Switch(
+              value: me.emailUpdates,
+              onChanged: (me.email ?? '').isEmpty ? null : _setEmailUpdates,
+            ),
+          ),
           _SettingsRow(
             icon: Icons.translate_rounded,
             color: AppColors.saffron,

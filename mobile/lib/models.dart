@@ -154,6 +154,7 @@ class Me {
         })
       : tr('me.passwordHint');
   String? get email => json['email'] as String?;
+  bool get emailUpdates => json['email_updates'] == true;
   bool get canCheckIn => json['can_check_in'] == true;
   bool get isAdmin =>
       ((json['permissions'] as List?) ?? const []).contains('admin.access');
