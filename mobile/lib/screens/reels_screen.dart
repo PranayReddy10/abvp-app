@@ -305,7 +305,8 @@ class _ReelsScreenState extends State<ReelsScreen> {
   void _place(int slot, List<Object> out) {
     // The end slot has no page after it, so it may be the very next page.
     final ahead = slot == _endSlot ? 1 : 2;
-    if (!_slots.containsKey(slot) && out.length >= _at + 1 + ahead) {
+    // out.length is the page number the ad would get.
+    if (!_slots.containsKey(slot) && out.length >= _at + ahead) {
       final ad =
           _ads.sponsored('reels', slot == _endSlot ? 0 : slot) ?? _pool?.take();
       if (ad != null || _pool == null || _pool!.gaveUp) _slots[slot] = ad;

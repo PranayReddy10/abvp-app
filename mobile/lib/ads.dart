@@ -396,12 +396,15 @@ class _AdMobCardState extends State<AdMobCard> {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 320, maxHeight: 400),
-      child: ClipRRect(
+    // Google's medium layout fills about 320 points; a taller box left an empty gap under it.
+    return Container(
+      height: 320,
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: widget.dark ? Colors.black : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: AdWidget(ad: ad),
       ),
+      child: AdWidget(ad: ad),
     );
   }
 }
@@ -550,12 +553,14 @@ class AdMobReel extends StatelessWidget {
     child: Center(
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 320, maxHeight: 420),
-          child: ClipRRect(
+        child: Container(
+          height: 340,
+          clipBehavior: Clip.antiAlias,
+          decoration: BoxDecoration(
+            color: Colors.white,
             borderRadius: BorderRadius.circular(16),
-            child: AdWidget(ad: ad),
           ),
+          child: AdWidget(ad: ad),
         ),
       ),
     ),
