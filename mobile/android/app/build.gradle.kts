@@ -52,6 +52,12 @@ android {
 
     buildTypes {
         release {
+            // Release builds are shrunk; proguard-rules.pro keeps classes created by name.
+            isMinifyEnabled = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
             signingConfig = if (keystorePropertiesFile.exists()) {
                 signingConfigs.getByName("release")
             } else {
