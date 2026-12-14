@@ -396,9 +396,9 @@ class _AdMobCardState extends State<AdMobCard> {
   Widget build(BuildContext context) {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
-    // Google's medium layout fills about 320 points; a taller box left an empty gap under it.
+    // Google's medium layout needs about 360 points; 400 left a gap, 320 cut off the button.
     return Container(
-      height: 320,
+      height: 366,
       clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
         color: widget.dark ? Colors.black : Colors.white,
@@ -554,7 +554,7 @@ class AdMobReel extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Container(
-          height: 340,
+          height: 366,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
             color: Colors.white,
