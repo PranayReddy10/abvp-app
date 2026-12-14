@@ -3,6 +3,7 @@ export interface Me {
   name: string | null
   mobile: string
   email: string | null
+  email_updates?: boolean
   prant: string | null
   institution: string | null
   occupation: string | null

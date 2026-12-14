@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\EmailCampaign;
+use App\Models\MemberProfile;
+use App\Models\OrgUnit;
+use App\Models\RoleAssignment;
+use App\Models\Setting;
+use App\Models\User;
+use App\Services\EmailUpdates;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class EmailUpdatesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        config(['mail.default' => 'array']);
+    }
+
+    private function sent(): array
+    {
+        return app('mailer')->getSymfonyTransport()->messages()->all();
+    }
+
+    private function member(string $mobile, ?string $email, bool $updates = false, string $status = 'approved'): User
+    {
+        $u = User::create(['mobile' => $mobile, 'name' => 'M '.$mobile, 'email' => $email]);
+        $u->forceFill(['email_updates' => $updates, 'welcome_emailed_at' => now()])->save();
+        $p = $u->profile()->create(['full_name' => 'Member '.substr($mobile, -4), 'org_unit_id' => OrgUnit::query()->value('id')]);
+        $p->forceFill(['membership_status' => $status, 'approved_at' => $status === 'approved' ? now() : null])->save();
+
+        return $u;
+    }
+
+    private function admin(): User
+    {
+        $u = User::create(['mobile' => '+919811100001', 'name' => 'Admin', 'email' => 'admin@example.com']);
+        RoleAssignment::create(['user_id' => $u->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::query()->value('id')]);
+
+        return $u;
+    }
+
+    public function test_a_member_switches_email_updates_on_and_off(): void
+    {
+        $noMail = $this->member('+919800000001', null);
+        Sanctum::actingAs($noMail);
+        $this->putJson('/api/v1/me/email-updates', ['on' => true])->assertStatus(422)->assertJsonPath('error.code', 'EMAIL_REQUIRED');
+
+        $u = $this->member('+919800000002', 'a@example.com');
+        Sanctum::actingAs($u);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.email_updates', false);
+        $this->putJson('/api/v1/me/email-updates', ['on' => true])->assertOk()->assertJsonPath('data.email_updates', true);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.email_updates', true);
+    }
+
+    public function test_the_signed_unsubscribe_link_works_without_signing_in(): void
+    {
+        $u = $this->member('+919800000003', 'b@example.com', true);
+        $url = EmailUpdates::unsubscribeUrl($u);
+
+        $this->get($url.'x')->assertStatus(403); // a changed link does nothing
+        $this->assertTrue($u->fresh()->email_updates);
+
+        $this->get($url)->assertOk()->assertSee('You are unsubscribed');
+        $this->assertFalse($u->fresh()->email_updates);
+
+        $this->post(EmailUpdates::resubscribeUrl($u))->assertOk()->assertSee('You will get updates again');
+        $this->assertTrue($u->fresh()->email_updates);
+
+        // One-click unsubscribe from a mail app.
+        $this->post($url, ['List-Unsubscribe' => 'One-Click'])->assertOk();
+        $this->assertFalse($u->fresh()->email_updates);
+    }
+
+    public function test_newly_approved_members_get_one_welcome_email(): void
+    {
+        $old = $this->member('+919800000004', 'old@example.com'); // marked as already welcomed
+        $new = $this->member('+919800000005', 'new@example.com');
+        $new->forceFill(['welcome_emailed_at' => null])->save();
+        $pending = $this->member('+919800000006', 'p@example.com', false, 'submitted');
+        $pending->forceFill(['welcome_emailed_at' => null])->save();
+
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+
+        $sent = $this->sent();
+        $this->assertCount(1, $sent);
+        $m = $sent[0]->getOriginalMessage();
+        $this->assertSame('new@example.com', $m->getTo()[0]->getAddress());
+        $this->assertStringContainsString('Welcome', $m->getSubject());
+        $this->assertStringContainsString('<html', (string) $m->getHtmlBody());
+        $this->assertTrue($m->getHeaders()->has('List-Unsubscribe'));
+        $this->assertSame('List-Unsubscribe=One-Click', $m->getHeaders()->get('List-Unsubscribe-Post')->getBodyAsString());
+
+        // Switched off in admin: nobody new is welcomed.
+        Setting::putMany(['email.welcome' => '0']);
+        $pending->profile->forceFill(['membership_status' => 'approved'])->save();
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->assertCount(1, $this->sent());
+    }
+
+    public function test_announcements_go_only_to_members_who_opted_in(): void
+    {
+        $in1 = $this->member('+919800000011', 'in1@example.com', true);
+        $in2 = $this->member('+919800000012', 'in2@example.com', true);
+        $this->member('+919800000013', 'out@example.com', false);
+        $this->member('+919800000014', null, false);
+        Sanctum::actingAs($this->admin());
+
+        $this->getJson('/api/v1/admin/email-campaigns')->assertOk()->assertJsonPath('data.opted_in', 2)->assertJsonPath('data.mail_ready', true);
+        $this->postJson('/api/v1/admin/email-campaigns/preview', ['group' => 'everyone'])->assertOk()->assertJsonPath('data.opted_in', 2);
+
+        $body = ['subject' => 'Adhiveshan registrations open', 'body' => "Registrations are open.\n\nRead more at https://abvpconnect.org", 'button_label' => 'Register', 'button_url' => 'https://abvpconnect.org/events', 'group' => 'everyone'];
+        $this->postJson('/api/v1/admin/email-campaigns/test', $body)->assertOk();
+        $this->assertSame('admin@example.com', $this->sent()[0]->getOriginalMessage()->getTo()[0]->getAddress());
+
+        $id = $this->postJson('/api/v1/admin/email-campaigns', $body)->assertCreated()->assertJsonPath('data.recipients', 2)->json('data.id');
+
+        // One opts out before the batch runs: they are skipped.
+        $in2->forceFill(['email_updates' => false])->save();
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+
+        $c = EmailCampaign::find($id);
+        $this->assertSame('sent', $c->status);
+        $this->assertSame(1, $c->sent);
+        $this->assertSame(1, $c->skipped);
+        $to = collect($this->sent())->map(fn ($m) => $m->getOriginalMessage()->getTo()[0]->getAddress());
+        $this->assertSame(['admin@example.com', 'in1@example.com'], $to->all());
+        $html = (string) $this->sent()[1]->getOriginalMessage()->getHtmlBody();
+        $this->assertStringContainsString('Registrations are open.', $html);
+        $this->assertStringContainsString('href="https://abvpconnect.org/events"', $html);
+        $this->assertStringContainsString('email/unsubscribe/'.$in1->id, $html);
+    }
+
+    public function test_nothing_is_sent_when_nobody_opted_in_and_a_campaign_can_be_cancelled(): void
+    {
+        $u = $this->member('+919800000021', 'x@example.com', false);
+        Sanctum::actingAs($this->admin());
+        $body = ['subject' => 'Hello there', 'body' => 'A short update for everyone.', 'group' => 'everyone'];
+        $this->postJson('/api/v1/admin/email-campaigns', $body)->assertStatus(422)->assertJsonPath('error.code', 'NO_RECIPIENTS');
+
+        $u->forceFill(['email_updates' => true])->save();
+        $id = $this->postJson('/api/v1/admin/email-campaigns', $body)->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/admin/email-campaigns/{$id}/cancel")->assertOk()->assertJsonPath('data.status', 'cancelled');
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->assertCount(0, $this->sent());
+    }
+
+    public function test_only_admins_can_send(): void
+    {
+        Sanctum::actingAs($this->member('+919800000031', 'y@example.com', true));
+        $this->getJson('/api/v1/admin/email-campaigns')->assertStatus(403);
+    }
+}

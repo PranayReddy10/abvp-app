@@ -1,0 +1,95 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\EmailCampaign;
+use App\Models\Setting;
+use App\Models\User;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+
+/**
+ * Member emails: the one-time welcome email and announcements to members who switched on
+ * "Email me updates". Every email has a one-click unsubscribe link and List-Unsubscribe headers.
+ */
+class EmailUpdates
+{
+    public static function welcomeEnabled(): bool
+    {
+        return rescue(fn () => Setting::value('email.welcome', '1') !== '0', true, false);
+    }
+
+    public static function unsubscribeUrl(User $user): string
+    {
+        return URL::signedRoute('email.unsubscribe', ['user' => $user->id]);
+    }
+
+    public static function resubscribeUrl(User $user): string
+    {
+        return URL::signedRoute('email.resubscribe', ['user' => $user->id]);
+    }
+
+    /** Plain text from the admin → HTML paragraphs (escaped, links clickable) and a text copy. */
+    public static function paragraphs(string $body): array
+    {
+        $blocks = preg_split("/\R{2,}/", trim(str_replace("\r", '', $body))) ?: [];
+
+        return array_map(function (string $b) {
+            $html = nl2br(e(trim($b)), false);
+
+            return preg_replace('~(https?://[^\s<]+)~', '<a href="$1" style="color:#C2410C;">$1</a>', $html);
+        }, array_values(array_filter($blocks, fn ($b) => trim($b) !== '')));
+    }
+
+    public static function name(User $user): string
+    {
+        return Str::of($user->profile?->full_name ?: $user->name ?: 'Karyakarta')->trim()->limit(40, '')->toString();
+    }
+
+    public function sendCampaign(EmailCampaign $c, User $user, ?string $to = null): void
+    {
+        $this->send($to ?? $user->email, $c->subject, [
+            'name' => self::name($user),
+            'heading' => null,
+            'body' => $c->body,
+            'buttonLabel' => $c->button_label,
+            'buttonUrl' => $c->button_url,
+            'reason' => 'You get this email because you switched on “Email me updates” in ABVP Connect.',
+        ], $user);
+    }
+
+    public function sendWelcome(User $user): void
+    {
+        $this->send($user->email, 'Welcome to ABVP Connect, '.self::name($user).'!', [
+            'name' => self::name($user),
+            'heading' => 'Welcome to the ABVP family',
+            'body' => "Your membership is approved. You are now part of lakhs of karyakartas across Bharat on ABVP Connect.\n\n"
+                ."• Share your unit's work in Community, with photos and reels.\n"
+                ."• Show your member QR code and find people from your college and district.\n"
+                ."• Use the conference guide for sessions, stay, food and transport at our events.\n\n"
+                ."Want news about events and the Rashtriya Adhiveshan by email? Switch on “Email me updates” in Settings.",
+            'buttonLabel' => 'Open ABVP Connect',
+            'buttonUrl' => 'https://abvpconnect.org',
+            'reason' => 'You get this one-time email because your ABVP Connect membership was approved.',
+        ], $user);
+    }
+
+    private function send(string $to, string $subject, array $d, User $user): void
+    {
+        $unsub = self::unsubscribeUrl($user);
+        $data = $d + [
+            'subject' => $subject,
+            'preview' => Str::limit(preg_replace('/\s+/', ' ', $d['body']), 120),
+            'paragraphs' => self::paragraphs($d['body']),
+            'plain' => trim($d['body']),
+            'unsubscribeUrl' => $unsub,
+        ];
+        Mail::send(['html' => 'emails.update', 'text' => 'emails.update_text'], $data, function ($m) use ($to, $subject, $unsub) {
+            $m->to($to)->subject($subject);
+            $h = $m->getSymfonyMessage()->getHeaders();
+            $h->addTextHeader('List-Unsubscribe', '<'.$unsub.'>');
+            $h->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+        });
+    }
+}

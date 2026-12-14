@@ -20,6 +20,7 @@ class MeResource extends JsonResource
             'name' => $this->profile?->full_name ?: $this->name,
             'mobile' => $this->mobile,
             'email' => $this->email,
+            'email_updates' => (bool) $this->email_updates,
             'prant' => $this->prant,
             'institution' => $this->institution,
             'occupation' => $this->occupation,

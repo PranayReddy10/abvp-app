@@ -1128,3 +1128,14 @@ a.chip { text-decoration: none; color: inherit }
 .help-box { background: #f4f6fb; border-radius: 12px; padding: 12px 14px; font-size: 13.5px; line-height: 1.55; }
 .help-box ol { margin: 6px 0 8px; padding-left: 20px; }
 .help-box li { margin-bottom: 4px; }
+
+/* Email announcements: preview */
+.email-preview { margin-top: 8px; border-radius: 14px; overflow: hidden; border: 1px solid var(--line, #eee); background: #fff; color: #1b1b2f; }
+.email-head { display: flex; gap: 10px; align-items: center; padding: 12px 14px; color: #fff; background: linear-gradient(135deg, #F07B1F, #C2410C); }
+.email-head img { border-radius: 50%; background: #fff; }
+.email-head b { display: block; font-size: 15px; }
+.email-head small { font-size: 11px; opacity: .9; }
+.email-body { padding: 14px; font-size: 13.5px; line-height: 1.55; }
+.email-body p { margin: 0 0 10px; color: #3F3F55; }
+.email-subject { font-weight: 800; font-size: 15px; margin-bottom: 10px; }
+.email-btn { display: inline-block; background: #E8650C; color: #fff; font-weight: 700; border-radius: 10px; padding: 9px 16px; margin: 2px 0 12px; }

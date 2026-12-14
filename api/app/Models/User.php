@@ -27,6 +27,9 @@ class User extends Authenticatable
             'mobile_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
+            'email_updates' => 'boolean',
+            'email_updates_at' => 'datetime',
+            'welcome_emailed_at' => 'datetime',
             'password' => 'hashed',
             'password_set_at' => 'datetime',
         ];

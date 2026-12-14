@@ -1041,3 +1041,14 @@ body { padding-top: var(--ann-h, 0px) }
 .ad-cta:hover { filter: brightness(1.05) }
 .reel-ad-tag { font-size: 12px; opacity: .85; font-weight: 600 }
 .reel-ad-cta { margin-top: 10px; display: inline-flex; gap: 6px; align-items: center; padding: 9px 16px; border-radius: 10px; border: 0; background: #fff; color: #111; font-weight: 800; cursor: pointer }
+
+/* Me: "Email me updates" switch */
+.email-switch { display: flex; gap: 16px; align-items: center; max-width: 640px; margin-top: 20px; padding: 16px 18px; }
+.email-switch b { font-size: 16px; }
+.email-switch p { margin: 4px 0 0; font-size: 14px; line-height: 1.5; }
+.email-switch .err-text { color: #C62828; }
+.switch { flex: none; width: 50px; height: 30px; border-radius: 999px; border: 0; padding: 3px; background: #D6D0CA; cursor: pointer; transition: background .2s; }
+.switch span { display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.25); transition: transform .2s; }
+.switch.on { background: var(--saffron, #E8650C); }
+.switch.on span { transform: translateX(20px); }
+.switch:disabled { opacity: .5; cursor: default; }

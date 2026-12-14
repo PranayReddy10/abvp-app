@@ -33,6 +33,11 @@ Route::prefix('v1')->group(function () {
     Route::get('auth/options', [AuthController::class, 'options'])->middleware('throttle:60,1');
     Route::get('app-association/{kind}', [\App\Http\Controllers\Api\V1\Admin\AppLinksController::class, 'association'])->whereIn('kind', ['apple', 'android']);
     Route::post('auth/password', [AuthController::class, 'passwordLogin'])->middleware('throttle:password');
+    // The unsubscribe link in every member email (signed, works without signing in).
+    Route::match(['get', 'post'], 'email/unsubscribe/{user}', [\App\Http\Controllers\Api\V1\EmailUpdatesController::class, 'unsubscribe'])
+        ->middleware(['signed', 'throttle:30,1'])->whereNumber('user')->name('email.unsubscribe');
+    Route::post('email/resubscribe/{user}', [\App\Http\Controllers\Api\V1\EmailUpdatesController::class, 'resubscribe'])
+        ->middleware(['signed', 'throttle:30,1'])->whereNumber('user')->name('email.resubscribe');
     Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:reset');
     Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-verify');
     Route::post('auth/apple', [AuthController::class, 'apple'])->middleware('throttle:20,1');
@@ -134,6 +139,7 @@ Route::prefix('v1')->group(function () {
         Route::patch('me/profile', [ProfileController::class, 'update']);
         Route::get('me/username-check', [ProfileController::class, 'usernameCheck']);
         Route::put('me/privacy', [ProfileController::class, 'privacy']);
+        Route::put('me/email-updates', [\App\Http\Controllers\Api\V1\EmailUpdatesController::class, 'update']);
         Route::post('me/photo', [ProfileController::class, 'photo']);
         Route::get('me/qr', [MembershipController::class, 'qr']);
 
@@ -384,6 +390,12 @@ Route::prefix('v1')->group(function () {
             Route::get('broadcasts', [Admin\BroadcastController::class, 'index']);
             Route::post('broadcasts/preview', [Admin\BroadcastController::class, 'preview']);
             Route::post('broadcasts', [Admin\BroadcastController::class, 'store'])->middleware('throttle:10,60');
+            Route::get('email-campaigns', [Admin\EmailCampaignController::class, 'index']);
+            Route::post('email-campaigns/preview', [Admin\EmailCampaignController::class, 'preview']);
+            Route::post('email-campaigns/test', [Admin\EmailCampaignController::class, 'test'])->middleware('throttle:20,60');
+            Route::post('email-campaigns', [Admin\EmailCampaignController::class, 'store'])->middleware('throttle:10,60');
+            Route::post('email-campaigns/{campaign}/cancel', [Admin\EmailCampaignController::class, 'cancel']);
+            Route::put('email-campaigns/welcome', [Admin\EmailCampaignController::class, 'welcome']);
             Route::get('app-links', [Admin\AppLinksController::class, 'show']);
             Route::put('app-links', [Admin\AppLinksController::class, 'update']);
             Route::get('app-update', [Admin\AppUpdateController::class, 'show']);

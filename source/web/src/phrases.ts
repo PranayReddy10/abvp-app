@@ -528,4 +528,5 @@ export const PHRASES: Record<string, [string, string]> = {
   "🪪 All delegates": ["🪪 सभी प्रतिनिधि", "🪪 అందరు ప్రతినిధులు"],
   "Open map": ["नक्शा खोलें", "మ్యాప్ తెరవండి"],
   "Outside the campus": ["परिसर के बाहर", "ప్రాంగణం బయట"],
+  "Email me updates": ["ईमेल से अपडेट भेजें", "ఈమెయిల్‌లో అప్‌డేట్లు పంపండి"],
 }

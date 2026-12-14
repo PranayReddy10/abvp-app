@@ -108,7 +108,7 @@ class BroadcastController extends Controller
     }
 
     /** @return array{0: string, 1: ?OrgUnit} */
-    private function audience(Request $request): array
+    protected function audience(Request $request): array
     {
         $this->authorizeIn('notifications.send');
         $data = $request->validate([
@@ -133,7 +133,7 @@ class BroadcastController extends Controller
     }
 
     /** Areas this admin may send to; empty means the whole country. */
-    private function scopes(User $admin): Collection
+    protected function scopes(User $admin): Collection
     {
         $units = $this->access->grants($admin, 'notifications.send')->map->orgUnit->filter()->values();
 
@@ -141,7 +141,7 @@ class BroadcastController extends Controller
     }
 
     /** Active accounts in the group and area. */
-    private function recipients(string $group, ?OrgUnit $unit): Collection
+    protected function recipients(string $group, ?OrgUnit $unit): Collection
     {
         $inArea = fn ($q) => $unit
             ? $q->whereIn('id', MemberProfile::whereIn('org_unit_id', OrgUnit::within($unit)->select('id'))->select('user_id'))

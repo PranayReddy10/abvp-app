@@ -9,6 +9,8 @@ import { Avatar, Icon, Orbs, Skeleton, Tick, fmtDate, useCountdown } from '../co
 import type { Delegate } from '../types'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
+import { useState } from 'react'
+import { api } from '../api'
 import { profilePath } from '../paths'
 
 const THOUGHTS: [string, string][] = [
@@ -136,6 +138,7 @@ export default function Me() {
       </div>
       <Link to="/me/edit" className="btn primary" style={{ marginTop: 20, marginRight: 10 }}><Icon name="edit" size={18} /> Edit profile</Link>
       <Link to="/me/blocked" className="btn" style={{ marginTop: 20, marginRight: 10 }}><Icon name="close" size={18} /> Blocked members</Link>
+      <EmailUpdatesSwitch />
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>
         <span className="muted" style={{ fontWeight: 600 }}>Language</span>
         <LangPicker light={false} />
@@ -143,6 +146,33 @@ export default function Me() {
         <button className="btn" onClick={signOut}><Icon name="logout" size={18} /> Sign out</button>
       </div>
 
+    </div>
+  )
+}
+
+/** "Email me updates": news and events by email. Off until the member switches it on. */
+function EmailUpdatesSwitch() {
+  const { me, refresh } = useAuth()
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  if (!me) return null
+  const on = !!me.email_updates
+  async function toggle() {
+    setBusy(true); setErr('')
+    try { await api.put('/me/email-updates', { on: !on }); await refresh() }
+    catch (x) { setErr((x as { message?: string })?.message || 'Could not save. Try again.') }
+    finally { setBusy(false) }
+  }
+  return (
+    <div className="card email-switch">
+      <div className="grow">
+        <b>Email me updates</b>
+        <p className="muted">{me.email
+          ? <>News about events and the Rashtriya Adhiveshan, sent to {me.email}. You can unsubscribe at any time.</>
+          : <>Add your email in <Link to="/me/edit">Edit profile</Link> to get news about events by email.</>}</p>
+        {err && <p className="err-text" role="alert">{err}</p>}
+      </div>
+      <button type="button" role="switch" aria-checked={on} aria-label="Email me updates" className={`switch${on ? ' on' : ''}`} disabled={busy || (!me.email && !on)} onClick={toggle}><span /></button>
     </div>
   )
 }
