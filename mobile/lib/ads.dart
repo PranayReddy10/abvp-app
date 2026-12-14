@@ -542,7 +542,9 @@ class _SponsoredReelState extends State<SponsoredReel> {
   }
 }
 
-/// A Google AdMob ad between reels, on black, centred.
+/// A Google AdMob ad between reels, full screen: the ad's video or picture fills the page,
+/// with its text and button below (native layout "reelFullScreen" in MainActivity /
+/// AppDelegate).
 class AdMobReel extends StatelessWidget {
   const AdMobReel({super.key, required this.ad});
   final NativeAd ad;
@@ -550,20 +552,7 @@ class AdMobReel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => ColoredBox(
     color: Colors.black,
-    child: Center(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Container(
-          height: 366,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: AdWidget(ad: ad),
-        ),
-      ),
-    ),
+    child: SizedBox.expand(child: AdWidget(ad: ad)),
   );
 }
 
@@ -599,6 +588,11 @@ class ReelAdPool {
       ad = NativeAd(
         adUnitId: unit,
         request: const AdRequest(nonPersonalizedAds: true),
+        factoryId: 'reelFullScreen',
+        // Ask for tall (portrait) pictures and videos, which fill a phone screen best.
+        nativeAdOptions: NativeAdOptions(
+          mediaAspectRatio: MediaAspectRatio.portrait,
+        ),
         listener: NativeAdListener(
           onAdLoaded: (_) {
             _loading--;
@@ -615,17 +609,6 @@ class ReelAdPool {
             a.dispose();
             _all.remove(a);
           },
-        ),
-        nativeTemplateStyle: NativeTemplateStyle(
-          templateType: TemplateType.medium,
-          mainBackgroundColor: Colors.white,
-          cornerRadius: 14,
-          callToActionTextStyle: NativeTemplateTextStyle(
-            textColor: Colors.white,
-            backgroundColor: AppColors.saffron,
-            style: NativeTemplateFontStyle.bold,
-            size: 15,
-          ),
         ),
       );
       _all.add(ad);
