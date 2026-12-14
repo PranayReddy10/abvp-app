@@ -62,7 +62,8 @@ dependencies:
   flutter_dynamic_icon_plus: ^1.6.0
   path_provider: ^2.1.6
   google_mobile_ads: ^9.3.0
-
+  gma_mediation_meta: ^1.7.3
+  gma_mediation_applovin: ^2.7.0
 dev_dependencies:
   flutter_test:
     sdk: flutter

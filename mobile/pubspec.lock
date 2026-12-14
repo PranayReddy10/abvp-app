@@ -453,6 +453,22 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.5"
+  gma_mediation_applovin:
+    dependency: "direct main"
+    description:
+      name: gma_mediation_applovin
+      sha256: "4840c0c5a1c4656b155644fa28e929508ba6adcf273d42f8de05147e575de69f"
+      url: "https://pub.dev"
+    source: hosted
+    version: "2.7.0"
+  gma_mediation_meta:
+    dependency: "direct main"
+    description:
+      name: gma_mediation_meta
+      sha256: ab8d1758d709909289638ac648b8fd213f9ec24218cc1e119b962281096b39de
+      url: "https://pub.dev"
+    source: hosted
+    version: "1.7.3"
   google_identity_services_web:
     dependency: transitive
     description:
