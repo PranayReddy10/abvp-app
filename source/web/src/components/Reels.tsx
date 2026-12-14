@@ -7,6 +7,7 @@ import { BLOCKED_EVENT, blockMember } from '../blocking'
 import { Avatar, Icon, Tick, ago } from './ui'
 import type { Video } from './PostMedia'
 import { profilePath } from '../paths'
+import { adClick, adFor, adSeen, loadAds, type AdConfig, type SponsoredAd } from '../ads'
 
 export interface ReelPost {
   id: number
@@ -43,6 +44,19 @@ export default function Reels({ start, onClose, onComments, onReport, onToast }:
   const [muted, setMuted] = useState(false)
   const box = useRef<HTMLDivElement>(null)
   const loading = useRef(false)
+  const [ads, setAds] = useState<AdConfig | null>(null)
+  useEffect(() => { loadAds().then(setAds) }, [])
+
+  // Reels with a sponsored video after every N (set in admin).
+  type Item = { kind: 'post'; p: ReelPost } | { kind: 'ad'; ad: SponsoredAd; key: string }
+  const items: Item[] = []
+  posts.forEach((p, i) => {
+    items.push({ kind: 'post', p })
+    if (ads?.enabled && (i + 1) % ads.reels_every === 0) {
+      const ad = adFor(ads, 'reels', (i + 1) / ads.reels_every - 1)
+      if (ad) items.push({ kind: 'ad', ad, key: `ad-${i}` })
+    }
+  })
 
   const load = useCallback(async () => {
     if (loading.current || end) return
@@ -59,7 +73,7 @@ export default function Reels({ start, onClose, onComments, onReport, onToast }:
   }, [next, end])
 
   useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (at >= posts.length - 2) load() }, [at, posts.length, load])
+  useEffect(() => { if (at >= items.length - 2) load() }, [at, items.length, load])
 
   // Escape closes; arrow keys move between videos; the page behind does not scroll.
   useEffect(() => {
@@ -102,10 +116,10 @@ export default function Reels({ start, onClose, onComments, onReport, onToast }:
         <button className="reels-btn" onClick={() => setMuted(!muted)} aria-label={muted ? 'Sound on' : 'Sound off'}>{muted ? <SoundOff /> : <SoundOn />}</button>
       </div>
       <div className="reels-strip" ref={box} onScroll={(e) => setAt(Math.round(e.currentTarget.scrollTop / e.currentTarget.clientHeight))}>
-        {posts.map((p, i) => (
-          <Reel key={p.id} p={p} active={i === at} near={Math.abs(i - at) <= 1} muted={muted} onFollowed={followed} onUpdate={update}
-            onComments={() => onComments(p.id)} onReport={() => onReport(p)} onToast={onToast} />
-        ))}
+        {items.map((it, i) => it.kind === 'ad'
+          ? <AdReel key={it.key} ad={it.ad} active={i === at} near={Math.abs(i - at) <= 1} muted={muted} />
+          : <Reel key={it.p.id} p={it.p} active={i === at} near={Math.abs(i - at) <= 1} muted={muted} onFollowed={followed} onUpdate={update}
+              onComments={() => onComments(it.p.id)} onReport={() => onReport(it.p)} onToast={onToast} />)}
         {end && posts.length > 1 && <div className="reels-end">You’re all caught up</div>}
       </div>
     </motion.div>,
@@ -249,3 +263,28 @@ function compact(n: number): string {
   return String(n)
 }
 
+
+/** A sponsored video between reels: plays like a reel, marked "Sponsored", with its button. */
+function AdReel({ ad, active, near, muted }: { ad: SponsoredAd; active: boolean; near: boolean; muted: boolean }) {
+  const v = useRef<HTMLVideoElement>(null)
+  useEffect(() => {
+    const el = v.current
+    if (!el) return
+    if (active) { adSeen(ad); el.play().catch(() => {}) } else { el.pause(); el.currentTime = 0 }
+  }, [active, ad])
+  return (
+    <section className="reel">
+      {near && ad.media_url
+        ? <video ref={v} className="reel-video" src={ad.media_url} loop playsInline preload={active ? 'auto' : 'metadata'} muted={muted} />
+        : <div className="reel-video" />}
+      <div className="reel-info">
+        <div className="reel-who">
+          <span className="reel-name"><span className="ad-av" style={{ width: 36, height: 36, fontSize: 15 }}>{ad.advertiser.slice(0, 1).toUpperCase()}</span><b>{ad.advertiser}</b></span>
+        </div>
+        <span className="reel-ad-tag">Sponsored</span>
+        {ad.body && <p>{ad.body}</p>}
+        {ad.link_url && <button className="reel-ad-cta" onClick={() => adClick(ad)}>{ad.cta_label || 'Learn more'} ›</button>}
+      </div>
+    </section>
+  )
+}

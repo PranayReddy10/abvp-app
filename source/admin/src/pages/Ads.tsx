@@ -1,0 +1,247 @@
+import { useEffect, useRef, useState } from 'react'
+import { api } from '../api'
+import { useFetch } from '../useFetch'
+import { Empty, ErrorBox, Skeleton } from '../components/ui'
+
+interface AdMob { enabled: boolean; android_feed: string | null; android_reels: string | null; ios_feed: string | null; ios_reels: string | null }
+interface Settings { enabled: boolean; feed_every: number; reels_every: number; admob: AdMob }
+interface Ad {
+  id: number; advertiser: string; body: string | null; media_type: 'none' | 'image' | 'video'; media_url: string | null
+  link_url: string | null; cta_label: string | null; placement: 'feed' | 'reels' | 'both'
+  is_active: boolean; live: boolean; starts_at: string | null; ends_at: string | null; impressions: number; clicks: number
+}
+interface Data { settings: Settings; ctas: string[]; ads: Ad[] }
+
+const PLACES: Record<Ad['placement'], string> = { both: 'Community and reels', feed: 'Community feed only', reels: 'Reels only' }
+const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
+
+/** Admin → Ads: sponsored posts between Community posts and reels, plus Google AdMob. */
+export default function Ads() {
+  const { data, error, reload } = useFetch<Data>('/admin/ads')
+  const [editing, setEditing] = useState<Ad | 'new' | null>(null)
+
+  return (
+    <main className="content">
+      <div className="page-head">
+        <h1>Ads</h1>
+        <button className="btn primary" onClick={() => setEditing('new')}>+ New ad</button>
+      </div>
+      <ErrorBox error={error} />
+      {!data && !error && <Skeleton rows={5} />}
+      {data && (
+        <div style={{ display: 'grid', gap: 16, maxWidth: 980 }}>
+          <AdSettings s={data.settings} onSaved={reload} />
+          {editing && <AdForm ad={editing === 'new' ? null : editing} ctas={data.ctas} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />}
+          <section className="card settings-card">
+            <h3 style={{ margin: '0 0 4px' }}>Your sponsored posts</h3>
+            <p className="muted" style={{ margin: '0 0 12px' }}>Shown as “Sponsored” posts in turn. When none fits a slot, the slot is filled by AdMob (if switched on) or skipped.</p>
+            {data.ads.length === 0 ? <Empty>No ads yet. Click “+ New ad”.</Empty> : (
+              <div className="ad-list">
+                {data.ads.map((a) => (
+                  <div key={a.id} className="ad-row">
+                    <div className="ad-thumb">
+                      {a.media_type === 'image' && a.media_url && <img src={a.media_url} alt="" />}
+                      {a.media_type === 'video' && a.media_url && <video src={a.media_url} muted preload="metadata" />}
+                      {a.media_type === 'none' && <span>Aa</span>}
+                    </div>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <b>{a.advertiser}</b>
+                        <span className={`pill ${a.live ? 'ok' : a.is_active ? 'warn' : 'mute'}`}>{a.live ? 'Showing' : a.is_active ? 'Scheduled / ended' : 'Paused'}</span>
+                        <span className="pill info">{PLACES[a.placement]}</span>
+                      </div>
+                      {a.body && <p className="muted ad-body">{a.body}</p>}
+                      <p className="muted" style={{ margin: 0, fontSize: 13 }}>
+                        {a.impressions.toLocaleString()} views · {a.clicks.toLocaleString()} clicks
+                        {a.impressions > 0 && ` · ${((a.clicks / a.impressions) * 100).toFixed(1)}% clicked`}
+                        {a.ends_at && ` · ends ${new Date(a.ends_at).toLocaleDateString()}`}
+                      </p>
+                    </div>
+                    <div className="toolbar" style={{ margin: 0 }}>
+                      <button className="btn" onClick={() => setEditing(a)}>Edit</button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+    </main>
+  )
+}
+
+function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
+  const [f, setF] = useState<Settings>(s)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [err, setErr] = useState<unknown>(null)
+  useEffect(() => setF(s), [s])
+  const unit = (k: keyof AdMob, label: string) => (
+    <div className="field">
+      <label htmlFor={`am-${k}`}>{label}</label>
+      <input className="input" id={`am-${k}`} placeholder="ca-app-pub-0000000000000000/0000000000" value={(f.admob[k] as string) ?? ''}
+        onChange={(e) => setF({ ...f, admob: { ...f.admob, [k]: e.target.value.trim() || null } })} />
+    </div>
+  )
+
+  async function save() {
+    setBusy(true); setErr(null); setMsg('')
+    try { await api.put('/admin/ads/settings', f); setMsg('Saved. Apps and the website use it the next time Community opens.'); onSaved() } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+
+  return (
+    <section className="card settings-card">
+      <h3 style={{ margin: '0 0 4px' }}>Where and how often</h3>
+      <label className="check" style={{ margin: '8px 0 12px' }}>
+        <input type="checkbox" checked={f.enabled} onChange={(e) => setF({ ...f, enabled: e.target.checked })} />
+        <span><b>Show ads</b> in Community and reels (app and website)</span>
+      </label>
+      <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <div className="field">
+          <label htmlFor="ad-feed">Community feed: one ad after every</label>
+          <select className="input" id="ad-feed" value={f.feed_every} onChange={(e) => setF({ ...f, feed_every: +e.target.value })}>
+            {[2, 3, 4, 5, 6, 8, 10, 15, 20].map((n) => <option key={n} value={n}>{n} posts</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ad-reels">Reels: one ad after every</label>
+          <select className="input" id="ad-reels" value={f.reels_every} onChange={(e) => setF({ ...f, reels_every: +e.target.value })}>
+            {[2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n} reels</option>)}
+          </select>
+        </div>
+      </div>
+
+      <h4 style={{ margin: '18px 0 4px' }}>Google AdMob <span className="muted" style={{ fontWeight: 400 }}>(app only)</span></h4>
+      <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
+        Fills a slot with a Google ad when none of your own ads fits. Create <b>Native advanced</b> ad units in AdMob for each app and paste their IDs.
+        Needs the app build with your AdMob app ID. Leave empty to use only your own ads.
+      </p>
+      <label className="check" style={{ margin: '4px 0 10px' }}>
+        <input type="checkbox" checked={f.admob.enabled} onChange={(e) => setF({ ...f, admob: { ...f.admob, enabled: e.target.checked } })} />
+        <span>Fill empty slots with AdMob ads</span>
+      </label>
+      {f.admob.enabled && (
+        <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+          {unit('android_feed', 'Android – Community ad unit')}
+          {unit('ios_feed', 'iPhone – Community ad unit')}
+          {unit('android_reels', 'Android – Reels ad unit')}
+          {unit('ios_reels', 'iPhone – Reels ad unit')}
+        </div>
+      )}
+      <ErrorBox error={err} />
+      {msg && <p className="ok-text">{msg}</p>}
+      <div className="toolbar"><button className="btn primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save'}</button></div>
+    </section>
+  )
+}
+
+function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[]; onClose: () => void; onSaved: () => void }) {
+  const [f, setF] = useState({
+    advertiser: ad?.advertiser ?? '', body: ad?.body ?? '', link_url: ad?.link_url ?? '', cta_label: ad?.cta_label ?? 'Learn more',
+    placement: ad?.placement ?? 'both', is_active: ad?.is_active ?? true, starts_at: local(ad?.starts_at ?? null), ends_at: local(ad?.ends_at ?? null),
+  })
+  const [file, setFile] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(ad?.media_url ?? null)
+  const [kind, setKind] = useState<Ad['media_type']>(ad?.media_type ?? 'none')
+  const [remove, setRemove] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+  const input = useRef<HTMLInputElement>(null)
+
+  function pick(x: File | undefined) {
+    if (!x) return
+    setFile(x); setRemove(false)
+    setKind(x.type.startsWith('video/') ? 'video' : 'image')
+    setPreview(URL.createObjectURL(x))
+  }
+
+  async function save() {
+    setBusy(true); setErr(null)
+    const form = new FormData()
+    form.append('advertiser', f.advertiser)
+    form.append('body', f.body)
+    form.append('link_url', f.link_url)
+    form.append('cta_label', f.cta_label)
+    form.append('placement', f.placement)
+    form.append('is_active', f.is_active ? '1' : '0')
+    if (f.starts_at) form.append('starts_at', new Date(f.starts_at).toISOString())
+    if (f.ends_at) form.append('ends_at', new Date(f.ends_at).toISOString())
+    if (file) form.append('media', file)
+    if (remove) form.append('remove_media', '1')
+    try { await api.post(ad ? `/admin/ads/${ad.id}` : '/admin/ads', form); onSaved() } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+
+  async function del() {
+    if (!ad || !window.confirm(`Delete the ad “${ad.advertiser}”? Its views and clicks are lost.`)) return
+    setBusy(true)
+    try { await api.del(`/admin/ads/${ad.id}`); onSaved() } catch (x) { setErr(x); setBusy(false) }
+  }
+
+  return (
+    <section className="card settings-card ad-form">
+      <div className="ad-form-grid">
+        <div style={{ display: 'grid', gap: 12 }}>
+          <h3 style={{ margin: 0 }}>{ad ? 'Edit ad' : 'New ad'}</h3>
+          <div className="field">
+            <label htmlFor="ad-adv">Shown as (name at the top)</label>
+            <input className="input" id="ad-adv" maxLength={120} value={f.advertiser} placeholder="e.g. ABVP Telangana" onChange={(e) => setF({ ...f, advertiser: e.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="ad-body">Text</label>
+            <textarea className="input" id="ad-body" rows={3} maxLength={2000} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} />
+          </div>
+          <div className="field">
+            <label>Photo or video <span className="muted">(square or 4:5 photo; vertical 9:16 video for reels; up to 50 MB)</span></label>
+            <input className="input" ref={input} type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" hidden onChange={(e) => pick(e.target.files?.[0])} />
+            <div className="toolbar" style={{ margin: 0 }}>
+              <button className="btn" type="button" onClick={() => input.current?.click()}>{preview && !remove ? 'Change' : 'Choose file'}</button>
+              {preview && !remove && <button className="btn" type="button" onClick={() => { setRemove(true); setFile(null); setPreview(null); setKind('none') }}>Remove</button>}
+            </div>
+          </div>
+          <div className="grid2" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
+            <div className="field">
+              <label htmlFor="ad-link">Button link <span className="muted">(optional)</span></label>
+              <input className="input" id="ad-link" type="url" placeholder="https://" value={f.link_url} onChange={(e) => setF({ ...f, link_url: e.target.value })} />
+            </div>
+            <div className="field">
+              <label htmlFor="ad-cta">Button text</label>
+              <select className="input" id="ad-cta" value={f.cta_label} onChange={(e) => setF({ ...f, cta_label: e.target.value })}>
+                {ctas.map((c) => <option key={c}>{c}</option>)}
+              </select>
+            </div>
+          </div>
+          <div className="field">
+            <label>Show in</label>
+            <div className="chips">
+              {(Object.keys(PLACES) as Ad['placement'][]).map((p) => (
+                <button key={p} type="button" className={`chip ${f.placement === p ? 'on' : ''}`} onClick={() => setF({ ...f, placement: p })}>{PLACES[p]}</button>
+              ))}
+            </div>
+          </div>
+          <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
+            <div className="field"><label htmlFor="ad-from">Start <span className="muted">(optional)</span></label><input className="input" id="ad-from" type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} /></div>
+            <div className="field"><label htmlFor="ad-to">End <span className="muted">(optional)</span></label><input className="input" id="ad-to" type="datetime-local" value={f.ends_at} onChange={(e) => setF({ ...f, ends_at: e.target.value })} /></div>
+          </div>
+          <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /><span>Active</span></label>
+          <ErrorBox error={err} />
+          <div className="toolbar" style={{ margin: 0 }}>
+            <button className="btn primary" disabled={busy || !f.advertiser.trim()} onClick={save}>{busy ? 'Saving…' : ad ? 'Save changes' : 'Create ad'}</button>
+            <button className="btn" disabled={busy} onClick={onClose}>Cancel</button>
+            {ad && <button className="btn danger" disabled={busy} onClick={del} style={{ marginLeft: 'auto' }}>Delete</button>}
+          </div>
+        </div>
+        <div>
+          <p className="muted" style={{ margin: '0 0 6px', fontSize: 13 }}>Preview</p>
+          <div className="ad-preview">
+            <div className="ad-preview-head"><span className="ad-preview-av">{(f.advertiser || 'A').slice(0, 1).toUpperCase()}</span><div><b>{f.advertiser || 'Advertiser'}</b><small>Sponsored</small></div></div>
+            {f.body && <p className="ad-preview-text">{f.body}</p>}
+            {preview && kind === 'image' && <img src={preview} alt="" />}
+            {preview && kind === 'video' && <video src={preview} muted autoPlay loop playsInline />}
+            {f.link_url && <div className="ad-preview-cta">{f.cta_label} ›</div>}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

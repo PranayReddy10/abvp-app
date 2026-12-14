@@ -1032,3 +1032,12 @@ body { padding-top: var(--ann-h, 0px) }
 .ticket-progress { display: block; height: 4px; background: color-mix(in srgb, var(--acc) 12%, transparent) }
 .ticket-progress i { display: block; height: 100%; background: var(--acc) }
 @media (max-width: 560px) { .ticket-time { flex-basis: 78px } .ticket-time b { font-size: 21px } }
+
+/* Sponsored posts */
+.ad-post { cursor: default }
+.ad-av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--saffron-soft, #ffefe2); color: var(--saffron, #e3620c); font-weight: 800; font-size: 18px; flex: none }
+.ad-media { width: 100%; max-height: 560px; object-fit: cover; border-radius: 14px; display: block; cursor: pointer; background: #000 }
+.ad-cta { display: flex; justify-content: space-between; align-items: center; width: 100%; padding: 12px 14px; border-radius: 12px; border: 0; background: var(--saffron, #e3620c); color: #fff; font-weight: 800; font-size: 15px; cursor: pointer }
+.ad-cta:hover { filter: brightness(1.05) }
+.reel-ad-tag { font-size: 12px; opacity: .85; font-weight: 600 }
+.reel-ad-cta { margin-top: 10px; display: inline-flex; gap: 6px; align-items: center; padding: 9px 16px; border-radius: 10px; border: 0; background: #fff; color: #111; font-weight: 800; cursor: pointer }

@@ -1,0 +1,121 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Ad;
+use App\Models\RoleAssignment;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class AdsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        Storage::fake(config('abvp.media_disk'));
+    }
+
+    private function admin(): User
+    {
+        $u = User::create(['mobile' => '+919811100001', 'name' => 'Admin']);
+        RoleAssignment::create(['user_id' => $u->id, 'role' => 'super_admin', 'org_unit_id' => \App\Models\OrgUnit::query()->value('id')]);
+
+        return $u;
+    }
+
+    private function settings(array $over = []): array
+    {
+        return array_replace_recursive([
+            'enabled' => true, 'feed_every' => 4, 'reels_every' => 3,
+            'admob' => ['enabled' => false, 'android_feed' => null, 'android_reels' => null, 'ios_feed' => null, 'ios_reels' => null],
+        ], $over);
+    }
+
+    public function test_ads_are_off_by_default(): void
+    {
+        Sanctum::actingAs(User::create(['mobile' => '+919811100002', 'name' => 'Member']));
+        $this->getJson('/api/v1/ads')->assertOk()
+            ->assertJsonPath('data.enabled', false)
+            ->assertJsonPath('data.ads', [])
+            ->assertJsonPath('data.admob.enabled', false);
+    }
+
+    public function test_admin_creates_a_sponsored_post_and_members_see_it(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertOk()
+            ->assertJsonPath('data.feed_every', 4);
+        $res = $this->post('/api/v1/admin/ads', [
+            'advertiser' => 'Yuva Sammelan',
+            'body' => 'Register for the youth meet',
+            'link_url' => 'https://abvpconnect.org/events',
+            'placement' => 'feed',
+            'is_active' => '1',
+            'media' => UploadedFile::fake()->image('ad.jpg', 1080, 1080),
+        ], ['Accept' => 'application/json'])->assertCreated()
+            ->assertJsonPath('data.media_type', 'image')
+            ->assertJsonPath('data.cta_label', 'Learn more')
+            ->assertJsonPath('data.live', true);
+        $id = $res->json('data.id');
+
+        Sanctum::actingAs(User::create(['mobile' => '+919811100002', 'name' => 'Member']));
+        $list = $this->getJson('/api/v1/ads')->assertOk()
+            ->assertJsonPath('data.enabled', true)
+            ->assertJsonPath('data.feed_every', 4)
+            ->assertJsonPath('data.reels_every', 3)
+            ->assertJsonPath('data.ads.0.advertiser', 'Yuva Sammelan');
+        $this->get($list->json('data.ads.0.media_url'))->assertOk();
+
+        $this->postJson("/api/v1/ads/$id/impression")->assertOk();
+        $this->postJson("/api/v1/ads/$id/impression")->assertOk();
+        $this->postJson("/api/v1/ads/$id/click")->assertOk();
+        $this->assertSame(2, Ad::find($id)->impressions);
+        $this->assertSame(1, Ad::find($id)->clicks);
+    }
+
+    public function test_paused_and_expired_ads_are_hidden(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertOk();
+        Ad::create(['advertiser' => 'Off', 'body' => 'x', 'placement' => 'feed', 'is_active' => false]);
+        Ad::create(['advertiser' => 'Old', 'body' => 'x', 'placement' => 'feed', 'is_active' => true, 'ends_at' => now()->subDay()]);
+        Ad::create(['advertiser' => 'Later', 'body' => 'x', 'placement' => 'feed', 'is_active' => true, 'starts_at' => now()->addDay()]);
+        Ad::create(['advertiser' => 'Now', 'body' => 'x', 'placement' => 'feed', 'is_active' => true]);
+        $this->getJson('/api/v1/ads')->assertOk()->assertJsonCount(1, 'data.ads')
+            ->assertJsonPath('data.ads.0.advertiser', 'Now');
+    }
+
+    public function test_rules_for_ads_and_admob(): void
+    {
+        Sanctum::actingAs($this->admin());
+        // Nothing to show.
+        $this->post('/api/v1/admin/ads', ['advertiser' => 'A', 'placement' => 'feed', 'is_active' => '1'], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+        // Reels-only needs a video.
+        $this->post('/api/v1/admin/ads', ['advertiser' => 'A', 'body' => 'hi', 'placement' => 'reels', 'is_active' => '1'], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+        // AdMob IDs must look right.
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings(['admob' => ['enabled' => true, 'android_feed' => 'nonsense']]))
+            ->assertStatus(422);
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings(['admob' => ['enabled' => true, 'android_feed' => 'ca-app-pub-1234567890123456/1234567890']]))
+            ->assertOk();
+        $this->getJson('/api/v1/ads')->assertJsonPath('data.admob.enabled', true)
+            ->assertJsonPath('data.admob.android_feed', 'ca-app-pub-1234567890123456/1234567890');
+    }
+
+    public function test_only_admins_manage_ads(): void
+    {
+        Sanctum::actingAs(User::create(['mobile' => '+919811100002', 'name' => 'Member']));
+        $this->getJson('/api/v1/admin/ads')->assertForbidden();
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertForbidden();
+    }
+}

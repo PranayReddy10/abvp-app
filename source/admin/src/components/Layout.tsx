@@ -73,6 +73,7 @@ export default function Layout() {
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}
         {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={community} />}
+        {can('settings.manage') && <Item to="/ads" icon="trend" label="Ads" />}
         <h6>Setup</h6>
         {can('org.manage') && <Item to="/areas" icon="map" label="Areas" />}
         <Item to="/vibhags" icon="vibhags" label="Vibhags" />

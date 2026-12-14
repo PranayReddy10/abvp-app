@@ -56,6 +56,8 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('index')->middleware('signed')->name('media.post');
     Route::get('media/posts/{post}/{index}/thumb', [MediaController::class, 'postThumb'])
         ->whereNumber('index')->middleware('signed')->name('media.postThumb');
+    Route::get('media/ads/{ad}', [\App\Http\Controllers\Api\V1\AdController::class, 'media'])
+        ->middleware('signed')->name('media.ad');
     Route::get('media/posts/{post}/video/{index}', [MediaController::class, 'postVideo'])
         ->whereNumber('index')->middleware('signed')->name('media.postVideo');
     Route::get('media/events/{event}/cover', [MediaController::class, 'eventCover'])
@@ -210,6 +212,9 @@ Route::prefix('v1')->group(function () {
         Route::put('events/{event}/delegate', [DelegateController::class, 'save']);
         Route::delete('events/{event}/delegate', [DelegateController::class, 'cancel']);
         Route::get('feed', [FeedController::class, 'feed']);
+        Route::get('ads', [\App\Http\Controllers\Api\V1\AdController::class, 'index']);
+        Route::post('ads/{ad}/impression', [\App\Http\Controllers\Api\V1\AdController::class, 'impression'])->middleware('throttle:120,1');
+        Route::post('ads/{ad}/click', [\App\Http\Controllers\Api\V1\AdController::class, 'click'])->middleware('throttle:60,1');
         Route::get('feed/trending', [FeedController::class, 'trending']);
         Route::post('posts', [FeedController::class, 'store'])->middleware('throttle:posts');
         Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
@@ -364,6 +369,11 @@ Route::prefix('v1')->group(function () {
             Route::post('push/test', [Admin\PushController::class, 'test'])->middleware('throttle:10,1');
             Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
             Route::get('announcement', [Admin\AnnouncementController::class, 'show']);
+            Route::get('ads', [Admin\AdAdminController::class, 'index']);
+            Route::put('ads/settings', [Admin\AdAdminController::class, 'settings']);
+            Route::post('ads', [Admin\AdAdminController::class, 'store']);
+            Route::post('ads/{ad}', [Admin\AdAdminController::class, 'update']);
+            Route::delete('ads/{ad}', [Admin\AdAdminController::class, 'destroy']);
             Route::get('branding', [Admin\BrandingController::class, 'show']);
             Route::post('branding/logo', [Admin\BrandingController::class, 'uploadLogo']);
             Route::delete('branding/logo', [Admin\BrandingController::class, 'removeLogo']);

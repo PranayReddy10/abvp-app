@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
@@ -13,6 +13,8 @@ import { applySeo, useSeo } from '../seo'
 import { track } from '../analytics'
 import { useFetch } from '../useFetch'
 import { profilePath } from '../paths'
+import { adFor, loadAds, type AdConfig } from '../ads'
+import { AdCard } from '../components/AdCard'
 
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
@@ -326,6 +328,8 @@ export default function Community() {
   useSeo({ title: 'Community', description: 'Posts, photos and updates from ABVP members across Bharat – share the work of your unit.' })
   const { me } = useAuth()
   const [posts, setPosts] = useState<Post[] | null>(null)
+  const [ads, setAds] = useState<AdConfig | null>(null)
+  useEffect(() => { if (me) loadAds().then(setAds) }, [me])
   const [next, setNext] = useState<number | null>(null)
   const [tab, setTab] = useState<'for_you' | 'following'>('for_you')
   // ?tag=… opens the feed filtered to that #hashtag (links from shared posts and search).
@@ -405,11 +409,18 @@ export default function Community() {
               {tag && <button className="chip-btn on" onClick={() => setTag(null)}>#{tag} ×</button>}
             </div>
             {!posts ? <Skeleton h={160} /> : posts.length === 0 ? <div className="card"><p className="muted">{tag ? `No posts with #${tag} yet.` : tab === 'following' ? 'Follow people to see their posts here.' : 'No posts yet. Share the first one!'}</p></div> : (
-              <AnimatePresence initial={false}>{posts.map((p, i) => (
-                <PostCard key={p.id} p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
-                  onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
-                  onBlock={() => block(p)} onReel={setReel} />
-              ))}</AnimatePresence>
+              <AnimatePresence initial={false}>{posts.map((p, i) => {
+                const slot = ads?.enabled && (i + 1) % ads.feed_every === 0 ? (i + 1) / ads.feed_every - 1 : -1
+                const ad = slot >= 0 ? adFor(ads, 'feed', slot) : null
+                return (
+                  <Fragment key={p.id}>
+                    <PostCard p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
+                      onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
+                      onBlock={() => block(p)} onReel={setReel} />
+                    {ad && <AdCard ad={ad} />}
+                  </Fragment>
+                )
+              })}</AnimatePresence>
             )}
             {next && <button className="btn" onClick={() => load(next)}>Show more</button>}
           </div>
