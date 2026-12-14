@@ -19,8 +19,11 @@ class AdAdminController extends Controller
         return $ad->present() + [
             'is_active' => $ad->is_active,
             'live' => $ad->isLive(),
+            'status' => $ad->status(),
             'starts_at' => $ad->starts_at?->toIso8601String(),
             'ends_at' => $ad->ends_at?->toIso8601String(),
+            'max_views' => $ad->max_views,
+            'completed_at' => $ad->completed_at?->toIso8601String(),
             'impressions' => $ad->impressions,
             'clicks' => $ad->clicks,
             'created_at' => $ad->created_at?->toIso8601String(),
@@ -86,6 +89,17 @@ class AdAdminController extends Controller
         return $this->ok($this->row($ad));
     }
 
+    /** "Mark completed" stops the ad for good; completed = false shows it again. */
+    public function complete(Request $request, Ad $ad)
+    {
+        $this->authorizeIn('settings.manage');
+        $d = $request->validate(['completed' => ['required', 'boolean']]);
+        $ad->completed_at = $d['completed'] ? now() : null;
+        $ad->save();
+
+        return $this->ok($this->row($ad));
+    }
+
     public function destroy(Ad $ad)
     {
         $this->authorizeIn('settings.manage');
@@ -108,6 +122,7 @@ class AdAdminController extends Controller
             'is_active' => ['required', 'boolean'],
             'starts_at' => ['nullable', 'date'],
             'ends_at' => ['nullable', 'date', 'after:starts_at'],
+            'max_views' => ['nullable', 'integer', 'min:1', 'max:1000000000'],
             'media' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp,mp4,mov,webm', 'max:51200'],
             'remove_media' => ['nullable', 'boolean'],
         ], [
@@ -132,6 +147,7 @@ class AdAdminController extends Controller
             'is_active' => $d['is_active'],
             'starts_at' => $d['starts_at'] ?? null,
             'ends_at' => $d['ends_at'] ?? null,
+            'max_views' => $d['max_views'] ?? null,
         ]);
 
         $disk = Storage::disk(config('abvp.media_disk'));

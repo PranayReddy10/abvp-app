@@ -17,6 +17,16 @@ interface Ad {
   id: number; advertiser: string; body: string | null; media_type: 'none' | 'image' | 'video'; media_url: string | null
   link_url: string | null; cta_label: string | null; placement: 'feed' | 'reels' | 'both'
   is_active: boolean; live: boolean; starts_at: string | null; ends_at: string | null; impressions: number; clicks: number
+  status: Status; max_views: number | null; completed_at: string | null
+}
+type Status = 'showing' | 'scheduled' | 'paused' | 'ended' | 'views_reached' | 'completed'
+const STATUS: Record<Status, [string, string]> = {
+  showing: ['Showing', 'ok'],
+  scheduled: ['Scheduled', 'info'],
+  paused: ['Paused', 'mute'],
+  ended: ['Ended – end date passed', 'mute'],
+  views_reached: ['Ended – view limit reached', 'mute'],
+  completed: ['Completed', 'mute'],
 }
 interface Data { settings: Settings; ctas: string[]; ads: Ad[] }
 
@@ -64,18 +74,19 @@ export default function Ads() {
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
                         <b>{a.advertiser}</b>
-                        <span className={`pill ${a.live ? 'ok' : a.is_active ? 'warn' : 'mute'}`}>{a.live ? 'Showing' : a.is_active ? 'Scheduled / ended' : 'Paused'}</span>
+                        <span className={`pill ${STATUS[a.status][1]}`}>{STATUS[a.status][0]}</span>
                         <span className="pill info">{PLACES[a.placement]}</span>
                       </div>
                       {a.body && <p className="muted ad-body">{a.body}</p>}
                       <p className="muted" style={{ margin: 0, fontSize: 13 }}>
-                        {a.impressions.toLocaleString()} views · {a.clicks.toLocaleString()} clicks
+                        {a.impressions.toLocaleString()}{a.max_views ? ` / ${a.max_views.toLocaleString()}` : ''} views · {a.clicks.toLocaleString()} clicks
                         {a.impressions > 0 && ` · ${((a.clicks / a.impressions) * 100).toFixed(1)}% clicked`}
                         {a.ends_at && ` · ends ${new Date(a.ends_at).toLocaleDateString()}`}
                       </p>
                     </div>
                     <div className="toolbar" style={{ margin: 0 }}>
                       <button className="btn" onClick={() => setEditing(a)}>Edit</button>
+                      <CompleteButton ad={a} onDone={reload} />
                     </div>
                   </div>
                 ))}
@@ -86,6 +97,18 @@ export default function Ads() {
       )}
     </main>
   )
+}
+
+/** Stops an ad for good ("Completed"), or shows a completed ad again. */
+function CompleteButton({ ad, onDone }: { ad: Ad; onDone: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const done = ad.status === 'completed'
+  async function go() {
+    if (!done && !window.confirm(`Mark “${ad.advertiser}” as completed? It stops showing in the app and website at once.`)) return
+    setBusy(true)
+    try { await api.post(`/admin/ads/${ad.id}/complete`, { completed: !done }); onDone() } catch (x) { window.alert(x instanceof Error ? x.message : 'Could not save.') } finally { setBusy(false) }
+  }
+  return <button className={`btn ${done ? '' : 'primary'}`} disabled={busy} onClick={go}>{busy ? '…' : done ? 'Show again' : '✓ Mark completed'}</button>
 }
 
 function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
@@ -177,6 +200,7 @@ function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[];
   const [f, setF] = useState({
     advertiser: ad?.advertiser ?? '', body: ad?.body ?? '', link_url: ad?.link_url ?? '', cta_label: ad?.cta_label ?? 'Learn more',
     placement: ad?.placement ?? 'both', is_active: ad?.is_active ?? true, starts_at: local(ad?.starts_at ?? null), ends_at: local(ad?.ends_at ?? null),
+    max_views: ad?.max_views ? String(ad.max_views) : '',
   })
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(ad?.media_url ?? null)
@@ -204,6 +228,7 @@ function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[];
     form.append('is_active', f.is_active ? '1' : '0')
     if (f.starts_at) form.append('starts_at', new Date(f.starts_at).toISOString())
     if (f.ends_at) form.append('ends_at', new Date(f.ends_at).toISOString())
+    if (f.max_views.trim()) form.append('max_views', f.max_views.trim())
     if (file) form.append('media', file)
     if (remove) form.append('remove_media', '1')
     try { await api.post(ad ? `/admin/ads/${ad.id}` : '/admin/ads', form); onSaved() } catch (x) { setErr(x) } finally { setBusy(false) }
@@ -259,6 +284,12 @@ function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[];
           <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
             <div className="field"><label htmlFor="ad-from">Start <span className="muted">(optional)</span></label><input className="input" id="ad-from" type="datetime-local" value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} /></div>
             <div className="field"><label htmlFor="ad-to">End <span className="muted">(optional)</span></label><input className="input" id="ad-to" type="datetime-local" value={f.ends_at} onChange={(e) => setF({ ...f, ends_at: e.target.value })} /></div>
+          </div>
+          <div className="field">
+            <label htmlFor="ad-max">Stop after this many views <span className="muted">(optional)</span></label>
+            <input className="input" id="ad-max" type="number" min={1} inputMode="numeric" placeholder="e.g. 5000 – leave empty for no limit" value={f.max_views}
+              onChange={(e) => setF({ ...f, max_views: e.target.value.replace(/\D/g, '') })} />
+            {ad && <small className="muted">{ad.impressions.toLocaleString()} views so far. The ad stops on its own at the end date or this many views, whichever comes first.</small>}
           </div>
           <label className="check"><input type="checkbox" checked={f.is_active} onChange={(e) => setF({ ...f, is_active: e.target.checked })} /><span>Active</span></label>
           <ErrorBox error={err} />

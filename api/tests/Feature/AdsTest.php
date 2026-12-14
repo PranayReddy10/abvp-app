@@ -94,6 +94,31 @@ class AdsTest extends TestCase
             ->assertJsonPath('data.ads.0.advertiser', 'Now');
     }
 
+    public function test_ads_stop_when_completed_or_view_limit_reached(): void
+    {
+        Sanctum::actingAs($this->admin());
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertOk();
+        $limited = Ad::create(['advertiser' => 'Limited', 'body' => 'x', 'placement' => 'feed', 'is_active' => true, 'max_views' => 2]);
+        $done = Ad::create(['advertiser' => 'Done', 'body' => 'x', 'placement' => 'feed', 'is_active' => true]);
+        $this->getJson('/api/v1/ads')->assertJsonCount(2, 'data.ads');
+
+        // "Mark completed" stops it; undoing shows it again.
+        $this->postJson("/api/v1/admin/ads/{$done->id}/complete", ['completed' => true])
+            ->assertOk()->assertJsonPath('data.status', 'completed')->assertJsonPath('data.live', false);
+        $this->getJson('/api/v1/ads')->assertJsonCount(1, 'data.ads')->assertJsonPath('data.ads.0.advertiser', 'Limited');
+
+        // Two views reach the limit of 2.
+        $this->postJson("/api/v1/ads/{$limited->id}/impression")->assertOk();
+        $this->postJson("/api/v1/ads/{$limited->id}/impression")->assertOk();
+        $this->getJson('/api/v1/ads')->assertJsonCount(0, 'data.ads');
+        $row = collect($this->getJson('/api/v1/admin/ads')->json('data.ads'))->firstWhere('id', $limited->id);
+        $this->assertSame('views_reached', $row['status']);
+        $this->assertSame(2, $row['max_views']);
+
+        $this->postJson("/api/v1/admin/ads/{$done->id}/complete", ['completed' => false])->assertJsonPath('data.status', 'showing');
+        $this->getJson('/api/v1/ads')->assertJsonCount(1, 'data.ads')->assertJsonPath('data.ads.0.advertiser', 'Done');
+    }
+
     public function test_rules_for_ads_and_admob(): void
     {
         Sanctum::actingAs($this->admin());

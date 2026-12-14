@@ -373,6 +373,7 @@ Route::prefix('v1')->group(function () {
             Route::put('ads/settings', [Admin\AdAdminController::class, 'settings']);
             Route::post('ads', [Admin\AdAdminController::class, 'store']);
             Route::post('ads/{ad}', [Admin\AdAdminController::class, 'update']);
+            Route::post('ads/{ad}/complete', [Admin\AdAdminController::class, 'complete']);
             Route::delete('ads/{ad}', [Admin\AdAdminController::class, 'destroy']);
             Route::get('branding', [Admin\BrandingController::class, 'show']);
             Route::post('branding/logo', [Admin\BrandingController::class, 'uploadLogo']);
