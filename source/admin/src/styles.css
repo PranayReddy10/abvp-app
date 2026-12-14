@@ -1116,3 +1116,7 @@ a.chip { text-decoration: none; color: inherit }
 .ad-preview img, .ad-preview video { width: 100%; display: block; max-height: 420px; object-fit: cover }
 .ad-preview-cta { padding: 11px 12px; font-weight: 700; background: #e3620c; color: #fff }
 @media (max-width: 760px) { .ad-form-grid { grid-template-columns: 1fr } .ad-row { grid-template-columns: 56px minmax(0, 1fr) } .ad-row .toolbar { grid-column: 1 / -1 } .ad-thumb { width: 56px; height: 56px } }
+
+.ad-networks { display: grid; gap: 10px; margin: 8px 0 14px }
+.ad-network { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 12px; padding: 12px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line) }
+.ad-network-logo { width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 18px }

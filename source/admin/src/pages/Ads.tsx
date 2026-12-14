@@ -13,6 +13,15 @@ interface Ad {
 interface Data { settings: Settings; ctas: string[]; ads: Ad[] }
 
 const PLACES: Record<Ad['placement'], string> = { both: 'Community and reels', feed: 'Community feed only', reels: 'Reels only' }
+const NETWORKS = [
+  { name: 'Google AdMob', short: 'G', color: '#4285F4', link: 'https://admob.google.com', linkLabel: 'Open AdMob',
+    how: 'The main network. Paste your Native advanced ad unit IDs below. Facebook and AppLovin run through it.' },
+  { name: 'Facebook (Meta Audience Network)', short: 'f', color: '#1877F2', link: 'https://business.facebook.com/pub/start', linkLabel: 'Open Meta Audience Network',
+    how: 'Create Native placements for Android and iPhone, then add them in AdMob → Mediation → your group → Add ad source → Meta Audience Network.' },
+  { name: 'AppLovin', short: 'A', color: '#0B1F3B', link: 'https://dash.applovin.com', linkLabel: 'Open AppLovin',
+    how: 'Copy your SDK key and ad unit IDs, then add them in AdMob → Mediation → your group → Add ad source → AppLovin.' },
+]
+
 const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
 
 /** Admin → Ads: sponsored posts between Community posts and reels, plus Google AdMob. */
@@ -112,16 +121,28 @@ function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
         </div>
       </div>
 
-      <h4 style={{ margin: '18px 0 4px' }}>Google AdMob <span className="muted" style={{ fontWeight: 400 }}>(app only)</span></h4>
+      <h4 style={{ margin: '18px 0 4px' }}>Ad networks <span className="muted" style={{ fontWeight: 400 }}>(app only)</span></h4>
       <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
-        Fills a slot with a paid ad when none of your own ads fits. Create <b>Native advanced</b> ad units in AdMob for each app and paste their IDs.
-        Facebook (Meta Audience Network) and AppLovin are built into the app: add them in AdMob → Mediation and AdMob shows whichever pays most.
-        Needs the app build with your AdMob app ID. Leave empty to use only your own ads.
+        Fills a slot with a paid ad when none of your own ads fits. Google AdMob asks every network below for each slot and shows whichever pays most,
+        so Facebook and AppLovin are set up inside AdMob (Mediation), not here. Needs the app build with your AdMob app ID.
       </p>
       <label className="check" style={{ margin: '4px 0 10px' }}>
         <input type="checkbox" checked={f.admob.enabled} onChange={(e) => setF({ ...f, admob: { ...f.admob, enabled: e.target.checked } })} />
-        <span>Fill empty slots with AdMob ads</span>
+        <span>Fill empty slots with ad network ads (Google, Facebook, AppLovin)</span>
       </label>
+      <div className="ad-networks">
+        {NETWORKS.map((n) => (
+          <div key={n.name} className="ad-network">
+            <span className="ad-network-logo" style={{ background: n.color }}>{n.short}</span>
+            <div style={{ minWidth: 0 }}>
+              <b>{n.name}</b>
+              <span className={`pill ${f.admob.enabled ? 'ok' : 'mute'}`} style={{ marginLeft: 8 }}>{f.admob.enabled ? 'In the app' : 'Off'}</span>
+              <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>{n.how}</p>
+              <a href={n.link} target="_blank" rel="noreferrer" style={{ fontSize: 13, fontWeight: 600 }}>{n.linkLabel} ↗</a>
+            </div>
+          </div>
+        ))}
+      </div>
       {f.admob.enabled && (
         <div className="grid2" style={{ gridTemplateColumns: '1fr 1fr' }}>
           {unit('android_feed', 'Android – Community ad unit')}
