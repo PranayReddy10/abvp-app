@@ -9,7 +9,6 @@ import android.os.Build
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
-import io.flutter.plugins.googlemobileads.GoogleMobileAdsPlugin
 import java.security.MessageDigest
 
 class MainActivity : FlutterActivity() {
@@ -28,8 +27,6 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Full-screen AdMob ads between reels (factoryId "reelFullScreen" in lib/ads.dart).
-        GoogleMobileAdsPlugin.registerNativeAdFactory(flutterEngine, "reelFullScreen", ReelAdFactory(this))
         // The SHA-1 of the key that signed this installed copy: Google sign-in only works when
         // this exact value is registered as an Android OAuth client in Google Cloud.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "abvp/app").setMethodCallHandler { call, result ->
@@ -43,11 +40,6 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
-    }
-
-    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
-        GoogleMobileAdsPlugin.unregisterNativeAdFactory(flutterEngine, "reelFullScreen")
-        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     @Suppress("DEPRECATION")
