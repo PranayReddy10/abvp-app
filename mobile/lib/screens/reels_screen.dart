@@ -271,7 +271,15 @@ class _ReelsScreenState extends State<ReelsScreen> {
       final unit = c.admobUnit('reels');
       setState(() {
         _ads = c;
-        if (unit != null) _pool = ReelAdPool(unit)..fill();
+        if (unit != null) {
+          // Rebuild when an ad is ready, so a waiting slot ahead can use it.
+          _pool = ReelAdPool(
+            unit,
+            onReady: () {
+              if (mounted) setState(() {});
+            },
+          )..fill();
+        }
       });
     });
   }
@@ -282,15 +290,28 @@ class _ReelsScreenState extends State<ReelsScreen> {
     for (var i = 0; i < _posts.length; i++) {
       out.add(_posts[i]);
       if (!_ads.enabled || (i + 1) % _ads.reelsEvery != 0) continue;
-      final slot = (i + 1) ~/ _ads.reelsEvery - 1;
-      // Decide a slot only once it is ahead of the person, never behind.
-      if (!_slots.containsKey(slot) && out.length > _at + 1) {
-        _slots[slot] = _ads.sponsored('reels', slot) ?? _pool?.take();
-      }
-      final ad = _slots[slot];
-      if (ad != null) out.add(ad);
+      _place(i ~/ _ads.reelsEvery, out);
     }
+    // With only a few reels, one ad after the last reel (once all are loaded).
+    if (_end && _ads.enabled && _posts.isNotEmpty) _place(_endSlot, out);
     return out;
+  }
+
+  static const _endSlot = 1 << 30;
+
+  /// Adds slot [slot]'s ad at the end of [out]. A slot is decided once, and only while it is at
+  /// least two pages ahead (the next page is already built, so it never shifts under the
+  /// person). While an AdMob ad is still loading the slot waits instead of staying empty.
+  void _place(int slot, List<Object> out) {
+    // The end slot has no page after it, so it may be the very next page.
+    final ahead = slot == _endSlot ? 1 : 2;
+    if (!_slots.containsKey(slot) && out.length >= _at + 1 + ahead) {
+      final ad =
+          _ads.sponsored('reels', slot == _endSlot ? 0 : slot) ?? _pool?.take();
+      if (ad != null || _pool == null || _pool!.gaveUp) _slots[slot] = ad;
+    }
+    final ad = _slots[slot];
+    if (ad != null) out.add(ad);
   }
 
   /// After a block, that person's videos leave the reels at once.

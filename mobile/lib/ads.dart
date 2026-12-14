@@ -565,8 +565,12 @@ class AdMobReel extends StatelessWidget {
 /// Loads AdMob ads ahead of time for reels, so a page is only added when an
 /// ad is ready (no blank pages).
 class ReelAdPool {
-  ReelAdPool(this.unit);
+  ReelAdPool(this.unit, {this.onReady});
   final String unit;
+  final VoidCallback? onReady;
+
+  /// True after a few failures in a row: no ads are coming, so slots stop waiting.
+  bool get gaveUp => _fails >= 3 && _ready.isEmpty && _loading == 0;
   final List<NativeAd> _ready = [];
   final List<NativeAd> _all = [];
   int _loading = 0;
@@ -595,6 +599,7 @@ class ReelAdPool {
             _loading--;
             _fails = 0;
             _ready.add(ad);
+            onReady?.call();
           },
           onAdFailedToLoad: (a, e) {
             debugPrint(
