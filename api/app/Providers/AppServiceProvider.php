@@ -46,6 +46,16 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Password sign-in: 5 tries per account every 10 minutes, 20 per IP per hour.
+        // Forgot password: 3 codes per number every 10 minutes, 20 per network per hour.
+        RateLimiter::for('reset', fn (Request $request) => [
+            Limit::perMinutes(10, 3)->by('reset:'.(Mobile::normalize((string) $request->input('login')) ?? strtolower(trim((string) $request->input('login'))))),
+            Limit::perHour(20)->by('reset-ip:'.$request->ip()),
+        ]);
+        RateLimiter::for('reset-verify', fn (Request $request) => [
+            Limit::perMinutes(10, 10)->by('resetv:'.(Mobile::normalize((string) $request->input('login')) ?? strtolower(trim((string) $request->input('login'))))),
+            Limit::perHour(40)->by('resetv-ip:'.$request->ip()),
+        ]);
+
         RateLimiter::for('password', fn (Request $request) => [
             Limit::perMinutes(10, 5)->by('pw:'.strtolower(trim((string) $request->input('login')))),
             Limit::perHour(20)->by('pw-ip:'.$request->ip()),

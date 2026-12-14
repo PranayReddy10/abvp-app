@@ -41,7 +41,14 @@ return Application::configure(basePath: dirname(__DIR__))
                 $e instanceof ApiException => [$e->status, $e->errorCode, $e->getMessage(), null],
                 $e instanceof ValidationException => [422, 'VALIDATION_FAILED', $e->validator->errors()->first(), $e->errors()],
                 $e instanceof AuthenticationException => [401, 'UNAUTHENTICATED', 'Sign in to continue.', null],
-                $e instanceof ThrottleRequestsException => [429, 'RATE_LIMITED', 'Too many requests. Wait a moment and try again.', null],
+                $e instanceof ThrottleRequestsException => [429, 'RATE_LIMITED', (function () use ($e) {
+                    $wait = (int) ($e->getHeaders()['Retry-After'] ?? 0);
+                    if ($wait <= 60) {
+                        return 'Too many tries. Wait a minute and try again.';
+                    }
+
+                    return 'Too many tries. Try again in '.(int) ceil($wait / 60).' minutes.';
+                })(), null],
                 $e instanceof InvalidSignatureException => [403, 'LINK_EXPIRED', 'This link has expired.', null],
                 $e instanceof ModelNotFoundException, $e instanceof NotFoundHttpException => [404, 'NOT_FOUND', 'Not found.', null],
                 $e instanceof HttpExceptionInterface => [$e->getStatusCode(), 'HTTP_'.$e->getStatusCode(), $e->getMessage() ?: 'Request failed.', null],

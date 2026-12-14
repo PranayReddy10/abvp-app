@@ -100,6 +100,28 @@ class AccountRecoveryTest extends TestCase
         $this->assertNull($u->fresh()->mobile_verified_at); // an email code does not prove the mobile
     }
 
+    public function test_the_code_email_is_html_and_resets_are_limited_per_number(): void
+    {
+        config(['mail.default' => 'array']);
+        Setting::putMany(['auth.otp_enabled' => '0']);
+        User::create(['mobile' => '+919876577777', 'name' => 'Meena', 'email' => 'meena@example.com']);
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => 'meena@example.com'])->assertOk();
+        $sent = app('mailer')->getSymfonyTransport()->messages();
+        $this->assertCount(1, $sent);
+        $msg = $sent[0]->getOriginalMessage();
+        $this->assertStringContainsString('<html', (string) $msg->getHtmlBody());
+        $this->assertStringContainsString('123456', (string) $msg->getHtmlBody());
+        $this->assertStringContainsString('123456', (string) $msg->getTextBody());
+
+        // Three codes per number in 10 minutes; a different number is not blocked.
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '98765 88888'])->assertOk();
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '+919876588888'])->assertOk();
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '9876588888'])->assertOk();
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '9876588888'])->assertStatus(429)
+            ->assertJsonPath('error.message', fn ($m) => str_contains($m, 'minutes'));
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '9876599999'])->assertOk();
+    }
+
     public function test_an_admin_sets_a_new_password_for_someone(): void
     {
         $u = User::create(['mobile' => '+919876566666', 'name' => 'Kiran']);

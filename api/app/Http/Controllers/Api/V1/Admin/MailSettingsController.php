@@ -77,7 +77,7 @@ class MailSettingsController extends Controller
         }
         MailSettings::apply($m);
         try {
-            Mail::raw("This is a test email from ABVP Connect.\n\nEmail is set up: password-reset codes can now be sent by email.",
+            Mail::send(['html' => 'emails.test', 'raw' => "This is a test email from ABVP Connect.\n\nEmail is set up: password-reset codes can now be sent by email."], [],
                 fn ($msg) => $msg->to($data['to'])->subject('ABVP Connect test email'));
         } catch (\Throwable $e) {
             throw new ApiException('MAIL_TEST_FAILED', 'The email could not be sent: '.str($e->getMessage())->limit(200), 422);

@@ -30,9 +30,9 @@ class OtpService
     {
         $code = $this->store($mobile);
         try {
-            \Illuminate\Support\Facades\Mail::raw(
-                "Namaste {$name},\n\nYour ABVP Connect code to {$purpose} is {$code}.\n"
-                .'It works for '.config('abvp.otp.ttl_minutes')." minutes. If you did not ask for it, ignore this email.\n\nABVP Connect",
+            \Illuminate\Support\Facades\Mail::send(
+                ['html' => 'emails.code', 'text' => 'emails.code_text'],
+                ['name' => $name, 'code' => $code, 'purpose' => $purpose, 'minutes' => (int) config('abvp.otp.ttl_minutes')],
                 fn ($m) => $m->to($email)->subject("{$code} is your ABVP Connect code"),
             );
         } catch (\Throwable $e) {

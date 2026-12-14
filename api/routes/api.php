@@ -33,8 +33,8 @@ Route::prefix('v1')->group(function () {
     Route::get('auth/options', [AuthController::class, 'options'])->middleware('throttle:60,1');
     Route::get('app-association/{kind}', [\App\Http\Controllers\Api\V1\Admin\AppLinksController::class, 'association'])->whereIn('kind', ['apple', 'android']);
     Route::post('auth/password', [AuthController::class, 'passwordLogin'])->middleware('throttle:password');
-    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,10');
-    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:10,10');
+    Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:reset');
+    Route::post('auth/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:reset-verify');
     Route::post('auth/apple', [AuthController::class, 'apple'])->middleware('throttle:20,1');
     Route::post('auth/two-step', [AuthController::class, 'twoStep'])->middleware('throttle:10,10');
     Route::post('auth/two-step/resend', [AuthController::class, 'twoStepResend'])->middleware('throttle:4,10');
