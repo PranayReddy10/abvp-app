@@ -363,7 +363,11 @@ class _AdMobCardState extends State<AdMobCard> {
         onAdLoaded: (_) {
           if (mounted) setState(() => _ready = true);
         },
-        onAdFailedToLoad: (ad, _) {
+        onAdFailedToLoad: (ad, e) {
+          // Shown in the Xcode / Android Studio console, so a missing ad can be explained.
+          debugPrint(
+            'AdMob ad ${widget.unit} did not load: ${e.code} ${e.message}',
+          );
           ad.dispose();
           _ad = null;
         },
@@ -592,7 +596,10 @@ class ReelAdPool {
             _fails = 0;
             _ready.add(ad);
           },
-          onAdFailedToLoad: (a, _) {
+          onAdFailedToLoad: (a, e) {
+            debugPrint(
+              'AdMob reel ad $unit did not load: ${e.code} ${e.message}',
+            );
             _loading--;
             _fails++;
             a.dispose();
