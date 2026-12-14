@@ -3,6 +3,14 @@ import { api } from '../api'
 import { useFetch } from '../useFetch'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
 
+/** Google's public test units for native ads: they always show a test ad, never real ones. */
+const GOOGLE_TEST_UNITS = {
+  android_feed: 'ca-app-pub-3940256099942544/2247696110',
+  android_reels: 'ca-app-pub-3940256099942544/1044960115',
+  ios_feed: 'ca-app-pub-3940256099942544/3986624511',
+  ios_reels: 'ca-app-pub-3940256099942544/2521693316',
+}
+
 interface AdMob { enabled: boolean; android_feed: string | null; android_reels: string | null; ios_feed: string | null; ios_reels: string | null }
 interface Settings { enabled: boolean; feed_every: number; reels_every: number; admob: AdMob }
 interface Ad {
@@ -150,6 +158,13 @@ function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
           {unit('android_reels', 'Android – Reels ad unit')}
           {unit('ios_reels', 'iPhone – Reels ad unit')}
         </div>
+      )}
+      {f.admob.enabled && (
+        <p className="muted" style={{ fontSize: 13 }}>
+          Testing? Until the app is built with your own AdMob app ID, only Google's test ad units work.{' '}
+          <button type="button" className="btn small" onClick={() => setF({ ...f, admob: { ...f.admob, ...GOOGLE_TEST_UNITS } })}>Fill Google test IDs</button>
+          {' '}Replace them with your own Native ad units before release.
+        </p>
       )}
       <ErrorBox error={err} />
       {msg && <p className="ok-text">{msg}</p>}
