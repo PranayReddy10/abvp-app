@@ -114,7 +114,8 @@ function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
 
       <h4 style={{ margin: '18px 0 4px' }}>Google AdMob <span className="muted" style={{ fontWeight: 400 }}>(app only)</span></h4>
       <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>
-        Fills a slot with a Google ad when none of your own ads fits. Create <b>Native advanced</b> ad units in AdMob for each app and paste their IDs.
+        Fills a slot with a paid ad when none of your own ads fits. Create <b>Native advanced</b> ad units in AdMob for each app and paste their IDs.
+        Facebook (Meta Audience Network) and AppLovin are built into the app: add them in AdMob → Mediation and AdMob shows whichever pays most.
         Needs the app build with your AdMob app ID. Leave empty to use only your own ads.
       </p>
       <label className="check" style={{ margin: '4px 0 10px' }}>
