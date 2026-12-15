@@ -38,6 +38,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   late final TextEditingController _course;
   late final TextEditingController _occupation;
   late final TextEditingController _bio;
+  late final TextEditingController _instagram;
+  late final TextEditingController _facebook;
   bool _public = true;
   String? _gender;
   DateTime? _dob;
@@ -73,6 +75,13 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       text: _json['occupation'] as String? ?? '',
     );
     _bio = TextEditingController(text: p?['bio'] as String? ?? '');
+    final socials = p?['socials'] as Map?;
+    _instagram = TextEditingController(
+      text: (socials?['instagram'] as Map?)?['handle'] as String? ?? '',
+    );
+    _facebook = TextEditingController(
+      text: (socials?['facebook'] as Map?)?['handle'] as String? ?? '',
+    );
     _public = p?['public_profile'] != false;
     _gender = (p?['gender'] as String?) ?? (_json['gender'] as String?);
     final d = p?['date_of_birth'] as String?;
@@ -191,6 +200,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
             ? null
             : _occupation.text.trim(),
         'bio': _bio.text.trim().isEmpty ? null : _bio.text.trim(),
+        'instagram': _instagram.text.trim().isEmpty
+            ? null
+            : _instagram.text.trim(),
+        'facebook': _facebook.text.trim().isEmpty
+            ? null
+            : _facebook.text.trim(),
         'public_profile': _public,
         if (_unitId != null && _unitId != _unit?['id']) 'org_unit_id': _unitId,
         'prant': ?_stateName,
@@ -513,6 +528,29 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 alignLabelWithHint: true,
               ),
             ),
+            const SizedBox(height: 6),
+            TextFormField(
+              controller: _instagram,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: t('Instagram'),
+                hintText: t('Username or profile link'),
+                prefixIcon: const Icon(Icons.camera_alt_outlined),
+              ),
+            ),
+            const SizedBox(height: 14),
+            TextFormField(
+              controller: _facebook,
+              autocorrect: false,
+              keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: t('Facebook'),
+                hintText: t('Username or profile link'),
+                prefixIcon: const Icon(Icons.facebook),
+              ),
+            ),
+            const SizedBox(height: 6),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               value: _public,

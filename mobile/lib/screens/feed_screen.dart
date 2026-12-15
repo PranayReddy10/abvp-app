@@ -358,6 +358,9 @@ class _FeedScreenState extends State<FeedScreen> {
                       post: _posts[j],
                       onRemoved: () => setState(() => _posts.removeAt(j)),
                       onReposted: (p) => setState(() => _posts.insert(0, p)),
+                      onUnreposted: (ids) => setState(
+                        () => _posts.removeWhere((x) => ids.contains(x['id'])),
+                      ),
                     ),
                     // An ad after every N posts (admin → Ads).
                     if (_ads.enabled && (j + 1) % _ads.feedEvery == 0)
@@ -394,12 +397,16 @@ class PostCard extends StatefulWidget {
     required this.post,
     this.onRemoved,
     this.onReposted,
+    this.onUnreposted,
     this.open = true,
   });
   final Session session;
   final Post post;
   final VoidCallback? onRemoved;
   final ValueChanged<Post>? onReposted;
+
+  /// Your repost was undone: these posts (your repost cards) leave the list.
+  final ValueChanged<List<int>>? onUnreposted;
   final bool open;
 
   @override
@@ -470,12 +477,23 @@ class _PostCardState extends State<PostCard> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(Icons.repeat),
-              title: Text(t('Repost')),
-              subtitle: Text(t('Share it with your followers as it is')),
-              onTap: () => Navigator.pop(ctx, 'repost'),
-            ),
+            if (m['reposted'] == true)
+              ListTile(
+                leading: const Icon(Icons.undo_rounded, color: AppColors.bad),
+                title: Text(
+                  t('Undo repost'),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                subtitle: Text(t('Remove it from your followers\' feed')),
+                onTap: () => Navigator.pop(ctx, 'undo'),
+              )
+            else
+              ListTile(
+                leading: const Icon(Icons.repeat),
+                title: Text(t('Repost')),
+                subtitle: Text(t('Share it with your followers as it is')),
+                onTap: () => Navigator.pop(ctx, 'repost'),
+              ),
             ListTile(
               leading: const Icon(Icons.edit_note),
               title: Text(t('Quote')),
@@ -488,6 +506,24 @@ class _PostCardState extends State<PostCard> {
       ),
     );
     if (choice == null || !mounted) return;
+    if (choice == 'undo') {
+      try {
+        final r = await api.delete(
+          '/posts/${m['id']}/repost',
+        ) as Map<String, dynamic>;
+        setState(() {
+          m['reposted'] = false;
+          m['reposts'] = r['reposts'];
+        });
+        widget.onUnreposted?.call(
+          ((r['removed_ids'] as List?) ?? const []).cast<int>(),
+        );
+        _snack(t('Repost removed'));
+      } on ApiException catch (e) {
+        _snack(e.message);
+      }
+      return;
+    }
     if (choice == 'quote') {
       final created = await Navigator.push<Post>(
         context,
@@ -3172,6 +3208,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           const SizedBox(height: 8),
                           Text(p['bio'] as String),
                         ],
+                        SocialButtons(socials: p['socials'] as Map?),
                         if (p['institution'] != null ||
                             (p['vibhags'] as List? ?? []).isNotEmpty ||
                             mobile != null ||
@@ -3992,6 +4029,104 @@ class _GridTile extends StatelessWidget {
                 color: Colors.black45,
                 alignment: Alignment.center,
                 child: badge(Icons.visibility_off_outlined),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Instagram and Facebook buttons under a member's bio, like a profile page.
+class SocialButtons extends StatelessWidget {
+  const SocialButtons({super.key, this.socials});
+  final Map? socials;
+
+  @override
+  Widget build(BuildContext context) {
+    final ig = socials?['instagram'] as Map?;
+    final fb = socials?['facebook'] as Map?;
+    if (ig == null && fb == null) return const SizedBox.shrink();
+    Widget button({
+      required String label,
+      required String url,
+      required Widget icon,
+      required Gradient gradient,
+    }) {
+      return Expanded(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: gradient,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => launchUrl(
+                Uri.parse(url),
+                mode: LaunchMode.externalApplication,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 9,
+                  horizontal: 10,
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    icon,
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w700,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 10),
+      child: Row(
+        children: [
+          if (ig != null)
+            button(
+              label: t('Instagram'),
+              url: ig['url'] as String,
+              icon: const Icon(
+                Icons.camera_alt_outlined,
+                color: Colors.white,
+                size: 18,
+              ),
+              gradient: const LinearGradient(
+                colors: [
+                  Color(0xFFF58529),
+                  Color(0xFFDD2A7B),
+                  Color(0xFF8134AF),
+                ],
+              ),
+            ),
+          if (ig != null && fb != null) const SizedBox(width: 8),
+          if (fb != null)
+            button(
+              label: t('Facebook'),
+              url: fb['url'] as String,
+              icon: const Icon(Icons.facebook, color: Colors.white, size: 18),
+              gradient: const LinearGradient(
+                colors: [Color(0xFF1877F2), Color(0xFF1877F2)],
               ),
             ),
         ],
