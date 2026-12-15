@@ -26,7 +26,7 @@ export default function Profile() {
   const { me, loading, refresh } = useAuth()
   const states = useFetch<OrgUnit[]>('/org/units')
   const vibhags = useFetch<Vibhag[]>('/vibhags')
-  const [f, setF] = useState({ username: '', full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true })
+  const [f, setF] = useState({ username: '', full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true, instagram: '', facebook: '' })
   const [stateId, setStateId] = useState<number | ''>('')
   const [districtId, setDistrictId] = useState<number | ''>('')
   const [districts, setDistricts] = useState<OrgUnit[] | null>(null)
@@ -45,7 +45,9 @@ export default function Profile() {
     setF({
       username: p?.username ?? '', full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '',
       occupation: me.occupation ?? 'Student', institution: p?.institution ?? me.institution ?? '', course: p?.course ?? '', study_year: p?.study_year ?? '',
-      prant: me.prant ?? '', bio: p?.bio ?? '', public_profile: (p as { public_profile?: boolean } | null)?.public_profile ?? true,
+      prant: me.prant ?? '', bio: p?.bio ?? '',
+      instagram: (p as { socials?: { instagram?: { handle: string } | null } } | null)?.socials?.instagram?.handle ?? '',
+      facebook: (p as { socials?: { facebook?: { handle: string } | null } } | null)?.socials?.facebook?.handle ?? '', public_profile: (p as { public_profile?: boolean } | null)?.public_profile ?? true,
     })
     setVibs(p?.vibhags?.map((v) => v.id) ?? [])
     if (p?.org_unit) {
@@ -80,7 +82,7 @@ export default function Profile() {
         ...(f.username && f.username !== (me?.profile?.username ?? '') ? { username: f.username } : {}),
         full_name: f.full_name, email: f.email || null, gender: f.gender || null, date_of_birth: f.date_of_birth || null,
         occupation: f.occupation, institution: f.institution || null, course: f.course || null, study_year: f.study_year || null,
-        prant: f.prant || chosenState?.name || null, bio: f.bio || null, public_profile: f.public_profile, vibhag_ids: vibs,
+        prant: f.prant || chosenState?.name || null, bio: f.bio || null, public_profile: f.public_profile, instagram: f.instagram.trim() || null, facebook: f.facebook.trim() || null, vibhag_ids: vibs,
         ...(districtId && !areaLocked ? { org_unit_id: districtId } : {}),
       })
       await refresh()
@@ -151,6 +153,10 @@ export default function Profile() {
                 <div className="field"><label htmlFor="course">Course</label><input id="course" className="input" placeholder="B.Sc. Computers" value={f.course} onChange={(e) => set({ course: e.target.value })} /></div>
                 <div className="field"><label htmlFor="yr">Year</label><input id="yr" className="input" placeholder="2nd year" maxLength={16} value={f.study_year} onChange={(e) => set({ study_year: e.target.value })} /></div>
               </>}
+            </div>
+            <div className="form-grid">
+              <div className="field"><label htmlFor="ig">Instagram</label><input id="ig" className="input" placeholder="username or profile link" autoCapitalize="none" autoCorrect="off" value={f.instagram} onChange={(e) => set({ instagram: e.target.value })} />{fieldErr(err, 'instagram') ? <small className="bad-text">{fieldErr(err, 'instagram')}</small> : <small className="muted">Shown as a button on your profile.</small>}</div>
+              <div className="field"><label htmlFor="fb">Facebook</label><input id="fb" className="input" placeholder="username or profile link" autoCapitalize="none" autoCorrect="off" value={f.facebook} onChange={(e) => set({ facebook: e.target.value })} />{fieldErr(err, 'facebook') && <small className="bad-text">{fieldErr(err, 'facebook')}</small>}</div>
             </div>
             <div className="field"><label htmlFor="bio">About you</label><textarea id="bio" className="input" style={{ minHeight: 90, paddingTop: 12 }} maxLength={500} value={f.bio} onChange={(e) => set({ bio: e.target.value })} /></div>
             <label className="public-switch">

@@ -1061,3 +1061,16 @@ body { padding-top: var(--ann-h, 0px) }
 .verify-code .input.otp { letter-spacing: .3em; }
 .verify-row .btn { flex: none; padding: 10px 14px; min-height: 0; font-size: 14px; }
 .verify-code .input.otp:placeholder-shown { letter-spacing: normal; }
+
+/* Community: "Undo repost" under the repost button */
+.repost-wrap { position: relative; display: inline-flex; }
+.repost-menu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 20; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 4px; white-space: nowrap; }
+.repost-menu button { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 9px; font-weight: 700; color: var(--bad, #C92A2A); background: none; border: 0; cursor: pointer; }
+.repost-menu button:hover { background: var(--surface-2, #f6f6f8); }
+
+/* Profile: Instagram / Facebook buttons */
+.social-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.social-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; color: #fff; text-decoration: none; }
+.social-btn.ig { background: linear-gradient(45deg, #F58529, #DD2A7B 50%, #8134AF); }
+.social-btn.fb { background: #1877F2; }
+.social-btn:hover { filter: brightness(1.06); }

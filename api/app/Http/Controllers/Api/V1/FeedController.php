@@ -182,6 +182,30 @@ class FeedController extends Controller
         return $this->ok(['deleted' => true]);
     }
 
+    /** Undo a repost: removes your plain repost of this post (the original, or a repost of it). */
+    public function undoRepost(Request $request, int $id)
+    {
+        $viewer = $request->user();
+        $post = Post::find($id);
+        $originalId = $post?->repost_of_id && ! $post->body ? $post->repost_of_id : $id;
+        $mine = Post::where('user_id', $viewer->id)->where('repost_of_id', $originalId)->whereNull('body')->get();
+        if ($mine->isEmpty()) {
+            throw new ApiException('NOT_REPOSTED', 'You have not reposted this.', 404);
+        }
+        DB::transaction(function () use ($mine, $originalId) {
+            foreach ($mine as $r) {
+                Post::whereKey($originalId)->where('reposts_count', '>', 0)->decrement('reposts_count');
+                $r->delete();
+            }
+        });
+
+        return $this->ok([
+            'post_id' => $originalId,
+            'removed_ids' => $mine->pluck('id')->values(),
+            'reposts' => (int) Post::whereKey($originalId)->value('reposts_count'),
+        ]);
+    }
+
     public function like(Request $request, int $id)
     {
         $viewer = $this->member($request);

@@ -84,11 +84,12 @@ function Menu({ p, onDelete, onReport, onBlock }: { p: Post; onDelete: () => voi
   )
 }
 
-function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare, onBlock, onReel }: {
-  p: Post; i: number; onLike: () => void; onRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void; onShare: () => void
+function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare, onBlock, onReel }: {
+  p: Post; i: number; onLike: () => void; onRepost: () => void; onUndoRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void; onShare: () => void
   onBlock: () => void; onReel: (p: Post) => void
 }) {
   const s = shown(p)
+  const [repostMenu, setRepostMenu] = useState(false)
   return (
     <motion.article className="post clickable" layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .97 }} transition={{ delay: Math.min(i, 6) * .04 }} onClick={onOpen}>
       {s !== p && <span className="muted" style={{ fontSize: 13, fontWeight: 700, display: 'flex', gap: 6 }}><Icon name="repeat" size={14} /> {p.is_mine ? 'You' : p.author.name} reposted</span>}
@@ -107,7 +108,14 @@ function PostCard({ p, i, onLike, onRepost, onOpen, onTag, onPhoto, onDelete, on
       <Videos videos={s.videos} onReel={s.hidden ? undefined : () => onReel(s)} />
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpen} aria-label="Replies"><Icon name="reply" size={18} /> {s.comments || ''}</button>
-        <button className={s.reposted ? 'on-green' : ''} onClick={onRepost} aria-label="Repost"><Icon name="repeat" size={18} /> {s.reposts || ''}</button>
+        <span className="repost-wrap">
+          <button className={s.reposted ? 'on-green' : ''} onClick={() => (s.reposted ? setRepostMenu((m) => !m) : onRepost())} aria-label={s.reposted ? 'Reposted – tap to undo' : 'Repost'} aria-expanded={s.reposted ? repostMenu : undefined}><Icon name="repeat" size={18} /> {s.reposts || ''}</button>
+          {repostMenu && s.reposted && (
+            <span className="repost-menu" role="menu">
+              <button role="menuitem" onClick={() => { setRepostMenu(false); onUndoRepost() }}><Icon name="repeat" size={16} /> Undo repost</button>
+            </span>
+          )}
+        </span>
         <motion.button className={s.liked ? 'on' : ''} onClick={onLike} whileTap={{ scale: 1.35 }} aria-label={s.liked ? 'Unlike' : 'Like'}>
           <svg width="19" height="19" viewBox="0 0 24 24" fill={s.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg> {s.likes || ''}
         </motion.button>
@@ -377,10 +385,19 @@ export default function Community() {
   }
   async function repost(p: Post) {
     const t = shown(p)
-    if (t.reposted) { setToast('You have already reposted this.'); return }
+    if (t.reposted) return
     try {
       const r = await api.post<Post>('/posts', { repost_of_id: t.id, audience: 'members' })
       setPosts((ps) => [r.data, ...(ps ?? [])]); patch(t.id, (x) => ({ ...x, reposted: true, reposts: x.reposts + 1 })); setToast('Reposted.')
+    } catch (x) { setErr(x) }
+  }
+  async function undoRepost(p: Post) {
+    const t = shown(p)
+    try {
+      const r = await api.del<{ removed_ids: number[]; reposts: number }>(`/posts/${t.id}/repost`)
+      setPosts((ps) => ps?.filter((x) => !r.data.removed_ids.includes(x.id)) ?? null)
+      patch(t.id, (x) => ({ ...x, reposted: false, reposts: r.data.reposts }))
+      setToast('Repost removed.')
     } catch (x) { setErr(x) }
   }
   async function remove(p: Post) {
@@ -414,7 +431,7 @@ export default function Community() {
                 const ad = slot >= 0 ? adFor(ads, 'feed', slot) : null
                 return (
                   <Fragment key={p.id}>
-                    <PostCard p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
+                    <PostCard p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onUndoRepost={() => undoRepost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
                       onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
                       onBlock={() => block(p)} onReel={setReel} />
                     {ad && <AdCard ad={ad} />}

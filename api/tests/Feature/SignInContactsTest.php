@@ -141,4 +141,39 @@ class SignInContactsTest extends TestCase
         $this->assertSame(0, $post->fresh()->comments_count);
         $this->assertDatabaseMissing('post_comments', ['id' => $comment->id]);
     }
+
+    public function test_undo_a_repost(): void
+    {
+        $a = User::create(['mobile' => '+919876577771', 'name' => 'Author']);
+        $b = User::create(['mobile' => '+919876577772', 'name' => 'Reposter']);
+        $orig = Post::create(['user_id' => $a->id, 'body' => 'Original', 'audience' => 'everyone']);
+        $rp = Post::create(['user_id' => $b->id, 'repost_of_id' => $orig->id, 'audience' => 'everyone']);
+        $orig->forceFill(['reposts_count' => 1])->save();
+        Sanctum::actingAs($b);
+        // From the original, or from the repost card itself.
+        $this->deleteJson("/api/v1/posts/{$rp->id}/repost")->assertOk()->assertJsonPath('data.post_id', $orig->id)->assertJsonPath('data.reposts', 0);
+        $this->assertDatabaseMissing('posts', ['id' => $rp->id]);
+        $this->deleteJson("/api/v1/posts/{$orig->id}/repost")->assertStatus(404);
+        $this->assertNotNull($orig->fresh());
+    }
+
+    public function test_instagram_and_facebook_on_the_profile(): void
+    {
+        $u = User::create(['mobile' => '+919876577773', 'name' => 'Social']);
+        $u->profile()->create(['full_name' => 'Social Member', 'org_unit_id' => OrgUnit::query()->value('id')]);
+        Sanctum::actingAs($u);
+        $this->patchJson('/api/v1/me/profile', ['instagram' => 'https://www.instagram.com/Abvp.Official/?hl=en', 'facebook' => 'https://www.facebook.com/profile.php?id=100012345678'])->assertOk();
+        $p = $u->profile->fresh();
+        $this->assertSame('abvp.official', $p->instagram);
+        $this->assertSame('100012345678', $p->facebook);
+        $this->getJson('/api/v1/me/profile')->assertJsonPath('data.socials.instagram.url', 'https://www.instagram.com/abvp.official/')
+            ->assertJsonPath('data.socials.facebook.url', 'https://www.facebook.com/profile.php?id=100012345678');
+        $this->patchJson('/api/v1/me/profile', ['instagram' => '@ravi_kumar', 'facebook' => 'fb.com/ravi.kumar'])->assertOk();
+        $this->assertSame('ravi_kumar', $p->fresh()->instagram);
+        $this->assertSame('ravi.kumar', $p->fresh()->facebook);
+        $this->patchJson('/api/v1/me/profile', ['instagram' => 'not a valid name!'])->assertStatus(422);
+        $this->patchJson('/api/v1/me/profile', ['instagram' => '', 'facebook' => null])->assertOk();
+        $this->assertNull($p->fresh()->instagram);
+        $this->assertNull($p->fresh()->facebook);
+    }
 }

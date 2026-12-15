@@ -17,7 +17,7 @@ class MemberProfile extends Model
     protected $fillable = [
         'public_profile',
         'full_name', 'gender', 'date_of_birth', 'org_unit_id', 'institution', 'course',
-        'study_year', 'bio', 'languages', 'skills', 'links', 'privacy',
+        'study_year', 'bio', 'languages', 'skills', 'links', 'privacy', 'instagram', 'facebook',
     ];
 
     protected function casts(): array

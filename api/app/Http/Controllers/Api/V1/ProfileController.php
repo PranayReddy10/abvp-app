@@ -83,6 +83,9 @@ class ProfileController extends Controller
             'links' => ['nullable', 'array', 'max:5'],
             'links.*.label' => ['required_with:links', 'string', 'max:30'],
             'links.*.url' => ['required_with:links', 'url:https', 'max:255'],
+            // A username, "@username" or a full link; we keep the username.
+            'instagram' => ['sometimes', 'nullable', 'string', 'max:200'],
+            'facebook' => ['sometimes', 'nullable', 'string', 'max:200'],
             'vibhag_ids' => ['nullable', 'array', 'max:10'],
             'vibhag_ids.*' => ['integer', Rule::exists('vibhags', 'id')->where('is_active', true)],
             // Account details shown on the website and in sign-up.
@@ -90,6 +93,17 @@ class ProfileController extends Controller
             'prant' => ['nullable', 'string', 'max:80'],
             'occupation' => ['nullable', 'string', 'max:80'],
         ]);
+        foreach (['instagram', 'facebook'] as $net) {
+            if (array_key_exists($net, $data)) {
+                $h = \App\Support\SocialHandle::{$net}($data[$net]);
+                if ($h === false) {
+                    throw \Illuminate\Validation\ValidationException::withMessages([$net => $net === 'instagram'
+                        ? 'Type your Instagram username, like abvp.official, or paste your profile link.'
+                        : 'Type your Facebook username, or paste your profile link.']);
+                }
+                $data[$net] = $h;
+            }
+        }
         foreach (['email', 'prant', 'occupation'] as $field) {
             if (array_key_exists($field, $data)) {
                 $user->{$field} = $data[$field];
