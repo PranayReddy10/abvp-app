@@ -23,6 +23,8 @@ interface Flagged {
   audience: string
   likes: number
   comments: number
+  views?: number
+  has_video?: boolean
   reports_count: number
   reasons: { reason: string; count: number }[]
   notes: string[]
@@ -178,9 +180,8 @@ export default function Moderation() {
                 </a>)}
             <div className="mod-meta">
               {p.reasons.map((r) => <span key={r.reason} className="pill mute">{r.reason} · {r.count}</span>)}
-              <span className="muted" style={{ fontSize: 12.5 }}>♥ {fmtNum(p.likes)} · 💬 {fmtNum(p.comments)}</span>
-              {p.share_url && !p.hidden && <button type="button" className="btn small" style={{ marginLeft: 'auto' }} onClick={() => copyLink(p.share_url!, setFlash)}>🔗 Copy link</button>}
             </div>
+            <PostStats post={p} onChanged={list.reload} copy={p.share_url && !p.hidden ? () => copyLink(p.share_url!, setFlash) : undefined} />
             {p.reports && p.reports.length > 0 ? (
               <details className="mod-reports" open={status === 'reported' || p.reports.some((r) => r.new)}>
                 <summary><Icon name="flag" size={14} /> <b>{p.reports.length} report{p.reports.length === 1 ? '' : 's'}</b>{p.reports.some((r) => r.new) && p.reviewed_at ? <span className="pill warn">New since your last review</span> : null}</summary>
@@ -312,5 +313,81 @@ function Composer({ onPosted }: { onPosted: () => void }) {
         <button className="btn primary" disabled={busy || empty}>{busy ? (video ? 'Uploading video…' : 'Posting…') : 'Post'}</button>
       </div>
     </form>
+  )
+}
+
+interface Person { user_id: number | null; name: string; username: string | null; member_id: string | null }
+interface CommentRow { id: number; body: string; at: string | null; author: Person }
+
+/** Likes, replies, views and reposts as buttons; likes and replies open a list right in the card. */
+function PostStats({ post, onChanged, copy }: { post: Flagged; onChanged: () => void; copy?: () => void }) {
+  const [open, setOpen] = useState<'likes' | 'comments' | null>(null)
+  const [rows, setRows] = useState<(CommentRow | (Person & { at: string | null }))[] | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const [busy, setBusy] = useState<number | null>(null)
+
+  async function show(which: 'likes' | 'comments') {
+    if (open === which) { setOpen(null); return }
+    setOpen(which); setRows(null); setErr(null)
+    try { setRows((await api.get<typeof rows>(`/admin/moderation/posts/${post.id}/${which}`)).data) } catch (x) { setErr(x) }
+  }
+  async function removeComment(c: CommentRow) {
+    const reason = prompt(`Remove this reply by ${c.author.name}? Write the reason they will see:`, 'Breaks the community rules')
+    if (!reason || reason.trim().length < 3) return
+    setBusy(c.id); setErr(null)
+    try {
+      await api.del(`/admin/moderation/comments/${c.id}`, { reason: reason.trim() })
+      setRows((r) => (r ?? []).filter((x) => !('id' in x) || x.id !== c.id))
+      onChanged()
+    } catch (x) { setErr(x) } finally { setBusy(null) }
+  }
+
+  const who = (a: Person) => (
+    <>
+      {a.user_id ? <Link to={`/people/${a.user_id}`} className="name-link"><b>{a.name}</b></Link> : <b>{a.name}</b>}
+      <span className="muted"> {[a.username ? '@' + a.username : null, a.member_id].filter(Boolean).join(' · ')}</span>
+    </>
+  )
+
+  return (
+    <div className="mod-stats-wrap">
+      <div className="mod-stats">
+        <button type="button" className={`stat-btn ${open === 'likes' ? 'on' : ''}`} disabled={post.likes === 0} onClick={() => show('likes')} aria-expanded={open === 'likes'}>
+          <span className="ic">♥</span><b>{fmtNum(post.likes)}</b> {post.likes === 1 ? 'like' : 'likes'}
+        </button>
+        <button type="button" className={`stat-btn ${open === 'comments' ? 'on' : ''}`} disabled={post.comments === 0} onClick={() => show('comments')} aria-expanded={open === 'comments'}>
+          <span className="ic">💬</span><b>{fmtNum(post.comments)}</b> {post.comments === 1 ? 'reply' : 'replies'}
+        </button>
+        <span className="stat-btn static" title={post.has_video ? 'People who watched the video in Reels, once each' : 'Views are counted for videos (Reels) only'}>
+          <span className="ic">👁</span>{post.has_video ? <><b>{fmtNum(post.views ?? 0)}</b> views</> : <span className="muted">Views: videos only</span>}
+        </span>
+        {(post.reposts ?? 0) > 0 && <span className="stat-btn static"><span className="ic">↻</span><b>{fmtNum(post.reposts ?? 0)}</b> {post.reposts === 1 ? 'repost' : 'reposts'}</span>}
+        {copy && <button type="button" className="btn small" style={{ marginLeft: 'auto' }} onClick={copy}>🔗 Copy link</button>}
+      </div>
+      {open && (
+        <div className="mod-panel">
+          <ErrorBox error={err} />
+          {!rows && !err && <Skeleton rows={2} />}
+          {rows && rows.length === 0 && <p className="muted" style={{ margin: 0 }}>Nothing here yet.</p>}
+          {rows && open === 'comments' && (rows as CommentRow[]).map((c) => (
+            <div key={c.id} className="mod-comment">
+              <Avatar name={c.author.name} size={30} />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 13 }}>{who(c.author)}{c.at && <span className="muted"> · {fmtTime(c.at)}</span>}</div>
+                <p>{c.body}</p>
+              </div>
+              <button type="button" className="btn small danger" disabled={busy === c.id} onClick={() => removeComment(c)}>{busy === c.id ? 'Removing…' : 'Remove'}</button>
+            </div>
+          ))}
+          {rows && open === 'likes' && (
+            <div className="mod-likes">
+              {(rows as (Person & { at: string | null })[]).map((l, i) => (
+                <div key={i} className="mod-like"><Avatar name={l.name} size={26} /><span style={{ fontSize: 13 }}>{who(l)}</span></div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
   )
 }

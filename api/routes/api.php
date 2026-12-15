@@ -361,6 +361,9 @@ Route::prefix('v1')->group(function () {
             Route::put('moderation/settings', [Admin\ModerationController::class, 'saveSettings']);
             Route::post('moderation/posts/{post}', [Admin\ModerationController::class, 'act']);
             Route::delete('moderation/posts/{post}', [Admin\ModerationController::class, 'destroy']);
+            Route::get('moderation/posts/{post}/comments', [Admin\ModerationController::class, 'comments']);
+            Route::get('moderation/posts/{post}/likes', [Admin\ModerationController::class, 'likes']);
+            Route::delete('moderation/comments/{comment}', [Admin\ModerationController::class, 'destroyComment']);
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');

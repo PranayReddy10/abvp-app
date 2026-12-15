@@ -1155,3 +1155,17 @@ a.chip { text-decoration: none; color: inherit }
 .si-def { margin-left: auto; }
 .si-foot { font-size: 13px; }
 @media (max-width: 640px) { .si-def { margin-left: 0; width: 100%; } }
+
+/* Community: likes / replies / views row and lists */
+.mod-stats-wrap { display: grid; gap: 8px; }
+.mod-stats { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.stat-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 99px; border: 1px solid var(--line); background: var(--surface-2); font: inherit; font-size: 13px; color: var(--text); cursor: pointer; }
+.stat-btn .ic { font-size: 14px; }
+.stat-btn:disabled { cursor: default; opacity: .7; }
+.stat-btn:not(:disabled):not(.static):hover, .stat-btn.on { border-color: #E8650C; background: #FFF4EC; }
+.stat-btn.static { cursor: default; }
+.mod-panel { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: grid; gap: 10px; max-height: 420px; overflow: auto; background: var(--surface); }
+.mod-comment { display: flex; gap: 10px; align-items: flex-start; }
+.mod-comment p { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+.mod-likes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.mod-like { display: flex; gap: 8px; align-items: center; min-width: 0; }

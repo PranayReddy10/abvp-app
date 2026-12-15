@@ -116,4 +116,27 @@ class SignInContactsTest extends TestCase
         $this->assertSame('Original Author', $repost['repost_of']['author']['name']);
         $this->assertNull($rows->firstWhere('id', $orig->id)['repost_of']);
     }
+
+    public function test_admins_see_comments_likes_and_views(): void
+    {
+        $a = User::create(['mobile' => '+919876566661', 'name' => 'Author']);
+        $c = User::create(['mobile' => '+919876566662', 'name' => 'Commenter']);
+        $post = Post::create(['user_id' => $a->id, 'body' => 'Hello', 'audience' => 'everyone']);
+        $comment = \App\Models\PostComment::create(['post_id' => $post->id, 'user_id' => $c->id, 'body' => 'Nice work']);
+        $post->forceFill(['comments_count' => 1, 'likes_count' => 1, 'views_count' => 7])->save();
+        \Illuminate\Support\Facades\DB::table('post_likes')->insert(['post_id' => $post->id, 'user_id' => $c->id, 'created_at' => now()]);
+
+        Sanctum::actingAs($c);
+        $this->getJson("/api/v1/admin/moderation/posts/{$post->id}/comments")->assertStatus(403);
+
+        Sanctum::actingAs($this->admin());
+        $row = collect($this->getJson('/api/v1/admin/moderation?status=all')->json('data'))->firstWhere('id', $post->id);
+        $this->assertSame(7, $row['views']);
+        $this->getJson("/api/v1/admin/moderation/posts/{$post->id}/comments")->assertOk()
+            ->assertJsonPath('data.0.body', 'Nice work')->assertJsonPath('data.0.author.name', 'Commenter');
+        $this->getJson("/api/v1/admin/moderation/posts/{$post->id}/likes")->assertOk()->assertJsonPath('data.0.name', 'Commenter');
+        $this->deleteJson("/api/v1/admin/moderation/comments/{$comment->id}", ['reason' => 'Off topic'])->assertOk();
+        $this->assertSame(0, $post->fresh()->comments_count);
+        $this->assertDatabaseMissing('post_comments', ['id' => $comment->id]);
+    }
 }

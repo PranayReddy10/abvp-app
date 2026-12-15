@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppNotification;
 use App\Models\MemberProfile;
 use App\Models\Post;
+use App\Models\PostComment;
 use App\Services\AccessControl;
 use App\Support\ApiException;
 use Illuminate\Http\Request;
@@ -62,6 +63,9 @@ class ModerationController extends Controller
             ] : ['id' => $p->repost_of_id, 'deleted' => true]) : null,
             'audience' => $p->audience,
             'likes' => $p->likes_count, 'comments' => $p->comments_count,
+            // Views are counted when a video is watched in Reels (one per person).
+            'views' => (int) ($p->views_count ?? 0),
+            'has_video' => ! empty($p->videos),
             'reports_count' => $p->reports_count,
             'reasons' => collect($reports[$p->id] ?? [])->groupBy('reason')->map(fn ($g, $r) => ['reason' => FeedController::REPORT_REASONS[$r] ?? $r, 'count' => $g->count()])->values(),
             'notes' => collect($reports[$p->id] ?? [])->pluck('note')->filter()->values(),
@@ -126,6 +130,62 @@ class ModerationController extends Controller
         }
 
         return $this->ok(['hidden' => $post->hidden_at !== null]);
+    }
+
+    /** The replies on a post, newest last, with who wrote them – for admins checking a post. */
+    public function comments(Request $request, Post $post)
+    {
+        $this->checkScope($request, $post);
+        $rows = PostComment::with('author.profile')->where('post_id', $post->id)->oldest('id')->limit(300)->get();
+
+        return $this->ok($rows->map(fn (PostComment $c) => [
+            'id' => $c->id,
+            'body' => $c->body,
+            'at' => $c->created_at?->toIso8601String(),
+            'author' => $this->person($c->author),
+        ])->values());
+    }
+
+    /** Who liked a post, latest first. */
+    public function likes(Request $request, Post $post)
+    {
+        $this->checkScope($request, $post);
+        $rows = DB::table('post_likes')->where('post_id', $post->id)->orderByDesc('created_at')->limit(300)->get();
+        $users = \App\Models\User::with('profile')->whereIn('id', $rows->pluck('user_id'))->get()->keyBy('id');
+
+        return $this->ok($rows->map(fn ($r) => ['at' => $r->created_at ? \Illuminate\Support\Carbon::parse($r->created_at)->toIso8601String() : null] + $this->person($users[$r->user_id] ?? null))->values());
+    }
+
+    /** Remove one reply. The writer is told why. */
+    public function destroyComment(Request $request, PostComment $comment)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'min:3', 'max:200']]);
+        $this->checkScope($request, $comment->post);
+        DB::transaction(function () use ($comment) {
+            Post::whereKey($comment->post_id)->where('comments_count', '>', 0)->decrement('comments_count');
+            $comment->delete();
+        });
+        if ($comment->user_id !== $request->user()->id) {
+            AppNotification::sendMany([$comment->user_id], 'post_hidden', 'One of your replies was removed', $data['reason'], ['post_id' => $comment->post_id]);
+        }
+
+        return $this->ok(['deleted' => true]);
+    }
+
+    private function checkScope(Request $request, Post $post): void
+    {
+        $this->authorizeIn('feed.moderate');
+        $unit = $post->author?->profile?->orgUnit;
+        if (! $this->national($request) && ! $this->access->canIn($request->user(), 'feed.moderate', $unit)) {
+            throw new ApiException('FORBIDDEN_SCOPE', 'This member is outside your area.', 403);
+        }
+    }
+
+    private function person(?\App\Models\User $u): array
+    {
+        return $u
+            ? ['user_id' => $u->id, 'name' => $u->profile?->full_name ?: ($u->name ?: 'Member'), 'username' => $u->profile?->username, 'member_id' => $u->profile?->member_id]
+            : ['user_id' => null, 'name' => 'Deleted account', 'username' => null, 'member_id' => null];
     }
 
     /**
