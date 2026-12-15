@@ -62,18 +62,49 @@ class _LoaderState<T> extends State<Loader<T>> {
         ],
       );
     }
+    // Fade in once, when the data first arrives. A pull-to-refresh swaps the
+    // content in place: cross-fading there showed the old and the new list on
+    // top of each other for a moment, like a second refresh.
+    final content = _FadeInOnce(
+      child: widget.builder(context, _data as T, _reload),
+    );
+    // Inside another pull-to-refresh, let that one handle the pull, so only
+    // one spinner shows.
+    if (context.findAncestorWidgetOfExactType<RefreshIndicator>() != null) {
+      return content;
+    }
     return RefreshIndicator(
       color: AppColors.saffron,
       onRefresh: _reload,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 250),
-        child: KeyedSubtree(
-          key: ValueKey(_data.hashCode),
-          child: widget.builder(context, _data as T, _reload),
-        ),
-      ),
+      child: content,
     );
   }
+}
+
+class _FadeInOnce extends StatefulWidget {
+  const _FadeInOnce({required this.child});
+  final Widget child;
+
+  @override
+  State<_FadeInOnce> createState() => _FadeInOnceState();
+}
+
+class _FadeInOnceState extends State<_FadeInOnce>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 220),
+  )..forward();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      FadeTransition(opacity: _c, child: widget.child);
 }
 
 class EmptyNote extends StatelessWidget {

@@ -1,4 +1,4 @@
-import 'dart:ui' as ui;
+import 'dart:async';
 
 import 'package:flutter/gestures.dart';
 
@@ -22,8 +22,10 @@ import '../widgets/format.dart';
 import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
+import '../widgets/net_image.dart';
 import '../ads.dart';
 import '../analytics.dart';
+import '../util/feed_cache.dart';
 import '../util/video_shrink.dart';
 import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
@@ -68,19 +70,38 @@ class _FeedScreenState extends State<FeedScreen> {
 
   AdConfig _ads = AdConfig.off;
 
+  /// Saved first page for this member and tab (not for #tag pages).
+  String? get _cacheKey {
+    final me = widget.session.me?.profile?.memberId;
+    if (me == null || widget.tag != null) return null;
+    return '${me}_$_tab';
+  }
+
   Future<void> _load() async {
     Ads.load(widget.session).then((c) {
       if (mounted) setState(() => _ads = c);
     });
+    // Show the last saved feed straight away while the fresh one loads.
+    final key = _cacheKey;
+    if (_posts.isEmpty && key != null) {
+      final saved = await FeedCache.read(key);
+      if (saved != null && saved.isNotEmpty && mounted && _posts.isEmpty) {
+        setState(() => _posts.addAll(saved));
+      }
+    }
+    if (!mounted) return;
     setState(() {
       _loading = _posts.isEmpty;
       _error = null;
     });
     try {
-      final res = await api.getWithMeta('/feed?${_query()}');
-      final trending = widget.tag == null
-          ? await api.get('/feed/trending') as List
-          : const [];
+      // The feed and the trending tags load at the same time.
+      final results = await Future.wait([
+        api.getWithMeta('/feed?${_query()}'),
+        if (widget.tag == null) api.get('/feed/trending'),
+      ]);
+      final res = results[0] as Map<String, dynamic>;
+      final trending = results.length > 1 ? results[1] as List : const [];
       if (!mounted) return;
       setState(() {
         _posts
@@ -90,6 +111,7 @@ class _FeedScreenState extends State<FeedScreen> {
         _trending = trending.cast<Map<String, dynamic>>();
         _loading = false;
       });
+      if (key != null) FeedCache.write(key, _posts);
     } on ApiException catch (e) {
       if (mounted) {
         setState(() {
@@ -814,6 +836,22 @@ class _PostCardState extends State<PostCard> {
                   const SizedBox(height: 10),
                   _Quoted(post: quote, session: widget.session),
                 ],
+                if (((m['people'] as List?) ?? const []).isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  TaggedPeopleLine(
+                    post: m,
+                    session: widget.session,
+                    onChanged: () => setState(() {}),
+                  ),
+                ],
+                if (m['my_tag'] == 'pending') ...[
+                  const SizedBox(height: 10),
+                  TagRequestBar(
+                    post: m,
+                    session: widget.session,
+                    onChanged: () => setState(() {}),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1173,7 +1211,10 @@ class PostVideo extends StatelessWidget {
               colors: [Color(0xFF2A2D3A), Color(0xFF14161F)],
             ),
             image: thumb != null
-                ? DecorationImage(image: NetworkImage(thumb), fit: BoxFit.cover)
+                ? DecorationImage(
+                    image: netImageProvider(thumb, decodeWidth: 720),
+                    fit: BoxFit.cover,
+                  )
                 : null,
           ),
           child: Stack(
@@ -1484,27 +1525,29 @@ class _PhotoGridState extends State<PhotoGrid> {
         fit: fill ? StackFit.expand : StackFit.loose,
         alignment: Alignment.center,
         children: [
+          // A soft backdrop behind photos that do not fill the box: the same
+          // photo decoded tiny and stretched looks blurred and costs almost
+          // nothing (a real blur filter made scrolling stutter).
           Positioned.fill(
             child: Opacity(
               opacity: 0.45,
-              child: ImageFiltered(
-                imageFilter: ui.ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-                child: Image.network(
-                  url,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
+              child: NetImage(
+                url,
+                fit: BoxFit.cover,
+                decodeWidth: 24,
+                filterQuality: FilterQuality.low,
               ),
             ),
           ),
-          Image.network(
+          NetImage(
             url,
             width: fill ? null : double.infinity,
             fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => broken(),
-            loadingBuilder: (_, child, progress) => progress == null
-                ? child
-                : Container(height: widget.height, color: AppColors.ground),
+            error: broken(),
+            placeholder: Container(
+              height: widget.height,
+              color: AppColors.ground,
+            ),
           ),
         ],
       ),
@@ -1681,7 +1724,7 @@ class _PhotoViewer extends StatelessWidget {
             controller: PageController(initialPage: index),
             itemCount: urls.length,
             itemBuilder: (_, i) =>
-                InteractiveViewer(child: Center(child: Image.network(urls[i]))),
+                InteractiveViewer(child: Center(child: NetImage(urls[i]))),
           ),
           SafeArea(
             child: Padding(
@@ -2182,6 +2225,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
   final List<XFile> _photos = [];
   XFile? _video;
 
+  /// People tagged in this post (they approve before it shows on their profile).
+  final List<Map<String, dynamic>> _people = [];
+
   /// 0–100 while a video is being made smaller, null otherwise.
   double? _shrinking;
   bool _shrinkCancelled = false;
@@ -2312,6 +2358,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
         if (widget.quote != null) 'repost_of_id': '${widget.quote!['id']}',
         if (_video == null && _link.text.trim().isNotEmpty)
           'video_url': _link.text.trim(),
+        if (_people.isNotEmpty && widget.quote == null)
+          'people': _people.map((x) => x['username']).join(','),
       };
       final created = await widget.session.api.uploadPicked(
         '/posts',
@@ -2579,30 +2627,79 @@ class _ComposeScreenState extends State<ComposeScreen> {
                           const SizedBox(height: 12),
                           _Quoted(post: widget.quote!, session: widget.session),
                         ],
+                        if (_people.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              const Icon(
+                                Icons.person_outline,
+                                size: 18,
+                                color: AppColors.muted,
+                              ),
+                              for (final x in _people)
+                                InputChip(
+                                  label: Text('@${x['username']}'),
+                                  onDeleted: () =>
+                                      setState(() => _people.remove(x)),
+                                ),
+                            ],
+                          ),
+                        ],
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            TextButton.icon(
-                              onPressed: _photos.length >= _maxPhotos
-                                  ? null
-                                  : _pick,
-                              icon: const Icon(
-                                Icons.add_photo_alternate_outlined,
-                              ),
-                              label: Text(
-                                _photos.isEmpty
-                                    ? t('Photos')
-                                    : '${_photos.length}/$_maxPhotos',
+                            Expanded(
+                              child: SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    TextButton.icon(
+                                      onPressed: _photos.length >= _maxPhotos
+                                          ? null
+                                          : _pick,
+                                      icon: const Icon(
+                                        Icons.add_photo_alternate_outlined,
+                                      ),
+                                      label: Text(
+                                        _photos.isEmpty
+                                            ? t('Photos')
+                                            : '${_photos.length}/$_maxPhotos',
+                                      ),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed:
+                                          _video != null || _shrinking != null
+                                          ? null
+                                          : _videoSheet,
+                                      icon: const Icon(Icons.videocam_outlined),
+                                      label: Text(t('Video')),
+                                    ),
+                                    if (widget.quote == null)
+                                      IconButton(
+                                        tooltip: t('Tag people'),
+                                        onPressed: () async {
+                                          await pickPeopleToTag(
+                                            context,
+                                            widget.session,
+                                            _people,
+                                          );
+                                          if (mounted) setState(() {});
+                                        },
+                                        icon: Icon(
+                                          Icons.person_add_alt_1_outlined,
+                                          color: _people.isEmpty
+                                              ? null
+                                              : AppColors.saffronDeep,
+                                        ),
+                                      ),
+                                  ],
+                                ),
                               ),
                             ),
-                            TextButton.icon(
-                              onPressed: _video != null || _shrinking != null
-                                  ? null
-                                  : _videoSheet,
-                              icon: const Icon(Icons.videocam_outlined),
-                              label: Text(t('Video')),
-                            ),
-                            const Spacer(),
+                            const SizedBox(width: 8),
                             Text(
                               '$left',
                               style: TextStyle(
@@ -2738,15 +2835,33 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   bool? _following;
   int? _followers;
   bool _busy = false;
-  bool _grid = true;
 
-  Future<(Map<String, dynamic>, List<Post>)> _load() async {
+  /// grid | list | tagged – the tabs under the profile, like Instagram.
+  String _view = 'grid';
+
+  bool get _self => widget.session.me?.profile?.memberId == widget.memberId;
+
+  Future<(Map<String, dynamic>, List<Post>, List<Post>, List<Post>)>
+  _load() async {
     final api = widget.session.api;
+    // Tagged posts and my tag requests are extras: an older server without
+    // them still shows the profile.
+    Future<dynamic> extra(String path) => api
+        .get(path)
+        .then((v) => v is List ? v : <dynamic>[])
+        .catchError((_) => <dynamic>[]);
     final r = await Future.wait([
       api.get('/members/${widget.memberId}'),
       api.get('/members/${widget.memberId}/posts'),
+      extra('/members/${widget.memberId}/tagged'),
+      if (_self) extra('/me/tag-requests'),
     ]);
-    return (r[0] as Map<String, dynamic>, (r[1] as List).cast<Post>());
+    return (
+      r[0] as Map<String, dynamic>,
+      (r[1] as List).cast<Post>(),
+      (r[2] as List).cast<Post>(),
+      r.length > 3 ? (r[3] as List).cast<Post>() : <Post>[],
+    );
   }
 
   VoidCallback? _reload;
@@ -2821,11 +2936,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
               ),
             )
           : null,
-      body: Loader<(Map<String, dynamic>, List<Post>)>(
+      body: Loader<(Map<String, dynamic>, List<Post>, List<Post>, List<Post>)>(
         load: _load,
         builder: (context, data, reload) {
           _reload = reload;
-          final (p, posts) = data;
+          final (p, myPosts, tagged, requests) = data;
+          final posts = _view == 'tagged' ? tagged : myPosts;
           final social = Map<String, dynamic>.from(p['social'] as Map? ?? {});
           final following = _following ?? social['is_following'] == true;
           final blocked = _blocked ?? social['is_blocked'] == true;
@@ -3365,10 +3481,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     ),
                     child: Row(
                       children: [
-                        for (final g in [true, false])
+                        for (final g in ['grid', 'list', 'tagged'])
                           Expanded(
                             child: InkWell(
-                              onTap: () => setState(() => _grid = g),
+                              onTap: () => setState(() => _view = g),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -3377,17 +3493,24 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   border: Border(
                                     top: BorderSide(
                                       width: 2,
-                                      color: _grid == g
+                                      color: _view == g
                                           ? AppColors.ink
                                           : Colors.transparent,
                                     ),
                                   ),
                                 ),
                                 child: Icon(
-                                  g
-                                      ? Icons.grid_on_rounded
-                                      : Icons.view_agenda_outlined,
-                                  color: _grid == g
+                                  switch (g) {
+                                    'grid' => Icons.grid_on_rounded,
+                                    'list' => Icons.view_agenda_outlined,
+                                    _ => Icons.assignment_ind_outlined,
+                                  },
+                                  semanticLabel: switch (g) {
+                                    'grid' => t('Posts'),
+                                    'list' => t('List'),
+                                    _ => t('Tagged'),
+                                  },
+                                  color: _view == g
                                       ? AppColors.ink
                                       : AppColors.muted,
                                 ),
@@ -3398,6 +3521,40 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     ),
                   ),
                 ),
+                if (_view == 'tagged' && requests.isNotEmpty)
+                  SliverToBoxAdapter(
+                    child: ListTile(
+                      leading: const CircleAvatar(
+                        backgroundColor: AppColors.saffronSoft,
+                        child: Icon(
+                          Icons.person_add_alt_1_outlined,
+                          color: AppColors.saffronDeep,
+                        ),
+                      ),
+                      title: Text(
+                        t('Tag requests'),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        tr('{n} posts waiting for your approval', {
+                          'n': '${requests.length}',
+                        }),
+                      ),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () async {
+                        await Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => TagRequestsScreen(
+                              session: widget.session,
+                              posts: requests,
+                            ),
+                          ),
+                        );
+                        reload();
+                      },
+                    ),
+                  ),
                 if (posts.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
@@ -3406,10 +3563,12 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         child: Column(
                           children: [
                             Text(
-                              t('No posts yet'),
+                              _view == 'tagged'
+                                  ? t('No tagged posts yet')
+                                  : t('No posts yet'),
                               style: const TextStyle(color: AppColors.muted),
                             ),
-                            if (self) ...[
+                            if (self && _view != 'tagged') ...[
                               const SizedBox(height: 12),
                               FilledButton.icon(
                                 onPressed: () => _newPost(reload),
@@ -3422,7 +3581,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       ),
                     ),
                   )
-                else if (_grid)
+                else if (_view != 'list')
                   SliverPadding(
                     padding: const EdgeInsets.only(bottom: 30),
                     sliver: SliverGrid(
@@ -3977,10 +4136,11 @@ class _GridTile extends StatelessWidget {
         fit: StackFit.expand,
         children: [
           if (thumb != null)
-            Image.network(
+            NetImage(
               thumb,
               fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => Container(color: AppColors.line),
+              decodeWidth: 400,
+              error: Container(color: AppColors.line),
             )
           else
             Container(
@@ -4131,6 +4291,423 @@ class SocialButtons extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// "with Ravi Kumar and 2 others" under a post: tap to see everyone tagged.
+class TaggedPeopleLine extends StatelessWidget {
+  const TaggedPeopleLine({
+    super.key,
+    required this.post,
+    required this.session,
+    required this.onChanged,
+  });
+  final Post post;
+  final Session session;
+  final VoidCallback onChanged;
+
+  List<Map<String, dynamic>> get _people =>
+      ((post['people'] as List?) ?? const []).cast<Map<String, dynamic>>();
+
+  Future<void> _sheet(BuildContext context) async {
+    final mine = post['my_tag'] == 'approved';
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                t('Tagged in this post'),
+                style: const TextStyle(
+                  fontFamily: 'Anek',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            for (final x in _people)
+              ListTile(
+                leading: Initials(x['name'] as String? ?? '?', size: 38),
+                title: Text(x['name'] as String? ?? ''),
+                subtitle: x['username'] != null
+                    ? Text('@${x['username']}')
+                    : null,
+                onTap: () {
+                  Navigator.pop(ctx);
+                  final id = (x['member_id'] ?? x['username']) as String?;
+                  if (id != null) openMember(context, session, id);
+                },
+              ),
+            if (mine)
+              ListTile(
+                leading: const Icon(
+                  Icons.person_remove_outlined,
+                  color: AppColors.bad,
+                ),
+                title: Text(
+                  t('Remove me from this post'),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  try {
+                    await session.api.delete('/posts/${post['id']}/tag');
+                    final me = session.me?.profile?.memberId;
+                    (post['people'] as List).removeWhere(
+                      (x) => (x as Map)['member_id'] == me,
+                    );
+                    post['my_tag'] = null;
+                    onChanged();
+                  } on ApiException catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(e.message)));
+                    }
+                  }
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = _people;
+    final first = people.first['name'] as String? ?? '';
+    final text = people.length == 1
+        ? tr('with {name}', {'name': first})
+        : tr('with {name} and {n} others', {
+            'name': first,
+            'n': '${people.length - 1}',
+          });
+    return InkWell(
+      borderRadius: BorderRadius.circular(8),
+      onTap: () => _sheet(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          children: [
+            const Icon(Icons.person_outline, size: 17, color: AppColors.muted),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.ink,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 13.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// On a post I was tagged in: approve it for my profile, or remove the tag.
+class TagRequestBar extends StatefulWidget {
+  const TagRequestBar({
+    super.key,
+    required this.post,
+    required this.session,
+    required this.onChanged,
+  });
+  final Post post;
+  final Session session;
+  final VoidCallback onChanged;
+
+  @override
+  State<TagRequestBar> createState() => _TagRequestBarState();
+}
+
+class _TagRequestBarState extends State<TagRequestBar> {
+  bool _busy = false;
+
+  Future<void> _act(bool approve) async {
+    setState(() => _busy = true);
+    try {
+      final path = '/posts/${widget.post['id']}/tag';
+      if (approve) {
+        await widget.session.api.post(path);
+        final p = widget.session.me?.profile;
+        widget.post['my_tag'] = 'approved';
+        widget.post['people'] = <dynamic>[
+          ...((widget.post['people'] as List?) ?? const []),
+          <String, dynamic>{
+            'member_id': p?.memberId,
+            'username': p?.username,
+            'name': p?.fullName ?? t('You'),
+          },
+        ];
+      } else {
+        await widget.session.api.delete(path);
+        widget.post['my_tag'] = null;
+      }
+      widget.onChanged();
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 8, 6),
+      decoration: BoxDecoration(
+        color: AppColors.saffronSoft,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            tr('{name} tagged you. Show this post on your profile?', {
+              'name': widget.post['author']?['name'] as String? ?? '',
+            }),
+            style: const TextStyle(fontWeight: FontWeight.w600),
+          ),
+          const SizedBox(height: 4),
+          Wrap(
+            alignment: WrapAlignment.end,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 4,
+            runSpacing: 4,
+            children: [
+              TextButton(
+                style: TextButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: _busy ? null : () => _act(false),
+                child: Text(t('Remove tag')),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                onPressed: _busy ? null : () => _act(true),
+                child: Text(t('Approve')),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Posts I was tagged in that wait for my approval.
+class TagRequestsScreen extends StatelessWidget {
+  const TagRequestsScreen({
+    super.key,
+    required this.session,
+    required this.posts,
+  });
+  final Session session;
+  final List<Post> posts;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Tag requests'))),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 30),
+        itemCount: posts.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) => PostCard(
+          key: ValueKey(posts[i]['id']),
+          session: session,
+          post: posts[i],
+        ),
+      ),
+    );
+  }
+}
+
+/// Search members and add them to [people] (max 20). Returns when closed.
+Future<void> pickPeopleToTag(
+  BuildContext context,
+  Session session,
+  List<Map<String, dynamic>> people,
+) {
+  return showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.of(ctx).viewInsets.bottom),
+      child: SizedBox(
+        height: MediaQuery.of(ctx).size.height * 0.7,
+        child: _PeoplePicker(session: session, people: people),
+      ),
+    ),
+  );
+}
+
+class _PeoplePicker extends StatefulWidget {
+  const _PeoplePicker({required this.session, required this.people});
+  final Session session;
+  final List<Map<String, dynamic>> people;
+
+  @override
+  State<_PeoplePicker> createState() => _PeoplePickerState();
+}
+
+class _PeoplePickerState extends State<_PeoplePicker> {
+  final _q = TextEditingController();
+  List<Map<String, dynamic>> _rows = [];
+  bool _loading = false;
+  String? _error;
+  int _seq = 0;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _q.dispose();
+    super.dispose();
+  }
+
+  void _search(String q) {
+    _debounce?.cancel();
+    if (q.trim().isEmpty) {
+      setState(() => _rows = []);
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      final seq = ++_seq;
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+      try {
+        final r = await widget.session.api.get(
+          '/people/suggest?q=${Uri.encodeQueryComponent(q.trim())}',
+        );
+        if (mounted && seq == _seq) {
+          setState(() => _rows = (r as List).cast<Map<String, dynamic>>());
+        }
+      } on ApiException catch (e) {
+        if (mounted && seq == _seq) setState(() => _error = e.message);
+      } finally {
+        if (mounted && seq == _seq) setState(() => _loading = false);
+      }
+    });
+  }
+
+  bool _has(Map x) => widget.people.any((y) => y['username'] == x['username']);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  t('Tag people'),
+                  style: const TextStyle(
+                    fontFamily: 'Anek',
+                    fontSize: 19,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(t('Done')),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: TextField(
+            controller: _q,
+            autofocus: true,
+            autocorrect: false,
+            onChanged: _search,
+            decoration: InputDecoration(
+              hintText: t('Search by name or username'),
+              prefixIcon: const Icon(Icons.search_rounded),
+            ),
+          ),
+        ),
+        if (widget.people.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final x in widget.people)
+                  InputChip(
+                    label: Text('@${x['username']}'),
+                    onDeleted: () => setState(() => widget.people.remove(x)),
+                  ),
+              ],
+            ),
+          ),
+        if (_loading) const LinearProgressIndicator(minHeight: 2),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: ErrorBanner(_error!),
+          ),
+        Expanded(
+          child: ListView(
+            children: [
+              for (final x in _rows)
+                ListTile(
+                  leading: Initials(
+                    x['name'] as String? ?? '?',
+                    photoUrl: x['photo_url'] as String?,
+                    size: 40,
+                  ),
+                  title: NameWithBadge(
+                    x['name'] as String? ?? '',
+                    verified: x['verified'] == true,
+                  ),
+                  subtitle: Text(
+                    [
+                      '@${x['username']}',
+                      x['place'],
+                    ].whereType<String>().join(' · '),
+                  ),
+                  trailing: Icon(
+                    _has(x)
+                        ? Icons.check_circle_rounded
+                        : Icons.add_circle_outline,
+                    color: _has(x) ? AppColors.ok : AppColors.muted,
+                  ),
+                  onTap: () => setState(() {
+                    if (_has(x)) {
+                      widget.people.removeWhere(
+                        (y) => y['username'] == x['username'],
+                      );
+                    } else if (widget.people.length < 20) {
+                      widget.people.add(x);
+                    }
+                  }),
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

@@ -65,6 +65,7 @@ dependencies:
   google_mobile_ads: ^9.3.0
   gma_mediation_meta: ^1.7.3
   gma_mediation_applovin: ^2.7.0
+  cached_network_image: ^4.1.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -26,6 +26,7 @@ class NotificationsScreen extends StatefulWidget {
     'circular_reminder' || 'broadcast' => Icons.campaign_outlined,
     'post_comment' => Icons.chat_bubble_outline,
     'post_repost' => Icons.repeat,
+    'post_tag' => Icons.person_add_alt_1_outlined,
     'post_hidden' => Icons.visibility_off_outlined,
     'post_approved' => Icons.check_circle_outline,
     'new_follower' => Icons.person_add_alt,

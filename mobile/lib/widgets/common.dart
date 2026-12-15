@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'net_image.dart';
+
 import '../l10n.dart';
 import '../theme.dart';
 
@@ -122,7 +124,9 @@ class Initials extends StatelessWidget {
     return CircleAvatar(
       radius: size / 2,
       backgroundColor: AppColors.saffronSoft,
-      foregroundImage: photoUrl != null ? NetworkImage(photoUrl!) : null,
+      foregroundImage: photoUrl != null
+          ? netImageProvider(photoUrl!, decodeWidth: (size * 3).round())
+          : null,
       child: Text(
         letters.toUpperCase(),
         style: TextStyle(
