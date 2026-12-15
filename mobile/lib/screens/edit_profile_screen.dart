@@ -406,12 +406,48 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               ),
             ),
             const SizedBox(height: 14),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: t('Email (optional)'),
-                prefixIcon: Icon(Icons.mail_outline_rounded),
+            if (widget.session.me?.mobile != null) ...[
+              _VerifyField(
+                session: widget.session,
+                type: 'mobile',
+                verified: widget.session.me!.mobileVerified,
+                canVerify: true,
+                child: TextFormField(
+                  initialValue: widget.session.me!.mobile,
+                  enabled: false,
+                  decoration: InputDecoration(
+                    labelText: t('Mobile'),
+                    prefixIcon: const Icon(Icons.phone_iphone),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+            ],
+            ValueListenableBuilder<TextEditingValue>(
+              valueListenable: _email,
+              builder: (context, v, field) {
+                final me = widget.session.me;
+                final saved = (me?.email ?? '').toLowerCase();
+                final same =
+                    saved.isNotEmpty && v.text.trim().toLowerCase() == saved;
+                return _VerifyField(
+                  session: widget.session,
+                  type: 'email',
+                  verified: same && (me?.emailVerified ?? false),
+                  canVerify: same,
+                  hint: v.text.trim().isNotEmpty && !same
+                      ? t('Save your new email, then verify it.')
+                      : null,
+                  child: field!,
+                );
+              },
+              child: TextFormField(
+                controller: _email,
+                keyboardType: TextInputType.emailAddress,
+                decoration: InputDecoration(
+                  labelText: t('Email (optional)'),
+                  prefixIcon: Icon(Icons.mail_outline_rounded),
+                ),
               ),
             ),
             _Group(t('Area')),
@@ -421,7 +457,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 child: Text(
                   t(
                     t(
-                      'You are an approved member of {x}. To move to another area, your district office changes it.',
+                      'Your area is {x}. To move to another area, your district office changes it.',
                     ),
                     {
                       'x': (_unit!['label'] as String?)?.isNotEmpty == true
@@ -520,4 +556,193 @@ class _Group extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// The mobile or email box with "Verify" beside it (admin: Settings → Sign-in → "Verify mobile and
+/// email in the profile"). The code comes by SMS or email and is typed right below; then a green ✓.
+class _VerifyField extends StatefulWidget {
+  const _VerifyField({
+    required this.session,
+    required this.type,
+    required this.verified,
+    required this.canVerify,
+    required this.child,
+    this.hint,
+  });
+
+  final Session session;
+  final String type; // 'mobile' or 'email'
+  final bool verified;
+  final bool canVerify;
+  final String? hint;
+  final Widget child;
+
+  @override
+  State<_VerifyField> createState() => _VerifyFieldState();
+}
+
+class _VerifyFieldState extends State<_VerifyField> {
+  final _code = TextEditingController();
+  String? _sentTo;
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final d = await widget.session.api.post('/me/verify/send', {
+        'type': widget.type,
+      });
+      setState(() {
+        _sentTo = d['to'] as String?;
+        _code.clear();
+      });
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _confirm() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.session.api.post('/me/verify/confirm', {
+        'type': widget.type,
+        'code': _code.text,
+      });
+      await widget.session.refresh();
+      if (mounted) setState(() => _sentTo = null);
+    } on ApiException catch (e) {
+      setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!(widget.session.me?.verifyContacts ?? false)) return widget.child;
+    final side = widget.verified
+        ? Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.okSoft,
+              borderRadius: BorderRadius.circular(99),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(Icons.check_rounded, size: 16, color: AppColors.ok),
+                const SizedBox(width: 4),
+                Text(
+                  t('Verified'),
+                  style: const TextStyle(
+                    color: AppColors.ok,
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          )
+        : TextButton(
+            onPressed: _busy || !widget.canVerify ? null : _send,
+            child: Text(
+              _busy && _sentTo == null
+                  ? t('Sending…')
+                  : _sentTo != null
+                  ? t('Resend')
+                  : t('Verify'),
+            ),
+          );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Expanded(child: widget.child),
+            const SizedBox(width: 8),
+            side,
+          ],
+        ),
+        if (widget.hint != null && !widget.verified)
+          Padding(
+            padding: const EdgeInsets.only(top: 4, left: 4),
+            child: Text(
+              widget.hint!,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
+          ),
+        if (_sentTo != null && !widget.verified)
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.ground,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  t('Code sent to {x}', {'x': _sentTo!}),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 12.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _code,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        maxLength: 6,
+                        autofillHints: const [AutofillHints.oneTimeCode],
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          counterText: '',
+                          hintText: t('6-digit code'),
+                          isDense: true,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _busy || _code.text.length != 6
+                          ? null
+                          : _confirm,
+                      child: Text(_busy ? t('Checking…') : t('Confirm')),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        if (_error != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 6, left: 4),
+            child: Text(
+              _error!,
+              style: const TextStyle(color: AppColors.bad, fontSize: 13),
+            ),
+          ),
+      ],
+    );
+  }
 }

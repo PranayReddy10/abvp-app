@@ -318,22 +318,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               color: AppColors.muted,
                             ),
                           ),
-                        const SizedBox(height: 6),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 4,
-                          children: [
-                            p.verified
-                                ? const VerifiedBadge(label: true)
-                                : StatusPill.forStatus(p.status),
-                            if (me.mobileVerified == true)
-                              StatusPill(
-                                t('Mobile verified'),
-                                color: AppColors.ok,
-                                background: AppColors.okSoft,
-                              ),
-                          ],
-                        ),
+                        // Approved members see no status label; others see where their application is.
+                        if (p.verified || p.status != 'approved') ...[
+                          const SizedBox(height: 6),
+                          p.verified
+                              ? const VerifiedBadge(label: true)
+                              : StatusPill.forStatus(p.status),
+                        ],
                       ],
                     ),
                   ),

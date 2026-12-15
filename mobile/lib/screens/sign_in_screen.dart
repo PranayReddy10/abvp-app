@@ -378,20 +378,22 @@ class _SignInScreenState extends State<SignInScreen>
       ],
       TextField(
         controller: _mobile,
-        keyboardType: TextInputType.phone,
-        autofillHints: const [AutofillHints.telephoneNumber],
+        keyboardType: TextInputType.emailAddress,
+        autocorrect: false,
+        autofillHints: const [AutofillHints.username],
         style: const TextStyle(
           fontSize: 18,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
-        inputFormatters: [
-          FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
-        ],
         decoration: InputDecoration(
-          labelText: tr('signin.mobile'),
-          prefixIcon: const Icon(Icons.phone_iphone),
-          prefixText: '+91  ',
+          labelText: t('Mobile number or email'),
+          hintText: '98480 12345',
+          prefixIcon: const Icon(Icons.person_outline_rounded),
+          helperText: t(
+            'We send a 6-digit code by SMS, or by email if you type your email.',
+          ),
+          helperMaxLines: 2,
         ),
       ),
       const SizedBox(height: 18),
@@ -399,6 +401,14 @@ class _SignInScreenState extends State<SignInScreen>
         onPressed: _busy
             ? null
             : () => _run(() async {
+                if (_mobile.text.contains('@') && !widget.session.emailCode) {
+                  throw ApiException(
+                    'EMAIL_CODE_UNAVAILABLE',
+                    t(
+                      'Codes cannot be sent by email yet. Type your mobile number, or sign in with your password.',
+                    ),
+                  );
+                }
                 final masked = await widget.session.sendOtp(_mobile.text);
                 FocusManager.instance.primaryFocus?.unfocus();
                 setState(() => _sentTo = masked);
@@ -536,15 +546,22 @@ class _SignInScreenState extends State<SignInScreen>
         ],
         TextField(
           controller: _mobile,
-          keyboardType: TextInputType.phone,
+          keyboardType: creating
+              ? TextInputType.phone
+              : TextInputType.emailAddress,
+          autocorrect: false,
           autofillHints: const [AutofillHints.username],
           inputFormatters: [
-            FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
+            if (creating) FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
           ],
           decoration: InputDecoration(
-            labelText: tr('signin.mobile'),
-            prefixIcon: const Icon(Icons.phone_iphone),
-            prefixText: '+91  ',
+            labelText: creating
+                ? tr('signin.mobile')
+                : t('Mobile number or email'),
+            prefixIcon: Icon(
+              creating ? Icons.phone_iphone : Icons.person_outline_rounded,
+            ),
+            prefixText: creating ? '+91  ' : null,
           ),
         ),
         if (!(creating && _googleLink != null) || _needAccountPassword) ...[

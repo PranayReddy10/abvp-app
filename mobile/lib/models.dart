@@ -141,6 +141,10 @@ class Me {
   bool get isGuest => json['is_guest'] == true;
   bool get hasPassword => json['has_password'] == true;
   bool get mobileVerified => json['mobile_verified'] == true;
+  bool get emailVerified => json['email_verified'] == true;
+
+  /// Edit profile shows "Verify" next to the mobile and email (admin switch).
+  bool get verifyContacts => json['verify_contacts'] == true;
   bool get googleLinked => json['google_linked'] == true;
   bool get appleLinked => json['apple_linked'] == true;
 

@@ -65,6 +65,9 @@ class Session extends ChangeNotifier {
 
   /// Forgot password works when the server can send a code (SMS or email).
   bool passwordResetEnabled = false;
+
+  /// A sign-in code can be sent to the account's email instead (typed in the same field).
+  bool emailCode = false;
   String? googleWebClientId;
   String? googleIosClientId;
 
@@ -86,7 +89,10 @@ class Session extends ChangeNotifier {
     verifySignup = o['verify_signup'] == true;
     final reset = o['password_reset'];
     passwordResetEnabled =
-        reset is Map && (reset['sms'] == true || reset['email'] == true);
+        o['forgot'] != false &&
+        reset is Map &&
+        (reset['sms'] == true || reset['email'] == true);
+    emailCode = o['email_code'] == true;
     optionsLoaded = true;
     notifyListeners();
   }
@@ -247,10 +253,10 @@ class Session extends ChangeNotifier {
   /// [signup]: the code that confirms a new account's mobile.
   Future<String> sendOtp(String mobile, {bool signup = false}) async {
     final data = await api.post('/auth/send-otp', {
-      'mobile': mobile,
+      'mobile': mobile.trim(),
       if (signup) 'purpose': 'signup',
     });
-    return data['mobile'] as String;
+    return (data['email'] ?? data['mobile']) as String;
   }
 
   Future<void> verifyOtp(
@@ -259,7 +265,7 @@ class Session extends ChangeNotifier {
     String? googleLinkToken,
   }) async {
     final data = await api.post('/auth/verify-otp', {
-      'mobile': mobile,
+      'mobile': mobile.trim(),
       'code': code,
       'device_name': ApiClient.platform,
       'google_link_token': ?googleLinkToken,
