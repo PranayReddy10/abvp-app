@@ -1074,3 +1074,24 @@ body { padding-top: var(--ann-h, 0px) }
 .social-btn.ig { background: linear-gradient(45deg, #F58529, #DD2A7B 50%, #8134AF); }
 .social-btn.fb { background: #1877F2; }
 .social-btn:hover { filter: brightness(1.06); }
+
+/* Tagged people on posts */
+.tagged-line { position: relative; margin-top: 4px; }
+.tagged-btn { display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 4px 0; cursor: pointer; color: var(--ink); font-size: 14px; }
+.tagged-list { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 220px; background: var(--surface, #fff); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 6px; display: grid; }
+.tagged-list a { padding: 8px 10px; border-radius: 8px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.tagged-list a:hover { background: var(--surface-2, #f6f6f8); }
+.tagged-remove { text-align: left; padding: 8px 10px; border: 0; background: none; color: var(--bad, #C92A2A); font-weight: 700; cursor: pointer; border-radius: 8px; }
+.tag-request { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; background: var(--saffron-soft, #FFF1E3); border-radius: 12px; padding: 10px 12px; font-size: 14px; }
+.tag-request-btns { display: inline-flex; gap: 6px; margin-left: auto; }
+.tag-picker { display: grid; gap: 8px; border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.tag-picker-top { display: flex; gap: 8px; align-items: center; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--surface-2, #f1f1f4); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 13.5px; font-weight: 600; }
+.tag-chip button { border: 0; background: none; cursor: pointer; font-size: 16px; line-height: 1; color: var(--muted); }
+.tag-results { display: grid; max-height: 260px; overflow-y: auto; }
+.tag-results button { display: flex; align-items: center; gap: 10px; padding: 8px; border: 0; background: none; border-radius: 10px; cursor: pointer; text-align: left; color: var(--ink); }
+.tag-results button:hover, .tag-results button.on { background: var(--surface-2, #f6f6f8); }
+.tag-results button.on svg { color: var(--ok, #2B8A3E); }
+.tag-name { display: grid; flex: 1; min-width: 0; font-size: 14px; }
+.tag-name .muted { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

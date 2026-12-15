@@ -176,4 +176,61 @@ class SignInContactsTest extends TestCase
         $this->assertNull($p->fresh()->instagram);
         $this->assertNull($p->fresh()->facebook);
     }
+
+    private function memberNamed(string $mobile, string $name, string $username): User
+    {
+        $u = User::create(['mobile' => $mobile, 'name' => $name]);
+        $u->profile()->create(['full_name' => $name, 'org_unit_id' => OrgUnit::query()->value('id')])
+            ->forceFill(['username' => $username, 'membership_status' => \App\Models\MemberProfile::STATUS_APPROVED])->save();
+
+        return $u->fresh();
+    }
+
+    public function test_tag_people_in_a_post_and_they_approve(): void
+    {
+        Setting::putMany(['community.approval_required' => '0']);
+        $a = $this->memberNamed('+919876577781', 'Author One', 'author.one');
+        $b = $this->memberNamed('+919876577782', 'Tagged Two', 'tagged.two');
+        $c = $this->memberNamed('+919876577783', 'Blocker Three', 'blocker.three');
+        \Illuminate\Support\Facades\DB::table('user_blocks')->insert(['blocker_id' => $c->id, 'blocked_id' => $a->id, 'created_at' => now()]);
+
+        Sanctum::actingAs($a);
+        $this->getJson('/api/v1/people/suggest?q=tagg')->assertOk()->assertJsonPath('data.0.username', 'tagged.two');
+        $this->getJson('/api/v1/people/suggest?q=blocker')->assertOk()->assertJsonCount(0, 'data');
+        // A form upload sends them as one comma-separated field.
+        $id = $this->postJson('/api/v1/posts', ['body' => 'Rally day', 'audience' => 'members', 'people' => '@tagged.two, blocker.three, author.one'])
+            ->assertCreated()->assertJsonCount(0, 'data.people')->json('data.id');
+        $this->assertDatabaseHas('post_people', ['post_id' => $id, 'user_id' => $b->id, 'status' => 'pending']);
+        $this->assertDatabaseMissing('post_people', ['post_id' => $id, 'user_id' => $c->id]);
+        $this->assertDatabaseMissing('post_people', ['post_id' => $id, 'user_id' => $a->id]);
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $b->id, 'type' => 'post_tag']);
+
+        // Not shown anywhere until approved.
+        $this->getJson('/api/v1/members/tagged.two/tagged')->assertOk()->assertJsonCount(0, 'data');
+
+        Sanctum::actingAs($b);
+        $this->getJson('/api/v1/me/tag-requests')->assertOk()->assertJsonPath('data.0.id', $id)->assertJsonPath('data.0.my_tag', 'pending');
+        $this->postJson("/api/v1/posts/$id/tag")->assertOk();
+        $this->getJson('/api/v1/me/tag-requests')->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/members/tagged.two/tagged')->assertJsonPath('data.0.id', $id)
+            ->assertJsonPath('data.0.people.0.username', 'tagged.two')->assertJsonPath('data.0.my_tag', 'approved');
+
+        // Remove the tag later.
+        $this->deleteJson("/api/v1/posts/$id/tag")->assertOk();
+        $this->getJson('/api/v1/members/tagged.two/tagged')->assertJsonCount(0, 'data');
+        $this->deleteJson("/api/v1/posts/$id/tag")->assertStatus(404);
+    }
+
+    public function test_tags_on_a_post_waiting_for_approval_notify_when_it_goes_live(): void
+    {
+        Setting::putMany(['community.approval_required' => '1']);
+        $a = $this->memberNamed('+919876577791', 'Waiting Author', 'waiting.author');
+        $b = $this->memberNamed('+919876577792', 'Waiting Tag', 'waiting.tag');
+        Sanctum::actingAs($a);
+        $id = $this->postJson('/api/v1/posts', ['body' => 'Needs approval', 'audience' => 'members', 'people' => ['waiting.tag']])->assertCreated()->json('data.id');
+        $this->assertDatabaseMissing('app_notifications', ['user_id' => $b->id, 'type' => 'post_tag']);
+        Sanctum::actingAs($this->admin());
+        $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'approve'])->assertOk();
+        $this->assertDatabaseHas('app_notifications', ['user_id' => $b->id, 'type' => 'post_tag']);
+    }
 }

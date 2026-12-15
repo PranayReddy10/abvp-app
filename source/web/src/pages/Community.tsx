@@ -15,6 +15,7 @@ import { useFetch } from '../useFetch'
 import { profilePath } from '../paths'
 import { adFor, loadAds, type AdConfig } from '../ads'
 import { AdCard } from '../components/AdCard'
+import { TaggedLine, TagPicker, TagRequest, type TaggedPerson, type TagSuggestion } from '../components/PostPeople'
 
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
@@ -24,6 +25,24 @@ interface Post {
   videos?: Video[]
   share_url?: string
   following_author?: boolean
+  people?: TaggedPerson[]
+  my_tag?: 'pending' | 'approved' | null
+}
+
+/** Tagged people on a post, and my own tag request – kept on the card as I approve or remove. */
+function PostTags({ s }: { s: Post }) {
+  const [people, setPeople] = useState<TaggedPerson[]>(s.people ?? [])
+  const [mine, setMine] = useState<string | null>(s.my_tag ?? null)
+  const { me } = useAuth()
+  return (
+    <>
+      <TaggedLine postId={s.id} people={people} mine={mine} onChanged={(p, m) => { setPeople(p); setMine(m) }} />
+      {mine === 'pending' && <TagRequest postId={s.id} author={s.author.name} onDone={(ok) => {
+        setMine(ok ? 'approved' : null)
+        if (ok && me?.profile) setPeople((cur) => [...cur, { member_id: me.profile!.member_id, username: me.profile!.username ?? null, name: me.profile!.full_name ?? nameOf(me) }])
+      }} />}
+    </>
+  )
 }
 interface Reply { id: number; body: string; author: Author; is_mine: boolean; at: string }
 
@@ -106,6 +125,7 @@ function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto
       {s.body && <Body text={s.body} onTag={onTag} />}
       <Photos urls={s.photo_urls} thumbs={s.thumb_urls} onOpen={onPhoto} />
       <Videos videos={s.videos} onReel={s.hidden ? undefined : () => onReel(s)} />
+      <PostTags s={s} />
       <div className="acts" onClick={(e) => e.stopPropagation()}>
         <button onClick={onOpen} aria-label="Replies"><Icon name="reply" size={18} /> {s.comments || ''}</button>
         <span className="repost-wrap">
@@ -139,6 +159,8 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [note, setNote] = useState('')
+  const [tags, setTags] = useState<TagSuggestion[]>([])
+  const [showTags, setShowTags] = useState(false)
   const input = useRef<HTMLInputElement>(null)
   const vinput = useRef<HTMLInputElement>(null)
   const previews = files.map((f) => URL.createObjectURL(f))
@@ -179,8 +201,9 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
       files.forEach((f) => fd.append('photos[]', f))
       if (video) fd.append('video', video)
       else if (link.trim()) fd.append('video_url', link.trim())
+      if (tags.length) fd.append('people', tags.map((x) => x.username).join(','))
       const r = await api.post<Post>('/posts', fd)
-      onPosted(r.data); setText(''); setFiles([]); setVideo(null); setLink(''); setShowLink(false); setNote('')
+      onPosted(r.data); setText(''); setFiles([]); setVideo(null); setLink(''); setShowLink(false); setNote(''); setTags([]); setShowTags(false)
       track('post_create', { photos: files.length, video: hasVideo ? 1 : 0 })
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
@@ -201,6 +224,9 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
       )}
       {vpreview && <div style={{ position: 'relative' }}><video className="post-video" src={vpreview} controls preload="metadata" /><button type="button" className="x-btn" aria-label="Remove video" onClick={() => setVideo(null)}>×</button></div>}
       {showLink && <input className="input" type="url" placeholder="Paste a YouTube or video link (https://…)" value={link} onChange={(e) => setLink(e.target.value)} aria-label="Video link" autoFocus />}
+      {showTags
+        ? <TagPicker value={tags} onChange={setTags} onClose={() => setShowTags(false)} />
+        : tags.length > 0 && <button type="button" className="tagged-btn" onClick={() => setShowTags(true)}><Icon name="user" size={15} /> with <b>{tags.map((x) => x.name).join(', ')}</b></button>}
       {note && <div className="hint">{note}</div>}
       <ErrorBox error={err} />
       <div className="composer-bar">
@@ -209,6 +235,7 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
         <button type="button" className="tool" disabled={hasVideo} onClick={() => vinput.current?.click()}><Icon name="camera" size={18} /> Video</button>
         <input ref={vinput} type="file" accept="video/mp4,video/quicktime,video/webm,video/3gpp" hidden onChange={(e) => { addVideo(e.target.files?.[0]); e.target.value = '' }} />
         <button type="button" className="tool" disabled={!!video} onClick={() => setShowLink(!showLink)}><Icon name="globe" size={18} /> Link</button>
+        <button type="button" className={`tool${tags.length ? ' on' : ''}`} onClick={() => setShowTags(!showTags)} aria-expanded={showTags}><Icon name="user" size={18} /> Tag{tags.length ? ` ${tags.length}` : ''}</button>
         <select className="input" style={{ height: 38, width: 'auto', borderRadius: 999, fontSize: 14 }} value={audience} onChange={(e) => setAudience(e.target.value)} aria-label="Who can see this">
           <option value="members">Everyone</option>
           {me.profile?.org_unit && <option value="area">Only my district</option>}
@@ -272,6 +299,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComme
           {d.data.body && <Body text={d.data.body} onTag={(t) => { onClose(); onTag(t) }} />}
           <Photos urls={d.data.photo_urls} thumbs={d.data.thumb_urls} onOpen={onPhoto} />
           <Videos videos={d.data.videos} />
+          <PostTags s={d.data} />
           <div><button className="btn sm" onClick={() => sharePost(d.data!, onToast)}><Icon name="send" size={16} /> Share</button></div>
           <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 6 }}>Replies</h3>
           {replies?.length === 0 && <p className="muted">No replies yet. Be the first.</p>}

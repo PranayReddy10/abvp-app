@@ -60,7 +60,13 @@ class FeedController extends Controller
 
     public function store(Request $request)
     {
+        // People to tag: a list, or one comma-separated text field from a form upload.
+        if (is_string($request->input('people'))) {
+            $request->merge(['people' => array_values(array_filter(array_map('trim', explode(',', $request->input('people')))))]);
+        }
         $data = $request->validate([
+            'people' => ['nullable', 'array', 'max:'.\App\Support\PostPeople::MAX],
+            'people.*' => ['string', 'max:60'],
             // Blue-tick members can write longer posts.
             'body' => ['nullable', 'required_without_all:photos,repost_of_id,video,video_url', 'string', 'max:'.($request->user()?->profile?->isVerified() ? 5000 : 2000)],
             'audience' => ['required', 'in:members,area,vibhag'],
@@ -75,6 +81,7 @@ class FeedController extends Controller
             'video.max' => 'Videos can be up to 50 MB. For longer videos, put them on YouTube and paste the link.',
             'video.mimetypes' => 'Use an MP4, MOV or WebM video.',
             'photos.max' => 'Up to 10 photos in one post.',
+            'people.max' => 'Tag up to '.\App\Support\PostPeople::MAX.' people in one post.',
             'photos.*.max' => 'Each photo can be up to 5 MB.',
         ]);
         if ($request->hasFile('video') && $request->filled('video_url')) {
@@ -139,6 +146,11 @@ class FeedController extends Controller
             return $post;
         });
 
+        if (! empty($data['people']) && ! $original) {
+            \App\Support\PostPeople::tag($post, $viewer, $data['people']);
+            \App\Support\PostPeople::notifyPending($post);
+        }
+
         if ($original && $original->user_id !== $viewer->id) {
             AppNotification::sendMany([$original->user_id], 'post_repost', $this->nameOf($viewer).' reposted your post', Str::limit((string) $original->body, 80), ['post_id' => $original->id]);
         }
@@ -183,6 +195,81 @@ class FeedController extends Controller
     }
 
     /** Undo a repost: removes your plain repost of this post (the original, or a repost of it). */
+    /** Members to tag in a post: matching name or username, people I follow first. */
+    public function suggestPeople(Request $request)
+    {
+        $data = $request->validate(['q' => ['required', 'string', 'min:1', 'max:40']]);
+        $viewer = $this->member($request);
+        $q = ltrim(trim($data['q']), '@');
+        $blocked = Post::blockedIdsFor($viewer);
+        $rows = MemberProfile::where('membership_status', MemberProfile::STATUS_APPROVED)
+            ->where('user_id', '!=', $viewer->id)
+            ->whereNotIn('user_id', $blocked)
+            ->whereNotNull('username')
+            ->where(fn ($w) => $w->where('username', 'like', $q.'%')->orWhere('full_name', 'like', '%'.$q.'%'))
+            ->orderByRaw('user_id in (select followee_id from follows where follower_id = ?) desc', [$viewer->id])
+            ->orderByRaw('verified_at is null')
+            ->orderBy('full_name')
+            ->with('orgUnit')
+            ->limit(10)->get();
+
+        return $this->ok($rows->map(fn (MemberProfile $p) => [
+            'member_id' => $p->member_id,
+            'username' => $p->username,
+            'name' => $p->full_name,
+            'verified' => $p->isVerified(),
+            'place' => $p->orgUnit?->name,
+            'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p->photo_path, 60) : null,
+        ])->values());
+    }
+
+    /** Posts this member is tagged in (approved tags only), newest first. */
+    public function tagged(Request $request, string $memberId)
+    {
+        $viewer = $this->member($request);
+        $userId = MemberProfile::findByHandle($memberId)?->user_id ?? abort(404);
+        $posts = Post::visibleTo($viewer)
+            ->whereIn('id', DB::table('post_people')->where('user_id', $userId)->where('status', 'approved')->select('post_id'))
+            ->newestFirst($request->integer('before') ?: null)->limit(20)->get();
+
+        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->cursor() : null]);
+    }
+
+    /** Posts I was tagged in and have not approved yet. */
+    public function tagRequests(Request $request)
+    {
+        $viewer = $this->member($request);
+        $posts = Post::visibleTo($viewer)
+            ->whereIn('id', DB::table('post_people')->where('user_id', $viewer->id)->where('status', 'pending')->select('post_id'))
+            ->newestFirst(null)->limit(50)->get();
+
+        return $this->ok($this->present($posts, $viewer));
+    }
+
+    /** Approve a tag: the post shows me as tagged, and appears in my Tagged tab. */
+    public function approveTag(Request $request, int $id)
+    {
+        $viewer = $this->member($request);
+        $n = DB::table('post_people')->where('post_id', $id)->where('user_id', $viewer->id)->update(['status' => 'approved', 'updated_at' => now()]);
+        if (! $n) {
+            throw new ApiException('NOT_TAGGED', 'You are not tagged in this post.', 404);
+        }
+
+        return $this->ok(['my_tag' => 'approved']);
+    }
+
+    /** Decline a tag request, or remove myself from a post I approved earlier. */
+    public function removeTag(Request $request, int $id)
+    {
+        $viewer = $this->member($request);
+        $n = DB::table('post_people')->where('post_id', $id)->where('user_id', $viewer->id)->delete();
+        if (! $n) {
+            throw new ApiException('NOT_TAGGED', 'You are not tagged in this post.', 404);
+        }
+
+        return $this->ok(['my_tag' => null]);
+    }
+
     public function undoRepost(Request $request, int $id)
     {
         $viewer = $request->user();
@@ -484,8 +571,9 @@ class FeedController extends Controller
         $reposted = Post::where('user_id', $viewer->id)->whereIn('repost_of_id', $ids)->pluck('repost_of_id')->flip();
         $authors = $posts->pluck('user_id')->merge($posts->pluck('original.user_id')->filter())->unique();
         $iFollow = DB::table('follows')->where('follower_id', $viewer->id)->whereIn('followee_id', $authors)->pluck('followee_id')->flip();
+        [$people, $myTags] = \App\Support\PostPeople::forPosts($ids->all(), $viewer);
 
-        $one = function (Post $p) use ($viewer, $liked, $reposted, $iFollow) {
+        $one = function (Post $p) use ($viewer, $liked, $reposted, $iFollow, $people, $myTags) {
             return [
                 'id' => $p->id,
                 'author' => $this->person($p->author),
@@ -506,6 +594,9 @@ class FeedController extends Controller
                 'is_mine' => $p->user_id === $viewer->id,
                 // For the Follow button on reels.
                 'following_author' => $iFollow->has($p->user_id),
+                // Tagged people who approved; and this viewer's own tag (pending | approved).
+                'people' => $people[$p->id] ?? [],
+                'my_tag' => $myTags[$p->id] ?? null,
                 'hidden' => $p->hidden_at !== null,
                 'pending' => $p->pending_at !== null && $p->hidden_at !== null,
                 // live | pending | rejected | hidden | review – the reason only for the author.

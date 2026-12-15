@@ -11,6 +11,7 @@ import ProfileQr from '../components/ProfileQr'
 import { useSeo } from '../seo'
 import { blockMember, unblockMember } from '../blocking'
 import { profilePath } from '../paths'
+import { TagRequest } from '../components/PostPeople'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
@@ -27,6 +28,7 @@ interface PostLite { id: number; body: string | null; photo_urls: string[]; thum
 interface Post extends PostLite {
   likes: number; comments: number; reposts: number; at: string
   repost_of?: (PostLite & { author: { name: string } }) | null
+  author?: { name: string }
 }
 
 /**
@@ -49,7 +51,9 @@ export default function Person() {
   const [blocked, setBlocked] = useState<boolean | null>(null)
   const [more, setMore] = useState(false)
   const [next, setNext] = useState<number | null>(null)
-  const [view, setView] = useState<'grid' | 'list'>('grid')
+  const [view, setView] = useState<'grid' | 'list' | 'tagged'>('grid')
+  const [tagged, setTagged] = useState<Post[] | null>(null)
+  const [requests, setRequests] = useState<Post[]>([])
   const [qr, setQr] = useState(false)
   const [follow, setFollow] = useState<{ following: boolean; followers: number } | null>(null)
   const [busy, setBusy] = useState(false)
@@ -77,11 +81,19 @@ export default function Person() {
   useEffect(() => {
     if (loading) return
     let live = true
-    setP(null); setErr(null); setPosts(null); setFollow(null); setList(null)
+    setP(null); setErr(null); setPosts(null); setFollow(null); setList(null); setTagged(null); setRequests([])
     api.get<Profile>(base).then((r) => { if (live) setP(r.data) }).catch((x) => { if (live) setErr(x) })
     loadPosts().catch(() => { if (live) setPosts([]) })
     return () => { live = false }
   }, [base, loading, loadPosts])
+
+  // Tagged posts load when that tab opens (signed-in only); on my own profile, also my tag requests.
+  const isMine = !!me?.profile?.member_id && me.profile.member_id === p?.member_id
+  useEffect(() => {
+    if (view !== 'tagged' || tagged || !signedIn) return
+    api.get<Post[]>(`${base}/tagged`).then((r) => setTagged(r.data)).catch(() => setTagged([]))
+    if (isMine) api.get<Post[]>('/me/tag-requests').then((r) => setRequests(r.data)).catch(() => { /* ignore */ })
+  }, [view, tagged, signedIn, base, isMine])
 
   // One address per profile: /people/ABVP-… moves to /@username once we know it.
   useEffect(() => {
@@ -197,10 +209,34 @@ export default function Person() {
       <div className="ig-tabs" role="tablist">
         <button role="tab" aria-selected={view === 'grid'} className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}><Icon name="image" size={16} /> Posts</button>
         <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><Icon name="menu" size={16} /> List</button>
+        {signedIn && <button role="tab" aria-selected={view === 'tagged'} className={view === 'tagged' ? 'on' : ''} onClick={() => setView('tagged')}><Icon name="user" size={16} /> Tagged</button>}
       </div>
 
-      {!posts && <div className="ig-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
-      {posts?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No posts yet.</p>}
+      {view === 'tagged' && requests.length > 0 && (
+        <div style={{ display: 'grid', gap: 10, maxWidth: 640, margin: '0 auto 16px' }}>
+          <h3 style={{ fontSize: 16, fontWeight: 800 }}>Tag requests ({requests.length})</h3>
+          {requests.map((x) => (
+            <article key={x.id} className="post" style={{ gap: 8 }}>
+              {x.body && <p translate="no" style={{ margin: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{x.body}</p>}
+              <Photos urls={x.photo_urls} thumbs={x.thumb_urls} onOpen={setPhoto} />
+              <TagRequest postId={x.id} author={x.author?.name ?? ''} onDone={(ok) => {
+                setRequests((cur) => cur.filter((y) => y.id !== x.id))
+                if (ok) setTagged((cur) => [x, ...(cur ?? [])])
+              }} />
+            </article>
+          ))}
+        </div>
+      )}
+      {view === 'tagged' && !tagged && <div className="ig-grid">{Array.from({ length: 3 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
+      {view === 'tagged' && tagged?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No tagged posts yet.</p>}
+      {view === 'tagged' && tagged && tagged.length > 0 && (
+        <div className="ig-grid">
+          {tagged.map((x, i) => <Tile key={x.id} x={x} i={i} onOpen={() => nav(`/community/post/${x.id}`)} />)}
+        </div>
+      )}
+
+      {view !== 'tagged' && !posts && <div className="ig-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
+      {view !== 'tagged' && posts?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No posts yet.</p>}
 
       {posts && view === 'grid' && (
         <div className="ig-grid">
@@ -223,7 +259,7 @@ export default function Person() {
           })}
         </div>
       )}
-      {next && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
+      {next && view !== 'tagged' && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
 
       {createPortal(<AnimatePresence>{qr && <ProfileQr key="qr" url={`https://abvpconnect.org${profilePath(p)}`} name={p.full_name} handle={p.username ?? null} photo={p.photo_url} verified={p.verified} onClose={() => setQr(false)} />}</AnimatePresence>, document.body)}
       {createPortal(

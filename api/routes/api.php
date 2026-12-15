@@ -229,6 +229,10 @@ Route::prefix('v1')->group(function () {
         Route::delete('posts/{post}', [FeedController::class, 'destroy']);
         Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id');
         Route::delete('posts/{id}/repost', [FeedController::class, 'undoRepost'])->whereNumber('id');
+        Route::post('posts/{id}/tag', [FeedController::class, 'approveTag'])->whereNumber('id');
+        Route::delete('posts/{id}/tag', [FeedController::class, 'removeTag'])->whereNumber('id');
+        Route::get('me/tag-requests', [FeedController::class, 'tagRequests']);
+        Route::get('people/suggest', [FeedController::class, 'suggestPeople']);
         Route::post('posts/{id}/view', [FeedController::class, 'view'])->whereNumber('id')->middleware('throttle:120,1');
         Route::post('posts/{id}/comments', [FeedController::class, 'comment'])->whereNumber('id')->middleware('throttle:posts');
         Route::delete('comments/{comment}', [FeedController::class, 'deleteComment']);
@@ -238,6 +242,7 @@ Route::prefix('v1')->group(function () {
         Route::delete('members/{memberId}/block', [FeedController::class, 'unblock']);
         Route::get('me/blocked', [FeedController::class, 'blocked']);
         Route::get('members/{memberId}/posts', [FeedController::class, 'memberPosts']);
+        Route::get('members/{memberId}/tagged', [FeedController::class, 'tagged']);
         Route::get('members/{memberId}/{list}', [FeedController::class, 'people'])->whereIn('list', ['followers', 'following']);
         Route::post('notifications/read-all', [NotificationController::class, 'readAll']);
         Route::delete('notifications/{id}', [NotificationController::class, 'destroy'])->whereNumber('id');

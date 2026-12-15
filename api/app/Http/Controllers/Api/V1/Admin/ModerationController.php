@@ -121,6 +121,9 @@ class ModerationController extends Controller
         if ($data['action'] === 'hide') {
             AppNotification::sendMany([$post->user_id], 'post_hidden', $wasPending ? 'Your post was not approved' : 'One of your posts was hidden', $data['reason'], ['post_id' => $post->id]);
         }
+        if (in_array($data['action'], ['approve', 'restore'], true)) {
+            \App\Support\PostPeople::notifyPending($post->fresh());
+        }
         if ($wasPending && in_array($data['action'], ['approve', 'restore'], true)) {
             AppNotification::sendMany([$post->user_id], 'post_approved', 'Your post is live', \Illuminate\Support\Str::limit((string) $post->body, 80), ['post_id' => $post->id]);
         }

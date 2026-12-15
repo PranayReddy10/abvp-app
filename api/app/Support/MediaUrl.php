@@ -37,7 +37,9 @@ class MediaUrl
             }
         }
 
-        return URL::temporarySignedRoute($route, now()->addMinutes($minutes), $params);
+        // "v" changes when the file changes (a new profile photo), so apps that cache by link
+        // never show the old photo.
+        return URL::temporarySignedRoute($route, now()->addMinutes($minutes), $params + ($path ? ['v' => substr(md5($path), 0, 8)] : []));
     }
 
     /** A cheap local check (no network): was this file saved on the server before the switch? */
