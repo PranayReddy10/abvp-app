@@ -51,9 +51,11 @@ class SignInContactsTest extends TestCase
         $this->assertSame($u->id, $r->json('data.user.id'));
         $this->assertNotNull($u->fresh()->email_verified_at);
 
-        // An unknown email gets the same answer, but nothing is sent and no account is made.
+        // An unknown email or mobile: "no account", so sign-up opens with it filled in. Nothing is sent or made.
         $count = User::count();
-        $this->postJson('/api/v1/auth/send-otp', ['mobile' => 'nobody@example.com'])->assertOk()->assertJsonPath('data.via', 'email');
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => 'nobody@example.com'])->assertStatus(404)->assertJsonPath('error.code', 'ACCOUNT_NOT_FOUND');
+        $this->postJson('/api/v1/auth/password', ['login' => 'nobody@example.com', 'password' => 'whatever1'])->assertStatus(404)->assertJsonPath('error.code', 'ACCOUNT_NOT_FOUND');
+        $this->postJson('/api/v1/auth/password', ['login' => '9876500077', 'password' => 'whatever1'])->assertStatus(404)->assertJsonPath('error.code', 'ACCOUNT_NOT_FOUND');
         $this->assertCount(1, $this->sent());
         $this->postJson('/api/v1/auth/verify-otp', ['mobile' => 'nobody@example.com', 'code' => '123456'])->assertStatus(422);
         $this->assertSame($count, User::count());

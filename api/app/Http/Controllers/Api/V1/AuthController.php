@@ -158,7 +158,11 @@ class AuthController extends Controller
             throw new ApiException('EMAIL_CODE_UNAVAILABLE', 'Codes cannot be sent by email yet. Sign in with your mobile number.', 503);
         }
         $user = User::where('email', $email)->first();
-        if ($user && $user->mobile && $user->status === 'active') {
+        if (! $user) {
+            // The app and website open sign-up with this email filled in.
+            throw new ApiException('ACCOUNT_NOT_FOUND', 'No account uses this email. Create one to continue.', 404);
+        }
+        if ($user->mobile && $user->status === 'active') {
             $this->otp->sendByEmail($user->mobile, $email, $user->profile?->full_name ?: ($user->name ?: 'friend'), 'sign in');
         }
 
@@ -555,6 +559,11 @@ class AuthController extends Controller
             ? User::where('mobile', $mobile)->first()
             : User::whereNotNull('password')->where('email', strtolower($login))->first();
 
+        // No account with this mobile or email: the app and website open sign-up with it filled in.
+        if (! $user && ($mobile || filter_var($login, FILTER_VALIDATE_EMAIL)) && ! ($mobile === null && User::where('email', strtolower($login))->exists())) {
+            Security::recordLogin($request, null, 'password', false, 'unknown_account', $login);
+            throw new ApiException('ACCOUNT_NOT_FOUND', 'No account uses this '.($mobile ? 'mobile number' : 'email').'. Create one to continue.', 404);
+        }
         if (! $user || $user->password === null || ! Hash::check($request->string('password'), $user->password)) {
             Security::recordLogin($request, $user, 'password', false, $user ? 'wrong_password' : 'unknown_account', $login);
             throw new ApiException('WRONG_PASSWORD', 'Mobile number or password is wrong. You can also sign in with a code on your mobile.', 422);

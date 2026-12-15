@@ -29,10 +29,12 @@ const slide = {
 }
 
 /** Mobile number then the 6-digit code. Calls onVerified(code) when the code is entered. */
-function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = false, busy, cta, allowEmail = false }: {
+function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = false, busy, cta, allowEmail = false, onNoAccount }: {
   mobile: string; setMobile: (m: string) => void; onVerified: (code: string) => Promise<void>
   /** Sign-in: the field takes a mobile number or an email address. */
   allowEmail?: boolean
+  /** No account uses what was typed: the sign-in page opens sign-up with it filled in. */
+  onNoAccount?: (login: string) => void
   /** Mobile + password instead of a code: used when codes are switched off, or chosen on sign-in. */
   onPassword?: (password: string, confirm: string) => Promise<void>; newPassword?: boolean; busy: boolean; cta: string
 }) {
@@ -62,7 +64,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
     try {
       const d = (await api.post<{ mobile?: string; email?: string }>('/auth/send-otp', { mobile: mobile.trim() })).data
       setSentTo(d.email ?? d.mobile ?? mobile)
-    } catch (x) { setErr(x) } finally { setSending(false) }
+    } catch (x) { if (!noAccount(x)) setErr(x) } finally { setSending(false) }
   }
   async function verify(e: FormEvent) {
     e.preventDefault()
@@ -72,7 +74,11 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
   async function withPassword(e: FormEvent) {
     e.preventDefault()
     setErr(null)
-    try { await onPassword?.(pw, pw2) } catch (x) { setErr(x) }
+    try { await onPassword?.(pw, pw2) } catch (x) { if (!noAccount(x)) setErr(x) }
+  }
+  function noAccount(x: unknown): boolean {
+    if (onNoAccount && x instanceof ApiError && x.code === 'ACCOUNT_NOT_FOUND') { onNoAccount(mobile.trim()); return true }
+    return false
   }
   if ((otpOff || usePw) && onPassword) {
     const mismatch = newPassword && pw2.length > 0 && pw !== pw2
@@ -150,7 +156,7 @@ export function Login() {
       <motion.div className="form-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <Brand />
         <div><h1>Sign in</h1><p className="muted">New here? <Link to={`/signup?next=${encodeURIComponent(next)}`} style={{ color: 'var(--deep)', fontWeight: 700 }}>Create an account</Link></p></div>
-        <OtpStep allowEmail mobile={mobile} setMobile={setMobile} busy={busy} cta="Verify and sign in" onVerified={async (code) => {
+        <OtpStep allowEmail onNoAccount={(login) => navigate(`/signup?next=${encodeURIComponent(next)}&login=${encodeURIComponent(login)}`)} mobile={mobile} setMobile={setMobile} busy={busy} cta="Verify and sign in" onVerified={async (code) => {
           setBusy(true)
           try {
             const r = await api.post<{ token: string; user: Me }>('/auth/verify-otp', { mobile: mobile.trim(), code, device_name: 'web' })
@@ -266,8 +272,11 @@ export function Signup() {
   const [districtId, setDistrictId] = useState<number | null>(null)
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
-  const [mobile, setMobile] = useState('')
-  const [f, setF] = useState({ name: google?.name ?? '', email: google?.email ?? '', gender: '', institution: '', occupation: 'Student' })
+  // Came from sign-in with a number or email that has no account yet: start with it filled in.
+  const typed = params.get('login')?.trim() ?? ''
+  const typedEmail = typed.includes('@') ? typed : ''
+  const [mobile, setMobile] = useState(typed && !typedEmail ? typed : '')
+  const [f, setF] = useState({ name: google?.name ?? '', email: google?.email ?? typedEmail, gender: '', institution: '', occupation: 'Student' })
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p })
   const opts = useFetch<{ otp: boolean; verify_signup?: boolean }>('/auth/options').data
   const otpOff = opts?.otp === false
@@ -328,6 +337,7 @@ export function Signup() {
           {step === 0 ? (
             <motion.form key="d" {...slide} style={{ display: 'grid', gap: 14 }} onSubmit={(e) => { e.preventDefault(); setStep(1) }}>
               <div><h1>{params.get('complete') ? 'A few details' : 'Sign up'}</h1><p className="muted">Already have an account? <Link to={`/login?next=${encodeURIComponent(next)}`} style={{ color: 'var(--deep)', fontWeight: 700 }}>Sign in</Link></p></div>
+              {typed && <div className="hint" role="status">No account uses <b>{typed}</b> yet – create one below.</div>}
               {link ? <div className="notice">Google account {link.email} connected. Add your details{otpOff ? ' and your mobile number – no password needed' : ' and verify your mobile once'}.</div> : (
                 <><GoogleButton onNew={(d) => { setLink(d); set({ name: f.name || d.name || '', email: f.email || d.email }) }} /><div className="or">or fill in the form</div></>
               )}
