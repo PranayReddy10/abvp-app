@@ -39,6 +39,7 @@ Map<String, dynamic> _post() => {
     {'member_id': 'ABVP-IN-000003', 'username': 'arjun', 'name': 'Arjun'},
   ],
   'my_tag': 'pending',
+  'boosted': true,
   'hidden': false,
   'pending': false,
   'status': 'live',
@@ -80,6 +81,7 @@ void main() {
       ),
     );
     await tester.pump();
+    expect(find.text('Boosted'), findsOneWidget);
     expect(find.text('with Sita Devi and 1 others'), findsOneWidget);
     expect(find.textContaining('tagged you'), findsOneWidget);
     await tester.tap(find.text('Approve'));
