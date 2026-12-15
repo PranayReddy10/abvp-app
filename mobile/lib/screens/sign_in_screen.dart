@@ -210,6 +210,21 @@ class _SignInScreenState extends State<SignInScreen>
       setState(() {
         _error = e.message;
         if (e.code == 'ACCOUNT_EXISTS_LINK') _needAccountPassword = true;
+        // No account uses this mobile or email: switch to "Create account" with it filled in.
+        if (e.code == 'ACCOUNT_NOT_FOUND') {
+          final typed = _mobile.text.trim();
+          if (typed.contains('@')) {
+            if (_email.text.isEmpty) _email.text = typed;
+            _mobile.clear();
+          }
+          _password.clear();
+          _confirm.clear();
+          _sentTo = null;
+          _mode = 'create';
+          _error = t('No account uses {x} yet. Create one below.', {
+            'x': typed,
+          });
+        }
       });
     } finally {
       if (mounted) setState(() => _busy = false);
