@@ -28,6 +28,9 @@ class MeResource extends JsonResource
             'is_member' => $this->isApprovedMember(),
             'has_password' => $this->password !== null,
             'mobile_verified' => $this->mobile_verified_at !== null,
+            'email_verified' => $this->email && $this->email_verified_at !== null,
+            // Edit profile shows "Verify" next to the mobile and email while this is on.
+            'verify_contacts' => \App\Services\SignInSettings::verifyContacts(),
             'google_linked' => $this->google_id !== null,
             'apple_linked' => $this->apple_id !== null,
             // Details still to fill after signing up (Google sign-up gives only name and email):

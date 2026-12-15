@@ -127,9 +127,17 @@ export default function Profile() {
             <div className="form-grid">
               <UsernameField value={f.username} current={me.profile?.username ?? ''} onChange={(v) => set({ username: v })} error={fieldErr(err, 'username') || (err instanceof ApiError && err.code?.startsWith('USERNAME') ? err.message : '')} />
               <div className="field"><label htmlFor="n">Full name *</label><input id="n" className="input" required minLength={2} value={f.full_name} onChange={(e) => set({ full_name: e.target.value })} />{fieldErr(err, 'full_name') && <small className="bad-text">{fieldErr(err, 'full_name')}</small>}</div>
-              <div className="field"><label htmlFor="em">Email</label><input id="em" className="input" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />{fieldErr(err, 'email') && <small className="bad-text">{fieldErr(err, 'email')}</small>}</div>
+              <div className="field"><label htmlFor="em">Email</label>
+                <VerifyBox type="email" on={!!me.verify_contacts} verified={!!me.email_verified && f.email.trim().toLowerCase() === (me.email ?? '').toLowerCase()}
+                  canVerify={!!me.email && f.email.trim().toLowerCase() === me.email.toLowerCase()} hint={f.email && f.email.trim().toLowerCase() !== (me.email ?? '').toLowerCase() ? 'Save your new email, then verify it.' : undefined} onDone={refresh}>
+                  <input id="em" className="input" type="email" value={f.email} onChange={(e) => set({ email: e.target.value })} />
+                </VerifyBox>
+                {fieldErr(err, 'email') && <small className="bad-text">{fieldErr(err, 'email')}</small>}</div>
               <div className="field"><label htmlFor="dob">Date of birth</label><input id="dob" className="input" type="date" value={f.date_of_birth} onChange={(e) => set({ date_of_birth: e.target.value })} />{fieldErr(err, 'date_of_birth') && <small className="bad-text">{fieldErr(err, 'date_of_birth')}</small>}</div>
-              <div className="field"><label>Mobile</label><input className="input" value={me.mobile} disabled /></div>
+              <div className="field"><label>Mobile</label>
+                <VerifyBox type="mobile" on={!!me.verify_contacts} verified={!!me.mobile_verified} canVerify onDone={refresh}>
+                  <input className="input" value={me.mobile} disabled />
+                </VerifyBox></div>
             </div>
             <div className="field"><label>Gender</label>
               <div className="seg" role="radiogroup">{[['male', 'Male'], ['female', 'Female'], ['other', 'Other']].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.gender === k} className={f.gender === k ? 'on' : ''} onClick={() => set({ gender: k })}>{l}</button>)}</div>
@@ -269,3 +277,50 @@ function UsernameField({ value, current, onChange, error }: { value: string; cur
   )
 }
 
+
+/**
+ * The mobile or email box with "Verify" beside it (Settings → Sign-in → "Verify mobile and email in
+ * the profile"): a 6-digit code comes by SMS or email and is typed right below; then a green ✓.
+ */
+function VerifyBox({ type, on, verified, canVerify, hint, onDone, children }: {
+  type: 'mobile' | 'email'; on: boolean; verified: boolean; canVerify: boolean; hint?: string
+  onDone: () => Promise<unknown> | void; children: ReactNode
+}) {
+  const [sentTo, setSentTo] = useState<string | null>(null)
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+  if (!on) return <>{children}</>
+
+  async function send() {
+    setBusy(true); setErr(null)
+    try { setSentTo((await api.post<{ to: string }>('/me/verify/send', { type })).data.to); setCode('') } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+  async function confirm() {
+    setBusy(true); setErr(null)
+    try { await api.post('/me/verify/confirm', { type, code }); setSentTo(null); await onDone() } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div className="verify-row">
+        {children}
+        {verified
+          ? <span className="verified-tick" title={type === 'mobile' ? 'Mobile verified' : 'Email verified'}>✓ Verified</span>
+          : <button type="button" className="btn small" disabled={busy || !canVerify} onClick={send}>{busy && !sentTo ? 'Sending…' : sentTo ? 'Resend' : 'Verify'}</button>}
+      </div>
+      {hint && !verified && <small className="muted">{hint}</small>}
+      {sentTo && !verified && (
+        <div className="verify-code">
+          <small className="muted">Code sent to {sentTo}</small>
+          <div className="verify-row">
+            <input className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus placeholder="6-digit code" aria-label={`Code for your ${type}`}
+              value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (code.length === 6) confirm() } }} />
+            <button type="button" className="btn primary small" disabled={busy || code.length !== 6} onClick={confirm}>{busy ? 'Checking…' : 'Confirm'}</button>
+          </div>
+        </div>
+      )}
+      <ErrorBox error={err} />
+    </div>
+  )
+}

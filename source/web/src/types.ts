@@ -11,6 +11,8 @@ export interface Me {
   is_member: boolean
   has_password?: boolean
   mobile_verified?: boolean
+  email_verified?: boolean
+  verify_contacts?: boolean
   google_linked?: boolean
   apple_linked?: boolean
   missing?: string[]

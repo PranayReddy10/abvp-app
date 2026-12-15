@@ -15,6 +15,11 @@ interface Flagged {
   author: { user_id?: number; name: string | null; member_id: string | null; place: string | null; verified: boolean; mobile?: string }
   is_repost?: boolean
   reposts?: number
+  repost_of?: {
+    id: number; deleted?: boolean; body?: string | null; at?: string | null; hidden?: boolean; share_url?: string
+    photo_urls?: string[]; videos?: { kind: string; url: string; thumb_url?: string | null }[]
+    author?: { user_id: number | null; name: string; member_id: string | null; username: string | null }
+  } | null
   audience: string
   likes: number
   comments: number
@@ -141,9 +146,27 @@ export default function Moderation() {
                 {p.author.user_id ? <Link to={`/people/${p.author.user_id}`} className="name-link"><b>{p.author.name}</b></Link> : <b>{p.author.name}</b>} {p.author.verified && <VerifiedBadge />}
                 <div className="muted" style={{ fontSize: 12.5 }}>{[p.author.member_id ?? 'Not a member', p.author.place, p.author.mobile, fmtTime(p.at), AUDIENCE[p.audience] ?? p.audience].filter(Boolean).join(' · ')}</div>
               </div>
-              {p.pending ? <span className="pill warn">Waiting approval</span> : p.status === 'rejected' ? <span className="pill bad">Not approved</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.is_repost ? <span className="pill mute">Repost</span> : null}
+              {p.pending ? <span className="pill warn">Waiting approval</span> : p.status === 'rejected' ? <span className="pill bad">Not approved</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.repost_of ? <span className="pill mute">{p.body ? 'Quote' : 'Repost'}</span> : null}
             </header>
+            {p.repost_of && (
+              <div className="mod-repost-tag">↻ {p.body ? 'Quoted' : 'Reposted'}{p.repost_of.author ? <> a post by {p.repost_of.author.user_id ? <Link to={`/people/${p.repost_of.author.user_id}`} className="name-link"><b>{p.repost_of.author.name}</b></Link> : <b>{p.repost_of.author.name}</b>}</> : ' a post that was deleted'}</div>
+            )}
             {p.body && <p className="mod-body">{p.body}</p>}
+            {p.repost_of && !p.repost_of.deleted && (
+              <blockquote className="mod-quote">
+                <div className="muted" style={{ fontSize: 12.5 }}>
+                  <b style={{ color: 'var(--text)' }}>{p.repost_of.author?.name}</b>{' '}
+                  {[p.repost_of.author?.username ? '@' + p.repost_of.author.username : null, p.repost_of.author?.member_id, p.repost_of.at ? fmtTime(p.repost_of.at) : null, `Post #${p.repost_of.id}`].filter(Boolean).join(' · ')}
+                  {p.repost_of.hidden && <span className="pill bad" style={{ marginLeft: 6 }}>Original hidden</span>}
+                </div>
+                {p.repost_of.body && <p className="mod-body">{p.repost_of.body}</p>}
+                {(p.repost_of.photo_urls?.length ?? 0) > 0 && <div className="photos">{p.repost_of.photo_urls!.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Original photo ${i + 1}`} /></a>)}</div>}
+                {p.repost_of.videos?.map((v, i) => v.kind === 'file'
+                  ? <video key={i} className="mod-video" src={v.url} controls preload="metadata" />
+                  : <a key={i} className="link-card" href={v.url} target="_blank" rel="noreferrer"><span className="link-ic">🔗</span><span><b>Video link</b><small>{v.url}</small></span></a>)}
+                {p.repost_of.share_url && !p.repost_of.hidden && <a className="muted" style={{ fontSize: 12.5 }} href={p.repost_of.share_url} target="_blank" rel="noreferrer">Open original post ↗</a>}
+              </blockquote>
+            )}
             {p.photo_urls.length > 0 && (
               <div className="photos">{p.photo_urls.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer"><img src={u} alt={`Photo ${i + 1}`} /></a>)}</div>
             )}

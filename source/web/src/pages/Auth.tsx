@@ -29,8 +29,10 @@ const slide = {
 }
 
 /** Mobile number then the 6-digit code. Calls onVerified(code) when the code is entered. */
-function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = false, busy, cta }: {
+function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = false, busy, cta, allowEmail = false }: {
   mobile: string; setMobile: (m: string) => void; onVerified: (code: string) => Promise<void>
+  /** Sign-in: the field takes a mobile number or an email address. */
+  allowEmail?: boolean
   /** Mobile + password instead of a code: used when codes are switched off, or chosen on sign-in. */
   onPassword?: (password: string, confirm: string) => Promise<void>; newPassword?: boolean; busy: boolean; cta: string
 }) {
@@ -38,7 +40,12 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
   const [code, setCode] = useState('')
   const [sending, setSending] = useState(false)
   const [err, setErr] = useState<unknown>(null)
-  const options = useFetch<{ otp: boolean }>('/auth/options')
+  const options = useFetch<{ otp: boolean; forgot?: boolean; email_code?: boolean }>('/auth/options')
+  const isEmail = allowEmail && mobile.includes('@')
+  const loginLabel = allowEmail ? 'Mobile number or email' : 'Mobile number'
+  const loginInput = allowEmail
+    ? { inputMode: 'email' as const, autoComplete: 'username', placeholder: '98480 12345 or name@example.com' }
+    : { inputMode: 'tel' as const, autoComplete: newPassword ? 'tel' : 'username', placeholder: '98480 12345' }
   const [usePw, setUsePw] = useState(false)
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -47,7 +54,15 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
   async function send(e: FormEvent) {
     e.preventDefault()
     setSending(true); setErr(null)
-    try { setSentTo((await api.post<{ mobile: string }>('/auth/send-otp', { mobile })).data.mobile) } catch (x) { setErr(x) } finally { setSending(false) }
+    if (isEmail && options.data?.email_code === false) {
+      setSending(false)
+      setErr(new Error('Codes cannot be sent by email yet. Type your mobile number, or sign in with your password.'))
+      return
+    }
+    try {
+      const d = (await api.post<{ mobile?: string; email?: string }>('/auth/send-otp', { mobile: mobile.trim() })).data
+      setSentTo(d.email ?? d.mobile ?? mobile)
+    } catch (x) { setErr(x) } finally { setSending(false) }
   }
   async function verify(e: FormEvent) {
     e.preventDefault()
@@ -65,8 +80,8 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
       <motion.form key="p" {...slide} onSubmit={withPassword} style={{ display: 'grid', gap: 14 }}>
         <ErrorBox error={err} />
         <div className="field">
-          <label htmlFor="mobile">Mobile number</label>
-          <input id="mobile" className="input" inputMode="tel" autoComplete={newPassword ? 'tel' : 'username'} placeholder="98480 12345" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+          <label htmlFor="mobile">{loginLabel}</label>
+          <input id="mobile" className="input" {...loginInput} value={mobile} onChange={(e) => setMobile(e.target.value)} required />
         </div>
         <div className="field">
           <label htmlFor="pw">{newPassword ? 'Choose a password' : 'Password'}</label>
@@ -81,7 +96,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
           </div>
         )}
         <button className="btn primary block" disabled={busy || mismatch || (newPassword && pw.length < 8)}>{busy ? 'Please wait…' : newPassword ? cta : 'Sign in'}</button>
-        {!newPassword && <Link to={`/forgot-password${mobile ? `?login=${encodeURIComponent(mobile)}` : ''}`} style={{ justifySelf: 'center', color: 'var(--deep)', fontWeight: 700, fontSize: 14 }}>Forgot password?</Link>}
+        {!newPassword && options.data?.forgot !== false && <Link to={`/forgot-password${mobile ? `?login=${encodeURIComponent(mobile)}` : ''}`} style={{ justifySelf: 'center', color: 'var(--deep)', fontWeight: 700, fontSize: 14 }}>Forgot password?</Link>}
         {!otpOff && <button type="button" className="btn ghost" onClick={() => { setUsePw(false); setErr(null) }}>Use a code on my mobile instead</button>}
       </motion.form>
     )
@@ -95,9 +110,9 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
         <motion.form key="m" {...slide} onSubmit={send} style={{ display: 'grid', gap: 14 }}>
           <ErrorBox error={err} />
           <div className="field">
-            <label htmlFor="mobile">Mobile number</label>
-            <input id="mobile" className="input" inputMode="tel" autoComplete="tel" placeholder="98480 12345" value={mobile} onChange={(e) => setMobile(e.target.value)} required />
-            <small>We send a 6-digit code by SMS.</small>
+            <label htmlFor="mobile">{loginLabel}</label>
+            <input id="mobile" className="input" {...(allowEmail ? loginInput : { inputMode: 'tel' as const, autoComplete: 'tel', placeholder: '98480 12345' })} value={mobile} onChange={(e) => setMobile(e.target.value)} required />
+            <small>{isEmail ? 'We email a 6-digit code to this address, if an account uses it.' : allowEmail ? 'We send a 6-digit code by SMS – or by email, if you type your email.' : 'We send a 6-digit code by SMS.'}</small>
           </div>
           <button className="btn primary block" disabled={sending}>{sending ? 'Sending…' : 'Send code'}</button>
           {onPassword && !newPassword && <button type="button" className="btn ghost" onClick={() => { setUsePw(true); setErr(null) }}>Sign in with password instead</button>}
@@ -110,7 +125,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
             <input id="code" className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
           </div>
           <button className="btn primary block" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : cta}</button>
-          <button type="button" className="btn ghost" onClick={() => { setSentTo(null); setCode('') }}>Use a different number</button>
+          <button type="button" className="btn ghost" onClick={() => { setSentTo(null); setCode('') }}>{allowEmail ? 'Use a different number or email' : 'Use a different number'}</button>
         </motion.form>
       )}
     </AnimatePresence>
@@ -118,7 +133,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
 }
 
 export function Login() {
-  useSeo({ title: 'Sign in', description: 'Sign in to ABVP Connect with your mobile number.', noindex: true })
+  useSeo({ title: 'Sign in', description: 'Sign in to ABVP Connect with your mobile number or email.', noindex: true })
   const { signIn } = useAuth()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -135,10 +150,10 @@ export function Login() {
       <motion.div className="form-card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
         <Brand />
         <div><h1>Sign in</h1><p className="muted">New here? <Link to={`/signup?next=${encodeURIComponent(next)}`} style={{ color: 'var(--deep)', fontWeight: 700 }}>Create an account</Link></p></div>
-        <OtpStep mobile={mobile} setMobile={setMobile} busy={busy} cta="Verify and sign in" onVerified={async (code) => {
+        <OtpStep allowEmail mobile={mobile} setMobile={setMobile} busy={busy} cta="Verify and sign in" onVerified={async (code) => {
           setBusy(true)
           try {
-            const r = await api.post<{ token: string; user: Me }>('/auth/verify-otp', { mobile, code, device_name: 'web' })
+            const r = await api.post<{ token: string; user: Me }>('/auth/verify-otp', { mobile: mobile.trim(), code, device_name: 'web' })
             signIn(r.data.token, r.data.user)
             track('login', { method: 'sms_code' })
             navigate(r.data.user.name || r.data.user.profile ? next : `/signup?complete=1&next=${encodeURIComponent(next)}`)
@@ -146,7 +161,7 @@ export function Login() {
         }} onPassword={async (password) => {
           setBusy(true)
           try {
-            const r = await api.post<{ token: string; user: Me }>('/auth/password', { login: mobile, password, device_name: 'web' })
+            const r = await api.post<{ token: string; user: Me }>('/auth/password', { login: mobile.trim(), password, device_name: 'web' })
             signIn(r.data.token, r.data.user)
             track('login', { method: 'password' })
             navigate(r.data.user.name || r.data.user.profile ? next : `/signup?complete=1&next=${encodeURIComponent(next)}`)

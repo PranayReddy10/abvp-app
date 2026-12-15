@@ -17,6 +17,18 @@ class SignInSettings
         return rescue(fn () => Setting::value('auth.otp_enabled', '1') !== '0', true, false);
     }
 
+    /** Settings → Sign-in: "Forgot password" on the sign-in screens (on unless switched off). */
+    public static function forgotEnabled(): bool
+    {
+        return rescue(fn () => Setting::value('auth.forgot_enabled', '1') !== '0', true, false);
+    }
+
+    /** Settings → Sign-in: members verify their mobile and email in Edit profile with a code (off unless switched on). */
+    public static function verifyContacts(): bool
+    {
+        return rescue(fn () => Setting::value('auth.verify_contacts', '0') === '1', false, false);
+    }
+
     /** Admin switch: new accounts confirm their mobile with an SMS code (Settings → Sign-in). */
     public static function verifySignupSetting(): bool
     {

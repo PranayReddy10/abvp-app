@@ -1052,3 +1052,12 @@ body { padding-top: var(--ann-h, 0px) }
 .switch.on { background: var(--saffron, #E8650C); }
 .switch.on span { transform: translateX(20px); }
 .switch:disabled { opacity: .5; cursor: default; }
+
+/* Edit profile: Verify next to mobile and email */
+.verify-row { display: flex; gap: 8px; align-items: center; }
+.verify-row > .input { flex: 1; min-width: 0; }
+.verify-tick, .verified-tick { flex: none; color: #12805C; background: #E6F6EF; border-radius: 99px; padding: 6px 10px; font-weight: 700; font-size: 13px; }
+.verify-code { display: grid; gap: 4px; padding: 10px; border-radius: 12px; background: var(--surface-2, #f6f6f8); }
+.verify-code .input.otp { letter-spacing: .3em; }
+.verify-row .btn { flex: none; padding: 10px 14px; min-height: 0; font-size: 14px; }
+.verify-code .input.otp:placeholder-shown { letter-spacing: normal; }

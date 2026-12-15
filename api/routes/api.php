@@ -140,6 +140,8 @@ Route::prefix('v1')->group(function () {
         Route::get('me/username-check', [ProfileController::class, 'usernameCheck']);
         Route::put('me/privacy', [ProfileController::class, 'privacy']);
         Route::put('me/email-updates', [\App\Http\Controllers\Api\V1\EmailUpdatesController::class, 'update']);
+        Route::post('me/verify/send', [\App\Http\Controllers\Api\V1\ContactVerifyController::class, 'send'])->middleware('throttle:6,10');
+        Route::post('me/verify/confirm', [\App\Http\Controllers\Api\V1\ContactVerifyController::class, 'confirm'])->middleware('throttle:10,10');
         Route::post('me/photo', [ProfileController::class, 'photo']);
         Route::get('me/qr', [MembershipController::class, 'qr']);
 

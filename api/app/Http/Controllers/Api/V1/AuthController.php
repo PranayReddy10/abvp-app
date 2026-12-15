@@ -38,6 +38,11 @@ class AuthController extends Controller
             'apple' => SignInSettings::appleEnabled(),
             // How "Forgot password" can send a code (none: ask the district office or help desk).
             'password_reset' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
+            // "Forgot password?" is shown only when switched on and a code can be sent.
+            'forgot' => SignInSettings::forgotEnabled() && (SignInSettings::smsReady() || SignInSettings::mailReady()),
+            // A sign-in code can go to the account's email instead of the mobile.
+            'email_code' => SignInSettings::otpEnabled() && SignInSettings::mailReady(),
+            'verify_contacts' => SignInSettings::verifyContacts(),
         ]);
     }
 
@@ -48,6 +53,9 @@ class AuthController extends Controller
     public function forgotPassword(Request $request)
     {
         $data = $request->validate(['login' => ['required', 'string', 'max:190'], 'via' => ['nullable', 'in:sms,email']]);
+        if (! SignInSettings::forgotEnabled()) {
+            throw new ApiException('RESET_OFF', 'Resetting a password here is switched off. Ask your district office or the help desk to set a new password for you.', 403);
+        }
         $sms = SignInSettings::smsReady();
         $mail = SignInSettings::mailReady();
         if (! $sms && ! $mail) {
@@ -120,6 +128,10 @@ class AuthController extends Controller
             // 'signup': the code that confirms the mobile of a new account.
             'purpose' => ['nullable', 'in:signin,signup'],
         ]);
+        // Signing in with an email address: the code goes to that email (existing accounts only).
+        if (str_contains((string) $request->input('mobile'), '@')) {
+            return $this->sendEmailCode($request);
+        }
         $mobile = $this->mobile($request);
 
         // A sign-up code works even with sign-in by code switched off, when the admin wants mobiles verified.
@@ -132,6 +144,39 @@ class AuthController extends Controller
         ]);
     }
 
+    /** "Sign in with a code" typed with an email: the same answer whether or not an account uses it. */
+    private function sendEmailCode(Request $request)
+    {
+        $email = strtolower(trim((string) $request->input('mobile')));
+        if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new ApiException('INVALID_LOGIN', 'Enter your mobile number or a valid email address.');
+        }
+        if (! SignInSettings::otpEnabled()) {
+            throw new ApiException('OTP_DISABLED', 'Sign-in with a code is switched off. Use your password.', 403);
+        }
+        if (! SignInSettings::mailReady()) {
+            throw new ApiException('EMAIL_CODE_UNAVAILABLE', 'Codes cannot be sent by email yet. Sign in with your mobile number.', 503);
+        }
+        $user = User::where('email', $email)->first();
+        if ($user && $user->mobile && $user->status === 'active') {
+            $this->otp->sendByEmail($user->mobile, $email, $user->profile?->full_name ?: ($user->name ?: 'friend'), 'sign in');
+        }
+
+        return $this->ok([
+            'email' => self::maskEmail($email),
+            'via' => 'email',
+            'expires_in' => config('abvp.otp.ttl_minutes') * 60,
+            'resend_after' => 30,
+        ]);
+    }
+
+    public static function maskEmail(string $email): string
+    {
+        [$name, $domain] = explode('@', $email, 2);
+
+        return mb_substr($name, 0, 2).str_repeat('•', max(1, mb_strlen($name) - 2)).'@'.$domain;
+    }
+
     public function verifyOtp(Request $request)
     {
         $request->validate([
@@ -141,6 +186,13 @@ class AuthController extends Controller
             'google_link_token' => ['nullable', 'string', 'max:2000'],
             'link_token' => ['nullable', 'string', 'max:2000'],
         ]);
+        $byEmail = null;
+        if (str_contains((string) $request->input('mobile'), '@')) {
+            // An emailed code belongs to the account's mobile; an unknown email fails like a wrong code.
+            $byEmail = User::where('email', strtolower(trim((string) $request->input('mobile'))))->whereNotNull('mobile')->first()
+                ?? throw new ApiException('OTP_INVALID', 'This code is not right. Check it and try again.');
+            $request->merge(['mobile' => $byEmail->mobile]);
+        }
         $mobile = $this->mobile($request);
         $google = $this->linkFrom($request);
 
@@ -153,6 +205,9 @@ class AuthController extends Controller
 
         $user = User::firstOrCreate(['mobile' => $mobile]);
         $isNew = $user->wasRecentlyCreated;
+        if ($byEmail && ! $user->email_verified_at) {
+            $user->forceFill(['email_verified_at' => now()])->save(); // the emailed code proves the email
+        }
 
         if ($user->status !== 'active') {
             Security::recordLogin($request, $user, 'sign_in', false, 'suspended');

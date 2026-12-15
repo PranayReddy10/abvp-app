@@ -1,0 +1,119 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\OrgUnit;
+use App\Models\Post;
+use App\Models\RoleAssignment;
+use App\Models\Setting;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+class SignInContactsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+        config(['mail.default' => 'array']);
+    }
+
+    private function sent(): array
+    {
+        return app('mailer')->getSymfonyTransport()->messages()->all();
+    }
+
+    private function admin(): User
+    {
+        $a = User::create(['mobile' => '+919876500999', 'name' => 'Admin']);
+        $a->forceFill(['password' => 'Admin@2026'])->save();
+        RoleAssignment::create(['user_id' => $a->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+
+        return $a;
+    }
+
+    public function test_sign_in_with_a_code_sent_to_the_email(): void
+    {
+        $u = User::create(['mobile' => '+919876511111', 'name' => 'Asha', 'email' => 'asha@example.com']);
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.email_code', true)->assertJsonPath('data.forgot', true);
+
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => 'Asha@Example.com'])->assertOk()
+            ->assertJsonPath('data.via', 'email')->assertJsonPath('data.email', 'as••@example.com');
+        $this->assertCount(1, $this->sent());
+
+        $r = $this->postJson('/api/v1/auth/verify-otp', ['mobile' => 'asha@example.com', 'code' => '123456'])->assertOk();
+        $this->assertNotEmpty($r->json('data.token'));
+        $this->assertSame($u->id, $r->json('data.user.id'));
+        $this->assertNotNull($u->fresh()->email_verified_at);
+
+        // An unknown email gets the same answer, but nothing is sent and no account is made.
+        $count = User::count();
+        $this->postJson('/api/v1/auth/send-otp', ['mobile' => 'nobody@example.com'])->assertOk()->assertJsonPath('data.via', 'email');
+        $this->assertCount(1, $this->sent());
+        $this->postJson('/api/v1/auth/verify-otp', ['mobile' => 'nobody@example.com', 'code' => '123456'])->assertStatus(422);
+        $this->assertSame($count, User::count());
+
+        // Password sign-in also takes the email.
+        $u->forceFill(['password' => 'Asha@2026'])->save();
+        $this->postJson('/api/v1/auth/password', ['login' => 'asha@example.com', 'password' => 'Asha@2026'])->assertOk();
+    }
+
+    public function test_forgot_password_can_be_switched_off(): void
+    {
+        User::create(['mobile' => '+919876522222', 'name' => 'Ravi']);
+        Sanctum::actingAs($this->admin());
+        $this->getJson('/api/v1/admin/settings/sign-in')->assertJsonPath('data.forgot_enabled', true)
+            ->assertJsonPath('data.verify_contacts', false)->assertJsonPath('data.welcome_email', true);
+        $this->putJson('/api/v1/admin/settings/sign-in', ['forgot_enabled' => false, 'welcome_email' => false])->assertOk();
+        $this->assertSame('0', Setting::value('email.welcome'));
+
+        $this->getJson('/api/v1/auth/options')->assertJsonPath('data.forgot', false);
+        $this->postJson('/api/v1/auth/forgot-password', ['login' => '9876522222'])->assertStatus(403)->assertJsonPath('error.code', 'RESET_OFF');
+    }
+
+    public function test_verifying_mobile_and_email_in_the_profile(): void
+    {
+        $u = User::create(['mobile' => '+919876533333', 'name' => 'Kavya', 'email' => 'kavya@example.com']);
+        Sanctum::actingAs($u);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.verify_contacts', false)->assertJsonPath('data.email_verified', false);
+        $this->postJson('/api/v1/me/verify/send', ['type' => 'email'])->assertStatus(403);
+
+        Setting::putMany(['auth.verify_contacts' => '1']);
+        $this->postJson('/api/v1/me/verify/send', ['type' => 'email'])->assertOk()->assertJsonPath('data.to', 'ka•••@example.com');
+        $this->assertCount(1, $this->sent());
+        $this->postJson('/api/v1/me/verify/confirm', ['type' => 'email', 'code' => '000000'])->assertStatus(422);
+        $this->postJson('/api/v1/me/verify/confirm', ['type' => 'email', 'code' => '123456'])->assertOk();
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.email_verified', true)->assertJsonPath('data.mobile_verified', false);
+        $this->postJson('/api/v1/me/verify/send', ['type' => 'email'])->assertStatus(409);
+
+        $this->postJson('/api/v1/me/verify/send', ['type' => 'mobile'])->assertOk();
+        $this->postJson('/api/v1/me/verify/confirm', ['type' => 'mobile', 'code' => '123456'])->assertOk();
+        $this->assertNotNull($u->fresh()->mobile_verified_at);
+
+        // A new email must be verified again; one Google already proved is verified at once.
+        $u->fresh()->update(['email' => 'kavya.new@example.com']);
+        $this->assertNull($u->fresh()->email_verified_at);
+        $u->fresh()->forceFill(['google_email' => 'kavya.g@gmail.com', 'email' => 'kavya.g@gmail.com'])->save();
+        $this->assertNotNull($u->fresh()->email_verified_at);
+    }
+
+    public function test_admins_see_what_a_repost_is_of(): void
+    {
+        $a = User::create(['mobile' => '+919876544444', 'name' => 'Original Author']);
+        $b = User::create(['mobile' => '+919876555555', 'name' => 'Reposter']);
+        $orig = Post::create(['user_id' => $a->id, 'body' => 'Original words', 'audience' => 'everyone']);
+        Post::create(['user_id' => $b->id, 'repost_of_id' => $orig->id, 'audience' => 'everyone']);
+        Sanctum::actingAs($this->admin());
+        $rows = collect($this->getJson('/api/v1/admin/moderation?status=all')->assertOk()->json('data'));
+        $repost = $rows->firstWhere('author.user_id', $b->id);
+        $this->assertSame($orig->id, $repost['repost_of']['id']);
+        $this->assertSame('Original words', $repost['repost_of']['body']);
+        $this->assertSame('Original Author', $repost['repost_of']['author']['name']);
+        $this->assertNull($rows->firstWhere('id', $orig->id)['repost_of']);
+    }
+}

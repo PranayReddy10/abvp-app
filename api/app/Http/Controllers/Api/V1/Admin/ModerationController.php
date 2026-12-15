@@ -34,7 +34,7 @@ class ModerationController extends Controller
             ->when($status === 'reported', fn ($q) => $q->reportsToReview()->orderByDesc('reports_count'))
             ->when($request->input('q'), fn ($q, $t) => $q->where('body', 'like', "%$t%"))
             ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))
-            ->with('author.profile.orgUnit')->latest('id')->limit(50)->get();
+            ->with(['author.profile.orgUnit', 'original.author.profile'])->latest('id')->limit(50)->get();
 
         $reports = DB::table('post_reports')->whereIn('post_id', $posts->pluck('id'))->orderByDesc('created_at')->get()->groupBy('post_id');
         // Who reported: name, member number and @username, so the admin can judge the report.
@@ -49,6 +49,17 @@ class ModerationController extends Controller
             'author' => ['user_id' => $p->user_id, 'name' => $p->author->profile?->full_name ?: $p->author->name, 'member_id' => $p->author->profile?->member_id, 'place' => $p->author->profile?->orgUnit?->name ?? $p->author->prant, 'verified' => (bool) $p->author->profile?->isVerified(), 'mobile' => \App\Support\Mobile::mask($p->author->mobile)],
             'is_repost' => $p->repost_of_id !== null && ! $p->body,
             'reposts' => $p->reposts_count,
+            // What was reposted and by whom, so admins can see it without opening the post.
+            'repost_of' => $p->repost_of_id ? ($p->original ? [
+                'id' => $p->original->id,
+                'body' => $p->original->body,
+                'at' => $p->original->created_at?->toIso8601String(),
+                'hidden' => $p->original->hidden_at !== null,
+                'photo_urls' => collect($p->original->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $p->original->id, 'index' => $i], ($p->original->photos[$i] ?? null), 60))->values(),
+                'videos' => $p->original->videoList(),
+                'share_url' => 'https://abvpconnect.org/community/post/'.$p->original->id,
+                'author' => ['user_id' => $p->original->user_id, 'name' => $p->original->author?->profile?->full_name ?: ($p->original->author?->name ?? 'Deleted account'), 'member_id' => $p->original->author?->profile?->member_id, 'username' => $p->original->author?->profile?->username],
+            ] : ['id' => $p->repost_of_id, 'deleted' => true]) : null,
             'audience' => $p->audience,
             'likes' => $p->likes_count, 'comments' => $p->comments_count,
             'reports_count' => $p->reports_count,

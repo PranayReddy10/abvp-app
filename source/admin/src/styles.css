@@ -1139,3 +1139,19 @@ a.chip { text-decoration: none; color: inherit }
 .email-body p { margin: 0 0 10px; color: #3F3F55; }
 .email-subject { font-weight: 800; font-size: 15px; margin-bottom: 10px; }
 .email-btn { display: inline-block; background: #E8650C; color: #fff; font-weight: 700; border-radius: 10px; padding: 9px 16px; margin: 2px 0 12px; }
+
+/* Community: what a repost is of */
+.mod-repost-tag { font-size: 13px; color: var(--muted); margin: 8px 0 2px; }
+.mod-quote { margin: 8px 0 4px; padding: 12px 14px; border: 1px solid var(--line, #e5e7eb); border-left: 3px solid #E8650C; border-radius: 12px; background: var(--soft, #fafafa); display: grid; gap: 6px; }
+.mod-quote .mod-body { margin: 2px 0; }
+
+/* Settings → Sign-in at a glance */
+.si-list { display: grid; gap: 10px; }
+.si-row { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); }
+.si-main { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.si-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.si-main p { margin: 0; font-size: 13.5px; }
+.si-uses { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; margin-top: 2px; }
+.si-def { margin-left: auto; }
+.si-foot { font-size: 13px; }
+@media (max-width: 640px) { .si-def { margin-left: 0; width: 100%; } }

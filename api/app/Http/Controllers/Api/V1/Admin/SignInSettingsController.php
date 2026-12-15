@@ -51,6 +51,11 @@ class SignInSettingsController extends Controller
             })(),
             'membership_needs_approval' => SignInSettings::membershipNeedsApproval(),
             'admin_two_step' => \App\Services\AdminTwoStep::enabled(),
+            'forgot_enabled' => SignInSettings::forgotEnabled(),
+            'verify_contacts' => SignInSettings::verifyContacts(),
+            'welcome_email' => \App\Services\EmailUpdates::welcomeEnabled(),
+            'mail_ready' => SignInSettings::mailReady(),
+            'mail_provider' => \App\Services\MailSettings::configured() ? (string) (\App\Models\Setting::value('mail.host', '') ?: 'SMTP') : null,
             'two_step_channels' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
             'admins_with_password' => \App\Models\User::whereNotNull('password')
                 ->whereHas('roleAssignments')->count(),
@@ -76,6 +81,9 @@ class SignInSettingsController extends Controller
             'google_ios_client_id' => ['sometimes', 'nullable', 'string', 'regex:/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/'],
             'apple_on' => ['sometimes', 'boolean'],
             'admin_two_step' => ['sometimes', 'boolean'],
+            'forgot_enabled' => ['sometimes', 'boolean'],
+            'verify_contacts' => ['sometimes', 'boolean'],
+            'welcome_email' => ['sometimes', 'boolean'],
             // The iPhone app's bundle ID, e.g. org.abvpconnect.app
             'apple_bundle_id' => ['sometimes', 'nullable', 'string', 'max:155', 'regex:/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/'],
         ], [
@@ -92,6 +100,11 @@ class SignInSettingsController extends Controller
                 throw new ApiException('PASSWORD_FIRST', 'Set your own password under My account before switching off sign-in with a code, or you could lock yourself out.', 422);
             }
             $values['auth.otp_enabled'] = $data['otp_enabled'] ? '1' : '0';
+        }
+        foreach (['forgot_enabled' => 'auth.forgot_enabled', 'verify_contacts' => 'auth.verify_contacts', 'welcome_email' => 'email.welcome'] as $field => $key) {
+            if (array_key_exists($field, $data)) {
+                $values[$key] = $data[$field] ? '1' : '0';
+            }
         }
         if (array_key_exists('verify_signup', $data)) {
             $values['auth.verify_signup'] = $data['verify_signup'] ? '1' : '0';

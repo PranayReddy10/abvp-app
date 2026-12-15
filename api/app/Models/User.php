@@ -21,10 +21,27 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    protected static function booted(): void
+    {
+        // A changed email must be verified again, unless Google or Apple already proved it.
+        static::saving(function (User $u) {
+            if ($u->isDirty(['email', 'google_email', 'apple_email'])) {
+                $email = strtolower(trim((string) $u->email));
+                $proven = $email !== '' && in_array($email, [strtolower((string) $u->google_email), strtolower((string) $u->apple_email)], true);
+                if ($proven) {
+                    $u->email_verified_at ??= now();
+                } elseif ($u->isDirty('email')) {
+                    $u->email_verified_at = null;
+                }
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return [
             'mobile_verified_at' => 'datetime',
+            'email_verified_at' => 'datetime',
             'last_login_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'email_updates' => 'boolean',
