@@ -21,7 +21,7 @@ class ModerationController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['status' => ['nullable', 'in:approved,all,reported,hidden,pending,rejected'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer']]);
+        $request->validate(['status' => ['nullable', 'in:approved,all,reported,hidden,pending,rejected,boosted'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer']]);
         $this->authorizeIn('feed.moderate');
         $status = $request->input('status', 'approved');
         $rej = Post::canReject();
@@ -33,6 +33,7 @@ class ModerationController extends Controller
             ->when($status === 'rejected', fn ($q) => $rej ? $q->whereNotNull('rejected_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
             ->when($status === 'pending', fn ($q) => Post::canHoldForApproval() ? $q->whereNotNull('pending_at')->whereNotNull('hidden_at') : $q->whereRaw('1 = 0'))
             ->when($status === 'reported', fn ($q) => $q->reportsToReview()->orderByDesc('reports_count'))
+            ->when($status === 'boosted', fn ($q) => Post::hasBoost() ? $q->whereNotNull('boosted_at')->orderByRaw('boosted_until > ? desc', [now()])->orderByDesc('boosted_at') : $q->whereRaw('1 = 0'))
             ->when($request->input('q'), fn ($q, $t) => $q->where('body', 'like', "%$t%"))
             ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))
             ->with(['author.profile.orgUnit', 'original.author.profile'])->latest('id')->limit(50)->get();
@@ -95,7 +96,52 @@ class ModerationController extends Controller
             'hidden_reason' => $p->hidden_reason,
             'status' => $p->status(),
             'at' => $p->created_at->toIso8601String(),
+            // Boost: until when, and how many times it was shown at the top of the feed.
+            'boost' => Post::hasBoost() && $p->boosted_at ? [
+                'active' => $p->isBoosted(),
+                'from' => $p->boosted_at->toIso8601String(),
+                'until' => $p->boosted_until?->toIso8601String(),
+                'views' => (int) $p->boost_views,
+            ] : null,
         ]));
+    }
+
+    /** Boost a live post: it shows at the top of everyone's "For you" feed for some days. */
+    public function boost(Request $request, Post $post)
+    {
+        $this->authorizeIn('feed.moderate');
+        $this->nationalOnly($request);
+        $data = $request->validate(['days' => ['required', 'integer', 'min:1', 'max:30']]);
+        if (! Post::hasBoost()) {
+            throw new ApiException('MIGRATE', 'Run the database update (php artisan migrate) to use boosting.', 409);
+        }
+        if ($post->hidden_at !== null) {
+            throw new ApiException('NOT_LIVE', 'Only live posts can be boosted. Approve or restore it first.', 422);
+        }
+        if ($post->audience !== 'members') {
+            throw new ApiException('NOT_PUBLIC', 'Only posts shared with everyone can be boosted.', 422);
+        }
+        $fresh = ! $post->isBoosted();
+        $post->forceFill([
+            'boosted_at' => $fresh ? now() : $post->boosted_at,
+            'boosted_until' => now()->addDays($data['days']),
+            'boosted_by' => $request->user()->id,
+            'boost_views' => $fresh ? 0 : $post->boost_views,
+        ])->save();
+
+        return $this->ok(['until' => $post->boosted_until->toIso8601String()]);
+    }
+
+    /** Stop a boost now. */
+    public function unboost(Request $request, Post $post)
+    {
+        $this->authorizeIn('feed.moderate');
+        $this->nationalOnly($request);
+        if (Post::hasBoost() && $post->isBoosted()) {
+            $post->forceFill(['boosted_until' => now()])->save();
+        }
+
+        return $this->ok(['active' => false]);
     }
 
     public function act(Request $request, Post $post)
@@ -250,6 +296,14 @@ class ModerationController extends Controller
     }
 
     /** National and super admins look after posts from everyone, including people with no district yet. */
+    /** A boost shows to every member in the country, so only national admins can start or stop one. */
+    private function nationalOnly(Request $request): void
+    {
+        if (! $this->national($request)) {
+            throw new ApiException('NATIONAL_ONLY', 'Only national admins can boost posts, as a boost shows to every member.', 403);
+        }
+    }
+
     private function national(Request $request): bool
     {
         return $this->access->grants($request->user(), 'feed.moderate')

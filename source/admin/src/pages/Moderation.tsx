@@ -35,10 +35,12 @@ interface Flagged {
   status?: string
   hidden_reason: string | null
   at: string
+  boost?: { active: boolean; from: string; until: string | null; views: number } | null
 }
 
 const TABS = [
   { key: 'approved', label: 'Approved' },
+  { key: 'boosted', label: '🚀 Boosted' },
   { key: 'pending', label: 'Waiting approval' },
   { key: 'reported', label: 'Reported' },
   { key: 'rejected', label: 'Not approved' },
@@ -137,7 +139,7 @@ export default function Moderation() {
       {flash && <div className="notice" role="status">{flash}</div>}
       {!list.data && !list.error && <section className="card"><Skeleton rows={4} /></section>}
       {list.data?.length === 0 && (
-        <section className="card"><Empty>{status === 'pending' ? 'No posts waiting for approval. 🎉' : status === 'approved' ? 'No live posts yet.' : status === 'rejected' ? 'No posts were turned down.' : status === 'all' ? 'No posts yet.' : status === 'reported' ? 'Nothing waiting for review. 🎉' : 'No hidden posts.'}</Empty></section>
+        <section className="card"><Empty>{status === 'pending' ? 'No posts waiting for approval. 🎉' : status === 'approved' ? 'No live posts yet.' : status === 'rejected' ? 'No posts were turned down.' : status === 'all' ? 'No posts yet.' : status === 'reported' ? 'Nothing waiting for review. 🎉' : status === 'boosted' ? 'No boosted posts yet. Use “Boost post” on any live post shared with everyone.' : 'No hidden posts.'}</Empty></section>
       )}
       <div className="mod-list">
         {list.data?.map((p) => (
@@ -201,6 +203,12 @@ export default function Moderation() {
               </details>
             ) : p.notes.length > 0 && <ul className="mod-notes">{p.notes.map((n, i) => <li key={i}>“{n}”</li>)}</ul>}
             {p.hidden && !p.pending && p.hidden_reason && <p className="muted" style={{ fontSize: 13 }}><Icon name="clock" size={14} /> {p.status === 'rejected' ? 'Reason given to the author: ' : ''}{p.hidden_reason}</p>}
+            {p.boost && (
+              <p className={`boost-note ${p.boost.active ? 'on' : ''}`}>
+                🚀 {p.boost.active ? <>Boosted until <b>{fmtTime(p.boost.until!)}</b></> : <>Boost ended {p.boost.until ? fmtTime(p.boost.until) : ''}</>} · shown at the top of the feed <b>{fmtNum(p.boost.views)}</b> time{p.boost.views === 1 ? '' : 's'}
+              </p>
+            )}
+            {!p.hidden && p.audience === 'members' && <BoostControl post={p} onChanged={list.reload} flash={setFlash} />}
             <footer className="mod-actions">
               {p.pending && (
                 <>
@@ -388,6 +396,41 @@ function PostStats({ post, onChanged, copy }: { post: Flagged; onChanged: () => 
           )}
         </div>
       )}
+    </div>
+  )
+}
+
+
+/**
+ * Boost a live post: it sits at the top of everyone's "For you" feed, marked "Boosted",
+ * for the days chosen. Only national admins can boost (the server checks).
+ */
+function BoostControl({ post, onChanged, flash }: { post: Flagged; onChanged: () => void; flash: (m: string) => void }) {
+  const [days, setDays] = useState(3)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+  const active = !!post.boost?.active
+  async function go(stop: boolean) {
+    setBusy(true); setErr(null)
+    try {
+      if (stop) {
+        await api.del(`/admin/moderation/posts/${post.id}/boost`)
+        flash('Boost stopped. The post is back in its normal place in the feed.')
+      } else {
+        await api.post(`/admin/moderation/posts/${post.id}/boost`, { days })
+        flash(`Boosted for ${days} day${days === 1 ? '' : 's'}. It now shows at the top of everyone’s For you feed, marked “Boosted”.`)
+      }
+      onChanged()
+    } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+  return (
+    <div className="boost-row">
+      <select className="input" value={days} onChange={(e) => setDays(Number(e.target.value))} aria-label={`Boost post ${post.id} for`} disabled={busy}>
+        {[1, 3, 7, 14, 30].map((d) => <option key={d} value={d}>{d} day{d === 1 ? '' : 's'}</option>)}
+      </select>
+      <button className="btn small" disabled={busy} onClick={() => go(false)}>🚀 {active ? 'Extend boost' : 'Boost post'}</button>
+      {active && <button className="btn small" disabled={busy} onClick={() => go(true)}>Stop boost</button>}
+      <ErrorBox error={err} />
     </div>
   )
 }

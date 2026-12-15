@@ -27,6 +27,7 @@ interface Post {
   following_author?: boolean
   people?: TaggedPerson[]
   my_tag?: 'pending' | 'approved' | null
+  boosted?: boolean
 }
 
 /** Tagged people on a post, and my own tag request – kept on the card as I approve or remove. */
@@ -111,6 +112,7 @@ function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto
   const [repostMenu, setRepostMenu] = useState(false)
   return (
     <motion.article className="post clickable" layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .97 }} transition={{ delay: Math.min(i, 6) * .04 }} onClick={onOpen}>
+      {p.boosted && <span className="boosted-tag"><Icon name="fire" size={14} /> Boosted</span>}
       {s !== p && <span className="muted" style={{ fontSize: 13, fontWeight: 700, display: 'flex', gap: 6 }}><Icon name="repeat" size={14} /> {p.is_mine ? 'You' : p.author.name} reposted</span>}
       {p.hidden && <PostStatus p={p} />}
       <div className="who">

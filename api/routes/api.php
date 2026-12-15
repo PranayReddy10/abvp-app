@@ -366,6 +366,8 @@ Route::prefix('v1')->group(function () {
             Route::get('moderation/settings', [Admin\ModerationController::class, 'settings']);
             Route::put('moderation/settings', [Admin\ModerationController::class, 'saveSettings']);
             Route::post('moderation/posts/{post}', [Admin\ModerationController::class, 'act']);
+            Route::post('moderation/posts/{post}/boost', [Admin\ModerationController::class, 'boost']);
+            Route::delete('moderation/posts/{post}/boost', [Admin\ModerationController::class, 'unboost']);
             Route::delete('moderation/posts/{post}', [Admin\ModerationController::class, 'destroy']);
             Route::get('moderation/posts/{post}/comments', [Admin\ModerationController::class, 'comments']);
             Route::get('moderation/posts/{post}/likes', [Admin\ModerationController::class, 'likes']);

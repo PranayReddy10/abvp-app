@@ -233,4 +233,35 @@ class SignInContactsTest extends TestCase
         $this->postJson("/api/v1/admin/moderation/posts/$id", ['action' => 'approve'])->assertOk();
         $this->assertDatabaseHas('app_notifications', ['user_id' => $b->id, 'type' => 'post_tag']);
     }
+
+    public function test_admin_boosts_a_post_to_the_top_of_for_you(): void
+    {
+        $a = $this->memberNamed('+919876577801', 'Boost Author', 'boost.author');
+        $v = $this->memberNamed('+919876577802', 'Boost Viewer', 'boost.viewer');
+        $old = Post::create(['user_id' => $a->id, 'body' => 'Older post to boost', 'audience' => 'members']);
+        Post::create(['user_id' => $a->id, 'body' => 'Newer post', 'audience' => 'members']);
+        $admin = $this->admin();
+
+        Sanctum::actingAs($v);
+        $this->assertNotSame($old->id, $this->getJson('/api/v1/feed')->json('data.0.id'));
+        // Members cannot boost.
+        $this->postJson("/api/v1/admin/moderation/posts/{$old->id}/boost", ['days' => 3])->assertForbidden();
+
+        Sanctum::actingAs($admin);
+        $this->postJson("/api/v1/admin/moderation/posts/{$old->id}/boost", ['days' => 3])->assertOk();
+        $this->getJson('/api/v1/admin/moderation?status=boosted')->assertOk()->assertJsonPath('data.0.id', $old->id)->assertJsonPath('data.0.boost.active', true);
+
+        Sanctum::actingAs($v);
+        $feed = $this->getJson('/api/v1/feed')->assertOk();
+        $feed->assertJsonPath('data.0.id', $old->id)->assertJsonPath('data.0.boosted', true);
+        $this->assertSame(1, collect($feed->json('data'))->where('id', $old->id)->count(), 'shown once, not twice');
+        // Only on the first page of For you.
+        $this->assertNotSame($old->id, $this->getJson('/api/v1/feed?tab=following')->json('data.0.id'));
+        $this->assertSame(1, $old->fresh()->boost_views);
+
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/v1/admin/moderation/posts/{$old->id}/boost")->assertOk();
+        Sanctum::actingAs($v);
+        $this->getJson('/api/v1/feed')->assertJsonPath('data.0.boosted', false);
+    }
 }

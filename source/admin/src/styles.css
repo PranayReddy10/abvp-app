@@ -1169,3 +1169,9 @@ a.chip { text-decoration: none; color: inherit }
 .mod-comment p { margin: 2px 0 0; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
 .mod-likes { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
 .mod-like { display: flex; gap: 8px; align-items: center; min-width: 0; }
+
+/* Community: boost a post */
+.boost-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px; }
+.boost-row .input { width: auto; height: 34px; padding: 0 10px; }
+.boost-note { margin: 6px 0 0; font-size: 13.5px; color: var(--muted); }
+.boost-note.on { color: #8A4B00; background: #FFF4E5; border-radius: 10px; padding: 8px 10px; }

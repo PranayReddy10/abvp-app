@@ -1095,3 +1095,4 @@ body { padding-top: var(--ann-h, 0px) }
 .tag-results button.on svg { color: var(--ok, #2B8A3E); }
 .tag-name { display: grid; flex: 1; min-width: 0; font-size: 14px; }
 .tag-name .muted { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.boosted-tag { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; justify-self: start; width: fit-content; font-size: 12.5px; font-weight: 800; color: #B45309; background: #FFF4E5; border-radius: 999px; padding: 3px 10px; }

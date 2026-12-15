@@ -45,8 +45,20 @@ class FeedController extends Controller
         }
 
         $posts = $q->limit(20)->get();
+        $next = $posts->count() === 20 ? $posts->last()->cursor() : null;
 
-        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $posts->count() === 20 ? $posts->last()->cursor() : null]);
+        // Boosted by an admin: at the top of the first page of "For you" (up to 3), marked "Boosted".
+        if (Post::hasBoost() && ($data['tab'] ?? 'for_you') === 'for_you' && empty($data['tag']) && empty($data['before']) && ! $request->boolean('videos')) {
+            $boosted = Post::visibleTo($viewer)->where('boosted_until', '>', now())
+                ->orderByDesc('boosted_at')->limit(3)->get();
+            if ($boosted->isNotEmpty()) {
+                Post::whereIn('id', $boosted->pluck('id'))->increment('boost_views');
+                $posts = $boosted->concat($posts->reject(fn ($p) => $boosted->contains('id', $p->id)))->values();
+                $posts = new \Illuminate\Database\Eloquent\Collection($posts->all());
+            }
+        }
+
+        return $this->ok($this->present($posts, $viewer), meta: ['next_before' => $next]);
     }
 
     public function memberPosts(Request $request, string $memberId)
@@ -597,6 +609,7 @@ class FeedController extends Controller
                 // Tagged people who approved; and this viewer's own tag (pending | approved).
                 'people' => $people[$p->id] ?? [],
                 'my_tag' => $myTags[$p->id] ?? null,
+                'boosted' => $p->isBoosted(),
                 'hidden' => $p->hidden_at !== null,
                 'pending' => $p->pending_at !== null && $p->hidden_at !== null,
                 // live | pending | rejected | hidden | review – the reason only for the author.

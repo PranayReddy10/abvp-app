@@ -54,7 +54,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'photo_thumbs' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime'];
+        return ['photos' => 'array', 'photo_thumbs' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime', 'boosted_at' => 'datetime', 'boosted_until' => 'datetime'];
     }
 
     public function author(): BelongsTo
@@ -122,6 +122,20 @@ class Post extends Model
     }
 
     private static ?bool $hasPublished = null;
+
+    /** Boosting needs its columns (an update deployed without running the migration skips it). */
+    public static function hasBoost(): bool
+    {
+        return self::$hasBoost ??= \Illuminate\Support\Facades\Schema::hasColumn('posts', 'boosted_until');
+    }
+
+    private static ?bool $hasBoost = null;
+
+    /** Boosted by an admin right now. */
+    public function isBoosted(): bool
+    {
+        return self::hasBoost() && $this->boosted_until !== null && $this->boosted_until->isFuture() && $this->hidden_at === null;
+    }
 
     /** Goes live now: newest in the feed (used when a post is created and when an admin approves it). */
     public function markPublished(): void
