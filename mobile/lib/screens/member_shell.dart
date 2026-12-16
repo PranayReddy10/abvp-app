@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/announcement_banner.dart';
 import '../state/session.dart';
@@ -55,7 +56,7 @@ class _MemberShellState extends State<MemberShell> {
     );
   }
 
-  /// Plays the stream inside the app; a channel's /live page opens YouTube.
+  /// Opens the stream in the YouTube app, or plays it inside this app.
   /// Checks the server first, so a link changed in admin plays straight away.
   Future<void> _openLive() async {
     await widget.session.loadSiteStatus().timeout(
@@ -72,6 +73,17 @@ class _MemberShellState extends State<MemberShell> {
     }
     final id = live['video_id'] as String?;
     final url = live['url'] as String;
+    // The YouTube app plays live smoothly in HD; the in-app player only when
+    // YouTube isn't installed (it starts low quality and buffers more).
+    try {
+      if (await launchUrl(
+        Uri.parse(url),
+        mode: LaunchMode.externalNonBrowserApplication,
+      )) {
+        return;
+      }
+    } catch (_) {}
+    if (!mounted) return;
     if (id == null) {
       openLink(url);
       return;
