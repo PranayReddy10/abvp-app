@@ -415,6 +415,8 @@ Route::prefix('v1')->group(function () {
             Route::put('app-links', [Admin\AppLinksController::class, 'update']);
             Route::get('app-update', [Admin\AppUpdateController::class, 'show']);
             Route::put('app-update', [Admin\AppUpdateController::class, 'update']);
+            Route::get('live', [Admin\LiveController::class, 'show']);
+            Route::put('live', [Admin\LiveController::class, 'update']);
             Route::get('seo', [Admin\SeoController::class, 'show']);
             Route::post('seo/submit', [Admin\SeoController::class, 'submit'])->middleware('throttle:6,60');
             Route::get('access/roles', [Admin\AccessRolesController::class, 'index']);

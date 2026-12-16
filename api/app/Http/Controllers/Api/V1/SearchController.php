@@ -125,6 +125,8 @@ class SearchController extends Controller
             'push' => \App\Services\Push::enabled(),
             // Logo uploaded in admin (null = built-in emblem) and which home-screen icon the app uses.
             'brand' => \App\Http\Controllers\Api\V1\Admin\BrandingController::current(),
+            // YouTube Live from admin: the app's Live button and the website's Live link; null hides them.
+            'live' => \App\Http\Controllers\Api\V1\Admin\LiveController::current(),
             // Store links: Play Store for Android, App Store for iPhone/iPad, both on computers.
             'apps' => \App\Http\Controllers\Api\V1\Admin\AppLinksController::current(),
             // The app switches Firebase Analytics on from these (no rebuild needed).

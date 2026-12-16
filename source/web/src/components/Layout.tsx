@@ -8,7 +8,7 @@ import AppBadges, { AppBanner } from './AppBadges'
 import type { GuideSummary, Me } from '../types'
 import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
-import { pageView, track } from '../analytics'
+import { getLive, onLive, pageView, track, type Live } from '../analytics'
 import { LANGS, setLang, useLang, type Lang } from '../i18n'
 import Logo from './Logo'
 import { profilePath } from '../paths'
@@ -37,6 +37,8 @@ function Nav() {
   const { pathname } = useLocation()
   const [solid, setSolid] = useState(false)
   const [open, setOpen] = useState(false)
+  const [live, setLive] = useState<Live | null>(getLive())
+  useEffect(() => onLive(setLive), [])
   const dark = pathname === '/' || pathname.startsWith('/guide')
   const form = pathname === '/login' || pathname === '/signup'
   useEffect(() => {
@@ -56,6 +58,7 @@ function Nav() {
           <NavLink to="/conference/team">Volunteer</NavLink>
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/community">Community</NavLink>
+          {live && <a href={live.url} target="_blank" rel="noopener noreferrer" className="nav-live" title={live.title ?? 'Watch live on YouTube'}><i aria-hidden="true" />Live</a>}
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
           {me && <NavLink to="/me">Home</NavLink>}
           {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
