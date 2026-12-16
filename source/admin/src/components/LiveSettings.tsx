@@ -3,7 +3,7 @@ import { api } from '../api'
 import { useFetch } from '../useFetch'
 import { ErrorBox, Skeleton } from './ui'
 
-interface Data { enabled: boolean; url: string | null; title: string | null; video_id: string | null }
+interface Data { enabled: boolean; url: string | null; title: string | null; video_id: string | null; youtube_key_set: boolean }
 
 /**
  * YouTube Live. Switched on with a link, the app shows a red Live button in its bottom menu
@@ -11,16 +11,16 @@ interface Data { enabled: boolean; url: string | null; title: string | null; vid
  */
 export default function LiveSettings() {
   const { data, error, reload } = useFetch<Data>('/admin/live')
-  const [f, setF] = useState({ enabled: false, url: '', title: '' })
+  const [f, setF] = useState({ enabled: false, url: '', title: '', key: '' })
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState('')
   const [err, setErr] = useState<unknown>(null)
-  useEffect(() => { if (data) setF({ enabled: data.enabled, url: data.url ?? '', title: data.title ?? '' }) }, [data])
+  useEffect(() => { if (data) setF({ enabled: data.enabled, url: data.url ?? '', title: data.title ?? '', key: '' }) }, [data])
 
-  async function save(enabled = f.enabled) {
+  async function save(enabled = f.enabled, removeKey = false) {
     setBusy(true); setErr(null); setMsg('')
     try {
-      await api.put('/admin/live', { enabled, url: f.url.trim() || null, title: f.title.trim() || null })
+      await api.put('/admin/live', { enabled, url: f.url.trim() || null, title: f.title.trim() || null, youtube_key: f.key.trim() || null, remove_youtube_key: removeKey })
       setMsg(enabled ? 'Live is on. The app and website show it within a minute (the app on its next open).' : 'Live is off. The Live button is hidden.')
       reload()
     } catch (x) { setErr(x) } finally { setBusy(false) }
@@ -54,6 +54,19 @@ export default function LiveSettings() {
               <label htmlFor="live-title">Title <span className="muted">(optional)</span></label>
               <input id="live-title" className="input" maxLength={120} placeholder="e.g. Inauguration – 72nd Rashtriya Adhiveshan" value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} />
             </div>
+          </div>
+          <div className="field">
+            <label htmlFor="live-key">YouTube API key <span className="muted">(optional, for the full viewer count)</span></label>
+            <div className="toolbar" style={{ gap: 8 }}>
+              <input id="live-key" className="input" type="password" autoComplete="off" style={{ flex: 1 }}
+                placeholder={data.youtube_key_set ? 'Saved – type a new key to replace it' : 'AIza…'} value={f.key} onChange={(e) => setF({ ...f, key: e.target.value })} />
+              {data.youtube_key_set && <button type="button" className="btn" disabled={busy} onClick={() => save(f.enabled, true)}>Remove key</button>}
+            </div>
+            <small className="muted">
+              {data.youtube_key_set
+                ? 'The app shows YouTube\'s live count: everyone watching, in the app and on YouTube.'
+                : 'Without a key the app counts people watching inside the app. With one, it shows YouTube\'s full count. Get a free key: console.cloud.google.com → APIs & Services → enable "YouTube Data API v3" → Credentials → Create API key.'}
+            </small>
           </div>
           {data.video_id && <img src={`https://i.ytimg.com/vi/${data.video_id}/mqdefault.jpg`} alt="Stream preview" style={{ width: 240, borderRadius: 10, marginBottom: 12 }} />}
           <div className="toolbar">

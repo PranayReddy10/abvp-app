@@ -90,6 +90,8 @@ Route::prefix('v1')->group(function () {
         Route::get('brand/logo', [Admin\BrandingController::class, 'logo']);
         // Which app versions are still allowed (force update) – read by the app at start.
         Route::get('app/version', [Admin\AppUpdateController::class, 'public']);
+        // Live viewers: the app pings while someone watches.
+        Route::post('live/ping', [Admin\LiveController::class, 'ping']);
         // Link previews for shared posts (WhatsApp, Facebook, X, search engines).
         Route::get('share/posts/{id}', [\App\Http\Controllers\Api\V1\ShareController::class, 'post'])->whereNumber('id');
         Route::get('share/posts/{id}/image', [\App\Http\Controllers\Api\V1\ShareController::class, 'image'])->whereNumber('id')->name('share.postImage');

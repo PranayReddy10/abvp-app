@@ -48,6 +48,30 @@ class LiveTest extends TestCase
         $this->getJson('/api/v1/site')->assertJsonPath('data.live', null);
     }
 
+    public function test_viewer_count_from_app_watchers_or_youtube(): void
+    {
+        Sanctum::actingAs($this->admin());
+        // Nothing live: no count.
+        $this->postJson('/api/v1/live/ping', ['device' => 'phone-aaaa1'])->assertOk()->assertJsonPath('data.viewers', null);
+
+        $this->putJson('/api/v1/admin/live', ['enabled' => true, 'url' => 'https://youtu.be/abcDEF12345'])->assertOk()
+            ->assertJsonPath('data.youtube_key_set', false);
+        // Without a YouTube key: people watching in the app, each device once.
+        $this->postJson('/api/v1/live/ping', ['device' => 'phone-aaaa1'])->assertJsonPath('data.viewers', 1)->assertJsonPath('data.source', 'app');
+        $this->postJson('/api/v1/live/ping', ['device' => 'phone-bbbb2'])->assertJsonPath('data.viewers', 2);
+        $this->postJson('/api/v1/live/ping', ['device' => 'phone-aaaa1'])->assertJsonPath('data.viewers', 2);
+        $this->postJson('/api/v1/live/ping', ['device' => 'bad id!'])->assertStatus(422);
+
+        // With a key: YouTube's own live count; the key is never sent back.
+        \Illuminate\Support\Facades\Http::fake(['www.googleapis.com/*' => \Illuminate\Support\Facades\Http::response(
+            ['items' => [['liveStreamingDetails' => ['concurrentViewers' => '1234']]]]
+        )]);
+        $this->putJson('/api/v1/admin/live', ['enabled' => true, 'url' => 'https://youtu.be/abcDEF12345', 'youtube_key' => 'AIzaTestKey'])
+            ->assertOk()->assertJsonPath('data.youtube_key_set', true)->assertJsonMissingPath('data.youtube_key');
+        $this->postJson('/api/v1/live/ping', ['device' => 'phone-aaaa1'])->assertJsonPath('data.viewers', 1234)->assertJsonPath('data.source', 'youtube');
+        $this->assertNotSame('AIzaTestKey', \DB::table('settings')->where('key', 'live.youtube_key_secret')->value('value'));
+    }
+
     public function test_video_ids_from_every_kind_of_youtube_link(): void
     {
         $this->assertSame('abcDEF12345', LiveController::videoId('https://www.youtube.com/watch?v=abcDEF12345&t=3'));
