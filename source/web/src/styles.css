@@ -1069,8 +1069,10 @@ body { padding-top: var(--ann-h, 0px) }
 .repost-menu button:hover { background: var(--surface-2, #f6f6f8); }
 
 /* Profile: Instagram / Facebook buttons */
-.social-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
-.social-btn { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 14px; color: #fff; text-decoration: none; }
+.social-btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+/* Small chips with the handle, like a profile link – the same as in the app. */
+.social-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px 4px 8px; border-radius: 999px; font-weight: 700; font-size: 12.5px; line-height: 1.3; color: #fff; text-decoration: none; max-width: 200px; }
+.social-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .social-btn.ig { background: linear-gradient(45deg, #F58529, #DD2A7B 50%, #8134AF); }
 .social-btn.fb { background: #1877F2; }
 .social-btn:hover { filter: brightness(1.06); }

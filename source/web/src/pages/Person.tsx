@@ -353,14 +353,14 @@ export function SocialButtons({ s }: { s?: Socials | null }) {
     <div className="social-btns">
       {s.instagram && (
         <a className="social-btn ig" href={s.instagram.url} target="_blank" rel="noopener noreferrer me" aria-label={`Instagram: @${s.instagram.handle}`}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
-          <span>Instagram</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" /><circle cx="12" cy="12" r="4" /><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none" /></svg>
+          <span>@{s.instagram.handle}</span>
         </a>
       )}
       {s.facebook && (
-        <a className="social-btn fb" href={s.facebook.url} target="_blank" rel="noopener noreferrer me" aria-label="Facebook profile">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1 .9-1H17V2.1L14.1 2C10.9 2 10.2 4.4 10.2 6v2.5H8v3.8h2.2V22H14v-9.7h2.9l.4-3.8H14z" /></svg>
-          <span>Facebook</span>
+        <a className="social-btn fb" href={s.facebook.url} target="_blank" rel="noopener noreferrer me" aria-label={`Facebook: ${s.facebook.handle}`}>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M14 8.5V6.8c0-.8.5-1 .9-1H17V2.1L14.1 2C10.9 2 10.2 4.4 10.2 6v2.5H8v3.8h2.2V22H14v-9.7h2.9l.4-3.8H14z" /></svg>
+          <span>{s.facebook.handle}</span>
         </a>
       )}
     </div>
