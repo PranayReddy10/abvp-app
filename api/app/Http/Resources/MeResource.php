@@ -40,6 +40,8 @@ class MeResource extends JsonResource
                 ! ($this->profile?->gender ?: $this->gender) ? 'gender' : null,
                 ! $this->profile?->org_unit_id ? 'area' : null,
             ])),
+            // Profile strength: what is filled, and what to add next (Settings and Me show it).
+            'completion' => $this->completion(),
             'locale' => $this->locale,
             'profile' => $this->profile ? new ProfileResource($this->profile) : null,
             'application' => $application ? [
@@ -68,6 +70,35 @@ class MeResource extends JsonResource
                 || $access->can($this->resource, 'events.manage'),
             'permissions' => collect(config('abvp.permissions'))->keys()
                 ->filter(fn ($p) => $access->can($this->resource, $p))->values(),
+        ];
+    }
+
+    /** Percent complete and the steps left, in the order to ask for them. */
+    private function completion(): array
+    {
+        $p = $this->profile;
+        $verify = \App\Services\SignInSettings::verifyContacts();
+        $steps = [
+            'photo' => ['Add a profile photo', (bool) $p?->photo_path],
+            'username' => ['Choose a username', (bool) $p?->username],
+            'bio' => ['Write a short bio', mb_strlen(trim((string) $p?->bio)) >= 10],
+            'gender' => ['Add your gender', (bool) ($p?->gender ?: $this->gender)],
+            'dob' => ['Add your date of birth', (bool) $p?->date_of_birth],
+            'area' => ['Choose your area', (bool) $p?->org_unit_id],
+            'institution' => ['Add your college or work', (bool) ($p?->institution ?: $this->institution)],
+            'email' => [$this->email && $verify && ! $this->email_verified_at ? 'Verify your email' : 'Add your email',
+                (bool) $this->email && (! $verify || $this->email_verified_at !== null)],
+            'socials' => ['Link Instagram or Facebook', (bool) ($p?->instagram || $p?->facebook)],
+            'skills' => ['Add your skills or languages', ! empty($p?->skills) || ! empty($p?->languages)],
+        ];
+        if ($verify) {
+            $steps['mobile'] = ['Verify your mobile number', $this->mobile_verified_at !== null];
+        }
+        $done = count(array_filter($steps, fn ($s) => $s[1]));
+
+        return [
+            'percent' => (int) round($done * 100 / count($steps)),
+            'todo' => collect($steps)->reject(fn ($s) => $s[1])->map(fn ($s, $k) => ['key' => $k, 'label' => $s[0]])->values(),
         ];
     }
 }

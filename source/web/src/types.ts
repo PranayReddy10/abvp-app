@@ -1,5 +1,7 @@
 export interface Me {
   id: number
+  /** Profile strength: percent filled and what to add next. */
+  completion?: { percent: number; todo: { key: string; label: string }[] }
   name: string | null
   mobile: string
   email: string | null

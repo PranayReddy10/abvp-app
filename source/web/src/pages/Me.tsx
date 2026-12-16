@@ -94,6 +94,8 @@ export default function Me() {
         </motion.div>
       )}
 
+      {me.completion && <Strength c={me.completion} />}
+
       <div className="me-tiles">
         {e && (
           <motion.button className="me-tile delegate" onClick={openDelegate} whileHover={{ y: -4 }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 }}>
@@ -174,5 +176,32 @@ function EmailUpdatesSwitch() {
       </div>
       <button type="button" role="switch" aria-checked={on} aria-label="Email me updates" className={`switch${on ? ' on' : ''}`} disabled={busy || (!me.email && !on)} onClick={toggle}><span /></button>
     </div>
+  )
+}
+
+/** "Profile 70% complete" with a ring and the next things to add; opens Edit profile. */
+function Strength({ c }: { c: NonNullable<import('../types').Me['completion']> }) {
+  const done = c.percent >= 100
+  const r = 24, len = 2 * Math.PI * r
+  const color = done ? 'var(--ok, #1c7f55)' : c.percent >= 60 ? 'var(--saffron, #e3620c)' : '#9a6408'
+  return (
+    <Link to="/me/edit" className="card strength" aria-label={`Profile ${c.percent}% complete. Edit profile`}>
+      <svg width="60" height="60" viewBox="0 0 60 60" aria-hidden="true">
+        <circle cx="30" cy="30" r={r} fill="none" stroke="var(--line, #f1e1d2)" strokeWidth="6" />
+        <motion.circle cx="30" cy="30" r={r} fill="none" stroke={color} strokeWidth="6" strokeLinecap="round"
+          strokeDasharray={len} initial={{ strokeDashoffset: len }} animate={{ strokeDashoffset: len * (1 - c.percent / 100) }}
+          transition={{ duration: .8, ease: 'easeOut' }} transform="rotate(-90 30 30)" />
+        <text x="30" y="35" textAnchor="middle" fontSize="14" fontWeight="800" fill={color}>{done ? '✓' : `${c.percent}%`}</text>
+      </svg>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <b>{done ? 'Profile complete' : `Profile ${c.percent}% complete`}</b>
+        <p className="muted" style={{ margin: '2px 0 0' }}>{done ? 'Everything is filled in. Thank you!' : `Next: ${c.todo[0]?.label}`}</p>
+        {c.todo.length > 1 && <div className="strength-chips">
+          {c.todo.slice(1, 4).map((t) => <span key={t.key}>{t.label}</span>)}
+          {c.todo.length > 4 && <span className="more">+{c.todo.length - 4}</span>}
+        </div>}
+      </div>
+      {!done && <Icon name="arrow" size={20} />}
+    </Link>
   )
 }
