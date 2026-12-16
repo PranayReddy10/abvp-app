@@ -1574,6 +1574,15 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
     }
   }
 
+  /// Leaves full screen first (the player blocks going back while full).
+  Future<void> _close() async {
+    if (_full) {
+      _c.exitFullScreen();
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+    }
+    if (mounted) Navigator.pop(context);
+  }
+
   @override
   void dispose() {
     if (_full) _rotate(false);
@@ -1591,7 +1600,28 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
       body: SafeArea(
         child: Stack(
           children: [
-            Center(child: YoutubePlayer(controller: _c)),
+            Center(
+              child: YoutubePlayer(
+                controller: _c,
+                // Full screen: a ✕ in the corner closes the video straight away.
+                controlsBuilder: (context, full) => full
+                    ? Align(
+                        alignment: Alignment.topLeft,
+                        child: SafeArea(
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: CircleIconButton(
+                              icon: Icons.close,
+                              tooltip: t('Close'),
+                              dark: true,
+                              onTap: _close,
+                            ),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ),
             if (!_full)
               Padding(
                 padding: const EdgeInsets.all(12),
