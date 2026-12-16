@@ -7,11 +7,15 @@ export interface Responsibility {
   vibhag: { id: number; name: string } | null; starts_on: string; ends_on: string | null; is_current: boolean
 }
 
+/** Instagram and Facebook the member added in their profile. */
+export interface Socials { instagram: { handle: string; url: string } | null; facebook: { handle: string; url: string } | null }
+
 export interface Profile {
   member_id: string | null; username?: string | null; full_name: string; gender: string | null; date_of_birth: string | null
   photo_url: string | null; org_unit: { id: number; name: string; label: string } | null
   institution: string | null; course: string | null; study_year: string | null; bio: string | null
   languages: string[]; skills: string[]; links: { label: string; url: string }[]
+  socials?: Socials
   membership_status: string; approved_at: string | null; verified?: boolean; verified_at?: string | null
   vibhags: { id: number; name: string; code: string }[]
   responsibilities: Responsibility[]

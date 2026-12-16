@@ -7,6 +7,7 @@ import { VerifiedBadge } from '../components/icons'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtDate, fmtNum, fmtTime } from '../format'
 import type { Profile } from '../types'
+import SocialLinks from '../components/SocialLinks'
 import { useFetch } from '../useFetch'
 
 interface Detail {
@@ -65,6 +66,7 @@ export default function Person() {
             {d.status === 'suspended' ? <span className="pill bad">Blocked</span> : <span className="pill ok">Active</span>}
             {d.roles.map((r) => <span key={r.label + r.org_unit} className="pill info">{r.label}, {r.org_unit}</span>)}
           </div>
+          {(p?.socials?.instagram || p?.socials?.facebook) && <div style={{ marginTop: 10 }}><SocialLinks s={p?.socials} /></div>}
           {p?.bio && <p style={{ margin: '10px 0 0', maxWidth: '70ch' }}>{p.bio}</p>}
         </div>
         <div className="person-actions">

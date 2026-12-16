@@ -6,13 +6,14 @@ import { VerifiedBadge } from '../components/icons'
 import { qs } from '../api'
 import { Avatar, Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtAgo, fmtDate, fmtNum, fmtTime, latest } from '../format'
-import type { Profile } from '../types'
+import type { Profile, Socials } from '../types'
+import SocialLinks from '../components/SocialLinks'
 import { PLATFORM } from '../platforms'
 import { useFetch } from '../useFetch'
 
 interface Account {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; area: string | null
-  institution: string | null; occupation: string | null; membership: string; member_id: string | null; username?: string | null; profile_id: number | null
+  institution: string | null; occupation: string | null; membership: string; member_id: string | null; username?: string | null; profile_id: number | null; socials?: Socials
   delegate: boolean; signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; status: string
   verified?: boolean; photo_url?: string | null
 }
@@ -58,7 +59,7 @@ function Accounts() {
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
-                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{a.username && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)' }}>@{a.username}</div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
+                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{(a.username || a.socials?.instagram || a.socials?.facebook) && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)', display: 'flex', alignItems: 'center', gap: 8 }}>{a.username && <>@{a.username}</>}<SocialLinks s={a.socials} compact /></div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
                       </div>
                     </td>
                     <td className="mono"><a href={`tel:${a.mobile}`} onClick={(e) => e.stopPropagation()}>{a.mobile}</a></td>
@@ -156,6 +157,7 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
           <div>
             <h2 style={{ fontSize: 18 }} className="name-badge">{data.name ?? 'No name yet'}{p?.verified && <VerifiedBadge size={18} />}</h2>
             <span className="mono muted">{p?.username && <a href={`https://abvpconnect.org/@${p.username}`} target="_blank" rel="noreferrer" style={{ fontWeight: 700, marginRight: 8 }}>@{p.username}</a>}{p?.member_id ?? 'No ID'}</span>
+            <SocialLinks s={p?.socials} />
           </div>
         </div>
         <div className="toolbar"><Link className="btn small primary" to={`/people/${id}`}>Full profile →</Link><button className="btn small" onClick={onClose}>Close</button></div>
