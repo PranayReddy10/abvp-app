@@ -1513,9 +1513,13 @@ class YouTubeScreen extends StatefulWidget {
     required this.id,
     required this.url,
     this.live = false,
+    this.viewers,
   });
   final String id;
   final String url;
+
+  /// Live only: asks the server how many are watching (also counts this phone).
+  final Future<int?> Function()? viewers;
 
   /// Live stream: opens straight in full screen (sideways). A bigger player
   /// lets YouTube send a sharper picture. No "open in YouTube" button.
@@ -1533,6 +1537,9 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
         params: const YoutubePlayerParams(
           showFullscreenButton: true,
           strictRelatedVideos: true,
+          // We don't use the playing position, so the player reports it once a
+          // second instead of 10 times: less work while the video and sound play.
+          videoStateUpdateInterval: 1000,
         ),
       )..setFullScreenListener((on) {
         if (mounted) setState(() => _full = on);
@@ -1546,10 +1553,21 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
         }
       });
   bool _full = false;
+  int? _watching;
+  Timer? _ping;
+
+  Future<void> _count() async {
+    final n = await widget.viewers?.call();
+    if (mounted && n != null) setState(() => _watching = n);
+  }
 
   @override
   void initState() {
     super.initState();
+    if (widget.viewers != null) {
+      _count();
+      _ping = Timer.periodic(const Duration(seconds: 30), (_) => _count());
+    }
     if (widget.live) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) _c.enterFullScreen();
@@ -1585,6 +1603,7 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
 
   @override
   void dispose() {
+    _ping?.cancel();
     if (_full) _rotate(false);
     // Back to the app's normal rotation rules.
     SystemChrome.setPreferredOrientations(const []);
@@ -1605,17 +1624,21 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
                 controller: _c,
                 // Full screen: a ✕ in the corner closes the video straight away.
                 controlsBuilder: (context, full) => full
-                    ? Align(
-                        alignment: Alignment.topLeft,
-                        child: SafeArea(
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: CircleIconButton(
-                              icon: Icons.close,
-                              tooltip: t('Close'),
-                              dark: true,
-                              onTap: _close,
-                            ),
+                    ? SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              CircleIconButton(
+                                icon: Icons.close,
+                                tooltip: t('Close'),
+                                dark: true,
+                                onTap: _close,
+                              ),
+                              const Spacer(),
+                              if (widget.live) _LiveBadge(watching: _watching),
+                            ],
                           ),
                         ),
                       )
@@ -1631,6 +1654,12 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
                   dark: true,
                   onTap: () => Navigator.pop(context),
                 ),
+              ),
+            if (!_full && widget.live)
+              Positioned(
+                right: 12,
+                top: 16,
+                child: _LiveBadge(watching: _watching),
               ),
             if (!_full && !widget.live)
               Positioned(
@@ -1651,6 +1680,66 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
       ),
     ),
   );
+}
+
+/// "● LIVE · 1,234 watching" on the Live player.
+class _LiveBadge extends StatelessWidget {
+  const _LiveBadge({required this.watching});
+  final int? watching;
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: Colors.black54,
+        borderRadius: BorderRadius.circular(99),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+            decoration: BoxDecoration(
+              color: const Color(0xFFE53935),
+              borderRadius: BorderRadius.circular(4),
+            ),
+            child: Text(
+              t('LIVE'),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: .5,
+              ),
+            ),
+          ),
+          if (watching != null) ...[
+            const SizedBox(width: 8),
+            const Icon(Icons.visibility_rounded, color: Colors.white, size: 15),
+            const SizedBox(width: 4),
+            Text(
+              t('{n} watching', {'n': _compact(watching!)}),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ],
+      ),
+    ),
+  );
+
+  /// 1234 → 1.2K, 25600 → 25.6K, 1200000 → 1.2M.
+  static String _compact(int n) {
+    String one(double v) =>
+        v.toStringAsFixed(v < 10 ? 1 : 0).replaceAll('.0', '');
+    if (n >= 1000000) return '${one(n / 1000000)}M';
+    if (n >= 1000) return '${one(n / 1000)}K';
+    return '$n';
+  }
 }
 
 /// Plays an uploaded post video inside the app: tap to pause, drag the bar to seek.

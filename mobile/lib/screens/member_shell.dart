@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -56,6 +57,23 @@ class _MemberShellState extends State<MemberShell> {
     );
   }
 
+  // One id per app run: each phone counts once among the viewers.
+  static final _device = List.generate(
+    16,
+    (_) => '0123456789abcdefghijklmnopqrstuvwxyz'[Random.secure().nextInt(36)],
+  ).join();
+
+  Future<int?> _viewers() async {
+    try {
+      final r = await widget.session.api.post('/live/ping', {
+        'device': 'app-$_device',
+      });
+      return (r as Map?)?['viewers'] as int?;
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Plays the stream inside the app; a channel's /live page opens YouTube.
   /// Checks the server first, so a link changed in admin plays straight away.
   Future<void> _openLive() async {
@@ -80,7 +98,8 @@ class _MemberShellState extends State<MemberShell> {
     _watching = true;
     await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => YouTubeScreen(id: id, url: url, live: true),
+        builder: (_) =>
+            YouTubeScreen(id: id, url: url, live: true, viewers: _viewers),
       ),
     );
     _watching = false;
