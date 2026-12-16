@@ -454,6 +454,9 @@ class Session extends ChangeNotifier {
     await api.clearToken();
     me = null;
     editingApplication = false;
+    // Settings and other screens are pushed on top of the home screen: close them all, so the
+    // sign-in screen shows instead of the page the person tapped Sign out on.
+    navigatorKey.currentState?.popUntil((r) => r.isFirst);
     notifyListeners();
   }
 }
