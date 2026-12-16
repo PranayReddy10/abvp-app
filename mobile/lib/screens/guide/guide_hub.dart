@@ -11,6 +11,7 @@ import '../../widgets/kit.dart';
 import '../../widgets/motion.dart';
 import 'guide_sections.dart';
 import '../conference/delegate_form.dart' show DelegateFormScreen;
+import 'return_travel.dart' show ReturnTravelScreen;
 import 'support_screen.dart';
 import '../../analytics.dart';
 import 'guide_widgets.dart';
@@ -75,6 +76,28 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
   Json? _delegate;
   bool get _registered => _delegate?['registration'] != null;
 
+  /// Which forms admin switched on. With the delegate form off, the whole guide is open.
+  bool get _delegateFormOn => (_hub?['forms'] as Json?)?['delegate'] == true;
+  bool get _returnFormOn => (_hub?['forms'] as Json?)?['return'] == true;
+
+  Future<void> _openReturnForm() async {
+    if (widget.session.me == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(t('Sign in to fill the return travel form.'))),
+      );
+      return;
+    }
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ReturnTravelScreen(
+          session: widget.session,
+          eventId: widget.eventId,
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -87,7 +110,8 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
         '/events/${widget.eventId}/guide',
       ) as Json;
       Json? d;
-      if (widget.session.me != null) {
+      final formOn = (h['forms'] as Json?)?['delegate'] == true;
+      if (widget.session.me != null && formOn) {
         try {
           d = await widget.session.api.get(
             '/events/${widget.eventId}/delegate',
@@ -140,7 +164,9 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
   /// Accommodation and Transport are for delegates: a signed-in member who has not filled the
   /// delegate form fills it here first. Every other section is open to everyone.
   Future<bool> _formFirst() async {
-    if (widget.session.me == null || _registered) return true;
+    if (!_delegateFormOn || widget.session.me == null || _registered) {
+      return true;
+    }
     final d = _delegate;
     if (d == null || d['open'] != true) {
       await showDialog<void>(
@@ -573,6 +599,36 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   ),
                 ),
               ),
+              if (_returnFormOn)
+                Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    child: Material(
+                      color: const Color(0xFFE8F2FF),
+                      borderRadius: BorderRadius.circular(18),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        leading: const CircleAvatar(
+                          backgroundColor: Color(0xFF1F7AE0),
+                          foregroundColor: Colors.white,
+                          child: Icon(Icons.directions_bus_rounded),
+                        ),
+                        title: Text(
+                          t('Fill the return travel form'),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          t('When you leave, how, and if you need a drop'),
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: _openReturnForm,
+                      ),
+                    ),
+                  ),
+                ),
               if (widget.session.me != null && _registered)
                 Transform.translate(
                   offset: const Offset(0, -28),
@@ -1077,8 +1133,12 @@ Future<void> maybeOpenGuide(BuildContext context, Session session) async {
     if (next == null || !context.mounted) return;
     // The guide is for delegates: it opens only after the delegate form is filled.
     final id = (next['event'] as Json)['id'];
-    final mine = await session.api.get('/events/$id/delegate') as Json?;
-    if (mine?['registration'] == null || !context.mounted) return;
+    // With the delegate form on, the guide opens first only for people who filled it.
+    if ((next['forms'] as Map?)?['delegate'] == true) {
+      final mine = await session.api.get('/events/$id/delegate') as Json?;
+      if (mine?['registration'] == null) return;
+    }
+    if (!context.mounted) return;
     await Navigator.push(
       context,
       PageRouteBuilder(
