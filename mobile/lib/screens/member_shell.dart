@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../widgets/announcement_banner.dart';
@@ -29,8 +31,15 @@ class _MemberShellState extends State<MemberShell> {
     onResume: () => widget.session.loadSiteStatus(),
   );
 
+  // Live link, banner and logo can change while the app stays open.
+  late final Timer _poll = Timer.periodic(
+    const Duration(minutes: 1),
+    (_) => widget.session.loadSiteStatus(),
+  );
+
   @override
   void dispose() {
+    _poll.cancel();
     _life.dispose();
     _banner.dispose();
     super.dispose();
@@ -40,13 +49,27 @@ class _MemberShellState extends State<MemberShell> {
   void initState() {
     super.initState();
     _life;
+    _poll;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => maybeOpenGuide(context, widget.session),
     );
   }
 
   /// Plays the stream inside the app; a channel's /live page opens YouTube.
-  void _openLive(Map<String, dynamic> live) {
+  /// Checks the server first, so a link changed in admin plays straight away.
+  Future<void> _openLive() async {
+    await widget.session.loadSiteStatus().timeout(
+      const Duration(seconds: 4),
+      onTimeout: () {},
+    );
+    if (!mounted) return;
+    final live = widget.session.live;
+    if (live == null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(t('The live stream has ended.'))));
+      return;
+    }
     final id = live['video_id'] as String?;
     final url = live['url'] as String;
     if (id == null) {
@@ -126,7 +149,7 @@ class _MemberShellState extends State<MemberShell> {
                 );
               } else if (live != null) {
                 Analytics.screen('Live');
-                _openLive(live);
+                _openLive();
               }
             },
             items: [for (final m in menu) (m.$2, m.$3)],
