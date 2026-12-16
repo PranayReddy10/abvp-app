@@ -7,6 +7,7 @@ import '../../l10n.dart';
 import '../../theme.dart';
 import '../../widgets/common.dart';
 import '../../widgets/format.dart';
+import '../../util/open_link.dart';
 import '../../widgets/motion.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -100,8 +101,7 @@ Future<void> whatsapp(String phone) {
   );
 }
 
-Future<void> openUrl(String url) =>
-    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+Future<void> openUrl(String url) => openLink(url);
 
 /// Slowly drifting translucent circles over a gradient: the guide's living header.
 class FloatingOrbs extends StatefulWidget {
@@ -671,22 +671,29 @@ class MyPickupCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final k = kindOf('arrival');
-    final v = pickup['vehicle'] is Map ? (pickup['vehicle'] as Map).cast<String, dynamic>() : null;
-    final vol = pickup['volunteer'] is Map ? (pickup['volunteer'] as Map).cast<String, dynamic>() : null;
+    final v = pickup['vehicle'] is Map
+        ? (pickup['vehicle'] as Map).cast<String, dynamic>()
+        : null;
+    final vol = pickup['volunteer'] is Map
+        ? (pickup['volunteer'] as Map).cast<String, dynamic>()
+        : null;
     final phone = (v?['incharge_phone'] ?? vol?['phone']) as String?;
     const muted = TextStyle(color: AppColors.muted, fontSize: 13);
     final lines = <String>[
       if (v != null) ...[
         [
           if (v['pickup_point'] != null) '${t('Wait at')} ${v['pickup_point']}',
-          if (v['departs_at'] != null) '${t('leaves')} ${dayTime(v['departs_at'] as String)}',
+          if (v['departs_at'] != null)
+            '${t('leaves')} ${dayTime(v['departs_at'] as String)}',
         ].join(' · '),
         if (v['incharge_name'] != null)
           '${t('In charge')}: ${v['incharge_name']}${v['incharge_phone'] != null ? ' · ${v['incharge_phone']}' : ''}',
       ] else
         [
-          if (pickup['arrival_point'] != null) '${t('From')} ${pickup['arrival_point']}',
-          if (pickup['arriving_at'] != null) dayTime(pickup['arriving_at'] as String),
+          if (pickup['arrival_point'] != null)
+            '${t('From')} ${pickup['arrival_point']}',
+          if (pickup['arriving_at'] != null)
+            dayTime(pickup['arriving_at'] as String),
         ].join(' · '),
       if (vol != null) '${t('Volunteer')}: ${vol['name']}',
       if (pickup['note'] != null) pickup['note'] as String,
@@ -730,12 +737,17 @@ class MyPickupCard extends StatelessWidget {
                       v == null
                           ? t('A vehicle will pick you up')
                           : '${v['name']}${v['number'] != null ? ' · ${v['number']}' : ''}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 16,
+                      ),
                     ),
                     for (final l in lines) Text(l, style: muted),
                     if (v == null)
                       Text(
-                        t('The vehicle and where to wait will show here once it is given.'),
+                        t(
+                          'The vehicle and where to wait will show here once it is given.',
+                        ),
                         style: muted,
                       ),
                   ],

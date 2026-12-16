@@ -4,12 +4,12 @@ import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'l10n.dart';
 import 'state/session.dart';
+import 'util/open_link.dart';
 import 'theme.dart';
 
 /// Ads between Community posts and reels, set up in admin → Ads.
@@ -93,7 +93,7 @@ class Ads {
     session.api.post('/ads/${ad['id']}/click').catchError((_) => null);
     final link = ad['link_url'] as String?;
     if (link == null || link.isEmpty) return;
-    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+    await openLink(link);
   }
 }
 

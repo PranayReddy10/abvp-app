@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../l10n.dart';
 import '../links.dart';
+import '../util/open_link.dart';
 import '../state/session.dart';
 
 /// The admin's pinned message at the top of the app, e.g. "Bus 4 leaves at 6 pm from Gate 2"
@@ -41,7 +41,7 @@ class _AnnouncementBannerState extends State<AnnouncementBanner> {
     if (uri == null) return;
     // Our own pages open in the app when it has them; everything else in the browser.
     if (!AbvpLinks.open(widget.session, uri)) {
-      await launchUrl(uri, mode: LaunchMode.externalApplication);
+      await openLink(uri.toString());
     }
   }
 

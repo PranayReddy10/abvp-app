@@ -6,7 +6,6 @@ import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../api/api_client.dart';
 import '../../l10n.dart';
@@ -19,6 +18,7 @@ import '../../widgets/motion.dart';
 import '../../analytics.dart';
 import '../../util/watermark.dart';
 import 'guide_widgets.dart';
+import '../../util/open_link.dart';
 import 'campus_map_screen.dart';
 
 /// One guide section (stay, transport, food…): a coloured header, then the places in it.
@@ -2751,10 +2751,7 @@ class _VideoTile extends StatelessWidget {
     final url = video['url'] as String?;
     final title = video['title'] as String?;
     return GestureDetector(
-      onTap: url == null
-          ? null
-          : () =>
-                launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+      onTap: url == null ? null : () => openLink(url),
       child: SizedBox(
         width: 200,
         child: Column(

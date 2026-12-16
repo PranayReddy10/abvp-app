@@ -31,6 +31,7 @@ import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
 import 'edit_profile_screen.dart';
 import 'profile_screen.dart' show SettingsScreen;
+import '../util/open_link.dart';
 import 'qr_screen.dart';
 
 typedef Post = Map<String, dynamic>;
@@ -1404,8 +1405,7 @@ class PostVideo extends StatelessWidget {
     if (kind == 'link') {
       return InkWell(
         borderRadius: BorderRadius.circular(14),
-        onTap: () =>
-            launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication),
+        onTap: () => openLink(url),
         child: Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
@@ -4439,7 +4439,8 @@ class _GridTile extends StatelessWidget {
   }
 }
 
-/// Instagram and Facebook buttons under a member's bio, like a profile page.
+/// Instagram and Facebook under a member's bio: small chips with the handle, like a profile link.
+/// Tapping opens the Instagram or Facebook app when installed.
 class SocialButtons extends StatelessWidget {
   const SocialButtons({super.key, this.socials});
   final Map? socials;
@@ -4449,37 +4450,34 @@ class SocialButtons extends StatelessWidget {
     final ig = socials?['instagram'] as Map?;
     final fb = socials?['facebook'] as Map?;
     if (ig == null && fb == null) return const SizedBox.shrink();
-    Widget button({
+    Widget chip({
       required String label,
       required String url,
-      required Widget icon,
+      required IconData icon,
       required Gradient gradient,
+      required String tooltip,
     }) {
-      return Expanded(
+      return Tooltip(
+        message: tooltip,
         child: DecoratedBox(
           decoration: BoxDecoration(
             gradient: gradient,
-            borderRadius: BorderRadius.circular(10),
+            borderRadius: BorderRadius.circular(99),
           ),
           child: Material(
             color: Colors.transparent,
             child: InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => launchUrl(
-                Uri.parse(url),
-                mode: LaunchMode.externalApplication,
-              ),
+              borderRadius: BorderRadius.circular(99),
+              onTap: () => openLink(url),
               child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  vertical: 9,
-                  horizontal: 10,
-                ),
+                padding: const EdgeInsets.fromLTRB(8, 4, 10, 4),
                 child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    icon,
-                    const SizedBox(width: 6),
-                    Flexible(
+                    Icon(icon, color: Colors.white, size: 14),
+                    const SizedBox(width: 4),
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 150),
                       child: Text(
                         label,
                         maxLines: 1,
@@ -4487,7 +4485,7 @@ class SocialButtons extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 13.5,
+                          fontSize: 12,
                         ),
                       ),
                     ),
@@ -4501,18 +4499,17 @@ class SocialButtons extends StatelessWidget {
     }
 
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
-      child: Row(
+      padding: const EdgeInsets.only(top: 8),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
         children: [
           if (ig != null)
-            button(
-              label: t('Instagram'),
+            chip(
+              label: '@${ig['handle'] ?? t('Instagram')}',
               url: ig['url'] as String,
-              icon: const Icon(
-                Icons.camera_alt_outlined,
-                color: Colors.white,
-                size: 18,
-              ),
+              icon: Icons.camera_alt_outlined,
+              tooltip: t('Instagram'),
               gradient: const LinearGradient(
                 colors: [
                   Color(0xFFF58529),
@@ -4521,12 +4518,12 @@ class SocialButtons extends StatelessWidget {
                 ],
               ),
             ),
-          if (ig != null && fb != null) const SizedBox(width: 8),
           if (fb != null)
-            button(
-              label: t('Facebook'),
+            chip(
+              label: (fb['handle'] as String?) ?? t('Facebook'),
               url: fb['url'] as String,
-              icon: const Icon(Icons.facebook, color: Colors.white, size: 18),
+              icon: Icons.facebook,
+              tooltip: t('Facebook'),
               gradient: const LinearGradient(
                 colors: [Color(0xFF1877F2), Color(0xFF1877F2)],
               ),
