@@ -346,6 +346,45 @@ class LogisticsController extends Controller
         ]));
     }
 
+    /** The return travel list: who leaves when, from where, and who needs a drop. */
+    public function departures(Request $request, Event $event)
+    {
+        $this->guard($request, $event);
+        $request->validate(['filter' => ['nullable', 'in:need_drop,dropped,not_filled']]);
+        $f = $request->input('filter');
+
+        $rows = EventTravel::where('event_id', $event->id)->with('user.profile.orgUnit')
+            ->when($f !== 'not_filled', fn ($q) => $q->whereNotNull('return_submitted_at'))
+            ->when($f === 'not_filled', fn ($q) => $q->whereNull('return_submitted_at'))
+            ->when($f === 'need_drop', fn ($q) => $q->where('needs_drop', true)->where('drop_status', '!=', 'dropped'))
+            ->when($f === 'dropped', fn ($q) => $q->where('drop_status', 'dropped'))
+            ->orderByRaw('coalesce(return_at, departing_at) is null')->orderByRaw('coalesce(return_at, departing_at)')->limit(1000)->get();
+
+        return $this->ok($rows->map(fn (EventTravel $t) => [
+            'id' => $t->id,
+            'name' => $t->user->profile?->full_name ?: $t->user->name,
+            'mobile' => $t->user->mobile,
+            'from' => $t->user->profile?->orgUnit?->name,
+            'return_at' => ($t->return_at ?? $t->departing_at)?->toIso8601String(),
+            'mode' => $t->return_mode ?? $t->mode,
+            'reference' => $t->return_reference,
+            'point' => $t->return_point,
+            'needs_drop' => (bool) $t->needs_drop,
+            'drop_status' => $t->drop_status,
+            'filled' => $t->return_submitted_at !== null,
+            'notes' => $t->return_notes,
+        ]));
+    }
+
+    public function dropped(Request $request, Event $event, EventTravel $travel)
+    {
+        $this->guard($request, $event);
+        abort_unless($travel->event_id === $event->id, 404);
+        $travel->forceFill(['drop_status' => 'dropped', 'dropped_at' => now()])->save();
+
+        return $this->ok(['dropped' => true]);
+    }
+
     public function assignVehicle(Request $request, Event $event)
     {
         $data = $request->validate(['vehicle_id' => ['required', 'integer'], 'travel_ids' => ['required', 'array', 'min:1', 'max:200'], 'travel_ids.*' => ['integer']]);

@@ -53,25 +53,29 @@ export function GuideHub() {
   const { id } = useParams()
   const { me, loading } = useAuth()
   const { data: hub, error } = useFetch<Hub>(`/events/${id}/guide`)
-  const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
+  // Admin decides which forms are on. With the delegate form off, the whole guide is open to everyone –
+  // no sign-in. With it on, Accommodation and Transport ask for sign-in and the form first.
+  const formOn = !!hub?.forms?.delegate
+  const returnOn = !!hub?.forms?.return
+  const dele = useFetch<Delegate>(me && formOn ? `/events/${id}/delegate` : null)
   const navigate = useNavigate()
   const [closed, setClosed] = useState(false)
-  // Everyone sees the guide. Accommodation and Transport are for delegates: those ask for the form first.
-  if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}`} replace />
   if (error) return <div className="page wrap"><ErrorBox error={error} /></div>
   if (dele.error) return <div className="page wrap"><ErrorBox error={dele.error} /></div>
-  if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
-  const registered = !!dele.data.registration
+  if (!hub || loading || (me && formOn && !dele.data)) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
+  const registered = !!dele.data?.registration
   const e = hub.event
   function open(kind: string) {
     if (kind === 'support') return navigate(`/support/${id}`)
-    if (!registered && FORM_KINDS.includes(kind)) {
-      if (dele.data?.open) navigate(`/conference/${id}/register?next=${kind}`)
+    if (formOn && !registered && FORM_KINDS.includes(kind)) {
+      if (!me) navigate(`/login?next=${encodeURIComponent(`/conference/${id}/register?next=${kind}`)}`)
+      else if (dele.data?.open) navigate(`/conference/${id}/register?next=${kind}`)
       else setClosed(true)
       return
     }
     navigate(`/guide/${id}/${kind}`)
   }
+  const returnLink = me ? `/guide/${id}/return` : `/login?next=${encodeURIComponent(`/guide/${id}/return`)}`
   const room = hub.my_room ?? null
   const stay = room?.item ?? hub.my_stays[0]
   const lead = stay?.contacts.find((c) => c.is_lead)
@@ -90,7 +94,7 @@ export function GuideHub() {
             <p style={{ display: 'flex', gap: 8, opacity: .9 }}><Icon name="pin" /> {e.venue}</p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               {registered && <span className="chip" style={{ background: 'rgba(255,255,255,.18)', color: '#fff' }}><Icon name="check" size={15} />&nbsp;Registered as delegate</span>}
-              {registered && dele.data.open && <Link to={`/conference/${e.id}/register?edit=1`} className="btn sm" style={{ background: '#fff', color: 'var(--deep)' }}><Icon name="edit" size={16} /> Edit my delegate form</Link>}
+              {registered && dele.data?.open && <Link to={`/conference/${e.id}/register?edit=1`} className="btn sm" style={{ background: '#fff', color: 'var(--deep)' }}><Icon name="edit" size={16} /> Edit my delegate form</Link>}
             </div>
           </motion.div>
         </div>
@@ -116,6 +120,19 @@ export function GuideHub() {
             {lead?.phone ? <a className="call" href={telHref(lead.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${lead.name}`}><Icon name="phone" size={18} /></a> : <Icon name="arrow" />}
           </div>
         </Reveal>
+        {returnOn && (
+          <Reveal>
+            <Link to={returnLink} className="card return-cta">
+              <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: grad('arrival') }}><Icon name="arrow" size={26} /></span>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <small style={{ color: KIND.arrival?.b, fontWeight: 800, letterSpacing: '.06em' }}>GOING BACK · <span className="hi">वापसी यात्रा</span></small>
+                <div style={{ fontWeight: 800, fontSize: 19 }}>Fill the return travel form</div>
+                <div className="muted">When you leave, how, and if you need a drop to the station, bus stand or airport{me ? '' : ' – sign in first'}</div>
+              </div>
+              <Icon name="arrow" />
+            </Link>
+          </Reveal>
+        )}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (
@@ -273,12 +290,13 @@ export function GuideSection() {
   useSeo({ title: 'Conference guide', noindex: true })
   const { id, kind = 'stay' } = useParams()
   const { me, loading } = useAuth()
-  // Accommodation and Transport are for delegates (the form first); every other section is open to all.
-  const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
-  const allowed = !!dele.data && (!!dele.data.registration || !FORM_KINDS.includes(kind))
+  // With the delegate form on, Accommodation and Transport need sign-in and the form; everything else,
+  // and everything when the form is off, is open to all.
+  const campus = useFetch<Hub>(`/events/${id}/guide`)
+  const needForm = !!campus.data?.forms?.delegate && FORM_KINDS.includes(kind)
+  const dele = useFetch<Delegate>(me && needForm ? `/events/${id}/delegate` : null)
+  const allowed = !!campus.data && (!needForm || !!dele.data?.registration)
   const { data, error, meta } = useFetch<GuideItem[]>(allowed ? `/events/${id}/guide/${kind}` : null)
-  // The Campus section starts with the campus map.
-  const campus = useFetch<Hub>(allowed && (kind === 'facility' || kind === 'stay') ? `/events/${id}/guide` : null)
   const myPickup = kind === 'arrival' ? (meta.my_pickup as MyPickup | null | undefined) ?? null : null
   const myRoom = kind === 'stay' ? campus.data?.my_room ?? null : null
   const roomLead = myRoom?.item?.contacts.find((c) => c.is_lead)
@@ -298,10 +316,12 @@ export function GuideSection() {
     return [...m.entries()].sort((a, b) => (a[0] === me?.prant ? -1 : b[0] === me?.prant ? 1 : a[0].localeCompare(b[0])))
   }, [items, me])
 
-  if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}/${kind}`} replace />
+  if (campus.error) return <div className="page wrap"><ErrorBox error={campus.error} /></div>
   if (dele.error) return <div className="page wrap"><ErrorBox error={dele.error} /></div>
-  if (!dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
-  if (!allowed) return <Navigate to={dele.data.open ? `/conference/${id}/register?next=${kind}` : `/guide/${id}`} replace />
+  if (!campus.data || loading) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
+  if (needForm && !me) return <Navigate to={`/login?next=${encodeURIComponent(`/guide/${id}/${kind}`)}`} replace />
+  if (needForm && !dele.data) return <div className="page wrap"><Skeleton h={180} n={3} /></div>
+  if (!allowed) return <Navigate to={dele.data?.open ? `/conference/${id}/register?next=${kind}` : `/guide/${id}`} replace />
 
   let body
   if (error) body = <ErrorBox error={error} />

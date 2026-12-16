@@ -53,7 +53,8 @@ export interface GuideEvent {
   delegate_registration_open: boolean
 }
 
-export interface GuideSummary { event: GuideEvent; open_first: boolean; live: boolean }
+/** forms: which forms admin switched on. Both off → the whole guide is open without sign-in. */
+export interface GuideSummary { event: GuideEvent; open_first: boolean; live: boolean; forms?: { delegate: boolean; return: boolean } }
 
 export interface Contact { id: number; name: string; role: string | null; is_lead: boolean; phone: string | null; verified: boolean }
 

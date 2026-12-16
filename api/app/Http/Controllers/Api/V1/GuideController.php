@@ -192,6 +192,13 @@ class GuideController extends Controller
                 'contact_name' => $e->contact_name,
                 'description' => $e->description,
                 'delegate_registration_open' => $e->delegate_registration_open,
+                'return_form_open' => (bool) $e->return_form_open,
+            ],
+            // Which forms are switched on in admin. With both off the whole guide is open to everyone,
+            // signed in or not; with one on, Accommodation and Transport ask for that form first.
+            'forms' => [
+                'delegate' => $e->delegate_registration_open && $e->ends_at->isFuture(),
+                'return' => (bool) $e->return_form_open && $e->ends_at->isFuture(),
             ],
             // The app opens the guide first from two days before the event until it ends.
             'open_first' => $now->gte($e->starts_at->copy()->subDays(2)) && $now->lt($e->ends_at),

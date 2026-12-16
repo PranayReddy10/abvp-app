@@ -53,8 +53,6 @@ function Nav() {
         <Brand />
         <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Main">
           {conf && <NavLink to={`/guide/${conf.event.id}`}>Guide</NavLink>}
-          {/* Everyone opens the guide; the form is asked for only at Accommodation and Transport. */}
-          {conf && <Link to={`/guide/${conf.event.id}`}>Delegate</Link>}
           <NavLink to="/conference/team">Volunteer</NavLink>
           <NavLink to="/events">Events</NavLink>
           <NavLink to="/community">Community</NavLink>
@@ -102,7 +100,8 @@ function Footer() {
         <div style={{ display: 'grid', gap: 8, fontSize: 15 }}>
           <b style={{ color: '#fff' }}>Conference</b>
           {conf && <Link to={`/guide/${conf.event.id}`}>Guide</Link>}
-          {conf && <Link to={`/conference/${conf.event.id}/register`}>Delegate form</Link>}
+          {conf?.forms?.delegate && <Link to={`/conference/${conf.event.id}/register`}>Delegate form</Link>}
+          {conf?.forms?.return && <Link to={`/guide/${conf.event.id}/return`}>Return travel form</Link>}
           <Link to="/conference/team">Volunteer</Link>
           {conf && <Link to={`/support/${conf.event.id}`}>Help and emergency</Link>}
           {conf?.event.helpline && <a href={`tel:${conf.event.helpline}`}>Helpline {conf.event.helpline}</a>}

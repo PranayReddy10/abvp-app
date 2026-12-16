@@ -49,7 +49,12 @@ interface Arrival {
   arrival_point: string | null; needs_pickup: boolean; needs_stay: boolean; vehicle: string | null; pickup_status: string; room: string | null; notes: string | null
 }
 
-const SECTIONS = ['Stay', 'Food', 'Transport and arrivals', 'Shared locations'] as const
+const SECTIONS = ['Stay', 'Food', 'Transport and arrivals', 'Return travel', 'Shared locations'] as const
+
+interface Departure {
+  id: number; name: string; mobile: string; from: string | null; return_at: string | null; mode: string; reference: string | null
+  point: string | null; needs_drop: boolean; drop_status: string; filled: boolean; notes: string | null
+}
 const GENDER: Record<string, string> = { any: 'Everyone', female: 'Women only', male: 'Men only' }
 const MODE: Record<string, string> = { train: 'Train', bus: 'Bus', flight: 'Flight', own: 'Own vehicle', other: 'Other' }
 
@@ -85,6 +90,7 @@ export default function LogisticsTab({ id, title, startsAt }: { id: number; titl
       {section === 'Stay' && <StaySection id={id} o={o} act={act} />}
       {section === 'Food' && <FoodSection id={id} o={o} act={act} startsAt={startsAt} />}
       {section === 'Transport and arrivals' && <TransportSection id={id} title={title} o={o} act={act} />}
+      {section === 'Return travel' && <ReturnSection id={id} title={title} act={act} />}
       {section === 'Shared locations' && (
         <section className="card">
           <h3>People sharing their location with coordinators</h3>
@@ -238,6 +244,38 @@ function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: A
         <div><button className="btn primary">Add meal</button></div>
       </form>
     </div>
+  )
+}
+
+/** Who goes back when, from where, and who needs a drop. Filled by delegates once admin opens the return travel form. */
+function ReturnSection({ id, title, act }: { id: number; title: string; act: Act }) {
+  const [filter, setFilter] = useState('need_drop')
+  const { data: rows, reload } = useFetch<Departure[]>(`/admin/events/${id}/departures${qs({ filter })}`)
+  const run = (fn: () => Promise<string | void>) => act(async () => { const m = await fn(); reload(); return m })
+  return (
+    <section className="card">
+      <div className="page-head"><h3>Return travel</h3>
+        <button className="btn small" disabled={!rows?.length} onClick={() => rows && downloadCsv(`${title.toLowerCase().replace(/\s+/g, '-')}-return-travel.csv`, rows.map(({ id: _i, ...r }) => r))}>Download CSV</button></div>
+      <p className="muted">Switch the return travel form on in Guide → Settings. People fill when they leave, how, from where and whether they need a drop.</p>
+      <div className="chips">
+        {[['need_drop', 'Need drop'], ['dropped', 'Dropped'], ['', 'Everyone who filled'], ['not_filled', 'Not filled yet']].map(([k, l]) => (
+          <button key={k} className={`chip ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{l}</button>
+        ))}
+      </div>
+      <div className="table-wrap"><table>
+        <thead><tr><th>Person</th><th>Leaving</th><th>How</th><th>Drop</th></tr></thead>
+        <tbody>{rows?.map((r) => (
+          <tr key={r.id}>
+            <td><b>{r.name}</b><div className="muted" style={{ fontSize: 12 }}>{r.from} · <span className="mono">{r.mobile}</span></div></td>
+            <td style={{ whiteSpace: 'nowrap' }}>{r.return_at ? fmtTime(r.return_at) : '–'}<div className="muted" style={{ fontSize: 12 }}>{r.point ?? ''}</div></td>
+            <td>{MODE[r.mode] ?? r.mode}{r.reference ? <div className="muted" style={{ fontSize: 12 }}>{r.reference}</div> : null}{r.notes ? <div className="muted" style={{ fontSize: 12 }}>{r.notes}</div> : null}</td>
+            <td>{!r.filled ? <span className="pill warn">Not filled</span> : !r.needs_drop ? <span className="muted">{r.mode === 'own' ? 'Own vehicle' : 'Not needed'}</span>
+              : r.drop_status === 'dropped' ? <span className="pill ok">Dropped</span>
+              : <button className="btn small" onClick={() => run(async () => { await api.post(`/admin/events/${id}/departures/${r.id}/dropped`); return `${r.name} marked as dropped.` })}>Mark dropped</button>}</td>
+          </tr>
+        ))}</tbody>
+      </table>{rows?.length === 0 && <Empty>No one here.</Empty>}</div>
+    </section>
   )
 }
 

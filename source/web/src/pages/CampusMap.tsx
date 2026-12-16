@@ -2,10 +2,9 @@ import { AnimatePresence } from 'framer-motion'
 import { Fragment, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent, type WheelEvent } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
-import { useAuth } from '../auth'
 import { ErrorBox, Icon, KIND, Skeleton } from '../components/ui'
 import { useSeo } from '../seo'
-import type { Delegate, GuideItem, Hub } from '../types'
+import type { GuideItem, Hub } from '../types'
 import { useFetch } from '../useFetch'
 import { ItemSheet } from './Guide'
 
@@ -16,8 +15,6 @@ const MAX = 5
 export default function CampusMapPage() {
   useSeo({ title: 'Campus map', noindex: true })
   const { id } = useParams()
-  const { me, loading } = useAuth()
-  const dele = useFetch<Delegate>(me ? `/events/${id}/delegate` : null)
   const { data: hub, error } = useFetch<Hub>(`/events/${id}/guide`)
   const [only, setOnly] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -121,9 +118,9 @@ export default function CampusMapPage() {
     return () => window.removeEventListener('resize', onResize)
   })
 
-  if (!loading && !me) return <Navigate to={`/login?next=/guide/${id}/map`} replace />
-  if (error || dele.error) return <div className="page wrap"><ErrorBox error={error ?? dele.error} /></div>
-  if (!hub || !dele.data) return <div className="page wrap"><Skeleton h={320} /></div>
+  // The campus map is open to everyone, signed in or not.
+  if (error) return <div className="page wrap"><ErrorBox error={error} /></div>
+  if (!hub) return <div className="page wrap"><Skeleton h={320} /></div>
   if (!map) return <Navigate to={`/guide/${id}/facility`} replace />
 
   const ratio = map.width && map.height ? `${map.width} / ${map.height}` : '16 / 10'

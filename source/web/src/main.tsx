@@ -6,6 +6,7 @@ import Layout from './components/Layout'
 import { ForgotPassword, Login, Signup } from './pages/Auth'
 import Community from './pages/Community'
 import Delegate from './pages/Delegate'
+import ReturnTravel from './pages/ReturnTravel'
 import { GuideHub, GuideSection } from './pages/Guide'
 import CampusMapPage from './pages/CampusMap'
 import Home from './pages/Home'
@@ -48,6 +49,7 @@ createRoot(document.getElementById('root')!).render(
             <Route index element={<HomeOrMe />} />
             <Route path="guide/:id" element={<GuideHub />} />
             <Route path="guide/:id/map" element={<CampusMapPage />} />
+            <Route path="guide/:id/return" element={<ReturnTravel />} />
             <Route path="guide/:id/:kind" element={<GuideSection />} />
             <Route path="conference/:id/register" element={<Delegate />} />
             <Route path="support/:id" element={<Support />} />

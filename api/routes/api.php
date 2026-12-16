@@ -219,6 +219,8 @@ Route::prefix('v1')->group(function () {
         Route::get('events/{event}/delegate', [DelegateController::class, 'show']);
         Route::put('events/{event}/delegate', [DelegateController::class, 'save']);
         Route::delete('events/{event}/delegate', [DelegateController::class, 'cancel']);
+        Route::get('events/{event}/return-travel', [\App\Http\Controllers\Api\V1\ReturnTravelController::class, 'show']);
+        Route::put('events/{event}/return-travel', [\App\Http\Controllers\Api\V1\ReturnTravelController::class, 'save']);
         Route::get('feed', [FeedController::class, 'feed']);
         Route::get('ads', [\App\Http\Controllers\Api\V1\AdController::class, 'index']);
         Route::post('ads/{ad}/impression', [\App\Http\Controllers\Api\V1\AdController::class, 'impression'])->middleware('throttle:120,1');
@@ -446,6 +448,8 @@ Route::prefix('v1')->group(function () {
             Route::get('events/{event}/arrivals', [Admin\LogisticsController::class, 'arrivals']);
             Route::post('events/{event}/arrivals/assign', [Admin\LogisticsController::class, 'assignVehicle']);
             Route::post('events/{event}/arrivals/{travel}/picked-up', [Admin\LogisticsController::class, 'pickedUp']);
+            Route::get('events/{event}/departures', [Admin\LogisticsController::class, 'departures']);
+            Route::post('events/{event}/departures/{travel}/dropped', [Admin\LogisticsController::class, 'dropped']);
         });
     });
 });

@@ -33,6 +33,7 @@ class GuideController extends Controller
                 'venue_lng' => $event->venue_lng,
                 'helpline_phone' => $event->helpline_phone,
                 'delegate_registration_open' => $event->delegate_registration_open,
+                'return_form_open' => (bool) $event->return_form_open,
                 // For the session editor's Day 1 / Day 2 … picker.
                 'starts_at' => $event->starts_at->toIso8601String(),
                 'ends_at' => $event->ends_at->toIso8601String(),
@@ -56,8 +57,10 @@ class GuideController extends Controller
             'venue_lng' => ['nullable', 'numeric', 'between:-180,180'],
             'helpline_phone' => ['nullable', 'string', 'max:20', 'regex:/^[0-9+ -]{3,20}$/'],
             'delegate_registration_open' => ['nullable', 'boolean'],
+            'return_form_open' => ['nullable', 'boolean'],
         ]);
         $data['delegate_registration_open'] = (bool) ($data['delegate_registration_open'] ?? $event->delegate_registration_open);
+        $data['return_form_open'] = (bool) ($data['return_form_open'] ?? $event->return_form_open);
         $event->fill($data)->save();
 
         return $this->index($request, $event);

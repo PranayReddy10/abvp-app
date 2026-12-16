@@ -183,4 +183,48 @@ class LogisticsTest extends TestCase
         $this->travelTo(now()->addMinutes(31));
         $this->postJson("/api/v1/location-sessions/$sid/points", ['lat' => 17.9, 'lng' => 79.5])->assertStatus(410)->assertJsonPath('error.code', 'SHARING_ENDED');
     }
+
+    public function test_return_travel_form_is_switched_on_by_admin_and_lists_drops(): void
+    {
+        $e = $this->event;
+        $e->forceFill(['guide_enabled' => true])->save();
+        $guest = $this->member('Kavya');
+        // Off: the guide says no forms are needed, and the form cannot be sent.
+        $this->getJson("/api/v1/events/{$e->id}/guide")->assertOk()
+            ->assertJsonPath('data.forms.delegate', false)->assertJsonPath('data.forms.return', false);
+        Sanctum::actingAs($guest);
+        $form = ['return_at' => now()->addDays(3)->setTime(18, 0)->toIso8601String(), 'return_mode' => 'train',
+            'return_reference' => '12723', 'return_point' => 'Kazipet Junction'];
+        $this->putJson("/api/v1/events/{$e->id}/return-travel", $form)->assertStatus(403)->assertJsonPath('error.code', 'RETURN_FORM_CLOSED');
+
+        // Admin switches the return form on.
+        Sanctum::actingAs($this->admin);
+        $this->putJson("/api/v1/admin/events/{$e->id}/guide/settings", ['guide_enabled' => true, 'return_form_open' => true])->assertOk()
+            ->assertJsonPath('data.settings.return_form_open', true)
+            ->assertJsonPath('data.settings.delegate_registration_open', false);
+        $this->getJson("/api/v1/events/{$e->id}/guide")->assertJsonPath('data.forms.return', true);
+
+        Sanctum::actingAs($guest);
+        $this->getJson("/api/v1/events/{$e->id}/return-travel")->assertOk()->assertJsonPath('data.open', true)->assertJsonPath('data.form', null);
+        $this->putJson("/api/v1/events/{$e->id}/return-travel", ['return_at' => $form['return_at'], 'return_mode' => 'bus'])
+            ->assertStatus(422)->assertJsonPath('error.message', 'Choose where you leave from.');
+        $this->putJson("/api/v1/events/{$e->id}/return-travel", $form)->assertOk()
+            ->assertJsonPath('data.needs_drop', true)->assertJsonPath('data.return_point', 'Kazipet Junction');
+        $this->getJson("/api/v1/events/{$e->id}/return-travel")->assertJsonPath('data.form.return_reference', '12723');
+
+        // Own vehicle: no drop and no departure point.
+        $own = $this->member('Ravi');
+        Sanctum::actingAs($own);
+        $this->putJson("/api/v1/events/{$e->id}/return-travel", ['return_at' => $form['return_at'], 'return_mode' => 'own'])->assertOk()
+            ->assertJsonPath('data.needs_drop', false)->assertJsonPath('data.return_point', null);
+
+        // Admin sees who needs a drop and marks it done.
+        Sanctum::actingAs($this->admin);
+        $rows = $this->getJson("/api/v1/admin/events/{$e->id}/departures?filter=need_drop")->assertOk()->json('data');
+        $this->assertCount(1, $rows);
+        $this->assertSame('Kazipet Junction', $rows[0]['point']);
+        $this->postJson("/api/v1/admin/events/{$e->id}/departures/{$rows[0]['id']}/dropped")->assertOk();
+        $this->assertCount(0, $this->getJson("/api/v1/admin/events/{$e->id}/departures?filter=need_drop")->json('data'));
+        $this->assertCount(2, $this->getJson("/api/v1/admin/events/{$e->id}/departures")->json('data'));
+    }
 }
