@@ -1508,9 +1508,18 @@ class PostVideo extends StatelessWidget {
 
 /// Plays a YouTube video inside the app (no jump to the YouTube app or browser).
 class YouTubeScreen extends StatefulWidget {
-  const YouTubeScreen({super.key, required this.id, required this.url});
+  const YouTubeScreen({
+    super.key,
+    required this.id,
+    required this.url,
+    this.live = false,
+  });
   final String id;
   final String url;
+
+  /// Live stream: opens straight in full screen (sideways). A bigger player
+  /// lets YouTube send a sharper picture. No "open in YouTube" button.
+  final bool live;
 
   @override
   State<YouTubeScreen> createState() => _YouTubeScreenState();
@@ -1537,6 +1546,16 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
         }
       });
   bool _full = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.live) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _c.enterFullScreen();
+      });
+    }
+  }
 
   /// Expand turns the screen sideways and hides the status bar, like YouTube;
   /// leaving full screen brings the app back upright.
@@ -1583,7 +1602,7 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
                   onTap: () => Navigator.pop(context),
                 ),
               ),
-            if (!_full)
+            if (!_full && !widget.live)
               Positioned(
                 right: 12,
                 top: 12,

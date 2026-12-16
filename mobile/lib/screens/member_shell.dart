@@ -32,10 +32,11 @@ class _MemberShellState extends State<MemberShell> {
   );
 
   // Live link, banner and logo can change while the app stays open.
-  late final Timer _poll = Timer.periodic(
-    const Duration(minutes: 1),
-    (_) => widget.session.loadSiteStatus(),
-  );
+  late final Timer _poll = Timer.periodic(const Duration(minutes: 1), (_) {
+    // Nothing may disturb a stream that is playing.
+    if (!_watching) widget.session.loadSiteStatus();
+  });
+  bool _watching = false;
 
   @override
   void dispose() {
@@ -76,11 +77,13 @@ class _MemberShellState extends State<MemberShell> {
       openLink(url);
       return;
     }
-    Navigator.of(context).push(
+    _watching = true;
+    await Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) => YouTubeScreen(id: id, url: url),
+        builder: (_) => YouTubeScreen(id: id, url: url, live: true),
       ),
     );
+    _watching = false;
   }
 
   @override
