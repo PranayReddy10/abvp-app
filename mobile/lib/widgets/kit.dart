@@ -200,20 +200,28 @@ class FloatingNavBar extends StatelessWidget {
     required this.items,
     required this.index,
     required this.onTap,
+    this.dots = const {},
   });
   final List<(IconData, String)> items;
   final int index;
   final ValueChanged<int> onTap;
 
+  /// Items with a small red dot (e.g. Live).
+  final Set<int> dots;
+
   @override
   Widget build(BuildContext context) {
+    // Five buttons still fit a small phone.
+    final many = items.length > 4;
+    final on = many ? 58.0 : 64.0;
+    final off = many ? 48.0 : 54.0;
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 12),
       child: Center(
         heightFactor: 1,
         child: Container(
-          margin: const EdgeInsets.symmetric(horizontal: 20),
+          margin: EdgeInsets.symmetric(horizontal: many ? 12 : 20),
           padding: const EdgeInsets.all(8),
           decoration: BoxDecoration(
             color: Colors.white,
@@ -233,7 +241,7 @@ class FloatingNavBar extends StatelessWidget {
             children: [
               for (var i = 0; i < items.length; i++)
                 Padding(
-                  padding: EdgeInsets.only(left: i == 0 ? 0 : 6),
+                  padding: EdgeInsets.only(left: i == 0 ? 0 : (many ? 5 : 6)),
                   child: Semantics(
                     selected: i == index,
                     button: true,
@@ -245,7 +253,7 @@ class FloatingNavBar extends StatelessWidget {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
-                          width: i == index ? 64 : 54,
+                          width: i == index ? on : off,
                           height: 54,
                           decoration: BoxDecoration(
                             gradient: i == index
@@ -261,12 +269,34 @@ class FloatingNavBar extends StatelessWidget {
                             color: i == index ? null : AppColors.saffronSoft,
                             borderRadius: BorderRadius.circular(30),
                           ),
-                          child: Icon(
-                            items[i].$1,
-                            color: i == index
-                                ? Colors.white
-                                : AppColors.saffronDeep,
-                            size: 24,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Icon(
+                                items[i].$1,
+                                color: i == index
+                                    ? Colors.white
+                                    : AppColors.saffronDeep,
+                                size: 24,
+                              ),
+                              if (dots.contains(i))
+                                Positioned(
+                                  top: 12,
+                                  right: many ? 10 : 13,
+                                  child: Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFE53935),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: Colors.white,
+                                        width: 1.5,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                            ],
                           ),
                         ),
                       ),

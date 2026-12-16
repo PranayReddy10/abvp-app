@@ -1691,4 +1691,6 @@ const _phrases = <String, List<String>>{
   ],
   'Anything else (optional)': ['और कुछ (वैकल्पिक)', 'ఇంకేమైనా (ఐచ్ఛికం)'],
   'Send return details': ['वापसी की जानकारी भेजें', 'తిరుగు వివరాలు పంపండి'],
+  'Live': ['लाइव', 'లైవ్'],
+  'No reels yet': ['अभी कोई रील नहीं', 'ఇంకా రీల్స్ లేవు'],
 };

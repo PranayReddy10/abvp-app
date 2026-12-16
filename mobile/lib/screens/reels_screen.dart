@@ -238,16 +238,18 @@ class _Badge extends StatelessWidget {
 /// Full-screen videos, one per screen: swipe up for the next, tap to pause, sound on/off,
 /// like (or double-tap), comments, share and follow the person who posted it.
 class ReelsScreen extends StatefulWidget {
-  const ReelsScreen({super.key, required this.session, required this.start});
+  const ReelsScreen({super.key, required this.session, this.start});
   final Session session;
-  final Post start;
+
+  /// The reel tapped in the feed. Null from the Reels button: starts at the newest.
+  final Post? start;
 
   @override
   State<ReelsScreen> createState() => _ReelsScreenState();
 }
 
 class _ReelsScreenState extends State<ReelsScreen> {
-  late final List<Post> _posts = [widget.start];
+  late final List<Post> _posts = [?widget.start];
   final _pages = PageController();
   final _muted = ValueNotifier<bool>(false);
   int _at = 0;
@@ -396,6 +398,39 @@ class _ReelsScreenState extends State<ReelsScreen> {
   @override
   Widget build(BuildContext context) {
     final items = _items;
+    if (items.isEmpty) {
+      // Opened from the Reels button: first page still loading, or no videos yet.
+      return AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(t('Reels')),
+          ),
+          body: Center(
+            child: _end
+                ? Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.video_library_outlined,
+                        color: Colors.white54,
+                        size: 48,
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        t('No reels yet'),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  )
+                : const CircularProgressIndicator(color: Colors.white),
+          ),
+        ),
+      );
+    }
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(

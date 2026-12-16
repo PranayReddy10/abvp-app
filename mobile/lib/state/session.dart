@@ -200,6 +200,9 @@ class Session extends ChangeNotifier {
   /// The admin's pinned message for the top of the home screen (Admin → Settings → Banner & status).
   Map<String, dynamic>? announcement;
 
+  /// YouTube live stream set in Admin → Settings → Website (null when off).
+  Map<String, dynamic>? live;
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -215,6 +218,7 @@ class Session extends ChangeNotifier {
       final a = (site['announcement'] as Map?)?.cast<String, dynamic>();
       announcement = a != null && a['app'] != false ? a : null;
       Brand.apply((site['brand'] as Map?)?.cast<String, dynamic>());
+      live = (site['live'] as Map?)?.cast<String, dynamic>();
       notifyListeners();
     } catch (_) {
       // Offline: keep the app open.

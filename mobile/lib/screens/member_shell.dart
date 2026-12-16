@@ -7,10 +7,12 @@ import 'feed_screen.dart';
 import 'guide/guide_hub.dart';
 import 'conference/conference.dart';
 import 'profile_screen.dart';
+import 'reels_screen.dart';
+import '../util/open_link.dart';
 import '../analytics.dart';
 import '../l10n.dart';
 
-/// Approved members: Home, Community, Me in a floating pill bar.
+/// Approved members: Home, Community, Reels, Live (when admin turns it on), Me.
 class MemberShell extends StatefulWidget {
   const MemberShell({super.key, required this.session});
   final Session session;
@@ -40,6 +42,21 @@ class _MemberShellState extends State<MemberShell> {
     _life;
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => maybeOpenGuide(context, widget.session),
+    );
+  }
+
+  /// Plays the stream inside the app; a channel's /live page opens YouTube.
+  void _openLive(Map<String, dynamic> live) {
+    final id = live['video_id'] as String?;
+    final url = live['url'] as String;
+    if (id == null) {
+      openLink(url);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => YouTubeScreen(id: id, url: url),
+      ),
     );
   }
 
@@ -74,19 +91,47 @@ class _MemberShellState extends State<MemberShell> {
           ),
         ],
       ),
-      bottomNavigationBar: FloatingNavBar(
-        index: _tab,
-        onTap: (i) {
-          setState(() => _tab = i);
-          Analytics.screen(
-            const ['Home', 'Community', 'Me', 'Me'][i.clamp(0, 3)],
+      bottomNavigationBar: ListenableBuilder(
+        listenable: widget.session,
+        builder: (context, _) {
+          final live = widget.session.live;
+          // Menu buttons: tabs switch the page, Reels and Live open full screen.
+          final menu = <(String, IconData, String)>[
+            ('home', Icons.home_rounded, tr('nav.home')),
+            ('community', Icons.forum_rounded, tr('nav.community')),
+            ('reels', Icons.slow_motion_video_rounded, t('Reels')),
+            if (live != null) ('live', Icons.live_tv_rounded, t('Live')),
+            ('me', Icons.person_rounded, tr('nav.me')),
+          ];
+          const tabs = {'home': 0, 'community': 1, 'me': 2};
+          final at = menu.indexWhere((m) => tabs[m.$1] == _tab);
+          return FloatingNavBar(
+            index: at,
+            dots: {
+              for (var i = 0; i < menu.length; i++)
+                if (menu[i].$1 == 'live') i,
+            },
+            onTap: (i) {
+              final key = menu[i].$1;
+              final tab = tabs[key];
+              if (tab != null) {
+                setState(() => _tab = tab);
+                Analytics.screen(const ['Home', 'Community', 'Me'][tab]);
+              } else if (key == 'reels') {
+                Analytics.screen('Reels');
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ReelsScreen(session: widget.session),
+                  ),
+                );
+              } else if (live != null) {
+                Analytics.screen('Live');
+                _openLive(live);
+              }
+            },
+            items: [for (final m in menu) (m.$2, m.$3)],
           );
         },
-        items: [
-          (Icons.home_rounded, tr('nav.home')),
-          (Icons.forum_rounded, tr('nav.community')),
-          (Icons.person_rounded, tr('nav.me')),
-        ],
       ),
     );
   }
