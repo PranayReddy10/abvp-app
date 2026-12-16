@@ -1517,17 +1517,49 @@ class YouTubeScreen extends StatefulWidget {
 }
 
 class _YouTubeScreenState extends State<YouTubeScreen> {
-  late final YoutubePlayerController _c = YoutubePlayerController.fromVideoId(
-    videoId: widget.id,
-    autoPlay: true,
-    params: const YoutubePlayerParams(
-      showFullscreenButton: true,
-      strictRelatedVideos: true,
-    ),
-  );
+  late final YoutubePlayerController _c =
+      YoutubePlayerController.fromVideoId(
+        videoId: widget.id,
+        autoPlay: true,
+        params: const YoutubePlayerParams(
+          showFullscreenButton: true,
+          strictRelatedVideos: true,
+        ),
+      )..setFullScreenListener((on) {
+        if (mounted) setState(() => _full = on);
+        // Turning the phone itself already rotates; lock only for the expand button.
+        if (_c.value.fullScreenOption.locked) {
+          _rotate(on);
+        } else {
+          SystemChrome.setEnabledSystemUIMode(
+            on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+          );
+        }
+      });
+  bool _full = false;
+
+  /// Expand turns the screen sideways and hides the status bar, like YouTube;
+  /// leaving full screen brings the app back upright.
+  static void _rotate(bool full) {
+    if (full) {
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.landscapeLeft,
+        DeviceOrientation.landscapeRight,
+      ]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    } else {
+      SystemChrome.setPreferredOrientations(const [
+        DeviceOrientation.portraitUp,
+      ]);
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
+  }
 
   @override
   void dispose() {
+    if (_full) _rotate(false);
+    // Back to the app's normal rotation rules.
+    SystemChrome.setPreferredOrientations(const []);
     _c.close();
     super.dispose();
   }
@@ -1541,28 +1573,30 @@ class _YouTubeScreenState extends State<YouTubeScreen> {
         child: Stack(
           children: [
             Center(child: YoutubePlayer(controller: _c)),
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: CircleIconButton(
-                icon: Icons.close,
-                tooltip: t('Close'),
-                dark: true,
-                onTap: () => Navigator.pop(context),
-              ),
-            ),
-            Positioned(
-              right: 12,
-              top: 12,
-              child: TextButton.icon(
-                style: TextButton.styleFrom(foregroundColor: Colors.white70),
-                onPressed: () => launchUrl(
-                  Uri.parse(widget.url),
-                  mode: LaunchMode.externalApplication,
+            if (!_full)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: CircleIconButton(
+                  icon: Icons.close,
+                  tooltip: t('Close'),
+                  dark: true,
+                  onTap: () => Navigator.pop(context),
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: const Text('YouTube'),
               ),
-            ),
+            if (!_full)
+              Positioned(
+                right: 12,
+                top: 12,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: Colors.white70),
+                  onPressed: () => launchUrl(
+                    Uri.parse(widget.url),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                  label: const Text('YouTube'),
+                ),
+              ),
           ],
         ),
       ),
