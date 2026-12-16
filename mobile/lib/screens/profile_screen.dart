@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/password_sheet.dart';
+import '../widgets/profile_strength.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
 import 'feed_screen.dart' show MemberProfileScreen;
@@ -336,6 +337,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
             ),
           ),
+        ),
+        // How complete the profile is, and what to add next.
+        ?ProfileStrengthCard.from(
+          me.json['completion'] as Map<String, dynamic>?,
+          onTap: () => go(EditProfileScreen(session: widget.session)),
         ),
         if (_message != null) ...[
           const SizedBox(height: 12),
