@@ -35,6 +35,10 @@ import 'qr_screen.dart';
 
 typedef Post = Map<String, dynamic>;
 
+/// Posts deleted just now somewhere else (for example from the reels), so
+/// every list hides them at once.
+final deletedNow = ValueNotifier<Set<int>>({});
+
 /// Community feed: short posts with photos from members, like a town square for the Parishad.
 class FeedScreen extends StatefulWidget {
   const FeedScreen({super.key, required this.session, this.tag});
@@ -446,11 +450,13 @@ class _PostCardState extends State<PostCard> {
   void initState() {
     super.initState();
     blockedNow.addListener(_onBlocks);
+    deletedNow.addListener(_onBlocks);
   }
 
   @override
   void dispose() {
     blockedNow.removeListener(_onBlocks);
+    deletedNow.removeListener(_onBlocks);
     super.dispose();
   }
 
@@ -692,8 +698,10 @@ class _PostCardState extends State<PostCard> {
   @override
   Widget build(BuildContext context) {
     final m = _main;
-    // Blocked just now: hide at once (the server leaves them out from now on).
-    if (isBlocked(p['author']?['member_id'] as String?) ||
+    // Blocked or deleted just now: hide at once (the server leaves them out from now on).
+    if (deletedNow.value.contains(p['id']) ||
+        deletedNow.value.contains(m['id']) ||
+        isBlocked(p['author']?['member_id'] as String?) ||
         isBlocked(m['author']?['member_id'] as String?) ||
         isBlocked(
           (p['repost_of'] as Post?)?['author']?['member_id'] as String?,
@@ -920,7 +928,7 @@ class _PostCardState extends State<PostCard> {
                   icon: Icons.share_outlined,
                   count: 0,
                   tooltip: t('Share'),
-                  onTap: () => sharePost(m),
+                  onTap: () => sharePost(context, m),
                 ),
             ],
           ),
@@ -1159,12 +1167,213 @@ class _PostTextState extends State<PostText> {
 /// Shares a post through the phone's share sheet (WhatsApp, Telegram, …).
 /// Shares only the post's link: WhatsApp and others build the preview (author, text, photo)
 /// from the page itself.
-Future<void> sharePost(Post m) async {
+/// Share a post: WhatsApp, Facebook, X, Telegram, Instagram and Copy link
+/// first (like Instagram's share sheet), then "More" for every other app.
+Future<void> sharePost(BuildContext context, Post m) async {
   final url =
       m['share_url'] as String? ??
       'https://abvpconnect.org/community/post/${m['id']}';
-  Analytics.event('share', {'content_type': 'post'});
-  await SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
+  final body = ((m['body'] as String?) ?? '').trim();
+  final who = (m['author']?['name'] as String?) ?? 'ABVP Connect';
+  final text = body.isEmpty
+      ? '$who on ABVP Connect'
+      : '$who: ${body.length > 120 ? '${body.substring(0, 120)}…' : body}';
+  final enc = Uri.encodeComponent;
+  Future<void> open(String link, String to) async {
+    Analytics.event('share', {'content_type': 'post', 'method': to});
+    await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
+  }
+
+  Future<void> copy() async {
+    await Clipboard.setData(ClipboardData(text: url));
+    Analytics.event('share', {'content_type': 'post', 'method': 'copy'});
+  }
+
+  void snack(String msg) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  final choice = await showModalBottomSheet<String>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 14),
+              child: Text(
+                t('Share to'),
+                style: const TextStyle(
+                  fontFamily: 'Anek',
+                  fontSize: 19,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  _ShareTarget(
+                    label: 'WhatsApp',
+                    color: const Color(0xFF25D366),
+                    icon: const Icon(Icons.chat, color: Colors.white),
+                    onTap: () => Navigator.pop(ctx, 'whatsapp'),
+                  ),
+                  _ShareTarget(
+                    label: t('Facebook'),
+                    color: const Color(0xFF1877F2),
+                    icon: const Icon(Icons.facebook, color: Colors.white),
+                    onTap: () => Navigator.pop(ctx, 'facebook'),
+                  ),
+                  _ShareTarget(
+                    label: 'X',
+                    color: Colors.black,
+                    icon: const Text(
+                      '𝕏',
+                      style: TextStyle(color: Colors.white, fontSize: 22),
+                    ),
+                    onTap: () => Navigator.pop(ctx, 'x'),
+                  ),
+                  _ShareTarget(
+                    label: 'Telegram',
+                    color: const Color(0xFF229ED9),
+                    icon: const Icon(Icons.telegram, color: Colors.white),
+                    onTap: () => Navigator.pop(ctx, 'telegram'),
+                  ),
+                  _ShareTarget(
+                    label: t('Instagram'),
+                    gradient: const LinearGradient(
+                      begin: Alignment.bottomLeft,
+                      end: Alignment.topRight,
+                      colors: [
+                        Color(0xFFF58529),
+                        Color(0xFFDD2A7B),
+                        Color(0xFF8134AF),
+                      ],
+                    ),
+                    icon: const Icon(
+                      Icons.camera_alt_outlined,
+                      color: Colors.white,
+                    ),
+                    onTap: () => Navigator.pop(ctx, 'instagram'),
+                  ),
+                  _ShareTarget(
+                    label: t('Copy link'),
+                    color: AppColors.ground,
+                    icon: const Icon(Icons.link_rounded, color: AppColors.ink),
+                    onTap: () => Navigator.pop(ctx, 'copy'),
+                  ),
+                  _ShareTarget(
+                    label: t('More'),
+                    color: AppColors.ground,
+                    icon: const Icon(
+                      Icons.more_horiz_rounded,
+                      color: AppColors.ink,
+                    ),
+                    onTap: () => Navigator.pop(ctx, 'more'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  try {
+    switch (choice) {
+      case 'whatsapp':
+        await open('https://wa.me/?text=${enc('$text\n$url')}', 'whatsapp');
+      case 'facebook':
+        await open(
+          'https://www.facebook.com/sharer/sharer.php?u=${enc(url)}',
+          'facebook',
+        );
+      case 'x':
+        await open(
+          'https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}',
+          'x',
+        );
+      case 'telegram':
+        await open(
+          'https://t.me/share/url?url=${enc(url)}&text=${enc(text)}',
+          'telegram',
+        );
+      case 'instagram':
+        // Instagram has no "share a link" page: copy it and open Instagram.
+        await copy();
+        snack(t('Link copied. Paste it in Instagram.'));
+        await open('https://www.instagram.com/', 'instagram');
+      case 'copy':
+        await copy();
+        snack(t('Link copied'));
+      case 'more':
+        Analytics.event('share', {'content_type': 'post', 'method': 'more'});
+        await SharePlus.instance.share(ShareParams(uri: Uri.parse(url)));
+    }
+  } catch (_) {
+    // The app is not installed and no browser opened: copy the link instead.
+    await copy();
+    snack(t('Link copied'));
+  }
+}
+
+class _ShareTarget extends StatelessWidget {
+  const _ShareTarget({
+    required this.label,
+    required this.icon,
+    required this.onTap,
+    this.color,
+    this.gradient,
+  });
+  final String label;
+  final Widget icon;
+  final VoidCallback onTap;
+  final Color? color;
+  final Gradient? gradient;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 76,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            children: [
+              Container(
+                width: 54,
+                height: 54,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color,
+                  gradient: gradient,
+                  shape: BoxShape.circle,
+                ),
+                child: icon,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12.5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 /// A post's video: a YouTube thumbnail, an uploaded clip (its first frame, playing silently on

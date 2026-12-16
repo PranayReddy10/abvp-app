@@ -315,6 +315,17 @@ class _ReelsScreenState extends State<ReelsScreen> {
     if (ad != null) out.add(ad);
   }
 
+  /// My own video, deleted from its menu: it leaves the reels at once.
+  void _deleted(int id) {
+    deletedNow.value = {...deletedNow.value, id};
+    if (!mounted) return;
+    setState(() {
+      _posts.removeWhere((p) => p['id'] == id);
+      if (_at >= _posts.length) _at = _posts.isEmpty ? 0 : _posts.length - 1;
+    });
+    if (_posts.isEmpty) Navigator.maybePop(context, id);
+  }
+
   /// After a block, that person's videos leave the reels at once.
   void _dropBlocked() {
     if (!mounted) return;
@@ -424,6 +435,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                   muted: _muted,
                   session: widget.session,
                   onFollowed: _followed,
+                  onDeleted: () => _deleted(post['id'] as int),
                 );
               },
             ),
@@ -488,7 +500,9 @@ class _Reel extends StatefulWidget {
     required this.muted,
     required this.session,
     required this.onFollowed,
+    required this.onDeleted,
   });
+  final VoidCallback onDeleted;
   final Post post;
   final String? url;
   final bool active;
@@ -509,6 +523,24 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
 
   /// Counted as a view once it has played for two seconds.
   bool _viewed = false;
+
+  /// Leaving the app (WhatsApp after a share, the home screen…) pauses the
+  /// video; coming back plays it again if this reel is still on screen.
+  late final AppLifecycleListener _life = AppLifecycleListener(
+    onHide: () => _c?.pause(),
+    onShow: _resumeIfShown,
+  );
+
+  /// Play again after a screen or sheet on top closes, unless paused by a tap.
+  void _resumeIfShown() {
+    if (mounted &&
+        widget.active &&
+        !_pausedByTap &&
+        (ModalRoute.of(context)?.isCurrent ?? true)) {
+      _c?.play();
+    }
+  }
+
   late final AnimationController _heart = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 700),
@@ -520,6 +552,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
   void initState() {
     super.initState();
     widget.muted.addListener(_volume);
+    _life;
     final url = widget.url;
     if (url == null) {
       _failed = true;
@@ -533,7 +566,11 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
         .then((_) async {
           await c.setLooping(true);
           _volume();
-          if (mounted && widget.active) c.play();
+          if (mounted &&
+              widget.active &&
+              (ModalRoute.of(context)?.isCurrent ?? true)) {
+            c.play();
+          }
           if (mounted) setState(() {});
         })
         .catchError((Object _) {
@@ -585,6 +622,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
 
   @override
   void dispose() {
+    _life.dispose();
     widget.muted.removeListener(_volume);
     _c?.removeListener(_tick);
     _c?.dispose();
@@ -688,6 +726,15 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                 title: Text(t('View profile')),
                 onTap: () => Navigator.pop(ctx, 'profile'),
               ),
+            if (mine)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                title: Text(
+                  t('Delete post'),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                onTap: () => Navigator.pop(ctx, 'delete'),
+              ),
             const SizedBox(height: 8),
           ],
         ),
@@ -705,7 +752,48 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
     } else if (action == 'block' && id != null) {
       await blockMember(context, widget.session, id, name);
     } else if (action == 'profile' && id != null) {
-      openMember(context, widget.session, id);
+      await _author();
+    } else if (action == 'delete') {
+      await _delete();
+    }
+  }
+
+  Future<void> _delete() async {
+    _c?.pause();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('Delete this post?')),
+        content: Text(
+          t('Replies and likes go with it. This cannot be undone.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('Keep')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              t('Delete'),
+              style: const TextStyle(color: AppColors.bad),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) {
+      _resumeIfShown();
+      return;
+    }
+    try {
+      await widget.session.api.delete('/posts/${p['id']}');
+      if (!mounted) return;
+      _snack(t('Post deleted'));
+      widget.onDeleted();
+    } on ApiException catch (e) {
+      _snack(e.message);
+      _resumeIfShown();
     }
   }
 
@@ -717,7 +805,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
         builder: (_) => PostScreen(session: widget.session, id: p['id'] as int),
       ),
     );
-    if (mounted && widget.active && !_pausedByTap) _c?.play();
+    _resumeIfShown();
   }
 
   Future<void> _author() async {
@@ -731,7 +819,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
             MemberProfileScreen(session: widget.session, memberId: id),
       ),
     );
-    if (mounted && widget.active && !_pausedByTap) _c?.play();
+    _resumeIfShown();
   }
 
   void _snack(String m) =>
@@ -1047,7 +1135,11 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                       icon: Icons.send_rounded,
                       label: t('Share'),
                       tooltip: t('Share'),
-                      onTap: () => sharePost(p),
+                      onTap: () async {
+                        _c?.pause();
+                        await sharePost(context, p);
+                        _resumeIfShown();
+                      },
                     ),
                     _Side(
                       icon: Icons.more_horiz_rounded,
