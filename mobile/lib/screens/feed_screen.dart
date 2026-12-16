@@ -1259,10 +1259,7 @@ Future<void> sharePost(BuildContext context, Post m) async {
                         Color(0xFF8134AF),
                       ],
                     ),
-                    icon: const Icon(
-                      Icons.camera_alt_outlined,
-                      color: Colors.white,
-                    ),
+                    icon: const InstagramGlyph(size: 24),
                     onTap: () => Navigator.pop(ctx, 'instagram'),
                   ),
                   _ShareTarget(
@@ -4453,7 +4450,7 @@ class SocialButtons extends StatelessWidget {
     Widget chip({
       required String label,
       required String url,
-      required IconData icon,
+      required Widget icon,
       required Gradient gradient,
       required String tooltip,
     }) {
@@ -4474,7 +4471,7 @@ class SocialButtons extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(icon, color: Colors.white, size: 14),
+                    icon,
                     const SizedBox(width: 4),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 150),
@@ -4508,7 +4505,7 @@ class SocialButtons extends StatelessWidget {
             chip(
               label: '@${ig['handle'] ?? t('Instagram')}',
               url: ig['url'] as String,
-              icon: Icons.camera_alt_outlined,
+              icon: const InstagramGlyph(size: 13),
               tooltip: t('Instagram'),
               gradient: const LinearGradient(
                 colors: [
@@ -4522,7 +4519,7 @@ class SocialButtons extends StatelessWidget {
             chip(
               label: (fb['handle'] as String?) ?? t('Facebook'),
               url: fb['url'] as String,
-              icon: Icons.facebook,
+              icon: const Icon(Icons.facebook, color: Colors.white, size: 14),
               tooltip: t('Facebook'),
               gradient: const LinearGradient(
                 colors: [Color(0xFF1877F2), Color(0xFF1877F2)],
@@ -4532,6 +4529,48 @@ class SocialButtons extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The Instagram logo (rounded square, lens and flash dot), drawn so it matches the real one.
+class InstagramGlyph extends StatelessWidget {
+  const InstagramGlyph({super.key, this.size = 14, this.color = Colors.white});
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _InstagramPainter(color));
+}
+
+class _InstagramPainter extends CustomPainter {
+  _InstagramPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = s * 0.1;
+    final inset = s * 0.08;
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(inset, inset, s - inset * 2, s - inset * 2),
+        Radius.circular(s * 0.26),
+      ),
+      stroke,
+    );
+    canvas.drawCircle(Offset(s / 2, s / 2), s * 0.2, stroke);
+    canvas.drawCircle(
+      Offset(s * 0.74, s * 0.26),
+      s * 0.065,
+      Paint()..color = color,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_InstagramPainter old) => old.color != color;
 }
 
 /// "with Ravi Kumar and 2 others" under a post: tap to see everyone tagged.

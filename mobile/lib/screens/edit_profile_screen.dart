@@ -11,6 +11,7 @@ import '../api/api_client.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/area_picker.dart';
+import 'feed_screen.dart' show InstagramGlyph;
 import '../widgets/common.dart';
 import '../analytics.dart';
 import '../widgets/motion.dart';
@@ -536,7 +537,10 @@ class _EditProfileScreenState extends State<EditProfileScreen>
               decoration: InputDecoration(
                 labelText: t('Instagram'),
                 hintText: t('Username or profile link'),
-                prefixIcon: const Icon(Icons.camera_alt_outlined),
+                prefixIcon: const Padding(
+                  padding: EdgeInsets.all(14),
+                  child: InstagramGlyph(size: 20, color: Color(0xFFDD2A7B)),
+                ),
               ),
             ),
             const SizedBox(height: 14),
