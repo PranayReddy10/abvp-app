@@ -6,6 +6,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/area_picker.dart';
 import '../widgets/common.dart';
+import '../widgets/form_kit.dart';
 
 /// Shown once after signing in when name, gender or area is missing – typically after
 /// "Continue with Google", which gives only the name and email.
@@ -70,6 +71,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.ground,
     body: SafeArea(
       child: Form(
         key: _form,
@@ -100,52 +102,55 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
               ErrorBanner(_error!),
               const SizedBox(height: 12),
             ],
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: t('Full name'),
-                prefixIcon: const Icon(Icons.person_outline),
-              ),
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? t('Enter your name') : null,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _gender,
-              decoration: InputDecoration(
-                labelText: t('Gender'),
-                prefixIcon: const Icon(Icons.wc_rounded),
-              ),
-              items: [
-                DropdownMenuItem(value: 'male', child: Text(t('Male'))),
-                DropdownMenuItem(value: 'female', child: Text(t('Female'))),
-                DropdownMenuItem(value: 'other', child: Text(t('Other'))),
+            FormCard(
+              title: t('About you'),
+              subtitle: t('Your name as your unit knows you.'),
+              icon: Icons.person_rounded,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: t('Full name'),
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().length < 2 ? t('Enter your name') : null,
+                ),
+                const SizedBox(height: 16),
+                GenderPills(
+                  value: _gender,
+                  onChanged: (v) => setState(() => _gender = v),
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: InputDecoration(
+                    labelText: t('Email (optional)'),
+                    prefixIcon: const Icon(Icons.alternate_email_rounded),
+                  ),
+                ),
               ],
-              validator: (v) => v == null ? t('Required') : null,
-              onChanged: (v) => setState(() => _gender = v),
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _email,
-              keyboardType: TextInputType.emailAddress,
-              decoration: InputDecoration(
-                labelText: t('Email (optional)'),
-                prefixIcon: const Icon(Icons.alternate_email_rounded),
+            if (_missing.contains('area'))
+              FormCard(
+                title: t('Your area'),
+                subtitle: t('So you see events and people near you.'),
+                icon: Icons.place_rounded,
+                color: AppColors.info,
+                children: [
+                  AreaPicker(
+                    api: widget.session.api,
+                    requireDistrict: true,
+                    onChanged: (id, state) {
+                      _unitId = id;
+                      _state = state;
+                    },
+                  ),
+                ],
               ),
-            ),
-            if (_missing.contains('area')) ...[
-              const SizedBox(height: 14),
-              AreaPicker(
-                api: widget.session.api,
-                requireDistrict: true,
-                onChanged: (id, state) {
-                  _unitId = id;
-                  _state = state;
-                },
-              ),
-            ],
-            const SizedBox(height: 22),
+            const SizedBox(height: 8),
             FilledButton(
               onPressed: _busy ? null : _save,
               child: Text(_busy ? t('Saving…') : t('Continue')),

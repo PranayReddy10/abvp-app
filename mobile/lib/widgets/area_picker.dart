@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../l10n.dart';
 import '../api/api_client.dart';
+import '../theme.dart';
+import 'form_kit.dart';
 
 typedef _Unit = Map<String, dynamic>;
 
@@ -96,56 +98,76 @@ class _AreaPickerState extends State<AreaPicker> {
     _report();
   }
 
+  String? _name(List<_Unit> l, int? id) =>
+      l.where((x) => x['id'] == id).firstOrNull?['name'] as String?;
+
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Text(_error!, style: const TextStyle(color: Colors.red));
+      return Text(_error!, style: const TextStyle(color: AppColors.bad));
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        DropdownButtonFormField<int>(
-          key: ValueKey('state-$_loading'),
+        FormField<int>(
+          key: ValueKey('state-$_loading-$_state'),
           initialValue: _state,
-          isExpanded: true,
-          decoration: InputDecoration(
-            labelText: _loading ? t('Loading states…') : t('State / Prant'),
-            prefixIcon: const Icon(Icons.map_outlined),
+          validator: (_) => _state == null ? t('Choose your state') : null,
+          builder: (f) => PickerField(
+            label: t('State / Prant'),
+            icon: Icons.map_outlined,
+            loading: _loading,
+            placeholder: _loading
+                ? t('Loading states…')
+                : t('Choose your state'),
+            value: _name(_states, _state),
+            errorText: f.errorText,
+            onTap: () async {
+              final v = await showSearchPicker<int>(
+                context: context,
+                title: t('Your state / prant'),
+                searchHint: t('Search states'),
+                selected: _state,
+                items: [
+                  for (final s in _states)
+                    PickItem(s['id'] as int, s['name'] as String),
+                ],
+              );
+              if (v != null && v != _state) await _pickState(v);
+            },
           ),
-          items: [
-            for (final s in _states)
-              DropdownMenuItem(
-                value: s['id'] as int,
-                child: Text(s['name'] as String),
-              ),
-          ],
-          validator: (v) => v == null ? t('Choose your state') : null,
-          onChanged: (v) => _pickState(v),
         ),
         if (_districts.isNotEmpty) ...[
           const SizedBox(height: 14),
-          DropdownButtonFormField<int>(
-            key: ValueKey('district-$_state'),
+          FormField<int>(
+            key: ValueKey('district-$_state-$_district'),
             initialValue: _district,
-            isExpanded: true,
-            decoration: InputDecoration(
-              labelText: t('District'),
-              prefixIcon: Icon(Icons.location_city_outlined),
-            ),
-            items: [
-              for (final d in _districts)
-                DropdownMenuItem(
-                  value: d['id'] as int,
-                  child: Text(d['name'] as String),
-                ),
-            ],
-            validator: (v) => v == null && widget.requireDistrict
+            validator: (_) => _district == null && widget.requireDistrict
                 ? t('Choose your district')
                 : null,
-            onChanged: (v) {
-              setState(() => _district = v);
-              _report();
-            },
+            builder: (f) => PickerField(
+              label: t('District'),
+              icon: Icons.location_city_outlined,
+              placeholder: t('Choose your district'),
+              value: _name(_districts, _district),
+              errorText: f.errorText,
+              onTap: () async {
+                final v = await showSearchPicker<int>(
+                  context: context,
+                  title: t('Your district'),
+                  searchHint: t('Search districts'),
+                  selected: _district,
+                  items: [
+                    for (final d in _districts)
+                      PickItem(d['id'] as int, d['name'] as String),
+                  ],
+                );
+                if (v != null) {
+                  setState(() => _district = v);
+                  _report();
+                }
+              },
+            ),
           ),
         ],
       ],

@@ -13,6 +13,7 @@ import '../widgets/password_sheet.dart';
 import '../widgets/profile_strength.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
+import 'journey_screen.dart';
 import 'feed_screen.dart' show MemberProfileScreen;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
@@ -113,50 +114,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  void _showDetails() {
-    final me = widget.session.me!;
-    final p = me.profile!;
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(t('My details'), style: Theme.of(ctx).textTheme.titleLarge),
-              const SizedBox(height: 12),
-              Fact(t('Mobile'), me.mobile),
-              Fact(t('Area'), p.orgUnitLabel ?? ''),
-              Fact(
-                t('College'),
-                [
-                  p.institution,
-                  p.course,
-                  p.studyYear,
-                ].whereType<String>().where((s) => s.isNotEmpty).join(' · '),
-              ),
-              Fact(t('Vibhags'), p.vibhags.map((v) => v.name).join(', ')),
-              Fact(t('Bio'), p.bio ?? ''),
-              Fact(t('Skills'), p.skills.join(', ')),
-              Fact(t('Languages'), p.languages.join(', ')),
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(ctx);
-                  _editAbout();
-                },
-                child: Text(t('Edit bio, skills and languages')),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Future<void> _setPrivacy(String field, Object level) async {
     try {
       await widget.session.api.put('/me/privacy', {field: level});
@@ -172,75 +129,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget.session.api.put('/me/email-updates', {'on': on});
       await widget.session.refresh();
       setState(() => _message = null);
-    } on ApiException catch (e) {
-      setState(() => _message = e.message);
-    }
-  }
-
-  Future<void> _editAbout() async {
-    final p = widget.session.me!.profile!;
-    final bio = TextEditingController(text: p.bio ?? '');
-    final skills = TextEditingController(text: p.skills.join(', '));
-    final langs = TextEditingController(text: p.languages.join(', '));
-
-    final saved = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(ctx).viewInsets.bottom + 20,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(t('About you'), style: Theme.of(ctx).textTheme.titleMedium),
-            const SizedBox(height: 12),
-            TextField(
-              controller: bio,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: InputDecoration(labelText: t('Short bio')),
-            ),
-            const SizedBox(height: 8),
-            TextField(
-              controller: skills,
-              decoration: InputDecoration(
-                labelText: t('Skills'),
-                hintText: t('Public speaking, Poster design'),
-              ),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: langs,
-              decoration: InputDecoration(
-                labelText: t('Languages'),
-                hintText: t('Telugu, Hindi, English'),
-              ),
-            ),
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: () => Navigator.pop(ctx, true),
-              child: Text(t('Save')),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (saved != true) return;
-    List<String> split(String s) =>
-        s.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
-    try {
-      await widget.session.api.patch('/me/profile', {
-        'bio': bio.text.trim(),
-        'skills': split(skills.text),
-        'languages': split(langs.text),
-      });
-      await widget.session.refresh();
     } on ApiException catch (e) {
       setState(() => _message = e.message);
     }
@@ -357,14 +245,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
             onTap: () => go(EditProfileScreen(session: widget.session)),
           ),
           _SettingsRow(
-            icon: Icons.badge_outlined,
-            color: AppColors.info,
-            title: t('My details'),
-            subtitle: [
-              me.mobile,
-              p.orgUnitLabel ?? '',
-            ].where((x) => x.isNotEmpty).join(' · '),
-            onTap: _showDetails,
+            icon: Icons.auto_awesome_rounded,
+            color: AppColors.warn,
+            title: t('My ABVP journey'),
+            subtitle:
+                p.json['journey_summary'] as String? ??
+                t('Years in ABVP, responsibilities, what you do now'),
+            onTap: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => JourneyScreen(session: widget.session),
+                ),
+              );
+              if (mounted) setState(() {});
+            },
           ),
           _SettingsRow(
             icon: Icons.lock_outline_rounded,

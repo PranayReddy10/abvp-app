@@ -11,6 +11,8 @@ import '../api/api_client.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/area_picker.dart';
+import '../widgets/form_kit.dart';
+import 'journey_screen.dart';
 import 'feed_screen.dart' show InstagramGlyph;
 import '../widgets/common.dart';
 import '../analytics.dart';
@@ -41,6 +43,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   late final TextEditingController _bio;
   late final TextEditingController _instagram;
   late final TextEditingController _facebook;
+  late final TextEditingController _skills;
+  late final TextEditingController _langs;
   bool _public = true;
   String? _gender;
   DateTime? _dob;
@@ -82,6 +86,12 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     );
     _facebook = TextEditingController(
       text: (socials?['facebook'] as Map?)?['handle'] as String? ?? '',
+    );
+    _skills = TextEditingController(
+      text: ((p?['skills'] as List?) ?? const []).join(', '),
+    );
+    _langs = TextEditingController(
+      text: ((p?['languages'] as List?) ?? const []).join(', '),
     );
     _public = p?['public_profile'] != false;
     _gender = (p?['gender'] as String?) ?? (_json['gender'] as String?);
@@ -175,6 +185,9 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     if (d != null) setState(() => _dob = d);
   }
 
+  static List<String> _split(String s) =>
+      s.split(',').map((x) => x.trim()).where((x) => x.isNotEmpty).toList();
+
   Future<void> _save() async {
     if (!_form.currentState!.validate()) return;
     setState(() {
@@ -207,6 +220,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
         'facebook': _facebook.text.trim().isEmpty
             ? null
             : _facebook.text.trim(),
+        'skills': _split(_skills.text),
+        'languages': _split(_langs.text),
         'public_profile': _public,
         if (_unitId != null && _unitId != _unit?['id']) 'org_unit_id': _unitId,
         'prant': ?_stateName,
@@ -225,354 +240,527 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     }
   }
 
+  String get _dobText => _dob == null
+      ? ''
+      : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}';
+
+  Widget _header(String? photoUrl) {
+    final memberId = _profile?['member_id'] as String?;
+    final avatar = CircleAvatar(
+      radius: 44,
+      backgroundColor: Colors.white,
+      backgroundImage: _photo != null
+          ? FileImage(_photo!)
+          : (photoUrl != null ? NetworkImage(photoUrl) : null)
+                as ImageProvider?,
+      child: _photo == null && photoUrl == null
+          ? Text(
+              _name.text.trim().isEmpty
+                  ? '?'
+                  : _name.text.trim()[0].toUpperCase(),
+              style: const TextStyle(
+                fontSize: 34,
+                fontWeight: FontWeight.w800,
+                color: AppColors.saffron,
+              ),
+            )
+          : null,
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [AppColors.saffron, AppColors.saffronDeep, AppColors.ink],
+          stops: [0, 0.45, 1],
+        ),
+      ),
+      child: Row(
+        children: [
+          Semantics(
+            button: true,
+            label: t('Change photo'),
+            child: GestureDetector(
+              onTap: _photoSheet,
+              child: Stack(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: avatar,
+                  ),
+                  Positioned(
+                    right: 0,
+                    bottom: 0,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.ink,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.photo_camera_rounded,
+                        color: Colors.white,
+                        size: 15,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _name,
+                  builder: (_, v, _) => Text(
+                    v.text.trim().isEmpty ? t('Your name') : v.text.trim(),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      height: 1.15,
+                    ),
+                  ),
+                ),
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _username,
+                  builder: (_, _, _) => Text(
+                    _cleanUsername.isEmpty ? '' : '@$_cleanUsername',
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                ),
+                if (memberId != null && memberId.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.16),
+                    shape: const StadiumBorder(),
+                    child: InkWell(
+                      customBorder: const StadiumBorder(),
+                      onTap: () {
+                        Clipboard.setData(ClipboardData(text: memberId));
+                        ScaffoldMessenger.of(context)
+                            .showSnackBar(SnackBar(content: Text(t('Copied'))));
+                      },
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(
+                              Icons.badge_outlined,
+                              color: Colors.white,
+                              size: 15,
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                memberId,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.copy_rounded,
+                              color: Colors.white70,
+                              size: 13,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 4),
+                TextButton(
+                  onPressed: _photoSheet,
+                  style: TextButton.styleFrom(
+                    foregroundColor: Colors.white,
+                    padding: EdgeInsets.zero,
+                    minimumSize: const Size(0, 32),
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  ),
+                  child: Text(
+                    _photo != null || photoUrl != null
+                        ? t('Change photo')
+                        : t('Add photo'),
+                    style: const TextStyle(
+                      decoration: TextDecoration.underline,
+                      decorationColor: Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _journeyCard() {
+    final summary = _profile?['journey_summary'] as String?;
+    return FormCard(
+      title: t('My ABVP journey'),
+      subtitle:
+          summary ??
+          t(
+            'Your years in ABVP, responsibilities you held and what you do now.',
+          ),
+      icon: Icons.auto_awesome_rounded,
+      color: AppColors.warn,
+      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+      children: [
+        OutlinedButton.icon(
+          onPressed: () async {
+            await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => JourneyScreen(session: widget.session),
+              ),
+            );
+            if (mounted) setState(() {});
+          },
+          icon: Icon(summary == null ? Icons.add_rounded : Icons.edit_rounded),
+          label: Text(
+            summary == null ? t('Add my journey') : t('Edit my journey'),
+          ),
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final photoUrl = _profile?['photo_url'] as String?;
     final approved = _profile?['membership_status'] == 'approved';
     return Scaffold(
+      backgroundColor: AppColors.ground,
       appBar: AppBar(title: Text(t('Edit profile'))),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: FilledButton.icon(
+          onPressed: _busy ? null : _save,
+          icon: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Icon(Icons.check_rounded),
+          label: Text(_busy ? t('Saving…') : t('Save profile')),
+        ),
+      ),
       body: Form(
         key: _form,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            FadeSlideIn(
-              child: Center(
-                child: GestureDetector(
-                  onTap: _photoSheet,
-                  child: Stack(
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.all(4),
-                        decoration: const BoxDecoration(
-                          shape: BoxShape.circle,
-                          gradient: LinearGradient(
-                            colors: [AppColors.saffron, AppColors.saffronDeep],
-                          ),
-                        ),
-                        child: CircleAvatar(
-                          radius: 56,
-                          backgroundColor: Colors.white,
-                          backgroundImage: _photo != null
-                              ? FileImage(_photo!)
-                              : (photoUrl != null
-                                        ? NetworkImage(photoUrl)
-                                        : null)
-                                    as ImageProvider?,
-                          child: _photo == null && photoUrl == null
-                              ? Text(
-                                  _name.text.isEmpty
-                                      ? '?'
-                                      : _name.text.trim()[0].toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 40,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.saffron,
-                                  ),
-                                )
-                              : null,
-                        ),
-                      ),
-                      Positioned(
-                        right: 2,
-                        bottom: 2,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppColors.ink,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 3),
-                          ),
-                          child: const Icon(
-                            Icons.photo_camera_rounded,
-                            color: Colors.white,
-                            size: 18,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton(
-                onPressed: _photoSheet,
-                child: Text(
-                  _photo != null || photoUrl != null
-                      ? t('Change photo')
-                      : t('Add photo'),
-                ),
-              ),
-            ),
+            FadeSlideIn(child: _header(photoUrl)),
             if (_error != null) ...[
               ErrorBanner(_error!),
               const SizedBox(height: 12),
             ],
-            _Group(t('About you')),
-            // The ABVP member number: shown first, it cannot be changed.
-            if ((_profile?['member_id'] as String?)?.isNotEmpty ?? false) ...[
-              TextFormField(
-                initialValue: _profile!['member_id'] as String,
-                readOnly: true,
-                enableInteractiveSelection: true,
-                decoration: InputDecoration(
-                  labelText: t('ABVP member number'),
-                  prefixIcon: const Icon(Icons.badge_outlined),
-                  suffixIcon: IconButton(
-                    tooltip: t('Copy'),
-                    icon: const Icon(Icons.copy_rounded, size: 20),
-                    onPressed: () {
-                      Clipboard.setData(
-                        ClipboardData(text: _profile!['member_id'] as String),
-                      );
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(t('Copied'))));
-                    },
-                  ),
-                  helperText: t('Your permanent number – it never changes'),
-                ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            TextFormField(
-              controller: _username,
-              autocorrect: false,
-              enableSuggestions: false,
-              textCapitalization: TextCapitalization.none,
-              maxLength: 31,
-              onChanged: (_) => _checkUsername(),
-              decoration: InputDecoration(
-                labelText: t('Username'),
-                prefixText: '@',
-                prefixIcon: const Icon(Icons.link_rounded),
-                counterText: '',
-                helperText:
-                    'abvpconnect.org/@${_cleanUsername.isEmpty ? 'username' : _cleanUsername}',
-                suffixIcon: _unOk == null
-                    ? null
-                    : Icon(
-                        _unOk! ? Icons.check_circle : Icons.error_outline,
-                        color: _unOk! ? Colors.green : Colors.red,
-                      ),
-              ),
-            ),
-            if (_unOk == false && _unMsg != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 4, left: 12),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  children: [
-                    Text(
-                      _unMsg!,
-                      style: const TextStyle(color: Colors.red, fontSize: 13),
-                    ),
-                    if (_unSuggestion != null)
-                      TextButton(
-                        onPressed: () {
-                          _username.text = _unSuggestion!;
-                          _checkUsername();
-                        },
-                        child: Text('${t('Use')} @$_unSuggestion'),
-                      ),
-                  ],
-                ),
-              ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _name,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: t('Full name'),
-                prefixIcon: Icon(Icons.person_outline),
-              ),
-              validator: (v) =>
-                  (v ?? '').trim().length < 2 ? t('Enter your name') : null,
-            ),
-            const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _gender,
-              decoration: InputDecoration(
-                labelText: t('Gender'),
-                prefixIcon: Icon(Icons.wc_rounded),
-              ),
-              items: [
-                DropdownMenuItem(value: 'male', child: Text(t('Male'))),
-                DropdownMenuItem(value: 'female', child: Text(t('Female'))),
-                DropdownMenuItem(value: 'other', child: Text(t('Other'))),
-              ],
-              onChanged: (v) => setState(() => _gender = v),
-            ),
-            const SizedBox(height: 14),
-            InkWell(
-              onTap: _pickDob,
-              borderRadius: BorderRadius.circular(16),
-              child: InputDecorator(
-                decoration: InputDecoration(
-                  labelText: t('Date of birth'),
-                  prefixIcon: Icon(Icons.cake_outlined),
-                ),
-                child: Text(
-                  _dob == null
-                      ? t('Choose')
-                      : '${_dob!.day.toString().padLeft(2, '0')}/${_dob!.month.toString().padLeft(2, '0')}/${_dob!.year}',
-                ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            if (widget.session.me?.mobile != null) ...[
-              _VerifyField(
-                session: widget.session,
-                type: 'mobile',
-                verified: widget.session.me!.mobileVerified,
-                canVerify: true,
-                child: TextFormField(
-                  initialValue: widget.session.me!.mobile,
-                  enabled: false,
+            FormCard(
+              title: t('Basic details'),
+              icon: Icons.person_rounded,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  textCapitalization: TextCapitalization.words,
                   decoration: InputDecoration(
-                    labelText: t('Mobile'),
-                    prefixIcon: const Icon(Icons.phone_iphone),
+                    labelText: t('Full name'),
+                    prefixIcon: const Icon(Icons.person_outline),
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().length < 2 ? t('Enter your name') : null,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _username,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  textCapitalization: TextCapitalization.none,
+                  maxLength: 31,
+                  onChanged: (_) => _checkUsername(),
+                  decoration: InputDecoration(
+                    labelText: t('Username'),
+                    prefixText: '@',
+                    prefixIcon: const Icon(Icons.link_rounded),
+                    counterText: '',
+                    helperText:
+                        'abvpconnect.org/@${_cleanUsername.isEmpty ? 'username' : _cleanUsername}',
+                    suffixIcon: _unOk == null
+                        ? null
+                        : Icon(
+                            _unOk! ? Icons.check_circle : Icons.error_outline,
+                            color: _unOk! ? AppColors.ok : AppColors.bad,
+                          ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 14),
-            ],
-            ValueListenableBuilder<TextEditingValue>(
-              valueListenable: _email,
-              builder: (context, v, field) {
-                final me = widget.session.me;
-                final saved = (me?.email ?? '').toLowerCase();
-                final same =
-                    saved.isNotEmpty && v.text.trim().toLowerCase() == saved;
-                return _VerifyField(
-                  session: widget.session,
-                  type: 'email',
-                  verified: same && (me?.emailVerified ?? false),
-                  canVerify: same,
-                  hint: v.text.trim().isNotEmpty && !same
-                      ? t('Save your new email, then verify it.')
-                      : null,
-                  child: field!,
-                );
-              },
-              child: TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                decoration: InputDecoration(
-                  labelText: t('Email (optional)'),
-                  prefixIcon: Icon(Icons.mail_outline_rounded),
-                ),
-              ),
-            ),
-            _Group(t('Area')),
-            if (approved && _unit != null)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  t(
-                    t(
-                      'Your area is {x}. To move to another area, your district office changes it.',
+                if (_unOk == false && _unMsg != null)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4, left: 12),
+                    child: Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: 6,
+                      children: [
+                        Text(
+                          _unMsg!,
+                          style: const TextStyle(
+                            color: AppColors.bad,
+                            fontSize: 13,
+                          ),
+                        ),
+                        if (_unSuggestion != null)
+                          TextButton(
+                            onPressed: () {
+                              _username.text = _unSuggestion!;
+                              _checkUsername();
+                            },
+                            child: Text('${t('Use')} @$_unSuggestion'),
+                          ),
+                      ],
                     ),
-                    {
-                      'x': (_unit!['label'] as String?)?.isNotEmpty == true
-                          ? _unit!['label']
-                          : _unit!['name'],
-                    },
                   ),
-                  style: const TextStyle(color: AppColors.muted),
+                const SizedBox(height: 14),
+                GenderPills(
+                  value: _gender,
+                  onChanged: (v) => setState(() => _gender = v),
                 ),
-              ),
-            AreaPicker(
-              api: widget.session.api,
-              requireDistrict: true,
-              initialStateId: _unit?['state_id'] as int?,
-              initialDistrictId: _unit?['district_id'] as int?,
-              onChanged: (id, state) {
-                _unitId = id;
-                _stateName = state;
-              },
-            ),
-            _Group(t('Study and work')),
-            TextFormField(
-              controller: _institution,
-              textCapitalization: TextCapitalization.words,
-              decoration: InputDecoration(
-                labelText: t('College / institution'),
-                prefixIcon: Icon(Icons.school_outlined),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _course,
-              decoration: InputDecoration(
-                labelText: t('Course'),
-                prefixIcon: Icon(Icons.menu_book_outlined),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _occupation,
-              decoration: InputDecoration(
-                labelText: t('Occupation'),
-                prefixIcon: Icon(Icons.work_outline),
-              ),
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _bio,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: InputDecoration(
-                labelText: t('Short bio'),
-                alignLabelWithHint: true,
-              ),
-            ),
-            const SizedBox(height: 6),
-            TextFormField(
-              controller: _instagram,
-              autocorrect: false,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(
-                labelText: t('Instagram'),
-                hintText: t('Username or profile link'),
-                prefixIcon: const Padding(
-                  padding: EdgeInsets.all(14),
-                  child: InstagramGlyph(size: 20, color: Color(0xFFDD2A7B)),
+                const SizedBox(height: 16),
+                PickerField(
+                  label: t('Date of birth'),
+                  icon: Icons.cake_outlined,
+                  value: _dobText,
+                  placeholder: t('Choose'),
+                  onTap: _pickDob,
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _facebook,
-              autocorrect: false,
-              keyboardType: TextInputType.url,
-              decoration: InputDecoration(
-                labelText: t('Facebook'),
-                hintText: t('Username or profile link'),
-                prefixIcon: const Icon(Icons.facebook),
-              ),
-            ),
-            const SizedBox(height: 6),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: _public,
-              onChanged: (v) => setState(() => _public = v),
-              title: Text(
-                t('Public profile'),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                t(
-                  'Anyone with the link can see your name, photo, district, bio and posts for all members. Phone, email, college and date of birth are never shown.',
+            FormCard(
+              title: t('Contact'),
+              subtitle: t('Never shown on your public profile.'),
+              icon: Icons.call_rounded,
+              color: AppColors.ok,
+              children: [
+                if (widget.session.me?.mobile != null) ...[
+                  _VerifyField(
+                    session: widget.session,
+                    type: 'mobile',
+                    verified: widget.session.me!.mobileVerified,
+                    canVerify: true,
+                    child: TextFormField(
+                      initialValue: widget.session.me!.mobile,
+                      enabled: false,
+                      decoration: InputDecoration(
+                        labelText: t('Mobile'),
+                        prefixIcon: const Icon(Icons.phone_iphone),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                ],
+                ValueListenableBuilder<TextEditingValue>(
+                  valueListenable: _email,
+                  builder: (context, v, field) {
+                    final me = widget.session.me;
+                    final saved = (me?.email ?? '').toLowerCase();
+                    final same =
+                        saved.isNotEmpty &&
+                        v.text.trim().toLowerCase() == saved;
+                    return _VerifyField(
+                      session: widget.session,
+                      type: 'email',
+                      verified: same && (me?.emailVerified ?? false),
+                      canVerify: same,
+                      hint: v.text.trim().isNotEmpty && !same
+                          ? t('Save your new email, then verify it.')
+                          : null,
+                      child: field!,
+                    );
+                  },
+                  child: TextFormField(
+                    controller: _email,
+                    keyboardType: TextInputType.emailAddress,
+                    decoration: InputDecoration(
+                      labelText: t('Email (optional)'),
+                      prefixIcon: const Icon(Icons.mail_outline_rounded),
+                    ),
+                  ),
                 ),
-              ),
+              ],
             ),
-            const SizedBox(height: 10),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(_busy ? t('Saving…') : t('Save profile')),
+            FormCard(
+              title: t('Your area'),
+              subtitle: approved && _unit != null
+                  ? t(
+                      'Your area is {x}. To move to another area, your district office changes it.',
+                      {
+                        'x': (_unit!['label'] as String?)?.isNotEmpty == true
+                            ? _unit!['label']
+                            : _unit!['name'],
+                      },
+                    )
+                  : t('So you see events and people near you.'),
+              icon: Icons.place_rounded,
+              color: AppColors.info,
+              children: [
+                AreaPicker(
+                  api: widget.session.api,
+                  requireDistrict: true,
+                  initialStateId: _unit?['state_id'] as int?,
+                  initialDistrictId: _unit?['district_id'] as int?,
+                  onChanged: (id, state) {
+                    _unitId = id;
+                    _stateName = state;
+                  },
+                ),
+              ],
+            ),
+            FormCard(
+              title: t('Study and work'),
+              icon: Icons.school_rounded,
+              color: AppColors.inkSoft,
+              children: [
+                TextFormField(
+                  controller: _institution,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: InputDecoration(
+                    labelText: t('College / institution'),
+                    prefixIcon: const Icon(Icons.school_outlined),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _course,
+                  decoration: InputDecoration(
+                    labelText: t('Course'),
+                    prefixIcon: const Icon(Icons.menu_book_outlined),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _occupation,
+                  decoration: InputDecoration(
+                    labelText: t('Occupation'),
+                    prefixIcon: const Icon(Icons.work_outline),
+                  ),
+                ),
+              ],
+            ),
+            FormCard(
+              title: t('About you'),
+              subtitle: t('Shown on your profile.'),
+              icon: Icons.format_quote_rounded,
+              color: AppColors.saffronDeep,
+              children: [
+                TextFormField(
+                  controller: _bio,
+                  maxLines: 3,
+                  maxLength: 500,
+                  decoration: InputDecoration(
+                    labelText: t('Short bio'),
+                    alignLabelWithHint: true,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TextFormField(
+                  controller: _skills,
+                  decoration: InputDecoration(
+                    labelText: t('Skills'),
+                    hintText: t('Public speaking, Poster design'),
+                    prefixIcon: const Icon(Icons.star_outline_rounded),
+                    helperText: t('Separate with commas'),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _langs,
+                  decoration: InputDecoration(
+                    labelText: t('Languages'),
+                    hintText: t('Telugu, Hindi, English'),
+                    prefixIcon: const Icon(Icons.translate_rounded),
+                    helperText: t('Separate with commas'),
+                  ),
+                ),
+              ],
+            ),
+            _journeyCard(),
+            FormCard(
+              title: t('Social links'),
+              icon: Icons.link_rounded,
+              color: const Color(0xFFDD2A7B),
+              children: [
+                TextFormField(
+                  controller: _instagram,
+                  autocorrect: false,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: t('Instagram'),
+                    hintText: t('Username or profile link'),
+                    prefixIcon: const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: InstagramGlyph(size: 20, color: Color(0xFFDD2A7B)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _facebook,
+                  autocorrect: false,
+                  keyboardType: TextInputType.url,
+                  decoration: InputDecoration(
+                    labelText: t('Facebook'),
+                    hintText: t('Username or profile link'),
+                    prefixIcon: const Icon(Icons.facebook),
+                  ),
+                ),
+              ],
+            ),
+            FormCard(
+              title: t('Privacy'),
+              icon: Icons.shield_outlined,
+              color: AppColors.muted,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: _public,
+                  onChanged: (v) => setState(() => _public = v),
+                  title: Text(
+                    t('Public profile'),
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  subtitle: Text(
+                    t(
+                      'Anyone with the link can see your name, photo, district, bio and posts for all members. Phone, email, college and date of birth are never shown.',
+                    ),
+                  ),
+                ),
+              ],
             ),
           ],
         ),
@@ -581,27 +769,6 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   }
 }
 
-class _Group extends StatelessWidget {
-  const _Group(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(0, 22, 0, 12),
-    child: Text(
-      text.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 12,
-        letterSpacing: 1.1,
-        fontWeight: FontWeight.w800,
-        color: AppColors.muted,
-      ),
-    ),
-  );
-}
-
-/// The mobile or email box with "Verify" beside it (admin: Settings → Sign-in → "Verify mobile and
-/// email in the profile"). The code comes by SMS or email and is typed right below; then a green ✓.
 class _VerifyField extends StatefulWidget {
   const _VerifyField({
     required this.session,

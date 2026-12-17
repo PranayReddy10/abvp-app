@@ -10,6 +10,7 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/area_picker.dart';
+import '../widgets/form_kit.dart';
 import '../l10n.dart';
 import '../app_info.dart';
 import '../brand.dart';
@@ -529,107 +530,50 @@ class _SignInScreenState extends State<SignInScreen>
           const SizedBox(height: 16),
         ],
         if (creating) ...[
-          TextField(
-            controller: _name,
-            textCapitalization: TextCapitalization.words,
-            autofillHints: const [AutofillHints.name],
-            decoration: InputDecoration(
-              labelText: tr('signin.name'),
-              prefixIcon: const Icon(Icons.person_outline),
-            ),
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            controller: _email,
-            keyboardType: TextInputType.emailAddress,
-            autofillHints: const [AutofillHints.email],
-            decoration: InputDecoration(
-              labelText: t('Email (optional)'),
-              prefixIcon: Icon(Icons.alternate_email_rounded),
-            ),
-          ),
-          const SizedBox(height: 14),
-          DropdownButtonFormField<String>(
-            initialValue: _gender,
-            decoration: InputDecoration(
-              labelText: t('Gender'),
-              prefixIcon: Icon(Icons.wc_rounded),
-            ),
-            items: [
-              DropdownMenuItem(value: 'male', child: Text(t('Male'))),
-              DropdownMenuItem(value: 'female', child: Text(t('Female'))),
-              DropdownMenuItem(value: 'other', child: Text(t('Other'))),
-            ],
-            onChanged: (v) => setState(() => _gender = v),
-          ),
-          const SizedBox(height: 14),
-          AreaPicker(
-            api: widget.session.api,
-            onChanged: (id, _) => _unitId = id,
-          ),
-          const SizedBox(height: 14),
-        ],
-        TextField(
-          controller: _mobile,
-          keyboardType: creating
-              ? TextInputType.phone
-              : TextInputType.emailAddress,
-          autocorrect: false,
-          autofillHints: const [AutofillHints.username],
-          inputFormatters: [
-            if (creating) FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
-          ],
-          decoration: InputDecoration(
-            labelText: creating
-                ? tr('signin.mobile')
-                : t('Mobile number or email'),
-            prefixIcon: Icon(
-              creating ? Icons.phone_iphone : Icons.person_outline_rounded,
-            ),
-            prefixText: creating ? '+91  ' : null,
-          ),
-        ),
-        if (!(creating && _googleLink != null) || _needAccountPassword) ...[
-          const SizedBox(height: 14),
-          TextField(
-            controller: _password,
-            obscureText: !_showPassword,
-            autofillHints: [
-              creating ? AutofillHints.newPassword : AutofillHints.password,
-            ],
-            decoration: InputDecoration(
-              labelText: _needAccountPassword
-                  ? t('Password of this account')
-                  : creating
-                  ? tr('signin.newPassword')
-                  : tr('signin.password'),
-              prefixIcon: const Icon(Icons.lock_outline),
-              suffixIcon: IconButton(
-                tooltip: _showPassword ? t('Hide') : t('Show'),
-                icon: Icon(
-                  _showPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
+          FormCard(
+            title: t('About you'),
+            subtitle: t('Your name as your unit knows you.'),
+            icon: Icons.person_rounded,
+            children: [
+              TextField(
+                controller: _name,
+                textCapitalization: TextCapitalization.words,
+                autofillHints: const [AutofillHints.name],
+                decoration: InputDecoration(
+                  labelText: tr('signin.name'),
+                  prefixIcon: const Icon(Icons.person_outline),
                 ),
-                onPressed: () => setState(() => _showPassword = !_showPassword),
               ),
-            ),
-            onSubmitted: (_) => _passwordAction(),
+              const SizedBox(height: 16),
+              GenderPills(
+                value: _gender,
+                onChanged: (v) => setState(() => _gender = v),
+              ),
+            ],
+          ),
+          FormCard(
+            title: t('Your area'),
+            subtitle: t('So you see events and people near you.'),
+            icon: Icons.place_rounded,
+            color: AppColors.info,
+            children: [
+              AreaPicker(
+                api: widget.session.api,
+                onChanged: (id, _) => _unitId = id,
+              ),
+            ],
           ),
         ],
-        if (creating && _googleLink == null) ...[
-          const SizedBox(height: 14),
-          TextField(
-            controller: _confirm,
-            obscureText: !_showPassword,
-            autofillHints: const [AutofillHints.newPassword],
-            decoration: InputDecoration(
-              labelText: t('Confirm password'),
-              prefixIcon: Icon(Icons.lock_reset_rounded),
-            ),
-            onSubmitted: (_) => _passwordAction(),
-          ),
-        ],
+        if (creating)
+          FormCard(
+            title: t('Sign-in details'),
+            subtitle: t('You sign in with your mobile number and password.'),
+            icon: Icons.lock_rounded,
+            color: AppColors.ok,
+            children: _credentials(creating),
+          )
+        else
+          ..._credentials(creating),
         const SizedBox(height: 18),
         FilledButton(
           onPressed: _busy ? null : _passwordAction,
@@ -685,6 +629,78 @@ class _SignInScreenState extends State<SignInScreen>
       ],
     );
   }
+
+  List<Widget> _credentials(bool creating) => [
+    TextField(
+      controller: _mobile,
+      keyboardType: creating ? TextInputType.phone : TextInputType.emailAddress,
+      autocorrect: false,
+      autofillHints: const [AutofillHints.username],
+      inputFormatters: [
+        if (creating) FilteringTextInputFormatter.allow(RegExp(r'[0-9 +]')),
+      ],
+      decoration: InputDecoration(
+        labelText: creating ? tr('signin.mobile') : t('Mobile number or email'),
+        prefixIcon: Icon(
+          creating ? Icons.phone_iphone : Icons.person_outline_rounded,
+        ),
+        prefixText: creating ? '+91  ' : null,
+      ),
+    ),
+    if (creating) ...[
+      const SizedBox(height: 14),
+      TextField(
+        controller: _email,
+        keyboardType: TextInputType.emailAddress,
+        autofillHints: const [AutofillHints.email],
+        decoration: InputDecoration(
+          labelText: t('Email (optional)'),
+          prefixIcon: const Icon(Icons.alternate_email_rounded),
+        ),
+      ),
+    ],
+    if (!(creating && _googleLink != null) || _needAccountPassword) ...[
+      const SizedBox(height: 14),
+      TextField(
+        controller: _password,
+        obscureText: !_showPassword,
+        autofillHints: [
+          creating ? AutofillHints.newPassword : AutofillHints.password,
+        ],
+        decoration: InputDecoration(
+          labelText: _needAccountPassword
+              ? t('Password of this account')
+              : creating
+              ? tr('signin.newPassword')
+              : tr('signin.password'),
+          prefixIcon: const Icon(Icons.lock_outline),
+          suffixIcon: IconButton(
+            tooltip: _showPassword ? t('Hide') : t('Show'),
+            icon: Icon(
+              _showPassword
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
+            ),
+            onPressed: () => setState(() => _showPassword = !_showPassword),
+          ),
+        ),
+        onSubmitted: (_) => _passwordAction(),
+      ),
+    ],
+    if (creating && _googleLink == null) ...[
+      const SizedBox(height: 14),
+      TextField(
+        controller: _confirm,
+        obscureText: !_showPassword,
+        autofillHints: const [AutofillHints.newPassword],
+        decoration: InputDecoration(
+          labelText: t('Confirm password'),
+          prefixIcon: Icon(Icons.lock_reset_rounded),
+        ),
+        onSubmitted: (_) => _passwordAction(),
+      ),
+    ],
+  ];
 
   void _passwordAction() {
     if (_mode == 'create') {
