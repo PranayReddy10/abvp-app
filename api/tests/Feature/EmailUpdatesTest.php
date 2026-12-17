@@ -43,9 +43,22 @@ class EmailUpdatesTest extends TestCase
     private function admin(): User
     {
         $u = User::create(['mobile' => '+919811100001', 'name' => 'Admin', 'email' => 'admin@example.com']);
+        $u->forceFill(['email_updates' => false])->save();
         RoleAssignment::create(['user_id' => $u->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::query()->value('id')]);
 
         return $u;
+    }
+
+    public function test_new_sign_ups_get_email_updates_on_until_they_switch_it_off(): void
+    {
+        $u = User::create(['mobile' => '+919800000009', 'name' => 'New', 'email' => 'new@example.com']);
+        $this->assertTrue($u->email_updates);
+        $this->assertTrue($u->fresh()->email_updates);
+
+        Sanctum::actingAs($u);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.email_updates', true);
+        $this->putJson('/api/v1/me/email-updates', ['on' => false])->assertOk()->assertJsonPath('data.email_updates', false);
+        $this->assertFalse($u->fresh()->email_updates);
     }
 
     public function test_a_member_switches_email_updates_on_and_off(): void

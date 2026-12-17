@@ -75,7 +75,7 @@ class EmailCampaignController extends BroadcastController
         $this->ready();
         $ids = $this->optedIn($this->recipients($group, $unit));
         if ($ids->isEmpty()) {
-            throw new ApiException('NO_RECIPIENTS', 'No one in this group has switched on “Email me updates” yet.', 422);
+            throw new ApiException('NO_RECIPIENTS', 'No one in this group has “Email me updates” on.', 422);
         }
 
         $c = DB::transaction(function () use ($data, $group, $unit, $ids, $request) {

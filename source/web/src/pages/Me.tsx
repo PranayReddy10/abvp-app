@@ -152,7 +152,7 @@ export default function Me() {
   )
 }
 
-/** "Email me updates": news and events by email. Off until the member switches it on. */
+/** "Email me updates": news and events by email. On for new sign-ups until the member switches it off. */
 function EmailUpdatesSwitch() {
   const { me, refresh } = useAuth()
   const [busy, setBusy] = useState(false)

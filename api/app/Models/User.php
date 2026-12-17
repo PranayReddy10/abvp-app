@@ -15,7 +15,8 @@ class User extends Authenticatable
     use HasApiTokens, HasFactory, Notifiable;
 
     // Mirror the database defaults so a freshly created user is not read as blank.
-    protected $attributes = ['locale' => 'en', 'status' => 'active'];
+    /** New sign-ups get "Email me updates" on until they switch it off. */
+    protected $attributes = ['locale' => 'en', 'status' => 'active', 'email_updates' => true];
 
     protected $fillable = ['name', 'mobile', 'email', 'locale', 'status', 'mobile_verified_at', 'last_login_at', 'prant', 'institution', 'occupation', 'gender'];
 

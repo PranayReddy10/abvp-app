@@ -55,7 +55,7 @@ class EmailUpdates
             'body' => $c->body,
             'buttonLabel' => $c->button_label,
             'buttonUrl' => $c->button_url,
-            'reason' => 'You get this email because you switched on “Email me updates” in ABVP Connect.',
+            'reason' => 'You get this email because “Email me updates” is on in your ABVP Connect settings. You can switch it off any time.',
         ], $user);
     }
 
