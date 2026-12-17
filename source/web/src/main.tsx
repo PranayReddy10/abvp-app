@@ -13,6 +13,7 @@ import Home from './pages/Home'
 import Me from './pages/Me'
 import Blocked from './pages/Blocked'
 import Profile from './pages/Profile'
+import Journey from './pages/Journey'
 import { EventPage, Events } from './pages/Events'
 import Team from './pages/Team'
 import Support from './pages/Support'
@@ -61,6 +62,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="events/:id" element={<EventPage />} />
             <Route path="me" element={<Me />} />
             <Route path="me/edit" element={<Profile />} />
+            <Route path="me/journey" element={<Journey />} />
             <Route path="me/blocked" element={<Blocked />} />
             <Route path="search" element={<Search />} />
             <Route path="people/:memberId" element={<Person />} />

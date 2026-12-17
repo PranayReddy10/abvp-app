@@ -23,7 +23,18 @@ export interface Me {
   application: { status: string; submitted_at: string | null; decision_note: string | null; reviewing_office: string | null } | null
 }
 
+export interface JourneyRole { title: string; level: string | null; place: string | null; from: number | null; to: number | null }
+export interface Journey {
+  status: 'active' | 'former' | 'supporter'
+  joined_year: number | null; joined_place: string | null
+  roles: JourneyRole[]
+  now_doing: string | null; now_details: string | null; now_city: string | null
+  can_help: string[]; note: string | null
+}
+
 export interface Profile {
+  journey?: Journey | null
+  journey_summary?: string | null
   full_name: string
   member_id: string | null
   username?: string | null

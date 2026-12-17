@@ -22,6 +22,7 @@ interface Profile {
   responsibilities?: { id: number; title: string; is_current: boolean; org_unit: { name: string } | null }[]
   roles?: string[]
   socials?: Socials
+  journey_summary?: string | null
   social: { posts: number; followers: number; following: number; is_following?: boolean; is_blocked?: boolean }
 }
 interface PostLite { id: number; body: string | null; photo_urls: string[]; thumb_urls?: string[]; videos?: Video[] }
@@ -186,6 +187,7 @@ export default function Person() {
             <span className="mono muted">{p.member_id}</span>
             {place && <span className="muted"><Icon name="pin" size={14} /> {place}</span>}
             {roles.length > 0 && <div className="ig-roles">{roles.map((r) => <span key={r}>{r}</span>)}</div>}
+            {p.journey_summary && <span className="ig-journey"><Icon name="fire" size={14} /> {p.journey_summary}</span>}
             {p.bio && <p>{p.bio}</p>}
             <SocialButtons s={p.socials} />
             {signedIn && (p.institution || (p.vibhags?.length ?? 0) > 0 || p.email) && (

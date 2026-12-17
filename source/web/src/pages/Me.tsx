@@ -139,6 +139,7 @@ export default function Me() {
         <div><span>Membership</span><b>{verified ? 'Verified member' : 'Member – an admin gives the blue tick after checking'}</b></div>
       </div>
       <Link to="/me/edit" className="btn primary" style={{ marginTop: 20, marginRight: 10 }}><Icon name="edit" size={18} /> Edit profile</Link>
+      <Link to="/me/journey" className="btn" style={{ marginTop: 20, marginRight: 10 }}><Icon name="fire" size={18} /> My ABVP journey</Link>
       <Link to="/me/blocked" className="btn" style={{ marginTop: 20, marginRight: 10 }}><Icon name="close" size={18} /> Blocked members</Link>
       <EmailUpdatesSwitch />
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginTop: 20 }}>

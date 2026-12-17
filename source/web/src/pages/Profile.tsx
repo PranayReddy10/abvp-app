@@ -123,6 +123,14 @@ export default function Profile() {
       <div style={{ display: 'grid', gap: 18 }}>
         {saved && <div className="notice" role="status">{saved}</div>}
         <ErrorBox error={err instanceof ApiError && err.fields ? null : err} />
+        <Link to="/me/journey" className="card journey-card">
+          <span className="jc-ic"><Icon name="fire" size={22} /></span>
+          <span style={{ flex: 1, display: 'grid', gap: 2 }}>
+            <b style={{ fontSize: 18 }}>My ABVP journey</b>
+            <small>{me.profile?.journey_summary ?? 'Your years in ABVP, responsibilities you held and what you do now.'}</small>
+          </span>
+          <span className="btn sm">{me.profile?.journey ? 'Edit' : 'Add'}</span>
+        </Link>
 
         <form onSubmit={save} style={{ display: 'grid', gap: 18 }}>
           <Section title="Your details">
