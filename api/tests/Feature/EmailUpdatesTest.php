@@ -110,6 +110,13 @@ class EmailUpdatesTest extends TestCase
         $this->assertSame('new@example.com', $m->getTo()[0]->getAddress());
         $this->assertStringContainsString('Welcome', $m->getSubject());
         $this->assertStringContainsString('<html', (string) $m->getHtmlBody());
+        $html = (string) $m->getHtmlBody();
+        $p = $new->fresh()->profile;
+        $this->assertStringContainsString((string) $p->member_id, $html);
+        $this->assertStringContainsString('@'.$p->username, $html);
+        $this->assertStringContainsString('https://abvpconnect.org/@'.$p->username, $html);
+        $this->assertStringNotContainsStringIgnoringCase('approved', $html);
+        $this->assertStringNotContainsString('{{', $html);
         $this->assertTrue($m->getHeaders()->has('List-Unsubscribe'));
         $this->assertSame('List-Unsubscribe=One-Click', $m->getHeaders()->get('List-Unsubscribe-Post')->getBodyAsString());
 

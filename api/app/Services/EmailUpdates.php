@@ -61,18 +61,37 @@ class EmailUpdates
 
     public function sendWelcome(User $user): void
     {
-        $this->send($user->email, 'Welcome to ABVP Connect, '.self::name($user).'!', [
-            'name' => self::name($user),
-            'heading' => 'Welcome to the ABVP family',
-            'body' => "Your membership is approved. You are now part of lakhs of karyakartas across Bharat on ABVP Connect.\n\n"
-                ."• Share your unit's work in Community, with photos and reels.\n"
-                ."• Show your member QR code and find people from your college and district.\n"
-                ."• Use the conference guide for sessions, stay, food and transport at our events.\n\n"
-                ."Want news about events and the Rashtriya Adhiveshan by email? Switch on “Email me updates” in Settings.",
-            'buttonLabel' => 'Open ABVP Connect',
-            'buttonUrl' => 'https://abvpconnect.org',
-            'reason' => 'You get this one-time email because your ABVP Connect membership was approved.',
-        ], $user);
+        $p = $user->profile;
+        $name = self::name($user);
+        $openUrl = 'https://abvpconnect.org'.($p && ($p->username || $p->member_id) ? $p->profilePath() : '');
+        $apps = \App\Http\Controllers\Api\V1\Admin\AppLinksController::current();
+        $subject = 'Welcome to ABVP Connect, '.$name.'! 🎉';
+        $unsub = self::unsubscribeUrl($user);
+        $data = [
+            'subject' => $subject,
+            'name' => $name,
+            'initial' => mb_strtoupper(mb_substr($name, 0, 1)),
+            'memberId' => $p?->member_id,
+            'username' => $p?->username,
+            'openUrl' => $openUrl,
+            'profileLabel' => preg_replace('~^https://~', '', $openUrl),
+            'android' => $apps['android'] ?? null,
+            'ios' => $apps['ios'] ?? null,
+            'features' => [
+                ['icon' => '📰', 'bg' => '#FFE7D1', 'title' => 'Community feed', 'text' => 'See what units across Bharat are doing. Like, reply and share your own work with photos.'],
+                ['icon' => '🎬', 'bg' => '#F1E4FF', 'title' => 'Reels', 'text' => 'Short videos from campaigns, events and campuses.'],
+                ['icon' => '🪪', 'bg' => '#DFF3E8', 'title' => 'Your member QR', 'text' => 'Show your QR to connect, and find people from your college and district.'],
+                ['icon' => '📅', 'bg' => '#E1ECFF', 'title' => 'Conference guide', 'text' => 'Sessions, stay, food, transport and live streams for our events.'],
+            ],
+            'reason' => 'You get this one-time email because you joined ABVP Connect.',
+            'unsubscribeUrl' => $unsub,
+        ];
+        Mail::send(['html' => 'emails.welcome', 'text' => 'emails.welcome_text'], $data, function ($m) use ($user, $subject, $unsub) {
+            $m->to($user->email)->subject($subject);
+            $h = $m->getSymfonyMessage()->getHeaders();
+            $h->addTextHeader('List-Unsubscribe', '<'.$unsub.'>');
+            $h->addTextHeader('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click');
+        });
     }
 
     private function send(string $to, string $subject, array $d, User $user): void
