@@ -72,6 +72,10 @@ Route::prefix('v1')->group(function () {
     Route::get('media/guide/{item}/{index}', [MediaController::class, 'guide'])
         ->whereNumber('index')->middleware('signed')->name('media.guide');
 
+    // Meta's WhatsApp webhook: delivery reports and STOP replies (Meta sends bursts, so a high limit).
+    Route::get('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1');
+    Route::post('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'receive'])->middleware('throttle:1200,1');
+
     // Conference guide: open to everyone, signed in or not (guests have no list).
     Route::middleware('throttle:60,1')->group(function () {
         Route::get('guide/events', [GuideController::class, 'myEvents']);
@@ -416,6 +420,14 @@ Route::prefix('v1')->group(function () {
             Route::post('email-campaigns', [Admin\EmailCampaignController::class, 'store'])->middleware('throttle:10,60');
             Route::post('email-campaigns/{campaign}/cancel', [Admin\EmailCampaignController::class, 'cancel']);
             Route::put('email-campaigns/welcome', [Admin\EmailCampaignController::class, 'welcome']);
+            Route::get('whatsapp-campaigns', [Admin\WhatsAppCampaignController::class, 'index']);
+            Route::get('whatsapp-campaigns/templates', [Admin\WhatsAppCampaignController::class, 'templates'])->middleware('throttle:30,1');
+            Route::post('whatsapp-campaigns/preview', [Admin\WhatsAppCampaignController::class, 'preview']);
+            Route::get('whatsapp-campaigns/people', [Admin\WhatsAppCampaignController::class, 'people'])->middleware('throttle:120,1');
+            Route::post('whatsapp-campaigns/test', [Admin\WhatsAppCampaignController::class, 'test'])->middleware('throttle:20,60');
+            Route::post('whatsapp-campaigns', [Admin\WhatsAppCampaignController::class, 'store'])->middleware('throttle:20,60');
+            Route::post('whatsapp-campaigns/{campaign}/cancel', [Admin\WhatsAppCampaignController::class, 'cancel']);
+            Route::get('whatsapp-campaigns/{campaign}/failures', [Admin\WhatsAppCampaignController::class, 'failures']);
             Route::get('direct-emails', [Admin\DirectEmailController::class, 'index']);
             Route::get('direct-emails/people', [Admin\DirectEmailController::class, 'people'])->middleware('throttle:120,1');
             Route::post('direct-emails', [Admin\DirectEmailController::class, 'send'])->middleware('throttle:30,60');

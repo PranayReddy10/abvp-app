@@ -134,7 +134,7 @@ class SignInSettings
 
     public const WHATSAPP_API_VERSION = 'v21.0';
 
-    /** @return array{enabled: bool, phone_number_id: ?string, token: ?string, template: ?string, language: string} */
+    /** @return array{enabled: bool, phone_number_id: ?string, token: ?string, template: ?string, language: string, waba_id: ?string, app_secret: ?string, webhook_token: ?string} */
     public static function whatsapp(): array
     {
         $s = rescue(fn () => Setting::allValues(), [], false);
@@ -145,7 +145,20 @@ class SignInSettings
             'token' => ($s['whatsapp.token_secret'] ?? null) ?: null,
             'template' => ($s['whatsapp.template'] ?? null) ?: null,
             'language' => ($s['whatsapp.language'] ?? null) ?: 'en',
+            // For WhatsApp messages (announcements): the account whose templates are listed,
+            // and the webhook that brings back delivered / read / failed.
+            'waba_id' => ($s['whatsapp.waba_id'] ?? null) ?: null,
+            'app_secret' => ($s['whatsapp.app_secret_secret'] ?? null) ?: null,
+            'webhook_token' => ($s['whatsapp.webhook_token_secret'] ?? null) ?: null,
         ];
+    }
+
+    /** WhatsApp messages can be sent: the number, token and business account ID are filled in (codes need not be on). */
+    public static function whatsappMessagingReady(): bool
+    {
+        $w = self::whatsapp();
+
+        return $w['phone_number_id'] && $w['token'] && $w['waba_id'];
     }
 
     /** Settings → Sign-in → WhatsApp: switched on and filled in, so codes go on WhatsApp. */

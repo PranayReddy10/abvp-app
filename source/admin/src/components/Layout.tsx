@@ -69,6 +69,7 @@ export default function Layout() {
         {can('meetings.schedule') && <Item to="/meetings" icon="meetings" label="Meetings" />}
         {can('notifications.send') && <Item to="/notify" icon="bell" label="Send notification" />}
         {can('notifications.send') && <Item to="/email-updates" icon="mail" label="Email announcements" />}
+        {can('notifications.send') && <Item to="/whatsapp" icon="chat" label="WhatsApp messages" />}
         {can('circulars.issue') && <Item to="/circulars" icon="circulars" label="Circulars" />}
         {can('settings.manage') && <Item to="/thoughts" icon="quote" label="Thought for today" />}
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}

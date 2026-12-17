@@ -1217,3 +1217,18 @@ a.chip { text-decoration: none; color: inherit }
 .si-ch-top .pill { margin-left: auto; }
 .si-ch-go { font-size: 12.5px; font-weight: 700; color: #C2410C; }
 .si-changed { font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 1px 6px; }
+/* WhatsApp messages: preview as a WhatsApp chat */
+.wa-chat { border-radius: 14px; overflow: hidden; border: 1px solid var(--line, #eee) }
+.wa-head { display: flex; gap: 10px; align-items: center; padding: 10px 12px; color: #fff; background: #075E54 }
+.wa-head img { border-radius: 50%; background: #fff }
+.wa-head b { display: block; font-size: 14.5px }
+.wa-head small { font-size: 11px; opacity: .85 }
+.wa-body { background: #ECE5DD; padding: 14px 12px; min-height: 180px }
+.wa-bubble { position: relative; max-width: 92%; background: #fff; color: #111b21; border-radius: 0 10px 10px 10px; padding: 6px 8px 4px; box-shadow: 0 1px .5px rgba(0,0,0,.13); font-size: 14px; line-height: 1.4 }
+.wa-media { margin: -2px -4px 6px; border-radius: 8px; overflow: hidden; background: #d9d4cf; min-height: 90px; display: grid; place-items: center; color: #54656f; font-size: 13px }
+.wa-media img { width: 100%; display: block }
+.wa-title { display: block; margin-bottom: 4px }
+.wa-text { white-space: pre-wrap; word-break: break-word }
+.wa-foot { display: block; color: #667781; font-size: 12.5px; margin-top: 4px }
+.wa-time { display: block; text-align: right; color: #667781; font-size: 11px }
+.wa-btn { margin: 6px -8px 0; padding: 8px 4px 4px; border-top: 1px solid #e9edef; text-align: center; color: #027EB5; font-weight: 600; font-size: 14px }

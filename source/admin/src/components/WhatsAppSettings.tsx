@@ -6,19 +6,20 @@ import { ErrorBox, Skeleton } from './ui'
 interface W {
   enabled: boolean; ready: boolean; phone_number_id: string | null; token_set: boolean
   template: string | null; language: string; sms_fallback: boolean
+  waba_id: string | null; messaging_ready: boolean; app_secret_set: boolean; webhook_url: string; webhook_token: string | null
 }
 
 /** Settings → Sign-in & members → WhatsApp codes: every mobile code goes on WhatsApp instead of SMS. */
 export default function WhatsAppSettings() {
   const { data, error, reload } = useFetch<W>('/admin/settings/whatsapp')
-  const [f, setF] = useState({ enabled: false, phone_number_id: '', token: '', template: '', language: 'en' })
+  const [f, setF] = useState({ enabled: false, phone_number_id: '', token: '', template: '', language: 'en', waba_id: '', app_secret: '' })
   const [to, setTo] = useState('')
   const [busy, setBusy] = useState<'save' | 'test' | null>(null)
   const [err, setErr] = useState<unknown>(null)
   const [msg, setMsg] = useState('')
   const [help, setHelp] = useState(false)
   useEffect(() => {
-    if (data) setF({ enabled: data.enabled, phone_number_id: data.phone_number_id ?? '', token: '', template: data.template ?? '', language: data.language || 'en' })
+    if (data) setF({ enabled: data.enabled, phone_number_id: data.phone_number_id ?? '', token: '', template: data.template ?? '', language: data.language || 'en', waba_id: data.waba_id ?? '', app_secret: '' })
   }, [data])
 
   if (!data) return <section className="card settings-card"><h3 style={{ margin: 0 }}>WhatsApp codes</h3><ErrorBox error={error} />{!error && <Skeleton rows={4} />}</section>
@@ -26,6 +27,7 @@ export default function WhatsAppSettings() {
   const body = (enabled: boolean) => ({
     enabled, phone_number_id: f.phone_number_id.trim() || null, template: f.template.trim() || null,
     language: f.language.trim() || 'en', ...(f.token.trim() ? { token: f.token.trim() } : {}),
+    waba_id: f.waba_id.trim() || null, ...(f.app_secret.trim() ? { app_secret: f.app_secret.trim() } : {}),
   })
   async function save(e?: FormEvent, enabled = f.enabled) {
     e?.preventDefault()
@@ -72,6 +74,22 @@ export default function WhatsAppSettings() {
           <div className="field"><label htmlFor="wa-lang">Language</label>
             <input id="wa-lang" className="input mono" placeholder="en" value={f.language} onChange={(e) => setF({ ...f, language: e.target.value.trim() })} /></div>
         </div>
+      </div>
+
+      <div className="settings-fields" style={{ borderTop: '1px solid var(--line, #eee)', paddingTop: 12 }}>
+        <div>
+          <b>WhatsApp messages</b> <span className={`pill ${data.messaging_ready ? 'ok' : 'mute'}`}>{data.messaging_ready ? 'Ready' : 'Not set up'}</span>
+          <p className="muted" style={{ margin: '4px 0 0', fontSize: 13 }}>For announcements from <b>WhatsApp messages</b> in the menu. Uses the phone number ID and token above.</p>
+        </div>
+        <div className="field"><label htmlFor="wa-waba">WhatsApp Business Account ID</label>
+          <input id="wa-waba" className="input mono" inputMode="numeric" placeholder="1407171760982012" value={f.waba_id} onChange={(e) => setF({ ...f, waba_id: e.target.value.replace(/\D/g, '') })} />
+          <small className="muted">WhatsApp Manager → Account tools → Business account settings (the number under the account name). Its approved templates appear in WhatsApp messages.</small></div>
+        <div className="field"><label>Delivery reports (webhook)</label>
+          <div className="mono" style={{ fontSize: 12.5, wordBreak: 'break-all' }}>Callback URL: {data.webhook_url}<br />Verify token: {data.webhook_token ?? 'made when you press Save'}</div>
+          <small className="muted">Meta app → WhatsApp → Configuration → Webhook → Edit: paste these two, then subscribe to <b>messages</b>. Shows delivered / read / failed for each message and stops sending to anyone who replies STOP.</small></div>
+        <div className="field"><label htmlFor="wa-sec">App secret <span className="muted" style={{ fontWeight: 500 }}>(for the webhook)</span></label>
+          <input id="wa-sec" className="input mono" type="password" autoComplete="off" placeholder={data.app_secret_set ? 'Saved – type a new one to replace it' : 'Meta app → App settings → Basic → App secret'} value={f.app_secret} onChange={(e) => setF({ ...f, app_secret: e.target.value.trim() })} />
+          <small className="muted">Proves reports really come from Meta. Stored encrypted.</small></div>
       </div>
 
       <button type="button" className="btn small" style={{ justifySelf: 'start' }} onClick={() => setHelp(!help)}>{help ? 'Hide' : 'Show'} setup steps</button>

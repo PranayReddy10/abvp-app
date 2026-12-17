@@ -9,6 +9,7 @@ use App\Services\Sms\WhatsAppOtpSender;
 use App\Support\ApiException;
 use App\Support\Mobile;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /** Settings → Sign-in & members → WhatsApp codes (Meta WhatsApp Cloud API). */
 class WhatsAppSettingsController extends Controller
@@ -30,7 +31,12 @@ class WhatsAppSettingsController extends Controller
             'remove_token' => ['nullable', 'boolean'],
             'template' => ['nullable', 'regex:/^[a-z0-9_]{1,512}$/'],
             'language' => ['nullable', 'regex:/^[a-z]{2,3}(_[A-Z]{2})?$/'],
+            'waba_id' => ['nullable', 'regex:/^\d{6,25}$/'],
+            'app_secret' => ['nullable', 'regex:/^[a-f0-9]{32}$/'],
+            'remove_app_secret' => ['nullable', 'boolean'],
         ], [
+            'waba_id.regex' => 'The WhatsApp Business Account ID is the long number from WhatsApp Manager (digits only).',
+            'app_secret.regex' => 'The app secret is the 32-letter code under App settings → Basic in your Meta app.',
             'phone_number_id.regex' => 'The phone number ID is the long number from Meta (digits only), not the phone number itself.',
             'template.regex' => 'Template names use small letters, digits and _ only, exactly as in Meta.',
             'language.regex' => 'Use the template language code from Meta, for example en or en_US.',
@@ -41,6 +47,18 @@ class WhatsAppSettingsController extends Controller
             'whatsapp.template' => trim((string) ($d['template'] ?? '')) ?: null,
             'whatsapp.language' => trim((string) ($d['language'] ?? '')) ?: 'en',
         ];
+        if ($request->has('waba_id')) {
+            $values['whatsapp.waba_id'] = trim((string) ($d['waba_id'] ?? '')) ?: null;
+        }
+        if (! empty($d['app_secret'])) {
+            $values['whatsapp.app_secret_secret'] = $d['app_secret'];
+        } elseif (! empty($d['remove_app_secret'])) {
+            $values['whatsapp.app_secret_secret'] = null;
+        }
+        // The webhook's verify token: made once, shown to the admin to paste in the Meta app.
+        if (! SignInSettings::whatsapp()['webhook_token']) {
+            $values['whatsapp.webhook_token_secret'] = Str::random(32);
+        }
         if (! empty($d['token'])) {
             $values['whatsapp.token_secret'] = trim($d['token']);
         } elseif (! empty($d['remove_token'])) {
@@ -96,6 +114,12 @@ class WhatsAppSettingsController extends Controller
             'template' => $w['template'],
             'language' => $w['language'],
             'sms_fallback' => SignInSettings::smsDriver() !== 'log',
+            // WhatsApp messages (announcements)
+            'waba_id' => $w['waba_id'],
+            'messaging_ready' => SignInSettings::whatsappMessagingReady(),
+            'app_secret_set' => (bool) $w['app_secret'],
+            'webhook_url' => url('/api/v1/webhooks/whatsapp'),
+            'webhook_token' => $w['webhook_token'],
         ];
     }
 }

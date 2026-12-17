@@ -7,6 +7,7 @@ import Analytics from './pages/Analytics'
 import Approvals from './pages/Approvals'
 import Notify from './pages/Notify'
 import EmailUpdates from './pages/EmailUpdates'
+import WhatsAppMessages from './pages/WhatsAppMessages'
 import Circulars from './pages/Circulars'
 import Thoughts from './pages/Thoughts'
 import EventDetail from './pages/EventDetail'
@@ -52,6 +53,7 @@ function App() {
         <Route path="thoughts" element={<Thoughts />} />
         <Route path="notify" element={<Notify />} />
         <Route path="email-updates" element={<EmailUpdates />} />
+        <Route path="whatsapp" element={<WhatsAppMessages />} />
         <Route path="reports" element={<Reports />} />
         <Route path="updates" element={<VibhagUpdates />} />
         <Route path="moderation" element={<Moderation />} />
