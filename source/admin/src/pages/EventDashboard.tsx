@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { download } from '../api'
+import { api, download } from '../api'
 import { Columns, HBars, Split } from '../components/charts'
 import { ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum } from '../format'
@@ -179,7 +179,10 @@ export default function EventDashboard({ id, title }: { id: number; title: strin
                   <div key={v.id} className="dash-row">
                     <div><b>{v.name}</b><small className="muted">{v.pickup_point ? ` · ${v.pickup_point}` : ''}{v.departs_at ? ` · leaves ${timeFmt.format(new Date(v.departs_at))}` : ''}{v.vehicle_number ? ` · ${v.vehicle_number}` : ''}{v.driver_name ? ` · in charge ${v.driver_name}` : ''}</small></div>
                     <div className="meter" aria-label={`${pct}% of seats assigned`}><i style={{ width: `${Math.min(100, pct)}%` }} className={pct >= 100 ? 'full' : pct >= 85 ? 'near' : ''} /></div>
-                    <small><b>{fmtNum(v.left)}</b> seats left of {fmtNum(v.capacity)} · {fmtNum(v.picked_up)} picked up</small>
+                    <small><b>{fmtNum(v.left)}</b> seats left of {fmtNum(v.capacity)} · {fmtNum(v.picked_up)} picked up <button type="button" className="btn small danger" style={{ marginLeft: 8 }} aria-label={`Delete ${v.name}`} onClick={async () => {
+                      if (!window.confirm(v.assigned > 0 ? `Delete ${v.name}? Its ${v.assigned} ${v.assigned === 1 ? 'passenger goes' : 'passengers go'} back to "No vehicle yet".` : `Delete ${v.name}?`)) return
+                      try { await api.del(`/admin/events/${id}/vehicles/${v.id}`); reload() } catch (e) { window.alert(e instanceof Error ? e.message : 'Could not delete the vehicle.') }
+                    }}>Delete</button></small>
                   </div>
                 )
               })}
