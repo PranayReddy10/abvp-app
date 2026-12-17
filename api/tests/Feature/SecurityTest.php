@@ -132,4 +132,37 @@ class SecurityTest extends TestCase
         $this->postJson("/api/v1/admin/security/accounts/{$u->id}/sign-out")->assertOk()->assertJsonPath('data.signed_out', 1);
         $this->assertSame(0, $u->tokens()->count());
     }
+
+    public function test_a_faked_forwarded_for_header_does_not_change_the_visitor_ip(): void
+    {
+        \Illuminate\Support\Facades\Route::get('/__ip', fn (\Illuminate\Http\Request $r) => $r->ip());
+
+        // From a normal visitor the header is ignored, so per-IP limits cannot be dodged.
+        $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])
+            ->withHeader('X-Forwarded-For', '1.2.3.4')
+            ->get('/__ip')->assertSee('203.0.113.9');
+
+        // From our own local proxy it is still used.
+        $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1'])
+            ->withHeader('X-Forwarded-For', '1.2.3.4')
+            ->get('/__ip')->assertSee('1.2.3.4');
+    }
+
+    public function test_signed_out_api_calls_get_401_even_without_asking_for_json(): void
+    {
+        $this->get('/api/v1/admin/accounts')->assertStatus(401)
+            ->assertJsonPath('error.code', 'UNAUTHENTICATED');
+    }
+
+    public function test_sign_in_tokens_expire(): void
+    {
+        $this->assertGreaterThan(0, (int) config('sanctum.expiration'));
+        $user = User::create(['mobile' => '+919833'.random_int(100000, 999999), 'status' => 'active']);
+        $token = $user->createToken('x')->plainTextToken;
+        $this->withToken($token)->getJson('/api/v1/me/blocked')->assertOk();
+
+        $this->travel((int) config('sanctum.expiration') + 1)->minutes();
+        $this->app['auth']->forgetGuards();
+        $this->withToken($token)->getJson('/api/v1/me/blocked')->assertStatus(401);
+    }
 }

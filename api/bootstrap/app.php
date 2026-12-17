@@ -23,8 +23,12 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->api(prepend: [AssignRequestId::class, \App\Http\Middleware\SecurityGate::class]);
-        // Behind Hostinger's proxy layer.
-        $middleware->trustProxies(at: '*');
+        // API callers who are not signed in get a 401, never a redirect to a login page that does not exist (that was a 500).
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/');
+        // Only trust X-Forwarded-For from proxies we run. Trusting every address let anyone
+        // fake their IP with a header and get around the per-IP sign-in limits.
+        // Behind a CDN or load balancer, list its addresses in TRUSTED_PROXIES.
+        $middleware->trustProxies(at: array_values(array_filter(array_map('trim', explode(',', (string) env('TRUSTED_PROXIES', '127.0.0.1,::1'))))));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
