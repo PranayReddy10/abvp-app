@@ -82,7 +82,7 @@ class EmailUpdatesTest extends TestCase
         $this->get($url.'x')->assertStatus(403); // a changed link does nothing
         $this->assertTrue($u->fresh()->email_updates);
 
-        $this->get($url)->assertOk()->assertSee('unsubscribed', false)->assertSee('Subscribe again');
+        $this->get($url)->assertOk()->assertSee('unsubscribed', false)->assertSee('Subscribe again')->assertHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; img-src https://abvpconnect.org; form-action 'self' https://api.abvpconnect.org; base-uri 'none'; frame-ancestors 'none'");
         $this->assertFalse($u->fresh()->email_updates);
 
         $this->post(EmailUpdates::resubscribeUrl($u))->assertOk()->assertSee('subscribed again', false);

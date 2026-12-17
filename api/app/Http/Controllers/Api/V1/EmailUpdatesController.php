@@ -31,9 +31,7 @@ class EmailUpdatesController extends Controller
             return response('Unsubscribed', 200);
         }
 
-        return response()->view('emails.unsubscribed', [
-            'on' => false, 'email' => $this->mask($user->email), 'resubscribeUrl' => EmailUpdates::resubscribeUrl($user),
-        ]);
+        return $this->page(['on' => false, 'email' => $this->mask($user->email), 'resubscribeUrl' => EmailUpdates::resubscribeUrl($user)]);
     }
 
     public function resubscribe(User $user)
@@ -42,7 +40,14 @@ class EmailUpdatesController extends Controller
             $user->forceFill(['email_updates' => true, 'email_updates_at' => now()])->save();
         }
 
-        return response()->view('emails.unsubscribed', ['on' => true, 'email' => $this->mask($user->email), 'resubscribeUrl' => null]);
+        return $this->page(['on' => true, 'email' => $this->mask($user->email), 'resubscribeUrl' => null]);
+    }
+
+    /** The page's own styles, the emblem from abvpconnect.org, and the subscribe-again form; nothing else. */
+    private function page(array $data)
+    {
+        return response()->view('emails.unsubscribed', $data)->header('Content-Security-Policy',
+            "default-src 'none'; style-src 'unsafe-inline'; img-src https://abvpconnect.org; form-action 'self' https://api.abvpconnect.org; base-uri 'none'; frame-ancestors 'none'");
     }
 
     private function mask(?string $email): string
