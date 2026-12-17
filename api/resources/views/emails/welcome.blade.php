@@ -85,9 +85,8 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="background:#E8650C;background-image:linear-gradient(135deg,#F07B1F,#C2410C);border-radius:14px;">
         <a href="{{ $openUrl }}" style="display:block;padding:15px 20px;font-size:17px;font-weight:800;color:#ffffff;text-decoration:none;">Open ABVP Connect →</a>
       </td></tr></table>
-      <p style="margin:10px 0 0;font-size:12.5px;line-height:1.5;color:#9A8F86;text-align:center;">Opens in the app if it is installed, otherwise on abvpconnect.org.</p>
       @if ($android || $ios)
-      <p style="margin:8px 0 0;font-size:13px;text-align:center;color:#7A6F66;">Get the app:
+      <p style="margin:12px 0 0;font-size:13px;text-align:center;color:#7A6F66;">Get the app:
         @if ($android)<a href="{{ $android }}" style="color:#C2410C;font-weight:700;text-decoration:none;">Google Play</a>@endif
         @if ($android && $ios) · @endif
         @if ($ios)<a href="{{ $ios }}" style="color:#C2410C;font-weight:700;text-decoration:none;">App Store</a>@endif

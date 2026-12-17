@@ -16,7 +16,6 @@ Explore ABVP Connect:
 @endforeach
 
 Open ABVP Connect: {{ $openUrl }}
-(Opens in the app if it is installed, otherwise on abvpconnect.org.)
 @if ($android)Google Play: {{ $android }}
 @endif
 @if ($ios)App Store: {{ $ios }}
