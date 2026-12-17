@@ -340,7 +340,13 @@ function TransportSection({ id, title, o, act }: { id: number; title: string; o:
           <h3>Vehicles</h3>
           {o.vehicles.length === 0 && <Empty>No vehicles yet.</Empty>}
           <div className="history">{o.vehicles.map((x) => (
-            <div key={x.id}><span><b>{x.name}</b></span><span>{x.passengers}/{x.capacity} · {x.picked_up} picked up{x.pickup_point ? ` · ${x.pickup_point}` : ''}{x.departs_at ? ` · ${fmtTime(x.departs_at)}` : ''}</span>
+            <div key={x.id}><span style={{ display: 'flex', alignItems: 'center', gap: 8 }}><b>{x.name}</b>
+                <button type="button" className="btn small danger" style={{ marginLeft: 'auto' }} aria-label={`Delete ${x.name}`} onClick={() => {
+                  const msg = x.passengers > 0
+                    ? `Delete ${x.name}? Its ${x.passengers} ${x.passengers === 1 ? 'passenger goes' : 'passengers go'} back to "No vehicle yet".`
+                    : `Delete ${x.name}?`
+                  if (window.confirm(msg)) run(async () => { await api.delete(`/admin/events/${id}/vehicles/${x.id}`); return `${x.name} deleted.` })
+                }}>Delete</button></span><span>{x.passengers}/{x.capacity} · {x.picked_up} picked up{x.pickup_point ? ` · ${x.pickup_point}` : ''}{x.departs_at ? ` · ${fmtTime(x.departs_at)}` : ''}</span>
               {(x.vehicle_number || x.incharge_name) && <span className="muted" style={{ fontSize: 12 }}>{x.vehicle_number && <span className="mono">{x.vehicle_number}</span>}{x.vehicle_number && x.incharge_name ? ' · ' : ''}{x.incharge_name && <>In charge: {x.incharge_name}{x.incharge_phone && <> · <a href={`tel:${x.incharge_phone}`}>{x.incharge_phone}</a></>}</>}</span>}</div>
           ))}</div>
         </section>

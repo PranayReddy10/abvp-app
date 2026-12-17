@@ -87,6 +87,13 @@ class LogisticsTest extends TestCase
         Sanctum::actingAs($b);
         $this->getJson("/api/v1/events/{$this->event->id}/my-logistics")
             ->assertJsonPath('data.vehicle.name', 'Bus 1')->assertJsonPath('data.vehicle.driver_phone', '9876543210');
+
+        // Deleting the vehicle puts its passengers back on "No vehicle yet".
+        $this->deleteJson("/api/v1/admin/events/{$this->event->id}/vehicles/{$bus}")->assertStatus(403);
+        Sanctum::actingAs($this->admin);
+        $this->deleteJson("/api/v1/admin/events/{$this->event->id}/vehicles/{$bus}")->assertOk();
+        $this->getJson("/api/v1/admin/events/{$this->event->id}/logistics")->assertJsonCount(0, 'data.vehicles');
+        $this->getJson("/api/v1/admin/events/{$this->event->id}/arrivals?filter=unassigned")->assertJsonCount(3, 'data');
     }
 
     public function test_rooms_respect_capacity_and_gender_and_auto_allocation_fills_them(): void
