@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { JourneyCard, type Journey } from '../components/JourneyCard'
 import { deletePost } from '../api'
 import { AccountCard } from './Members'
 import PersonConference, { useConference } from '../components/PersonConference'
@@ -76,6 +77,7 @@ export default function Person() {
       </section>
 
       <PersonSummary conf={conf.data} roles={d.roles} events={d.events} onOpen={go} />
+      <JourneyCard j={(p as { journey?: Journey | null } | null)?.journey} />
 
       <div className="chips person-tabs" role="tablist" aria-label="Sections">
         {([['profile', '👤 Profile'], ['conference', '🎪 Conference'], ['community', '💬 Community']] as const).map(([k, l]) => (

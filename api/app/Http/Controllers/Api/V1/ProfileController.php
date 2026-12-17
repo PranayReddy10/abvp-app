@@ -58,6 +58,23 @@ class ProfileController extends Controller
         }
     }
 
+    /** PUT /me/journey – "My ABVP journey": past work in ABVP and what they do now. */
+    public function journey(Request $request)
+    {
+        $profile = $request->user()->profile;
+        if (! $profile) {
+            throw new ApiException('NO_PROFILE', 'Complete your profile first.', 422);
+        }
+        if ($request->boolean('clear')) {
+            $profile->forceFill(['journey' => null])->save();
+        } else {
+            $v = $request->validate(\App\Support\Journey::rules());
+            $profile->forceFill(['journey' => \App\Support\Journey::clean($v)])->save();
+        }
+
+        return $this->ok(new ProfileResource($profile->fresh()->load('orgUnit', 'user.vibhags', 'user.responsibilities')));
+    }
+
     public function update(Request $request)
     {
         $user = $request->user();

@@ -143,6 +143,7 @@ Route::prefix('v1')->group(function () {
 
         Route::get('me/profile', [ProfileController::class, 'show']);
         Route::patch('me/profile', [ProfileController::class, 'update']);
+        Route::put('me/journey', [ProfileController::class, 'journey'])->middleware('throttle:30,1');
         Route::get('me/username-check', [ProfileController::class, 'usernameCheck']);
         Route::put('me/privacy', [ProfileController::class, 'privacy']);
         Route::put('me/email-updates', [\App\Http\Controllers\Api\V1\EmailUpdatesController::class, 'update']);

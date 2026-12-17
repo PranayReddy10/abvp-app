@@ -143,6 +143,7 @@ class DirectoryController extends Controller
             'skills' => $p->skills ?? [],
             'links' => $p->links ?? [],
             'socials' => \App\Support\SocialHandle::present($p->instagram, $p->facebook),
+            'journey_summary' => \App\Support\Journey::summary($p->journey),
             'vibhags' => $p->user->vibhags->pluck('name')->values(),
             'responsibilities' => ResponsibilityResource::collection($p->user->responsibilities),
             'institution' => $canSee('institution') ? $p->institution : null,

@@ -59,6 +59,7 @@ class PublicCommunityController extends Controller
             'place' => ($profile->orgUnit?->ancestorOfType('district') ?? $profile->orgUnit)?->name,
             'bio' => $profile->bio,
             'socials' => \App\Support\SocialHandle::present($profile->instagram, $profile->facebook),
+            'journey_summary' => \App\Support\Journey::summary($profile->journey),
             'roles' => $u->responsibilities()->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))->with('orgUnit')->get()
                 ->map(fn ($r) => trim($r->title.($r->orgUnit ? ', '.$r->orgUnit->name : '')))->values(),
             'social' => [

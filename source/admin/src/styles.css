@@ -1232,3 +1232,13 @@ a.chip { text-decoration: none; color: inherit }
 .wa-foot { display: block; color: #667781; font-size: 12.5px; margin-top: 4px }
 .wa-time { display: block; text-align: right; color: #667781; font-size: 11px }
 .wa-btn { margin: 6px -8px 0; padding: 8px 4px 4px; border-top: 1px solid #e9edef; text-align: center; color: #027EB5; font-weight: 600; font-size: 14px }
+
+/* ABVP journey card on the member page */
+.journey-card { margin: 12px 0; }
+.jr-facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin-top: 12px; }
+.jr-facts > div { background: var(--ground, #f6f3ee); border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; }
+.jr-facts small { color: var(--muted, #6b6b6b); font-size: 12px; }
+.jr-h { margin: 16px 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #6b6b6b); }
+.jr-roles { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; }
+.jr-roles li { display: grid; gap: 1px; }
+.jr-roles span { font-size: 13px; }
