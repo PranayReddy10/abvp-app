@@ -1242,3 +1242,5 @@ a.chip { text-decoration: none; color: inherit }
 .jr-roles { margin: 0; padding: 0 0 0 18px; display: grid; gap: 6px; }
 .jr-roles li { display: grid; gap: 1px; }
 .jr-roles span { font-size: 13px; }
+
+.journey-line { font-size: 12px; font-weight: 600; color: #9A6408; margin-top: 2px; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

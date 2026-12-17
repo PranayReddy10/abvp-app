@@ -14,11 +14,12 @@ import { useFetch } from '../useFetch'
 interface Account {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; area: string | null
   institution: string | null; occupation: string | null; membership: string; member_id: string | null; username?: string | null; profile_id: number | null; socials?: Socials
+  journey?: { status: string | null; summary: string | null; now: string | null; can_help: string[] } | null
   delegate: boolean; signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; status: string
   verified?: boolean; photo_url?: string | null
 }
 
-const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers'], ['active_now', 'Active now']]
+const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers'], ['journey', '🔥 ABVP journey'], ['former', 'Former karyakartas'], ['active_now', 'Active now']]
 
 /** Everyone who signed up – website, app, Google or delegate registration – member or not. */
 function Accounts() {
@@ -59,7 +60,7 @@ function Accounts() {
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
-                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{(a.username || a.socials?.instagram || a.socials?.facebook) && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)', display: 'flex', alignItems: 'center', gap: 8 }}>{a.username && <>@{a.username}</>}<SocialLinks s={a.socials} compact /></div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}</div>
+                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{(a.username || a.socials?.instagram || a.socials?.facebook) && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)', display: 'flex', alignItems: 'center', gap: 8 }}>{a.username && <>@{a.username}</>}<SocialLinks s={a.socials} compact /></div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}{a.journey?.summary && <div className="journey-line" title={[a.journey.now, a.journey.can_help.length ? `Can help: ${a.journey.can_help.join(', ')}` : ''].filter(Boolean).join(' · ')}>🔥 {a.journey.summary}{a.journey.now ? <span className="muted"> · {a.journey.now}</span> : null}</div>}</div>
                       </div>
                     </td>
                     <td className="mono"><a href={`tel:${a.mobile}`} onClick={(e) => e.stopPropagation()}>{a.mobile}</a></td>
@@ -477,7 +478,7 @@ function SignIns({ id }: { id: number }) {
   )
 }
 
-const GROUP_LABEL: Record<string, string> = { all: 'All members', verified: 'Verified members', unverified: 'Not verified', delegate: 'Delegates', volunteer: 'Volunteers' }
+const GROUP_LABEL: Record<string, string> = { all: 'All members', verified: 'Verified members', unverified: 'Not verified', delegate: 'Delegates', volunteer: 'Volunteers', journey: 'Filled ABVP journey', former: 'Former karyakartas' }
 
 /**
  * Download the list on screen (Everyone, Delegates, Volunteers…, with the search applied) as a

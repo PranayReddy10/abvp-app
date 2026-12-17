@@ -72,7 +72,7 @@ class MemberController extends Controller
     {
         $data = $request->validate([
             'q' => ['nullable', 'string', 'max:60'],
-            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer,active_now'],
+            'status' => ['nullable', 'in:all,not_applied,submitted,approved,delegate,verified,unverified,volunteer,active_now,journey,former'],
         ]);
         $this->authorizeIn('members.view');
         $query = $this->accountsQuery($request, $data);
@@ -95,6 +95,12 @@ class MemberController extends Controller
                 'member_id' => $u->profile?->member_id,
                 'username' => $u->profile?->username,
                 'socials' => \App\Support\SocialHandle::present($u->profile?->instagram, $u->profile?->facebook),
+                'journey' => ($j = $u->profile?->journey) ? [
+                    'status' => $j['status'] ?? null,
+                    'summary' => \App\Support\Journey::summary($j),
+                    'now' => trim(implode(' · ', array_filter([$j['now_details'] ?? null, $j['now_city'] ?? null]))) ?: null,
+                    'can_help' => $j['can_help'] ?? [],
+                ] : null,
                 'verified' => (bool) $u->profile?->isVerified(),
                 'photo_url' => $u->profile?->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $u->profile->id], $u->profile?->photo_path, 60) : null,
                 'profile_id' => $u->profile?->membership_status === MemberProfile::STATUS_APPROVED ? $u->profile->id : null,
@@ -146,6 +152,9 @@ class MemberController extends Controller
             'unverified' => $query->where(fn ($w) => $w->whereDoesntHave('profile')->orWhereHas('profile', fn ($p) => $p->whereNull('verified_at'))),
             'delegate' => $query->whereHas('registrations', fn ($r) => $r->where('kind', 'delegate')->where('status', '!=', 'cancelled')),
             'volunteer' => $query->whereIn('id', \App\Models\EventTeamMember::whereNotNull('user_id')->select('user_id')),
+            // Filled "My ABVP journey"; "former" = former karyakartas only.
+            'journey' => $query->whereHas('profile', fn ($p) => $p->whereNotNull('journey')),
+            'former' => $query->whereHas('profile', fn ($p) => $p->where('journey->status', 'former')),
             // Used the app or website, or signed in, in the last 10 minutes.
             'active_now' => $query->where(fn ($w) => $w->where('last_seen_at', '>=', now()->subMinutes(10))->orWhere('last_login_at', '>=', now()->subMinutes(10))),
             default => null,

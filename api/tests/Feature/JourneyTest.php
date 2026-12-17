@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\OrgUnit;
+use App\Models\RoleAssignment;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
@@ -46,5 +48,32 @@ class JourneyTest extends TestCase
         $this->getJson('/api/v1/auth/me')->assertOk()->assertJsonPath('data.profile.journey.now_city', 'Bengaluru');
 
         $this->putJson('/api/v1/me/journey', ['clear' => true])->assertOk()->assertJsonPath('data.journey', null);
+    }
+
+    public function test_admin_member_list_shows_the_journey_and_filters_by_it(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $admin = User::create(['mobile' => '+919848000333', 'name' => 'Admin', 'status' => 'active']);
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::where('type', 'national')->value('id')]);
+
+        $former = User::create(['mobile' => '+919848000444', 'name' => 'Old Karyakarta', 'status' => 'active']);
+        $former->profile()->create(['full_name' => 'Old Karyakarta'])->forceFill(['journey' => [
+            'status' => 'former', 'joined_year' => 2001, 'roles' => [['title' => 'Vibhag Pramukh', 'level' => 'vibhag', 'place' => null, 'from' => 2004, 'to' => 2006]],
+            'now_details' => 'Advocate', 'now_city' => 'Warangal', 'can_help' => ['mentor'],
+        ]])->save();
+        $active = User::create(['mobile' => '+919848000555', 'name' => 'New Karyakarta', 'status' => 'active']);
+        $active->profile()->create(['full_name' => 'New Karyakarta'])->forceFill(['journey' => ['status' => 'active', 'joined_year' => 2024, 'roles' => []]])->save();
+        $none = User::create(['mobile' => '+919848000666', 'name' => 'No Journey', 'status' => 'active']);
+        $none->profile()->create(['full_name' => 'No Journey']);
+
+        Sanctum::actingAs($admin);
+        $rows = collect($this->getJson('/api/v1/admin/accounts?per_page=50')->assertOk()->json('data'))->keyBy('user_id');
+        $this->assertSame('Former karyakarta · joined 2001 · Vibhag Pramukh (2004–2006)', $rows[$former->id]['journey']['summary']);
+        $this->assertSame('Advocate · Warangal', $rows[$former->id]['journey']['now']);
+        $this->assertNull($rows[$none->id]['journey']);
+
+        $ids = fn ($status) => collect($this->getJson("/api/v1/admin/accounts?status={$status}&per_page=50")->assertOk()->json('data'))->pluck('user_id')->sort()->values()->all();
+        $this->assertSame([$former->id, $active->id], $ids('journey'));
+        $this->assertSame([$former->id], $ids('former'));
     }
 }
