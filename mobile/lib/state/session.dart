@@ -68,6 +68,9 @@ class Session extends ChangeNotifier {
 
   /// A sign-in code can be sent to the account's email instead (typed in the same field).
   bool emailCode = false;
+
+  /// Codes for a mobile number arrive on WhatsApp (admin: Settings → Sign-in → WhatsApp) instead of SMS.
+  bool whatsappCode = false;
   String? googleWebClientId;
   String? googleIosClientId;
 
@@ -93,6 +96,7 @@ class Session extends ChangeNotifier {
         reset is Map &&
         (reset['sms'] == true || reset['email'] == true);
     emailCode = o['email_code'] == true;
+    whatsappCode = o['otp_channel'] == 'whatsapp';
     optionsLoaded = true;
     notifyListeners();
   }

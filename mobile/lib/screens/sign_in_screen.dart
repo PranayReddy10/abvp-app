@@ -406,7 +406,9 @@ class _SignInScreenState extends State<SignInScreen>
           hintText: '98480 12345',
           prefixIcon: const Icon(Icons.person_outline_rounded),
           helperText: t(
-            'We send a 6-digit code by SMS, or by email if you type your email.',
+            widget.session.whatsappCode
+                ? 'We send a 6-digit code on WhatsApp, or by email if you type your email.'
+                : 'We send a 6-digit code by SMS, or by email if you type your email.',
           ),
           helperMaxLines: 2,
         ),
@@ -477,8 +479,16 @@ class _SignInScreenState extends State<SignInScreen>
       segments: [
         ButtonSegment(
           value: 'code',
-          label: Text(tr('signin.tabCode')),
-          icon: const Icon(Icons.sms_outlined),
+          label: Text(
+            widget.session.whatsappCode
+                ? t('Code on WhatsApp')
+                : tr('signin.tabCode'),
+          ),
+          icon: Icon(
+            widget.session.whatsappCode
+                ? Icons.chat_outlined
+                : Icons.sms_outlined,
+          ),
         ),
         ButtonSegment(
           value: 'password',
@@ -749,7 +759,9 @@ class _SignInScreenState extends State<SignInScreen>
       Text(tr('signin.enter'), style: text.headlineSmall),
       const SizedBox(height: 6),
       Text(
-        tr('signin.sentTo', {'to': _sentTo ?? ''}),
+        widget.session.whatsappCode && !(_sentTo ?? '').contains('@')
+            ? t('Sent on WhatsApp to {to}', {'to': _sentTo ?? ''})
+            : tr('signin.sentTo', {'to': _sentTo ?? ''}),
         style: text.bodyMedium?.copyWith(color: AppColors.muted),
       ),
       if (_signupStep) ...[

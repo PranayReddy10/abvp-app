@@ -1732,4 +1732,13 @@ const _phrases = <String, List<String>>{
     'अपना मोबाइल नंबर सत्यापित करें',
     'మీ మొబైల్ నంబర్ ధృవీకరించండి',
   ],
+  'We send a 6-digit code on WhatsApp, or by email if you type your email.': [
+    'हम WhatsApp पर 6 अंकों का कोड भेजते हैं, या ईमेल लिखने पर ईमेल से।',
+    'మేము WhatsAppలో 6 అంకెల కోడ్ పంపుతాం, లేదా ఈమెయిల్ టైప్ చేస్తే ఈమెయిల్‌కి.',
+  ],
+  'Code on WhatsApp': ['WhatsApp कोड', 'WhatsApp కోడ్'],
+  'Sent on WhatsApp to {to}': [
+    '{to} पर WhatsApp पर भेजा गया',
+    '{to}కి WhatsAppలో పంపాం',
+  ],
 };
