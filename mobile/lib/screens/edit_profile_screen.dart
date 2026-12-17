@@ -756,16 +756,38 @@ class _VerifyFieldState extends State<_VerifyField> {
                         keyboardType: TextInputType.number,
                         maxLength: 6,
                         autofillHints: const [AutofillHints.oneTimeCode],
-                        onChanged: (_) => setState(() {}),
-                        decoration: InputDecoration(
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                        ],
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 22,
+                          letterSpacing: 8,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        onChanged: (v) {
+                          setState(() {});
+                          if (v.length == 6 && !_busy) _confirm();
+                        },
+                        decoration: const InputDecoration(
                           counterText: '',
-                          hintText: t('6-digit code'),
-                          isDense: true,
+                          hintText: '••••••',
+                          filled: true,
+                          fillColor: AppColors.surface,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 14,
+                          ),
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: 10),
                     FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(96, 52),
+                        padding: const EdgeInsets.symmetric(horizontal: 18),
+                      ),
                       onPressed: _busy || _code.text.length != 6
                           ? null
                           : _confirm,
