@@ -41,6 +41,7 @@ class SignInSettingsController extends Controller
             'google_ios_client_id' => SignInSettings::googleIosClientId(),
             'apple_on' => rescue(fn () => Setting::value('apple.enabled', '0') === '1', false, false),
             'apple_enabled' => SignInSettings::appleEnabled(),
+            'whatsapp' => ['enabled' => SignInSettings::whatsapp()['enabled'], 'ready' => SignInSettings::whatsappReady()],
             'apple_bundle_id' => SignInSettings::appleBundleId(),
             'password_reset' => ['sms' => SignInSettings::smsReady(), 'email' => SignInSettings::mailReady()],
             'smsalert' => (function () {

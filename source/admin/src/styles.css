@@ -1194,3 +1194,26 @@ a.chip { text-decoration: none; color: inherit }
 .de-found button:last-child { border-bottom: 0 }
 .de-found button:hover { background: var(--bg) }
 .de-found .muted { font-size: 12.5px }
+
+/* Sign-in at a glance: channels and grouped switches */
+.si-sub { font-size: 11.5px; font-weight: 800; letter-spacing: .8px; text-transform: uppercase; color: var(--muted); margin: 6px 0 8px; }
+.si-channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.si-channel { display: grid; align-content: start; gap: 6px; text-align: left; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface-2); cursor: pointer; font: inherit; color: inherit; }
+.si-channel:hover { border-color: var(--muted); }
+.si-ch-icon { font-size: 22px; }
+.si-ch-text { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.si-ch-text b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.si-ch-text small { font-size: 12.5px; }
+.si-ch-go { font-size: 12px; white-space: nowrap; }
+.si-order { margin: 2px 0 4px; font-size: 13px; }
+.si-via { font-size: 12.5px; font-weight: 600; color: var(--ink); background: var(--bg); border-radius: 8px; padding: 3px 8px; }
+.si-via.bad { color: #B45309; background: #FFF4E5; }
+.si-toggle { display: flex; align-items: center; gap: 8px; }
+.si-others { display: flex; gap: 8px; flex-wrap: wrap; }
+.si-others button.pill { border: 0; cursor: pointer; font: inherit; }
+
+.si-ch-top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.si-ch-top b { font-size: 15px; }
+.si-ch-top .pill { margin-left: auto; }
+.si-ch-go { font-size: 12.5px; font-weight: 700; color: #C2410C; }
+.si-changed { font-size: 11px; font-weight: 700; color: #92400E; background: #FEF3C7; border-radius: 6px; padding: 1px 6px; }

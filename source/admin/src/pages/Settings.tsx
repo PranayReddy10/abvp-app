@@ -247,7 +247,7 @@ export default function Settings() {
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copy moves 25 files at a time, so it is safe on shared hosting; files already in the Space are skipped. “Free up server space” deletes a server file only after finding the same file in the Space.</p>
         </section>
       </div>}
-      {sec === 'signin' && <div className="settings-stack"><SignInOverview onChange={() => setSiV((v) => v + 1)} /><SignInSettings key={'s' + siV} /><WhatsAppSettings /><TwoStepSettings key={'t' + siV} /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
+      {sec === 'signin' && <div className="settings-stack"><SignInOverview onChange={() => setSiV((v) => v + 1)} /><div id="si-whatsapp"><WhatsAppSettings /></div><div id="si-sms"><SignInSettings key={'s' + siV} /></div><div id="si-mail"><MailSettings /></div><div id="si-twostep"><TwoStepSettings key={'t' + siV} /></div><div id="si-google"><GoogleSettings /></div><div id="si-apple"><AppleSettings /></div><MembershipSetting /></div>}
       {sec === 'website' && <div className="settings-stack"><LiveSettings /><WebsiteSettings /><SeoSettings /><BrandingSettings /><AppUpdateSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><AnnouncementSettings /><SiteStatusSettings /><PushSettings /></div>}
       {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}
