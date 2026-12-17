@@ -59,6 +59,30 @@ class EmailUpdates
         ], $user);
     }
 
+    /** Email → Send an email: one message from an admin to a picked member or a typed address. Replies go to the admin. */
+    public function sendDirect(string $to, ?User $user, array $msg, User $admin): void
+    {
+        $from = self::name($admin);
+        $data = [
+            'subject' => $msg['subject'],
+            'name' => $user ? self::name($user) : '',
+            'heading' => null,
+            'preview' => Str::limit(preg_replace('/\s+/', ' ', $msg['body']), 120),
+            'paragraphs' => self::paragraphs($msg['body']),
+            'plain' => $msg['body'],
+            'buttonLabel' => $msg['button_label'] ?? null,
+            'buttonUrl' => $msg['button_url'] ?? null,
+            'reason' => 'This email was sent to you by '.$from.' through ABVP Connect.'.($admin->email ? ' You can reply to it directly.' : ''),
+            'unsubscribeUrl' => null,
+        ];
+        Mail::send(['html' => 'emails.update', 'text' => 'emails.update_text'], $data, function ($m) use ($to, $msg, $admin, $from) {
+            $m->to($to)->subject($msg['subject']);
+            if ($admin->email) {
+                $m->replyTo($admin->email, $from);
+            }
+        });
+    }
+
     public function sendWelcome(User $user): void
     {
         $p = $user->profile;

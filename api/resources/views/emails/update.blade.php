@@ -21,7 +21,7 @@
       </tr></table>
     </td></tr>
     <tr><td style="padding:28px 28px 8px;">
-      <p style="margin:0 0 14px;font-size:16px;">Namaste {{ $name }} 🙏</p>
+      <p style="margin:0 0 14px;font-size:16px;">Namaste{{ $name ? ' '.$name : '' }} 🙏</p>
       @if (! empty($heading))<h1 style="margin:0 0 14px;font-size:22px;line-height:1.3;color:#1B1B2F;">{{ $heading }}</h1>@endif
       @foreach ($paragraphs as $p)
         <p style="margin:0 0 14px;font-size:15px;line-height:1.6;color:#3F3F55;">{!! $p !!}</p>

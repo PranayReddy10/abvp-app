@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import AreaPicker from '../components/AreaPicker'
+import DirectEmail from '../components/DirectEmail'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum, fmtTime } from '../format'
 import { useFetch } from '../useFetch'
@@ -39,6 +40,7 @@ export default function EmailUpdates() {
   const [testTo, setTestTo] = useState('')
   const [err, setErr] = useState<unknown>(null)
   const [msg, setMsg] = useState('')
+  const [mode, setMode] = useState<'group' | 'people'>(() => (new URLSearchParams(window.location.search).get('to') === 'people' ? 'people' : 'group'))
 
   useEffect(() => {
     let stop = false
@@ -102,7 +104,7 @@ export default function EmailUpdates() {
       <div className="page-head">
         <div>
           <h1>Email announcements</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>News and events by email. Only members who switched on <b>“Email me updates”</b> in the app or website get them, and every email has an unsubscribe link.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>{mode === 'people' ? 'A message to the members you pick or the email addresses you type, sent straight away.' : <>News and events by email. Only members with <b>“Email me updates”</b> on get them, and every email has an unsubscribe link.</>}</p>
         </div>
       </div>
 
@@ -110,6 +112,12 @@ export default function EmailUpdates() {
         <div className="card notify-warn">Email is not set up yet, so nothing can be sent. <Link to="/settings">Set up email in Settings → Sign-in & members →</Link></div>
       )}
 
+      <div className="chips" role="tablist" style={{ marginBottom: 16 }}>
+        <button type="button" role="tab" aria-selected={mode === 'group'} className={`chip ${mode === 'group' ? 'on' : ''}`} onClick={() => setMode('group')}>📣 Announcement to a group</button>
+        <button type="button" role="tab" aria-selected={mode === 'people'} className={`chip ${mode === 'people' ? 'on' : ''}`} onClick={() => setMode('people')}>✉ Email specific people</button>
+      </div>
+
+      {mode === 'people' ? <DirectEmail /> : <>
       <div className="stats-row" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 16 }}>
         <div className="card"><span className="muted" style={{ fontSize: 13 }}>Members opted in</span><div style={{ fontSize: 26, fontWeight: 800 }}>{fmtNum(data.opted_in)}</div></div>
         <div className="card"><span className="muted" style={{ fontSize: 13 }}>Accounts with an email</span><div style={{ fontSize: 26, fontWeight: 800 }}>{fmtNum(data.with_email)}</div></div>
@@ -221,6 +229,7 @@ export default function EmailUpdates() {
           })}
         </div>
       </section>
+      </>}
     </main>
   )
 }

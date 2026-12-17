@@ -179,4 +179,41 @@ class EmailUpdatesTest extends TestCase
         Sanctum::actingAs($this->member('+919800000031', 'y@example.com', true));
         $this->getJson('/api/v1/admin/email-campaigns')->assertStatus(403);
     }
+
+    public function test_an_admin_emails_picked_members_and_typed_addresses(): void
+    {
+        $a = $this->member('+919800000021', 'asha@example.com');
+        $noMail = $this->member('+919800000022', null);
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+
+        $people = $this->getJson('/api/v1/admin/direct-emails/people?q=Member')->assertOk()->json('data');
+        $this->assertContains($a->id, array_column($people, 'user_id'));
+        $this->assertNotContains($noMail->id, array_column($people, 'user_id'));
+        $this->assertStringContainsString('•', $people[0]['email']);
+
+        $this->postJson('/api/v1/admin/direct-emails', ['subject' => 'Hi', 'body' => 'Hello'])->assertStatus(422);
+        $this->postJson('/api/v1/admin/direct-emails', ['emails' => ['not-an-email'], 'subject' => 'Hi there', 'body' => 'Hello'])->assertStatus(422);
+
+        $this->postJson('/api/v1/admin/direct-emails', [
+            'user_ids' => [$a->id], 'emails' => ['guest@example.org', 'ASHA@example.com'],
+            'subject' => 'Your stay details', 'body' => "Please come to Hall B.\n\nThanks",
+        ])->assertOk()->assertJsonPath('data.sent', 2);
+
+        $sent = $this->sent();
+        $this->assertCount(2, $sent);
+        $to = array_map(fn ($m) => $m->getOriginalMessage()->getTo()[0]->getAddress(), $sent);
+        sort($to);
+        $this->assertSame(['asha@example.com', 'guest@example.org'], $to);
+        $m = $sent[0]->getOriginalMessage();
+        $this->assertSame('Your stay details', $m->getSubject());
+        $this->assertSame('admin@example.com', $m->getReplyTo()[0]->getAddress());
+        $this->assertStringContainsString('Hall B', (string) $m->getHtmlBody());
+        $this->assertStringContainsString('sent to you by Admin', (string) $m->getHtmlBody());
+
+        $this->getJson('/api/v1/admin/direct-emails')->assertOk()->assertJsonCount(2, 'data.history');
+
+        Sanctum::actingAs($a);
+        $this->postJson('/api/v1/admin/direct-emails', ['emails' => ['x@example.org'], 'subject' => 'Hi there', 'body' => 'Hello'])->assertStatus(403);
+    }
 }

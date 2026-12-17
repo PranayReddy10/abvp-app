@@ -413,6 +413,9 @@ Route::prefix('v1')->group(function () {
             Route::post('email-campaigns', [Admin\EmailCampaignController::class, 'store'])->middleware('throttle:10,60');
             Route::post('email-campaigns/{campaign}/cancel', [Admin\EmailCampaignController::class, 'cancel']);
             Route::put('email-campaigns/welcome', [Admin\EmailCampaignController::class, 'welcome']);
+            Route::get('direct-emails', [Admin\DirectEmailController::class, 'index']);
+            Route::get('direct-emails/people', [Admin\DirectEmailController::class, 'people'])->middleware('throttle:120,1');
+            Route::post('direct-emails', [Admin\DirectEmailController::class, 'send'])->middleware('throttle:30,60');
             Route::get('app-links', [Admin\AppLinksController::class, 'show']);
             Route::put('app-links', [Admin\AppLinksController::class, 'update']);
             Route::get('app-update', [Admin\AppUpdateController::class, 'show']);

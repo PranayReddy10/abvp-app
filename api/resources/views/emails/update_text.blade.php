@@ -1,4 +1,4 @@
-Namaste {{ $name }},
+Namaste{{ $name ? ' '.$name : '' }},
 
 @if (! empty($heading)){{ $heading }}
 

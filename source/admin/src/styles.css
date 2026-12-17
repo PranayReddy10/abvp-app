@@ -1182,3 +1182,15 @@ a.chip { text-decoration: none; color: inherit }
 .social-links .soc.ig { background: linear-gradient(45deg, #F58529, #DD2A7B 55%, #8134AF); }
 .social-links .soc.fb { background: #1877F2; }
 .social-links.compact .soc { padding: 4px; width: 22px; height: 22px; justify-content: center; }
+
+/* Email → Email specific people */
+.de-to { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); min-height: 46px }
+.de-to input { flex: 1 1 260px; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; padding: 6px 4px; color: inherit }
+.de-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 10px; border-radius: 999px; background: #FFF1E3; color: #9A3412; font-size: 13px; font-weight: 600; max-width: 100% }
+.de-chip small { color: #B4693A; font-weight: 500 }
+.de-chip button { border: 0; background: rgba(154, 52, 18, .12); color: inherit; width: 20px; height: 20px; border-radius: 50%; cursor: pointer; line-height: 1; font-size: 14px }
+.de-found { display: grid; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; margin-top: 4px; background: var(--surface) }
+.de-found button { display: grid; text-align: left; gap: 2px; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--line); background: transparent; cursor: pointer; font: inherit; color: inherit }
+.de-found button:last-child { border-bottom: 0 }
+.de-found button:hover { background: var(--bg) }
+.de-found .muted { font-size: 12.5px }
