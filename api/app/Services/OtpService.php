@@ -21,7 +21,7 @@ class OtpService
             $this->sms->sendOtp($mobile, $code);
         } catch (\Throwable $e) {
             report($e);
-            throw new ApiException('SMS_FAILED', 'The SMS could not be sent just now. Try again in a minute, or sign in with your password.', 503);
+            throw new ApiException('SMS_FAILED', (SignInSettings::otpChannel() === 'whatsapp' ? 'The WhatsApp message' : 'The SMS').' could not be sent just now. Try again in a minute, or sign in with your password.', 503);
         }
     }
 

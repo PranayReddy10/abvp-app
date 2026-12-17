@@ -126,9 +126,40 @@ class SignInSettings
     }
 
     /** Codes really reach phones (MSG91 or 2Factor), so "Forgot password" can send one by SMS. */
+    /** A code can be sent to a mobile number: by SMS, or on WhatsApp when that is switched on. */
     public static function smsReady(): bool
     {
-        return self::smsDriver() !== 'log' || app()->environment(['local', 'testing']);
+        return self::smsDriver() !== 'log' || self::whatsappReady() || app()->environment(['local', 'testing']);
+    }
+
+    public const WHATSAPP_API_VERSION = 'v21.0';
+
+    /** @return array{enabled: bool, phone_number_id: ?string, token: ?string, template: ?string, language: string} */
+    public static function whatsapp(): array
+    {
+        $s = rescue(fn () => Setting::allValues(), [], false);
+
+        return [
+            'enabled' => ($s['whatsapp.enabled'] ?? '0') === '1',
+            'phone_number_id' => ($s['whatsapp.phone_number_id'] ?? null) ?: null,
+            'token' => ($s['whatsapp.token_secret'] ?? null) ?: null,
+            'template' => ($s['whatsapp.template'] ?? null) ?: null,
+            'language' => ($s['whatsapp.language'] ?? null) ?: 'en',
+        ];
+    }
+
+    /** Settings → Sign-in → WhatsApp: switched on and filled in, so codes go on WhatsApp. */
+    public static function whatsappReady(): bool
+    {
+        $w = self::whatsapp();
+
+        return $w['enabled'] && $w['phone_number_id'] && $w['token'] && $w['template'];
+    }
+
+    /** Where a code for a mobile number goes: 'whatsapp' or 'sms'. */
+    public static function otpChannel(): string
+    {
+        return self::whatsappReady() ? 'whatsapp' : 'sms';
     }
 
     /** Email is set up (Settings → Email, or MAIL_MAILER in .env), so a reset code can be emailed. */

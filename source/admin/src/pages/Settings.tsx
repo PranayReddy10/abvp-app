@@ -10,6 +10,7 @@ import WebsiteSettings from '../components/WebsiteSettings'
 import GoogleSettings from '../components/GoogleSettings'
 import AppleSettings from '../components/AppleSettings'
 import MailSettings from '../components/MailSettings'
+import WhatsAppSettings from '../components/WhatsAppSettings'
 import TwoStepSettings from '../components/TwoStepSettings'
 import HealthCheck from '../components/HealthCheck'
 import SeoSettings from '../components/SeoSettings'
@@ -246,7 +247,7 @@ export default function Settings() {
           <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Copy moves 25 files at a time, so it is safe on shared hosting; files already in the Space are skipped. “Free up server space” deletes a server file only after finding the same file in the Space.</p>
         </section>
       </div>}
-      {sec === 'signin' && <div className="settings-stack"><SignInOverview onChange={() => setSiV((v) => v + 1)} /><SignInSettings key={'s' + siV} /><TwoStepSettings key={'t' + siV} /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
+      {sec === 'signin' && <div className="settings-stack"><SignInOverview onChange={() => setSiV((v) => v + 1)} /><SignInSettings key={'s' + siV} /><WhatsAppSettings /><TwoStepSettings key={'t' + siV} /><MailSettings /><GoogleSettings /><AppleSettings /><MembershipSetting /></div>}
       {sec === 'website' && <div className="settings-stack"><LiveSettings /><WebsiteSettings /><SeoSettings /><BrandingSettings /><AppUpdateSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><AnnouncementSettings /><SiteStatusSettings /><PushSettings /></div>}
       {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}

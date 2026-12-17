@@ -123,6 +123,9 @@ class HealthController extends Controller
         if (! SignInSettings::otpEnabled()) {
             return ['warn', 'Sign-in with a code is switched off.'];
         }
+        if (SignInSettings::whatsappReady()) {
+            return ['ok', 'Codes go on WhatsApp'.(SignInSettings::smsDriver() !== 'log' ? ', with SMS as the fallback.' : '. Use “Send test” in Settings → Sign-in to check delivery.')];
+        }
 
         return match (SignInSettings::smsDriver()) {
             'msg91' => SignInSettings::msg91()['auth_key'] && SignInSettings::msg91()['template_id'] ? ['ok', 'MSG91 set up. Use “Send test” to check delivery.'] : ['bad', 'MSG91 key or template missing.'],

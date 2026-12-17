@@ -43,6 +43,8 @@ class AuthController extends Controller
             // A sign-in code can go to the account's email instead of the mobile.
             'email_code' => SignInSettings::otpEnabled() && SignInSettings::mailReady(),
             'verify_contacts' => SignInSettings::verifyContacts(),
+            // Where mobile codes go: 'whatsapp' (Settings → Sign-in → WhatsApp) or 'sms'.
+            'otp_channel' => SignInSettings::otpChannel(),
         ]);
     }
 
@@ -84,7 +86,7 @@ class AuthController extends Controller
         return $this->ok([
             'via' => $via,
             'message' => $via === 'sms'
-                ? 'If this number has an account, a 6-digit code has been sent to it by SMS.'
+                ? 'If this number has an account, a 6-digit code has been sent to it '.(SignInSettings::otpChannel() === 'whatsapp' ? 'on WhatsApp.' : 'by SMS.')
                 : 'If this has an account with an email address, a 6-digit code has been emailed to it.',
             'expires_in' => config('abvp.otp.ttl_minutes') * 60,
         ]);

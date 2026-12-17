@@ -379,6 +379,9 @@ Route::prefix('v1')->group(function () {
             Route::get('settings/sign-in', [Admin\SignInSettingsController::class, 'show']);
             Route::put('settings/sign-in', [Admin\SignInSettingsController::class, 'update']);
             Route::post('settings/sign-in/test-sms', [Admin\SignInSettingsController::class, 'testSms'])->middleware('throttle:5,10');
+            Route::get('settings/whatsapp', [Admin\WhatsAppSettingsController::class, 'show']);
+            Route::put('settings/whatsapp', [Admin\WhatsAppSettingsController::class, 'update']);
+            Route::post('settings/whatsapp/test', [Admin\WhatsAppSettingsController::class, 'test'])->middleware('throttle:5,10');
             Route::post('settings/health', Admin\HealthController::class)->middleware('throttle:10,1');
             Route::get('thoughts', [Admin\ThoughtController::class, 'index']);
             Route::post('thoughts', [Admin\ThoughtController::class, 'store']);

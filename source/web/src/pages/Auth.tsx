@@ -42,7 +42,8 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
   const [code, setCode] = useState('')
   const [sending, setSending] = useState(false)
   const [err, setErr] = useState<unknown>(null)
-  const options = useFetch<{ otp: boolean; forgot?: boolean; email_code?: boolean }>('/auth/options')
+  const options = useFetch<{ otp: boolean; forgot?: boolean; email_code?: boolean; otp_channel?: 'sms' | 'whatsapp' }>('/auth/options')
+  const by = options.data?.otp_channel === 'whatsapp' ? 'on WhatsApp' : 'by SMS'
   const isEmail = allowEmail && mobile.includes('@')
   const loginLabel = allowEmail ? 'Mobile number or email' : 'Mobile number'
   const loginInput = allowEmail
@@ -118,7 +119,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
           <div className="field">
             <label htmlFor="mobile">{loginLabel}</label>
             <input id="mobile" className="input" {...(allowEmail ? loginInput : { inputMode: 'tel' as const, autoComplete: 'tel', placeholder: '98480 12345' })} value={mobile} onChange={(e) => setMobile(e.target.value)} required />
-            <small>{isEmail ? 'We email a 6-digit code to this address, if an account uses it.' : allowEmail ? 'We send a 6-digit code by SMS – or by email, if you type your email.' : 'We send a 6-digit code by SMS.'}</small>
+            <small>{isEmail ? 'We email a 6-digit code to this address, if an account uses it.' : allowEmail ? `We send a 6-digit code ${by} – or by email, if you type your email.` : `We send a 6-digit code ${by}.`}</small>
           </div>
           <button className="btn primary block" disabled={sending}>{sending ? 'Sending…' : 'Send code'}</button>
           {onPassword && !newPassword && <button type="button" className="btn ghost" onClick={() => { setUsePw(true); setErr(null) }}>Sign in with password instead</button>}
@@ -127,7 +128,7 @@ function OtpStep({ mobile, setMobile, onVerified, onPassword, newPassword = fals
         <motion.form key="c" {...slide} onSubmit={verify} style={{ display: 'grid', gap: 14 }}>
           <ErrorBox error={err} />
           <div className="field">
-            <label htmlFor="code">Code sent to {sentTo}</label>
+            <label htmlFor="code">Code sent to {sentTo}{!sentTo?.includes('@') && by === 'on WhatsApp' ? ' on WhatsApp' : ''}</label>
             <input id="code" className="input otp" inputMode="numeric" autoComplete="one-time-code" maxLength={6} autoFocus value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} required />
           </div>
           <button className="btn primary block" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : cta}</button>
@@ -278,7 +279,7 @@ export function Signup() {
   const [mobile, setMobile] = useState(typed && !typedEmail ? typed : '')
   const [f, setF] = useState({ name: google?.name ?? '', email: google?.email ?? typedEmail, gender: '', institution: '', occupation: 'Student' })
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p })
-  const opts = useFetch<{ otp: boolean; verify_signup?: boolean }>('/auth/options').data
+  const opts = useFetch<{ otp: boolean; verify_signup?: boolean; otp_channel?: 'sms' | 'whatsapp' }>('/auth/options').data
   const otpOff = opts?.otp === false
   // The admin asks new accounts to confirm their mobile with an SMS code (with sign-in codes off).
   const verifySignup = otpOff && !!opts?.verify_signup
@@ -373,7 +374,7 @@ export function Signup() {
               {pending ? (
                 <form onSubmit={confirmCode} style={{ display: 'grid', gap: 14 }}>
                   <ErrorBox error={codeErr} />
-                  <div className="notice">We sent a 6-digit code to {sentTo}. Enter it to confirm your mobile and finish creating your account.</div>
+                  <div className="notice">We sent a 6-digit code to {sentTo}{opts?.otp_channel === 'whatsapp' ? ' on WhatsApp' : ''}. Enter it to confirm your mobile and finish creating your account.</div>
                   <div className="field">
                     <label htmlFor="sc">Code</label>
                     <input id="sc" className="input" inputMode="numeric" autoComplete="one-time-code" maxLength={6} pattern="[0-9]{6}" required autoFocus

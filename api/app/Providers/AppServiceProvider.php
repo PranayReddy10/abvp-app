@@ -18,12 +18,16 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->scoped(AccessControl::class);
 
-        $this->app->bind(SmsSender::class, fn () => match (\App\Services\SignInSettings::smsDriver()) {
+        $sms = fn () => match (\App\Services\SignInSettings::smsDriver()) {
             'msg91' => new Msg91SmsSender,
             'twofactor' => new \App\Services\Sms\TwoFactorSmsSender,
             'smsalert' => new \App\Services\Sms\SmsAlertSender,
             default => new LogSmsSender,
-        });
+        };
+        // WhatsApp (Settings → Sign-in → WhatsApp) when switched on; SMS stays as the fallback.
+        $this->app->bind(SmsSender::class, fn () => \App\Services\SignInSettings::whatsappReady()
+            ? new \App\Services\Sms\WhatsAppOtpSender(\App\Services\SignInSettings::smsDriver() !== 'log' ? $sms() : null)
+            : $sms());
     }
 
     public function boot(): void
