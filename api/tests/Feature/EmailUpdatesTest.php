@@ -82,10 +82,10 @@ class EmailUpdatesTest extends TestCase
         $this->get($url.'x')->assertStatus(403); // a changed link does nothing
         $this->assertTrue($u->fresh()->email_updates);
 
-        $this->get($url)->assertOk()->assertSee('You are unsubscribed');
+        $this->get($url)->assertOk()->assertSee('unsubscribed', false)->assertSee('Subscribe again');
         $this->assertFalse($u->fresh()->email_updates);
 
-        $this->post(EmailUpdates::resubscribeUrl($u))->assertOk()->assertSee('You will get updates again');
+        $this->post(EmailUpdates::resubscribeUrl($u))->assertOk()->assertSee('subscribed again', false);
         $this->assertTrue($u->fresh()->email_updates);
 
         // One-click unsubscribe from a mail app.
