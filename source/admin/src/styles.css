@@ -1297,12 +1297,15 @@ a.chip { text-decoration: none; color: inherit }
 .theme-presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px }
 .theme-preset { display: grid; gap: 6px; padding: 6px; border: 2px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; text-align: left; font: inherit }
 .theme-preset.on { border-color: var(--accent, #f97316) }
-.theme-preset img { width: 100%; aspect-ratio: 1500 / 620; object-fit: cover; border-radius: 8px }
-.theme-upload { display: grid; place-items: center; aspect-ratio: 1500 / 620; border-radius: 8px; background: var(--bg, #f6f4f2); font-weight: 700; color: var(--muted) }
+.theme-preset img { width: 100%; aspect-ratio: 1500 / 490; object-fit: contain; border-radius: 8px }
+.theme-upload { display: grid; place-items: center; aspect-ratio: 1500 / 490; border-radius: 8px; background: var(--bg, #f6f4f2); font-weight: 700; color: var(--muted) }
 .theme-preset small { font-size: 12px; color: var(--muted) }
-.theme-preview { border-radius: 16px; overflow: hidden; color: #fff; max-width: 520px }
-.theme-preview img { width: 100%; display: block }
-.theme-preview div { display: grid; gap: 2px; padding: 12px 14px }
-.theme-preview b { font-size: 18px }
-.theme-preview span { opacity: .9; font-size: 14px }
-.theme-preview em { font-style: normal; font-weight: 800; margin-top: 6px }
+.theme-preview { position: relative; border-radius: 0 0 22px 22px; overflow: hidden; color: #fff; max-width: 360px; padding-top: 30px }
+.theme-preview > img { width: 100%; display: block }
+.theme-preview-garland { position: absolute; top: 0; left: 0; right: 0; height: 26px; background-repeat: repeat-x; background-size: auto 100% }
+.theme-preview-me { display: flex; gap: 10px; align-items: center; padding: 10px 16px 0 }
+.theme-preview-me > div { display: grid }
+.theme-preview-me small { opacity: .85; font-size: 11px }
+.theme-preview-me b { font-size: 16px }
+.theme-preview-dot { width: 40px; height: 40px; border-radius: 50%; background: #fff; color: #b8430a; display: grid; place-items: center; font-weight: 800; font-size: 13px }
+.theme-preview-line { text-align: center; color: #ffe8a3; font-weight: 800; padding: 12px 10px 0; text-shadow: 0 1px 6px rgba(0,0,0,.35) }

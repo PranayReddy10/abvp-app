@@ -11,7 +11,6 @@ import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
 import { useState } from 'react'
 import { api } from '../api'
-import ThemeBanner from '../components/ThemeBanner'
 import { profilePath } from '../paths'
 
 const THOUGHTS: [string, string][] = [
@@ -64,7 +63,6 @@ export default function Me() {
 
   return (
     <div className="page wrap">
-      <ThemeBanner className="on-me" />
       <div className="banner me-head">
         <Orbs />
         <div className="me-who">

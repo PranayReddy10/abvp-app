@@ -1130,15 +1130,14 @@ body { padding-top: var(--ann-h, 0px) }
 .promo-tag { display: inline-block; width: fit-content; padding: 3px 12px; border-radius: 99px; background: linear-gradient(90deg, #ffe7d4, #fff4ea); color: #b84d0c; border: 1px solid #ffd4b3; font-weight: 700; font-size: 13px; }
 
 /* Occasion theme banner (conference / festival) */
-.theme-banner { border-radius: 24px; overflow: hidden; color: #fff; box-shadow: 0 18px 40px rgba(122, 31, 14, .25); margin-bottom: 18px; }
-.theme-banner img { display: block; width: 100%; aspect-ratio: 1500 / 620; object-fit: cover; }
-.theme-text { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; padding: 16px 22px 18px; }
-.theme-text h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); font-weight: 800; letter-spacing: -.01em; }
-.theme-text p { margin: 4px 0 0; opacity: .92; }
-.theme-btn { background: #fff; color: #7a1f0e; font-weight: 800; padding: 10px 18px; border-radius: 99px; text-decoration: none; white-space: nowrap; }
-.theme-banner.on-me { margin-bottom: 16px; }
-.hero:has(.theme-banner) { display: block; min-height: 0; }
-.hero .wrap.hero-theme { display: block; position: relative; z-index: 3; }
-.hero:has(.theme-banner) > .wrap:not(.hero-theme) { margin-top: 36px; }
-.theme-banner.in-hero { max-width: 980px; margin: 0 auto; border: 1px solid rgba(255,255,255,.25); box-shadow: 0 24px 60px rgba(20, 10, 0, .35); }
+.hero.themed { padding-top: 128px; padding-bottom: calc(clamp(140px, 24vw, 330px) + 30px); }
+.hero.themed::after { display: none; }
+.theme-art { position: absolute; inset: 0; pointer-events: none; z-index: 1; }
+.theme-garland { position: absolute; top: 74px; left: 0; right: 0; height: 44px; background-repeat: repeat-x; background-size: auto 100%; background-position: center top; }
+@media (max-width: 700px) { .theme-garland { top: 66px; height: 30px; } }
+.theme-skyline { position: absolute; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; }
+.theme-skyline img { width: min(100%, 1010px); height: auto; display: block; }
+.theme-ground { width: 100%; height: 14px; margin-top: -2px; }
+.theme-line { display: inline-block; margin-bottom: 14px; color: #ffe8a3; font-weight: 800; font-size: clamp(16px, 2vw, 20px); letter-spacing: .02em; text-shadow: 0 2px 10px rgba(0,0,0,.35); text-decoration: none; }
+a.theme-line:hover { text-decoration: underline; }
 

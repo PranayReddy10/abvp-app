@@ -7,7 +7,7 @@ import { useConference } from '../components/Layout'
 import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
 import { useSeo } from '../seo'
 import { Icon, KIND, Orbs, Reveal, Tilt, fmtDate, grad, useCountdown } from '../components/ui'
-import ThemeBanner from '../components/ThemeBanner'
+import { ThemeArt, ThemeLine, themeHeroStyle, useSiteTheme } from '../components/ThemeBanner'
 import { t, useLang } from '../i18n'
 
 const words = (s: string, delay = 0) => s.split(' ').map((w, i) => (
@@ -55,13 +55,16 @@ export default function Home() {
   } : null })
   const regLink = e ? (me ? `/conference/${e.id}/register` : `/signup?next=/conference/${e.id}/register`) : '/signup'
 
+  const theme = useSiteTheme()
+
   return (
     <>
-      <section className="hero" ref={hero}>
+      <section className={theme ? 'hero themed' : 'hero'} ref={hero} style={themeHeroStyle(theme)}>
         <Orbs />
-        <ThemeBanner className="in-hero" wrap="wrap hero-theme" />
+        {theme && <ThemeArt t={theme} />}
         <div className="wrap">
           <motion.div style={{ y: textY, opacity: fade }}>
+            {theme && <div><ThemeLine t={theme} /></div>}
             <motion.span className="tag" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}>
               <span className="live-dot" /> {e ? `${e.title} · ${fmtDate(e.starts_at)}` : 'Akhil Bharatiya Vidyarthi Parishad'}
             </motion.span>

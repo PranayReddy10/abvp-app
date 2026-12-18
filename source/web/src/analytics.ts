@@ -36,7 +36,7 @@ const logoListeners = new Set<(u: string | null) => void>()
 export const getLogo = () => logo
 export function onLogo(f: (u: string | null) => void) { logoListeners.add(f); return () => { logoListeners.delete(f) } }
 /** Occasion theme (Admin → Settings → Banner & status): a festive banner on the home page. */
-export interface Theme { id: string; preset: string; image_url: string; title: string; subtitle: string; link: string | null; link_label: string | null; top: string; bottom: string; web: boolean; live?: boolean }
+export interface Theme { id: string; preset: string; image_url: string; title: string; subtitle: string; link: string | null; link_label: string | null; top: string; bottom: string; ground?: string | null; garland_url?: string | null; web: boolean; live?: boolean }
 let theme: Theme | null = null
 const themeListeners = new Set<(t: Theme | null) => void>()
 export const getTheme = () => theme

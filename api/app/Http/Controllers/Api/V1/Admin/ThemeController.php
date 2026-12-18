@@ -9,25 +9,31 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
- * Settings → Occasion theme: a festive banner at the top of the app and website home,
- * for a conference or a festival. Admin picks a ready-made design or uploads their own,
- * with a title, a line under it, an optional button and dates. No app update needed.
+ * Settings → Occasion theme: dresses the top of the app and website home for a conference
+ * or a festival (like shopping apps do at Diwali or Christmas). The header behind the
+ * member's name takes the theme colours, a skyline picture along its bottom edge and an
+ * optional marigold garland. Admin picks a ready-made design or uploads their own picture,
+ * with a festive line, an optional link and dates. No app update needed.
  */
 class ThemeController extends Controller
 {
-    /** Ready-made designs: image on the website, colours for the card around it. */
+    /** Ready-made designs: a transparent skyline picture and the header colours. */
     public const PRESETS = [
         'telangana' => [
             'label' => 'Telangana heritage – Kakatiya Kala Thoranam, Statue of Equality, Rani Rudrama Devi, Bathukamma',
-            'image' => '/themes/telangana-heritage.jpg',
+            'image' => '/themes/telangana-skyline.png',
+            'garland' => true,
             'title' => 'Swagatam to Bhagyanagar',
             'subtitle' => 'The land of the Kakatiyas welcomes you to the conference',
             'top' => '#7a1f0e',
             'bottom' => '#d9480f',
+            'ground' => '#3a1206',
         ],
         'custom' => [
-            'label' => 'Your own banner (upload)',
+            'label' => 'Your own picture (upload)',
+            'ground' => null,
             'image' => null,
+            'garland' => false,
             'title' => '',
             'subtitle' => '',
             'top' => '#7a1f0e',
@@ -58,6 +64,8 @@ class ThemeController extends Controller
             return null;
         }
         $title = trim((string) ($s['theme.title'] ?? ''));
+        $web = rtrim((string) config('abvp.web_url', 'https://abvpconnect.org'), '/');
+        $garland = ($s['theme.garland'] ?? ($p['garland'] ? '1' : '0')) === '1';
         $subtitle = trim((string) ($s['theme.subtitle'] ?? ''));
 
         return [
@@ -66,12 +74,15 @@ class ThemeController extends Controller
             'live' => $live,
             'preset' => $key,
             'image_url' => $image,
+            'garland' => $garland,
+            'garland_url' => $garland ? $web.'/themes/marigold-garland.png' : null,
             'title' => $title !== '' ? $title : $p['title'],
             'subtitle' => $subtitle !== '' ? $subtitle : $p['subtitle'],
             'link' => $s['theme.link'] ?? null,
             'link_label' => $s['theme.link_label'] ?? null,
             'top' => self::color($s['theme.top'] ?? null, $p['top']),
             'bottom' => self::color($s['theme.bottom'] ?? null, $p['bottom']),
+            'ground' => $p['ground'],
             'from' => $from,
             'until' => $until,
             'web' => ($s['theme.web'] ?? '1') === '1',
@@ -102,6 +113,7 @@ class ThemeController extends Controller
             'presets' => collect(self::PRESETS)->map(fn ($p, $k) => [
                 'key' => $k, 'label' => $p['label'], 'title' => $p['title'], 'subtitle' => $p['subtitle'],
                 'image_url' => $p['image'] ? rtrim((string) config('abvp.web_url', 'https://abvpconnect.org'), '/').$p['image'] : null,
+                'garland' => $p['garland'], 'top' => $p['top'], 'bottom' => $p['bottom'],
             ])->values(),
         ]);
     }
@@ -120,9 +132,12 @@ class ThemeController extends Controller
             'until' => ['nullable', 'date', 'after:from'],
             'web' => ['nullable', 'boolean'],
             'app' => ['nullable', 'boolean'],
+            'garland' => ['nullable', 'boolean'],
+            'top' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+            'bottom' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ], ['link.regex' => 'Use a full https:// link or a page like /guide.']);
         if ($d['on'] && $d['preset'] === 'custom' && ! Setting::value('theme.banner_path')) {
-            throw new \App\Support\ApiException('NO_BANNER', 'Upload your banner first.', 422);
+            throw new \App\Support\ApiException('NO_BANNER', 'Upload your picture first.', 422);
         }
         Setting::putMany([
             'theme.on' => $d['on'] ? '1' : '0',
@@ -135,6 +150,9 @@ class ThemeController extends Controller
             'theme.until' => isset($d['until']) ? \Illuminate\Support\Carbon::parse($d['until'])->toIso8601String() : null,
             'theme.web' => ($d['web'] ?? true) ? '1' : '0',
             'theme.app' => ($d['app'] ?? true) ? '1' : '0',
+            'theme.garland' => array_key_exists('garland', $d) && $d['garland'] !== null ? ($d['garland'] ? '1' : '0') : null,
+            'theme.top' => ($d['top'] ?? null) ?: null,
+            'theme.bottom' => ($d['bottom'] ?? null) ?: null,
             'theme.updated' => (string) now()->timestamp,
         ], $request->user()->id);
 
@@ -145,9 +163,9 @@ class ThemeController extends Controller
     {
         $this->authorizeIn('settings.manage');
         $request->validate([
-            'banner' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072', 'dimensions:min_width=1000,min_height=300'],
+            'banner' => ['required', 'file', 'mimes:png,webp,jpg,jpeg', 'max:3072', 'dimensions:min_width=1000,min_height=200'],
         ], [
-            'banner.dimensions' => 'Use a wide image at least 1000 × 300 pixels (1500 × 620 looks best).',
+            'banner.dimensions' => 'Use a wide picture at least 1000 × 200 pixels (1500 × 490 with a see-through PNG background looks best).',
             'banner.max' => 'The banner can be up to 3 MB.',
         ]);
         $old = Setting::value('theme.banner_path');
