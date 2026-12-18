@@ -7,6 +7,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../ads.dart';
 import '../api/api_client.dart';
 import '../l10n.dart';
+import '../screens/promote_screen.dart';
 import '../state/session.dart';
 
 /// Paid promotions are bought on ads.abvpconnect.org. On iPhone the button
@@ -31,6 +32,12 @@ Future<void> openPromote(
     final d = await session.api.post('/auth/handoff') as Map;
     var url = d['url'] as String;
     if (to != null) url += '&next=${Uri.encodeComponent(to)}';
+    if (!kIsWeb && Platform.isAndroid) {
+      if (!context.mounted) return;
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => PromoteScreen(url: url)));
+      return;
+    }
     final ok = await launchUrl(
       Uri.parse(url),
       mode: LaunchMode.inAppBrowserView,

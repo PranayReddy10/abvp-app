@@ -1825,4 +1825,6 @@ const _phrases = <String, List<String>>{
   'Boost post': ['पोस्ट बूस्ट करें', 'పోస్ట్ బూస్ట్ చేయండి'],
   'Show it to more people across Bharat': ['पूरे भारत में ज़्यादा लोगों को दिखाएँ', 'భారతదేశమంతటా ఎక్కువ మందికి చూపించండి'],
   'Could not open ABVP Connect Ads.': ['ABVP Connect Ads नहीं खुल सका।', 'ABVP Connect Ads తెరవలేకపోయాం.'],
+  'That payment app is not installed. Choose another way to pay.': ['यह पेमेंट ऐप इंस्टॉल नहीं है। भुगतान का दूसरा तरीका चुनें।', 'ఈ పేమెంట్ యాప్ ఇన్‌స్టాల్ కాలేదు. చెల్లించడానికి వేరే మార్గం ఎంచుకోండి.'],
+  'Refresh': ['रिफ़्रेश करें', 'రిఫ్రెష్ చేయండి'],
 };
