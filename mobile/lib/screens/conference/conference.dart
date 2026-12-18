@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../../l10n.dart';
+import '../../widgets/theme_banner.dart';
 
 import 'dart:math' as math;
 
@@ -139,6 +140,7 @@ class ConferenceHome extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  ThemeBanner(session: session),
                   if (d.conference == null)
                     Panel(
                       child: EmptyNote(

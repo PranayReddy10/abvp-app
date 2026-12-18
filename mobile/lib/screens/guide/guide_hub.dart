@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../journey_screen.dart';
 import '../../api/api_client.dart';
 import '../../l10n.dart';
 import '../../state/session.dart';
@@ -625,6 +626,51 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                         ),
                         trailing: const Icon(Icons.chevron_right_rounded),
                         onTap: _openReturnForm,
+                      ),
+                    ),
+                  ),
+                ),
+              if (widget.session.me != null)
+                Transform.translate(
+                  offset: const Offset(0, -28),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
+                    child: Material(
+                      color: const Color(0xFFFFF4E0),
+                      borderRadius: BorderRadius.circular(18),
+                      child: ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        leading: const CircleAvatar(
+                          backgroundColor: AppColors.warn,
+                          foregroundColor: Colors.white,
+                          child: Icon(Icons.auto_awesome_rounded),
+                        ),
+                        title: Text(
+                          t('My ABVP journey'),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          widget.session.me?.profile?.json['journey_summary']
+                                  as String? ??
+                              t(
+                                'Years in ABVP, responsibilities, what you do now',
+                              ),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: const Icon(Icons.chevron_right_rounded),
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  JourneyScreen(session: widget.session),
+                            ),
+                          );
+                          if (mounted) setState(() {});
+                        },
                       ),
                     ),
                   ),

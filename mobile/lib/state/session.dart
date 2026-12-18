@@ -207,6 +207,9 @@ class Session extends ChangeNotifier {
   /// YouTube live stream set in Admin → Settings → Website (null when off).
   Map<String, dynamic>? live;
 
+  /// Occasion banner (festival / conference theme) from Admin → Settings → Occasion theme.
+  Map<String, dynamic>? theme;
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -223,6 +226,14 @@ class Session extends ChangeNotifier {
       announcement = a != null && a['app'] != false ? a : null;
       Brand.apply((site['brand'] as Map?)?.cast<String, dynamic>());
       live = (site['live'] as Map?)?.cast<String, dynamic>();
+      final th = (site['theme'] as Map?)?.cast<String, dynamic>();
+      theme =
+          th != null &&
+              th['live'] == true &&
+              th['app'] != false &&
+              '${th['image_url'] ?? ''}'.startsWith('https://')
+          ? th
+          : null;
       notifyListeners();
     } catch (_) {
       // Offline: keep the app open.
