@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -52,8 +54,11 @@ class HomeThemeArt {
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       );
 
-  /// Skyline picture size: 1500 × 490.
-  static const double artRatio = 490 / 1500;
+  /// Height ÷ width of the skyline picture (sent by the server; 1500 × 490 by default).
+  double get artRatio {
+    final r = json['ratio'];
+    return r is num && r > 0.1 && r < 2 ? r.toDouble() : 490 / 1500;
+  }
 
   void open(BuildContext context, Session session) {
     if (link.isEmpty) return;
@@ -81,10 +86,11 @@ class HomeThemeArt {
           height: 54,
           child: ColoredBox(color: gr),
         ),
+      // Along the very bottom: the first card rests on the picture's ground.
       Positioned(
         left: 0,
         right: 0,
-        bottom: 50,
+        bottom: 0,
         child: IgnorePointer(child: _img(imageUrl)),
       ),
       if (g != null)
@@ -140,7 +146,9 @@ class HomeThemeArt {
               ],
             ),
           ],
-          SizedBox(height: w * artRatio * 0.86),
+          // Room for the monuments; the top of the picture is sky and fades in
+          // behind the chips and the festive line.
+          SizedBox(height: math.max(24, w * artRatio * 0.78 - 50)),
         ],
       ),
     );

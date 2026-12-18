@@ -61,14 +61,15 @@ Session _session() {
 
 const _theme = {
   'live': true,
-  'image_url': 'https://abvpconnect.org/themes/telangana-skyline.png',
+  'image_url': 'https://abvpconnect.org/themes/telangana-sunset-skyline.webp',
+  'ratio': 617 / 997,
   'garland': true,
-  'garland_url': 'https://abvpconnect.org/themes/marigold-garland.png',
+  'garland_url': 'https://abvpconnect.org/themes/telangana-lights.webp',
   'title': 'Swagatam to Bhagyanagar',
   'link': '/guide',
-  'top': '#7a1f0e',
-  'bottom': '#d9480f',
-  'ground': '#3a1206',
+  'top': '#a02000',
+  'bottom': '#cc3a03',
+  'ground': '#1e0600',
 };
 
 void main() {
@@ -90,7 +91,7 @@ void main() {
             );
           }
           if (shot != null) {
-            for (final f in ['telangana-skyline', 'marigold-garland']) {
+            for (final f in ['telangana-sunset-skyline', 'telangana-lights']) {
               final c = await ui.instantiateImageCodec(
                 File('$shot.dir/$f.png').readAsBytesSync(),
               );
