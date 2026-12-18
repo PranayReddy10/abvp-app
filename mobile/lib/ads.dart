@@ -24,6 +24,10 @@ class AdConfig {
   bool get enabled => json['enabled'] == true;
   int get feedEvery => (json['feed_every'] as int?) ?? 5;
   int get reelsEvery => (json['reels_every'] as int?) ?? 4;
+
+  /// 0: Google only fills a slot when no own ad or promotion is left;
+  /// N: every Nth ad slot is a Google ad.
+  int get googleEvery => (json['google_every'] as int?) ?? 0;
   List<Map<String, dynamic>> get ads =>
       ((json['ads'] as List?) ?? const []).cast<Map<String, dynamic>>();
 
@@ -38,14 +42,31 @@ class AdConfig {
     return (id == null || id.isEmpty) ? null : id;
   }
 
-  /// Sponsored post for slot [slot] (0, 1, 2…), taking turns.
+  bool _googleMix(String where) => googleEvery > 0 && admobUnit(where) != null;
+
+  /// True when slot [slot] goes to Google (admin: "every Nth ad slot").
+  bool isGoogleSlot(String where, int slot) =>
+      _googleMix(where) && (slot + 1) % googleEvery == 0;
+
+  /// The sponsored post for slot [slot] (0, 1, 2…). Paid promotions come first
+  /// (the server sends them first); each ad goes round once, then again while
+  /// this person still has views left today (admin: "same ad to one person, at
+  /// most"). When none is left, null: the slot goes to Google, or stays empty.
   Map<String, dynamic>? sponsored(String where, int slot) {
-    if (!enabled) return null;
+    if (!enabled || isGoogleSlot(where, slot)) return null;
     final list = ads
         .where((a) => a['placement'] == 'both' || a['placement'] == where)
         .where((a) => where == 'feed' || a['media_type'] == 'video')
         .toList();
-    return list.isEmpty ? null : list[slot % list.length];
+    final queue = <Map<String, dynamic>>[];
+    for (var round = 0; round < 20; round++) {
+      final more = list.where((a) => ((a['left_today'] as int?) ?? 20) > round);
+      if (more.isEmpty) break;
+      queue.addAll(more);
+    }
+    // Slots given to Google before this one don't use up an ad.
+    final i = _googleMix(where) ? slot - (slot + 1) ~/ googleEvery : slot;
+    return i < queue.length ? {...queue[i], '_slot': slot} : null;
   }
 }
 
@@ -54,10 +75,12 @@ class Ads {
   static DateTime _at = DateTime(2000);
   static Future<AdConfig>? _loading;
   static bool _admobStarted = false;
-  static final Set<int> _seen = {};
+  static final Set<String> _seen = {};
+  static Session? _session;
 
   /// Loaded once every few minutes.
   static Future<AdConfig> load(Session session) {
+    _session = session;
     if (_cached != null &&
         DateTime.now().difference(_at) < const Duration(minutes: 5)) {
       return Future.value(_cached);
@@ -83,10 +106,18 @@ class Ads {
     }();
   }
 
+  /// Counts a view once per ad slot (so one person's views per day are known).
   static void seen(Session session, Map<String, dynamic> ad) {
     final id = ad['id'] as int;
-    if (!_seen.add(id)) return;
+    if (!_seen.add('$id:${ad['_slot'] ?? 0}')) return;
     session.api.post('/ads/$id/impression').catchError((_) => null);
+  }
+
+  /// A Google ad was shown or tapped (counted for admin insights).
+  static void network(String placement, String event) {
+    _session?.api
+        .post('/ads/network', {'placement': placement, 'event': event})
+        .catchError((_) => null);
   }
 
   static Future<void> open(Session session, Map<String, dynamic> ad) async {
@@ -97,7 +128,8 @@ class Ads {
   }
 }
 
-/// The ad slot after a Community post: a sponsored post, else AdMob, else nothing.
+/// The ad slot after a Community post: a sponsored post (or Google on its
+/// turn), else Google, else nothing.
 class FeedAdSlot extends StatelessWidget {
   const FeedAdSlot({
     super.key,
@@ -363,6 +395,8 @@ class _AdMobCardState extends State<AdMobCard> {
         onAdLoaded: (_) {
           if (mounted) setState(() => _ready = true);
         },
+        onAdImpression: (_) => Ads.network('feed', 'impression'),
+        onAdClicked: (_) => Ads.network('feed', 'click'),
         onAdFailedToLoad: (ad, e) {
           // Shown in the Xcode / Android Studio console, so a missing ad can be explained.
           debugPrint(
@@ -606,6 +640,8 @@ class ReelAdPool {
             _ready.add(ad);
             onReady?.call();
           },
+          onAdImpression: (_) => Ads.network('reels', 'impression'),
+          onAdClicked: (_) => Ads.network('reels', 'click'),
           onAdFailedToLoad: (a, e) {
             debugPrint(
               'AdMob reel ad $unit did not load: ${e.code} ${e.message}',
