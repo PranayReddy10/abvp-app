@@ -1244,3 +1244,27 @@ a.chip { text-decoration: none; color: inherit }
 .jr-roles span { font-size: 13px; }
 
 .journey-line { font-size: 12px; font-weight: 600; color: #9A6408; margin-top: 2px; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Promotions */
+.promo-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.promo-stats .card { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; }
+.promo-stats b { font-size: 22px; }
+.promo-row { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 18px; align-items: start; }
+.promo-pv .ad-preview { max-width: 280px; }
+.promo-pv video, .promo-pv img { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+.promo-tag { display: inline-block; padding: 6px 14px; border-radius: 99px; background: linear-gradient(90deg, #ffe7d4, #fff4ea); color: #b84d0c; border: 1px solid #ffd4b3; font-weight: 700; }
+.promo-info { display: grid; gap: 8px; min-width: 0; }
+.promo-dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 14px; margin: 4px 0; font-size: 14px; }
+.promo-dl dt { color: var(--muted); }
+.promo-dl dd { margin: 0; overflow-wrap: anywhere; }
+.promo-kinds { display: grid; gap: 6px; }
+.promo-kinds-head, .promo-kind { display: grid; grid-template-columns: minmax(0, 1fr) 40px 150px 150px; gap: 10px; align-items: center; }
+.promo-kinds-head { font-size: 12px; }
+.promo-kind span { display: flex; flex-direction: column; }
+.promo-kind small { font-size: 12px; }
+@media (max-width: 760px) {
+  .promo-row { grid-template-columns: 1fr; }
+  .promo-kinds-head { display: none; }
+  .promo-kind { grid-template-columns: 1fr 40px; }
+  .promo-kind .input { grid-column: span 1; }
+}

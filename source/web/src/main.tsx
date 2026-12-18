@@ -21,6 +21,7 @@ import Search from './pages/Search'
 import Person from './pages/Person'
 import TeamDelegates from './pages/TeamDelegates'
 import Complete from './pages/Complete'
+import Promote from './pages/Promote'
 import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
 import { initI18n } from './i18n'
@@ -68,6 +69,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="people/:memberId" element={<Person />} />
             <Route path=":handle" element={<AtProfile />} />
             <Route path="welcome" element={<Complete />} />
+            <Route path="promote" element={<Promote />} />
             <Route path="privacy" element={<Privacy />} />
             <Route path="terms" element={<Terms />} />
             <Route path="delete-account" element={<DeleteAccount />} />

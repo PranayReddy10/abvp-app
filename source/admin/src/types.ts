@@ -47,6 +47,7 @@ export interface Dashboard {
   recent_decisions: { action: string; actor: string | null; at: string }[]
   reported_posts?: number
   pending_posts?: number
+  pending_promotions?: number
   open_help?: number
   new_members?: { user_id: number; name: string | null; username: string | null; member_id: string | null; place: string | null; at: string | null; photo_url: string | null }[]
   upcoming_events?: { id: number; title: string; venue: string | null; starts_at: string | null; ends_at: string | null; registered: number; live: boolean }[]

@@ -66,6 +66,8 @@ class DashboardController extends Controller
                 ? Post::whereIn('user_id', $access->scopeQuery(MemberProfile::query(), $user, 'feed.moderate')->select('user_id'))
                     ->whereNotNull('pending_at')->whereNotNull('hidden_at')->count()
                 : 0,
+            // Paid promotions waiting for an admin's check (Promotions page).
+            'pending_promotions' => $access->can($user, 'settings.manage') ? \App\Models\Ad::where('review_status', 'in_review')->count() : 0,
             // Newest approved members in this admin's area.
             'new_members' => $members()->where('membership_status', MemberProfile::STATUS_APPROVED)->with('orgUnit')
                 ->latest('approved_at')->take(6)->get()

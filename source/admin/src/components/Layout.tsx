@@ -42,7 +42,7 @@ export default function Layout() {
   }
   // Community: posts waiting for approval plus reported posts not yet reviewed.
   const community = dash?.pending_posts ?? 0 // only posts waiting for approval; reports are on the Reported tab
-  const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0)
+  const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0) + (dash?.pending_promotions ?? 0)
 
   // Keep the Approvals badge current after a decision.
   useEffect(() => {
@@ -76,6 +76,7 @@ export default function Layout() {
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}
         {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={community} />}
         {can('settings.manage') && <Item to="/ads" icon="trend" label="Ads" />}
+        {can('settings.manage') && <Item to="/promotions" icon="trend" label="Promotions" count={dash?.pending_promotions} />}
         <h6>Setup</h6>
         {can('org.manage') && <Item to="/areas" icon="map" label="Areas" />}
         <Item to="/vibhags" icon="vibhags" label="Vibhags" />
@@ -109,7 +110,7 @@ export default function Layout() {
           <button className="icon-btn" onClick={toggleTheme} title={dark ? 'Light mode' : 'Dark mode'} aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}>
             <Icon name={dark ? 'sun' : 'moon'} size={19} />
           </button>
-          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : dash?.pending_posts ? '/moderation?status=pending' : '/help-desk')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
+          <button className="icon-btn" onClick={() => navigate(dash?.pending_applications ? '/approvals' : dash?.pending_posts ? '/moderation?status=pending' : dash?.open_help ? '/help-desk' : dash?.pending_promotions ? '/promotions' : '/help-desk')} title="Waiting for you" aria-label={`${waiting} items waiting for you`}>
             <Icon name="bell" size={19} />{waiting > 0 && <i className="dot-badge" />}
           </button>
           <div className="me-chip">

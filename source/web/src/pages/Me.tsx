@@ -45,6 +45,8 @@ export default function Me() {
   const seva = useFetch<{ places: unknown[] }>(me ? '/me/seva' : null)
   // The admin can set the thought for a date; otherwise one of ours, a new one each day.
   const today = useFetch<{ text: string; by: string | null } | null>('/thought-for-today')
+  const promo = useFetch<{ promotions?: { enabled: boolean } }>(me ? '/ads' : null)
+  const promoOn = !!promo.data?.promotions?.enabled
   const auto = THOUGHTS[new Date().getDate() % THOUGHTS.length]
   const thought: [string, string] = today.data?.text ? [today.data.text, today.data.by ?? ''] : auto
   if (!loading && !me) return <Navigate to="/login?next=/me" replace />
@@ -80,6 +82,7 @@ export default function Me() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {me.profile?.member_id && <Link to={profilePath(me.profile)} className="btn glass sm"><Icon name="user" size={16} /> My profile</Link>}
             <Link to="/me/edit" className="btn glass sm"><Icon name="edit" size={16} /> Edit profile</Link>
+            {promoOn && <Link to="/promote" className="btn glass sm">📣 Promote</Link>}
           </div>
         </div>
       </div>

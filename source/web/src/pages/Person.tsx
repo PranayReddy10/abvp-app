@@ -15,7 +15,7 @@ import { TagRequest } from '../components/PostPeople'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
-  member_id: string; username?: string | null; full_name: string; verified: boolean; photo_url: string | null
+  member_id: string; username?: string | null; promo_tag?: string | null; full_name: string; verified: boolean; photo_url: string | null
   org_unit?: string | null; place?: string | null; bio: string | null
   institution?: string | null; course?: string | null; mobile?: string | null; email?: string | null
   vibhags?: string[]
@@ -184,6 +184,7 @@ export default function Person() {
           </ul>
           <div className="ig-bio">
             {p.username && <span className="ig-handle" translate="no">@{p.username}</span>}
+            {p.promo_tag && <span className="promo-tag">{p.promo_tag}</span>}
             <span className="mono muted">{p.member_id}</span>
             {place && <span className="muted"><Icon name="pin" size={14} /> {place}</span>}
             {roles.length > 0 && <div className="ig-roles">{roles.map((r) => <span key={r}>{r}</span>)}</div>}
