@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import '../../l10n.dart';
-import '../../widgets/theme_banner.dart';
+import '../../models.dart' show Profile;
+import '../../widgets/theme_banner.dart' show HomeThemeArt;
 
 import 'dart:math' as math;
 
@@ -140,7 +141,6 @@ class ConferenceHome extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  ThemeBanner(session: session),
                   if (d.conference == null)
                     Panel(
                       child: EmptyNote(
@@ -331,261 +331,227 @@ class _HomeHeaderState extends State<_HomeHeader>
       if (p?.status == 'approved') (Icons.verified_rounded, t('Member')),
     ];
     final top = MediaQuery.paddingOf(context).top;
+    // Festival / conference look from Admin → Settings → Occasion theme.
+    final theme = session.theme;
+    final art = theme == null ? null : HomeThemeArt.of(theme);
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: lightStatusBar,
       child: Container(
-        padding: EdgeInsets.fromLTRB(20, top + 14, 20, 66),
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFFF59A4C), AppColors.saffron, Color(0xFFB8430A)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+        clipBehavior: art == null ? Clip.none : Clip.antiAlias,
+        decoration: BoxDecoration(
+          gradient: art == null
+              ? const LinearGradient(
+                  colors: [
+                    Color(0xFFF59A4C),
+                    AppColors.saffron,
+                    Color(0xFFB8430A),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                )
+              : LinearGradient(
+                  colors: [art.top, art.bottom],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                ),
+          borderRadius: const BorderRadius.vertical(
+            bottom: Radius.circular(36),
           ),
-          borderRadius: BorderRadius.vertical(bottom: Radius.circular(36)),
         ),
         child: Stack(
-          clipBehavior: Clip.none,
           children: [
-            // Drifting circles: a gentle sense of motion behind the header.
-            Positioned.fill(
-              child: AnimatedBuilder(
-                animation: _spin,
-                builder: (_, _) {
-                  final t = _spin.value * 2 * 3.14159;
-                  Widget dot(double size, double x, double y, double a) =>
-                      Positioned(
-                        right: x + 10 * math.cos(t + a),
-                        top: y + 8 * math.sin(t + a),
-                        child: Container(
-                          width: size,
-                          height: size,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.09),
-                          ),
-                        ),
-                      );
-                  return Stack(
-                    clipBehavior: Clip.none,
-                    children: [
-                      dot(140, -50, -60, 0),
-                      dot(70, 90, 40, 2),
-                      dot(36, 30, 96, 4),
-                    ],
-                  );
-                },
+            if (art != null) ...art.layers(context, session, top: top),
+            Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                top + (art?.garlandUrl != null ? 34 : 14),
+                20,
+                art == null ? 66 : 50,
               ),
+              child: _headerBody(context, session, name, hello, chips, p, art),
             ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (_) => EditProfileScreen(session: session),
-                        ),
-                      ),
-                      child: SizedBox(
-                        width: 66,
-                        height: 66,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            RotationTransition(
-                              turns: _spin,
-                              child: Container(
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: SweepGradient(
-                                    colors: [
-                                      Colors.white,
-                                      Color(0xFFFFD7AE),
-                                      Color(0x00FFFFFF),
-                                      Colors.white,
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                            Container(
-                              width: 59,
-                              height: 59,
-                              padding: const EdgeInsets.all(2),
-                              decoration: const BoxDecoration(
-                                color: Colors.white,
-                                shape: BoxShape.circle,
-                              ),
-                              child: Initials(
-                                name,
-                                photoUrl: p?.photoUrl,
-                                size: 55,
-                              ),
-                            ),
-                          ],
-                        ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _headerBody(
+    BuildContext context,
+    Session session,
+    String name,
+    String hello,
+    List<(IconData, String)> chips,
+    Profile? p,
+    HomeThemeArt? art,
+  ) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        // Drifting circles: a gentle sense of motion behind the header.
+        Positioned.fill(
+          child: AnimatedBuilder(
+            animation: _spin,
+            builder: (_, _) {
+              final t = _spin.value * 2 * 3.14159;
+              Widget dot(double size, double x, double y, double a) =>
+                  Positioned(
+                    right: x + 10 * math.cos(t + a),
+                    top: y + 8 * math.sin(t + a),
+                    child: Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white.withValues(alpha: 0.09),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                  );
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  dot(140, -50, -60, 0),
+                  dot(70, 90, 40, 2),
+                  dot(36, 30, 96, 4),
+                ],
+              );
+            },
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => EditProfileScreen(session: session),
+                    ),
+                  ),
+                  child: SizedBox(
+                    width: 66,
+                    height: 66,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        RotationTransition(
+                          turns: _spin,
+                          child: Container(
+                            decoration: const BoxDecoration(
+                              shape: BoxShape.circle,
+                              gradient: SweepGradient(
+                                colors: [
+                                  Colors.white,
+                                  Color(0xFFFFD7AE),
+                                  Color(0x00FFFFFF),
+                                  Colors.white,
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Container(
+                          width: 59,
+                          height: 59,
+                          padding: const EdgeInsets.all(2),
+                          decoration: const BoxDecoration(
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Initials(
+                            name,
+                            photoUrl: p?.photoUrl,
+                            size: 55,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
                         children: [
-                          Row(
-                            children: [
-                              Text(
-                                '$hello ',
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 13,
-                                ),
-                              ),
-                              const _Wave(),
-                            ],
-                          ),
-                          // The full name, always: long names wrap and get a little smaller.
                           Text(
-                            name.isEmpty ? t('Welcome') : name,
-                            softWrap: true,
-                            style: TextStyle(
-                              fontFamily: 'Anek',
-                              color: Colors.white,
-                              fontSize: name.length > 28
-                                  ? 18
-                                  : name.length > 18
-                                  ? 20
-                                  : 23,
-                              fontWeight: FontWeight.w800,
-                              height: 1.15,
+                            '$hello ',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 13,
                             ),
                           ),
-                          // Member ID on its own line; the area under it, in full (two lines if long).
-                          if ((p?.memberId ?? '').isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Row(
-                                children: [
-                                  const Icon(
-                                    Icons.badge_outlined,
-                                    size: 14,
-                                    color: Colors.white70,
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Text(
-                                    p!.memberId!,
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w700,
-                                      letterSpacing: 0.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          if ((p?.orgUnitLabel ?? '').isNotEmpty)
-                            Padding(
-                              padding: const EdgeInsets.only(top: 2),
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const Padding(
-                                    padding: EdgeInsets.only(top: 1),
-                                    child: Icon(
-                                      Icons.place_outlined,
-                                      size: 14,
-                                      color: Colors.white70,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 5),
-                                  Expanded(
-                                    child: Text(
-                                      p!.orgUnitLabel!,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12.5,
-                                        height: 1.25,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
+                          const _Wave(),
                         ],
                       ),
-                    ),
-                    Material(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: t('Search'),
-                        icon: const Icon(
-                          Icons.search_rounded,
+                      // The full name, always: long names wrap and get a little smaller.
+                      Text(
+                        name.isEmpty ? t('Welcome') : name,
+                        softWrap: true,
+                        style: TextStyle(
+                          fontFamily: 'Anek',
                           color: Colors.white,
-                        ),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => SearchScreen(session: session),
-                          ),
+                          fontSize: name.length > 28
+                              ? 18
+                              : name.length > 18
+                              ? 20
+                              : 23,
+                          fontWeight: FontWeight.w800,
+                          height: 1.15,
                         ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
-                    Material(
-                      color: Colors.white.withValues(alpha: 0.18),
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: t('Notifications'),
-                        icon: const Icon(
-                          Icons.notifications_none_rounded,
-                          color: Colors.white,
-                        ),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                NotificationsScreen(session: session),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                if (chips.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      for (final (icon, label) in chips)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.35),
-                            ),
-                          ),
+                      // Member ID on its own line; the area under it, in full (two lines if long).
+                      if ((p?.memberId ?? '').isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: Row(
-                            mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(icon, size: 15, color: Colors.white),
+                              const Icon(
+                                Icons.badge_outlined,
+                                size: 14,
+                                color: Colors.white70,
+                              ),
                               const SizedBox(width: 5),
                               Text(
-                                label,
+                                p!.memberId!,
                                 style: const TextStyle(
                                   color: Colors.white,
+                                  fontSize: 13,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 12,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      if ((p?.orgUnitLabel ?? '').isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Padding(
+                                padding: EdgeInsets.only(top: 1),
+                                child: Icon(
+                                  Icons.place_outlined,
+                                  size: 14,
+                                  color: Colors.white70,
+                                ),
+                              ),
+                              const SizedBox(width: 5),
+                              Expanded(
+                                child: Text(
+                                  p!.orgUnitLabel!,
+                                  maxLines: 2,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    height: 1.25,
+                                  ),
                                 ),
                               ),
                             ],
@@ -593,12 +559,83 @@ class _HomeHeaderState extends State<_HomeHeader>
                         ),
                     ],
                   ),
-                ],
+                ),
+                Material(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: t('Search'),
+                    icon: const Icon(Icons.search_rounded, color: Colors.white),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SearchScreen(session: session),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Material(
+                  color: Colors.white.withValues(alpha: 0.18),
+                  shape: const CircleBorder(),
+                  child: IconButton(
+                    tooltip: t('Notifications'),
+                    icon: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: Colors.white,
+                    ),
+                    onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => NotificationsScreen(session: session),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
+            if (chips.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final (icon, label) in chips)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: 0.2),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.35),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 15, color: Colors.white),
+                          const SizedBox(width: 5),
+                          Text(
+                            label,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ],
+            if (art != null) art.footer(context, session),
           ],
         ),
-      ),
+      ],
     );
   }
 }

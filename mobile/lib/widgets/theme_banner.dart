@@ -1,24 +1,61 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
-import '../l10n.dart';
 import '../links.dart';
 import '../state/session.dart';
 import '../util/open_link.dart';
 
-/// The occasion banner (e.g. the Telangana heritage conference theme) set in admin.
-class ThemeBanner extends StatelessWidget {
-  const ThemeBanner({super.key, required this.session});
-  final Session session;
+Color _hex(Object? v, Color fallback) {
+  final s = '${v ?? ''}'.replaceAll('#', '');
+  if (s.length != 6) return fallback;
+  final n = int.tryParse(s, radix: 16);
+  return n == null ? fallback : Color(0xFF000000 | n);
+}
 
-  Color _hex(Object? v, Color fallback) {
-    final s = '${v ?? ''}'.replaceAll('#', '');
-    if (s.length != 6) return fallback;
-    final n = int.tryParse(s, radix: 16);
-    return n == null ? fallback : Color(0xFF000000 | n);
+/// The festival / conference look for the top of home (Admin → Settings → Occasion theme):
+/// header colours, a marigold garland along the top and a skyline along the bottom,
+/// like shopping apps dress their home for Diwali or Christmas.
+class HomeThemeArt {
+  HomeThemeArt._(this.json);
+  final Map<String, dynamic> json;
+
+  static HomeThemeArt? of(Map<String, dynamic> theme) =>
+      '${theme['image_url'] ?? ''}'.startsWith('https://')
+      ? HomeThemeArt._(theme)
+      : null;
+
+  Color get top => _hex(json['top'], const Color(0xFF7A1F0E));
+  Color get bottom => _hex(json['bottom'], const Color(0xFFD9480F));
+
+  /// Colour under the skyline's ground line, so no stripe shows above the first card.
+  Color? get ground =>
+      json['ground'] == null ? null : _hex(json['ground'], bottom);
+  String get imageUrl => '${json['image_url']}';
+  String? get garlandUrl {
+    final g = '${json['garland_url'] ?? ''}';
+    return g.startsWith('https://') ? g : null;
   }
 
-  void _open(BuildContext context, String link) {
+  String get title => '${json['title'] ?? ''}'.trim();
+  String get link => '${json['link'] ?? ''}'.trim();
+
+  /// Tests draw local copies of the pictures instead of downloading them.
+  @visibleForTesting
+  static Widget Function(String url)? debugImage;
+
+  static Widget _img(String url) =>
+      debugImage?.call(url) ??
+      CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.fitWidth,
+        fadeInDuration: const Duration(milliseconds: 250),
+        errorWidget: (_, _, _) => const SizedBox.shrink(),
+      );
+
+  /// Skyline picture size: 1500 × 490.
+  static const double artRatio = 490 / 1500;
+
+  void open(BuildContext context, Session session) {
     if (link.isEmpty) return;
     final uri = Uri.parse(
       link.startsWith('/') ? 'https://abvpconnect.org$link' : link,
@@ -27,112 +64,85 @@ class ThemeBanner extends StatelessWidget {
     openLink(uri.toString());
   }
 
-  @override
-  Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: session,
-      builder: (context, _) {
-        final th = session.theme;
-        if (th == null) return const SizedBox.shrink();
-        final top = _hex(th['top'], const Color(0xFF7A1F0E));
-        final bottom = _hex(th['bottom'], const Color(0xFFD9480F));
-        final title = '${th['title'] ?? ''}'.trim();
-        final sub = '${th['subtitle'] ?? ''}'.trim();
-        final link = '${th['link'] ?? ''}'.trim();
-        final label = '${th['link_label'] ?? ''}'.trim();
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 18),
-          child: Material(
-            borderRadius: BorderRadius.circular(20),
-            clipBehavior: Clip.antiAlias,
-            elevation: 3,
-            shadowColor: Colors.black26,
-            child: InkWell(
-              onTap: link.isEmpty ? null : () => _open(context, link),
-              child: Ink(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [top, bottom],
+  /// Pictures behind the header content: garland at the top, skyline at the bottom.
+  List<Widget> layers(
+    BuildContext context,
+    Session session, {
+    required double top,
+  }) {
+    final g = garlandUrl;
+    final gr = ground;
+    return [
+      if (gr != null)
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: 54,
+          child: ColoredBox(color: gr),
+        ),
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 50,
+        child: IgnorePointer(child: _img(imageUrl)),
+      ),
+      if (g != null)
+        Positioned(
+          left: 0,
+          right: 0,
+          top: top - 2,
+          child: IgnorePointer(child: _img(g)),
+        ),
+    ];
+  }
+
+  /// The festive line and the space that lets the skyline show under the chips.
+  Widget footer(BuildContext context, Session session) {
+    final w = MediaQuery.sizeOf(context).width;
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: link.isEmpty ? null : () => open(context, session),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (title.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.auto_awesome,
+                  size: 14,
+                  color: Color(0xFFFFE8A3),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    title,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontFamily: 'Anek',
+                      color: Color(0xFFFFE8A3),
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.3,
+                      shadows: [Shadow(color: Colors.black38, blurRadius: 8)],
+                    ),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    AspectRatio(
-                      aspectRatio: 1500 / 620,
-                      child: CachedNetworkImage(
-                        imageUrl: '${th['image_url']}',
-                        fit: BoxFit.cover,
-                        fadeInDuration: const Duration(milliseconds: 200),
-                        errorWidget: (_, __, ___) => const SizedBox.shrink(),
-                      ),
-                    ),
-                    if (title.isNotEmpty || sub.isNotEmpty || link.isNotEmpty)
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  if (title.isNotEmpty)
-                                    Text(
-                                      title,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w800,
-                                        fontSize: 17,
-                                      ),
-                                    ),
-                                  if (sub.isNotEmpty) ...[
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      sub,
-                                      style: TextStyle(
-                                        color: Colors.white.withValues(
-                                          alpha: 0.88,
-                                        ),
-                                        fontSize: 13,
-                                      ),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                            if (link.isNotEmpty) ...[
-                              const SizedBox(width: 10),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 7,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  label.isEmpty ? t('Open') : label,
-                                  style: TextStyle(
-                                    color: top,
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ],
-                        ),
-                      ),
-                  ],
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.auto_awesome,
+                  size: 14,
+                  color: Color(0xFFFFE8A3),
                 ),
-              ),
+              ],
             ),
-          ),
-        );
-      },
+          ],
+          SizedBox(height: w * artRatio * 0.86),
+        ],
+      ),
     );
   }
 }
