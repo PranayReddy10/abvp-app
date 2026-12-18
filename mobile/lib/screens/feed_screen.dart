@@ -648,7 +648,8 @@ class _PostCardState extends State<PostCard> {
       await openPromote(
         context,
         widget.session,
-        to: '/new?kind=post&post=${p['id']}',
+        kind: 'post',
+        postId: p['id'] as int,
       );
       return;
     }

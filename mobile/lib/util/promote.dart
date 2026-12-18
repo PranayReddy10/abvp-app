@@ -7,7 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 import '../ads.dart';
 import '../api/api_client.dart';
 import '../l10n.dart';
-import '../screens/promote_screen.dart';
+import '../screens/promote/new_promotion_screen.dart';
+import '../screens/promote/promotions_screen.dart';
 import '../state/session.dart';
 
 /// Paid promotions are bought on ads.abvpconnect.org. On iPhone the button
@@ -20,23 +21,32 @@ Future<bool> promotionsOpen(Session session) async {
   return true;
 }
 
-/// Opens ads.abvpconnect.org already signed in. [to] is a page there, e.g.
-/// `/new?kind=post&post=12`.
+/// Opens Promote: on Android the app's own screens (already signed in),
+/// elsewhere ads.abvpconnect.org. [kind]/[postId] jump straight to creating
+/// one, e.g. boosting a post.
 Future<void> openPromote(
   BuildContext context,
   Session session, {
-  String? to,
+  String? kind,
+  int? postId,
 }) async {
+  if (!kIsWeb && Platform.isAndroid) {
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => kind == null
+            ? PromotionsScreen(session: session)
+            : NewPromotionScreen(session: session, kind: kind, postId: postId),
+      ),
+    );
+    return;
+  }
   final messenger = ScaffoldMessenger.of(context);
   try {
     final d = await session.api.post('/auth/handoff') as Map;
     var url = d['url'] as String;
-    if (to != null) url += '&next=${Uri.encodeComponent(to)}';
-    if (!kIsWeb && Platform.isAndroid) {
-      if (!context.mounted) return;
-      await Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => PromoteScreen(url: url)));
-      return;
+    if (kind != null) {
+      url +=
+          '&next=${Uri.encodeComponent('/new?kind=$kind${postId != null ? '&post=$postId' : ''}')}';
     }
     final ok = await launchUrl(
       Uri.parse(url),
