@@ -195,4 +195,25 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('choose states in a searchable list', (tester) async {
+    final calls = <String>[];
+    await _open(tester, await _session(calls));
+    await tester.tap(find.text('Boost your profile'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(FilledButton, 'Next'));
+    await tester.pumpAndSettle();
+    expect(find.text('Telangana'), findsNothing);
+    await tester.tap(find.text('Choose states'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'tel');
+    await tester.pumpAndSettle();
+    expect(find.text('Andhra Pradesh'), findsNothing);
+    await tester.tap(find.text('Telangana'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Done (1)'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(InputChip, 'Telangana'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

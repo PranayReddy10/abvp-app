@@ -151,6 +151,22 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
     if (d != null) setState(() => _start = d);
   }
 
+  Future<void> _chooseStates(List<String> all) async {
+    final picked = await showModalBottomSheet<Set<String>>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _StatePicker(all: all, selected: _states),
+    );
+    if (picked != null) {
+      setState(() {
+        _states
+          ..clear()
+          ..addAll(picked);
+      });
+    }
+  }
+
   Future<void> _submit() async {
     setState(() {
       _busy = true;
@@ -372,72 +388,67 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
     ),
     const SizedBox(height: 12),
-    GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: .8,
-      children: [
-        for (final k in _kinds)
-          Material(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(16),
-              onTap: () => _choose(k['key'] as String),
-              child: Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
+    for (final k in _kinds)
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _choose(k['key'] as String),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.saffronSoft,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Text(
                       kindIcon[k['key']] ?? '📣',
-                      style: const TextStyle(fontSize: 26),
+                      style: const TextStyle(fontSize: 20),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      t(k['label'] as String),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    const SizedBox(height: 2),
-                    Expanded(
-                      child: Text(
-                        t(k['about'] as String),
-                        maxLines: 3,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t(k['label'] as String),
+                          style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
-                      ),
+                        Text(
+                          t(k['about'] as String),
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                      ],
                     ),
-                    Text(
-                      (k['cpm'] as num) > 0
-                          ? t('from {amount}/day', {
-                              'amount': rupees(k['min_per_day'] as num),
-                            })
-                          : t('{amount}/day', {
-                              'amount': rupees(k['min_per_day'] as num),
-                            }),
-                      style: const TextStyle(
-                        color: AppColors.saffronInk,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.muted,
+                  ),
+                ],
               ),
             ),
           ),
-      ],
-    ),
+        ),
+      ),
   ];
 
   InputDecoration _dec(String label, [String? hint]) =>
@@ -671,24 +682,34 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
           style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
         ),
         const SizedBox(height: 10),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            ChoiceChip(
-              label: Text(t('All of Bharat')),
-              selected: _states.isEmpty,
-              onSelected: (_) => setState(_states.clear),
-            ),
-            for (final s in states)
-              FilterChip(
-                label: Text(s),
-                selected: _states.contains(s),
-                onSelected: (v) =>
-                    setState(() => v ? _states.add(s) : _states.remove(s)),
-              ),
-          ],
+        _AudienceChoice(
+          all: _states.isEmpty,
+          onAll: () => setState(_states.clear),
+          onChoose: () => _chooseStates(states),
         ),
+        if (_states.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final s in _states)
+                InputChip(
+                  label: Text(s, style: const TextStyle(fontSize: 13)),
+                  visualDensity: VisualDensity.compact,
+                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  onDeleted: () => setState(() => _states.remove(s)),
+                ),
+              ActionChip(
+                avatar: const Icon(Icons.add_rounded, size: 18),
+                label: Text(t('Add')),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                onPressed: () => _chooseStates(states),
+              ),
+            ],
+          ),
+        ],
         const SizedBox(height: 20),
       ],
       Text(
@@ -901,12 +922,7 @@ class _Steps extends StatelessWidget {
   final int step;
   @override
   Widget build(BuildContext context) {
-    final names = [
-      t('What'),
-      t('Details'),
-      t('Audience & budget'),
-      t('Review & pay'),
-    ];
+    final names = [t('What'), t('Details'), t('Audience'), t('Pay')];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
       child: Row(
@@ -1165,4 +1181,163 @@ class _ReviewRow extends StatelessWidget {
       ],
     ),
   );
+}
+
+class _AudienceChoice extends StatelessWidget {
+  const _AudienceChoice({
+    required this.all,
+    required this.onAll,
+    required this.onChoose,
+  });
+  final bool all;
+  final VoidCallback onAll;
+  final VoidCallback onChoose;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(
+      bool on,
+      IconData icon,
+      String title,
+      String sub,
+      VoidCallback tap,
+    ) => Expanded(
+      child: Material(
+        color: on ? AppColors.saffronSoft : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: tap,
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: on ? AppColors.saffron : AppColors.line,
+                width: on ? 1.6 : 1,
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(icon, color: on ? AppColors.saffron : AppColors.muted),
+                const SizedBox(height: 6),
+                Text(
+                  title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  sub,
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    return Row(
+      children: [
+        option(
+          all,
+          Icons.public_rounded,
+          t('All of Bharat'),
+          t('Every state'),
+          onAll,
+        ),
+        const SizedBox(width: 10),
+        option(
+          !all,
+          Icons.place_outlined,
+          t('Choose states'),
+          t('Only where you want'),
+          onChoose,
+        ),
+      ],
+    );
+  }
+}
+
+class _StatePicker extends StatefulWidget {
+  const _StatePicker({required this.all, required this.selected});
+  final List<String> all;
+  final Set<String> selected;
+
+  @override
+  State<_StatePicker> createState() => _StatePickerState();
+}
+
+class _StatePickerState extends State<_StatePicker> {
+  late final Set<String> _picked = {...widget.selected};
+  String _q = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final shown = widget.all
+        .where((s) => s.toLowerCase().contains(_q.toLowerCase()))
+        .toList();
+    return SizedBox(
+      height: MediaQuery.of(context).size.height * .8,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: TextField(
+              autofocus: false,
+              decoration: InputDecoration(
+                hintText: t('Search states'),
+                prefixIcon: const Icon(Icons.search_rounded),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _q = v.trim()),
+            ),
+          ),
+          Expanded(
+            child: ListView.builder(
+              itemCount: shown.length,
+              itemBuilder: (_, i) {
+                final s = shown[i];
+                return CheckboxListTile(
+                  dense: true,
+                  value: _picked.contains(s),
+                  activeColor: AppColors.saffron,
+                  title: Text(s),
+                  onChanged: (v) => setState(
+                    () => v == true ? _picked.add(s) : _picked.remove(s),
+                  ),
+                );
+              },
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+              child: CompactButtons(
+                child: Row(
+                  children: [
+                    TextButton(
+                      onPressed: () => setState(_picked.clear),
+                      child: Text(t('Clear')),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(context, _picked),
+                        child: Text(
+                          _picked.isEmpty
+                              ? t('All of Bharat')
+                              : t('Done ({n})', {'n': _picked.length}),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
