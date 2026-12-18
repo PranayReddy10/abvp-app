@@ -95,6 +95,7 @@ Route::prefix('v1')->group(function () {
         Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search'])->middleware('throttle:30,1');
         Route::get('site', [\App\Http\Controllers\Api\V1\SearchController::class, 'site']);
         Route::get('brand/logo', [Admin\BrandingController::class, 'logo']);
+        Route::get('theme/banner', [Admin\ThemeController::class, 'banner']);
         // Which app versions are still allowed (force update) – read by the app at start.
         Route::get('app/version', [Admin\AppUpdateController::class, 'public']);
         // Live viewers: the app pings while someone watches.
@@ -429,6 +430,9 @@ Route::prefix('v1')->group(function () {
             Route::post('ads/{ad}/complete', [Admin\AdAdminController::class, 'complete']);
             Route::delete('ads/{ad}', [Admin\AdAdminController::class, 'destroy']);
             Route::get('branding', [Admin\BrandingController::class, 'show']);
+            Route::get('theme', [Admin\ThemeController::class, 'show']);
+            Route::put('theme', [Admin\ThemeController::class, 'update']);
+            Route::post('theme/banner', [Admin\ThemeController::class, 'upload']);
             Route::post('branding/logo', [Admin\BrandingController::class, 'uploadLogo']);
             Route::delete('branding/logo', [Admin\BrandingController::class, 'removeLogo']);
             Route::put('branding/icon', [Admin\BrandingController::class, 'setIcon']);

@@ -1,0 +1,167 @@
+<?php
+
+namespace App\Http\Controllers\Api\V1\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Setting;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+
+/**
+ * Settings → Occasion theme: a festive banner at the top of the app and website home,
+ * for a conference or a festival. Admin picks a ready-made design or uploads their own,
+ * with a title, a line under it, an optional button and dates. No app update needed.
+ */
+class ThemeController extends Controller
+{
+    /** Ready-made designs: image on the website, colours for the card around it. */
+    public const PRESETS = [
+        'telangana' => [
+            'label' => 'Telangana heritage – Kakatiya Kala Thoranam, Statue of Equality, Rani Rudrama Devi, Bathukamma',
+            'image' => '/themes/telangana-heritage.jpg',
+            'title' => 'Swagatam to Bhagyanagar',
+            'subtitle' => 'The land of the Kakatiyas welcomes you to the conference',
+            'top' => '#7a1f0e',
+            'bottom' => '#d9480f',
+        ],
+        'custom' => [
+            'label' => 'Your own banner (upload)',
+            'image' => null,
+            'title' => '',
+            'subtitle' => '',
+            'top' => '#7a1f0e',
+            'bottom' => '#e8590c',
+        ],
+    ];
+
+    private static function color(?string $c, string $d): string
+    {
+        return $c && preg_match('/^#[0-9a-fA-F]{6}$/', $c) ? $c : $d;
+    }
+
+    /** What the app and website show, or null when no theme is on right now. */
+    public static function current(bool $forAdmin = false): ?array
+    {
+        $s = Setting::allValues();
+        $key = array_key_exists($s['theme.preset'] ?? '', self::PRESETS) ? $s['theme.preset'] : 'telangana';
+        $p = self::PRESETS[$key];
+        $from = $s['theme.from'] ?? null;
+        $until = $s['theme.until'] ?? null;
+        $on = ($s['theme.on'] ?? '0') === '1';
+        $custom = $s['theme.banner_path'] ?? null;
+        $image = $key === 'custom'
+            ? ($custom ? url('/api/v1/theme/banner').'?v='.($s['theme.banner_version'] ?? '1') : null)
+            : rtrim((string) config('abvp.web_url', 'https://abvpconnect.org'), '/').$p['image'];
+        $live = $on && $image !== null && (! $from || now()->gte($from)) && (! $until || now()->lt($until));
+        if (! $live && ! $forAdmin) {
+            return null;
+        }
+        $title = trim((string) ($s['theme.title'] ?? ''));
+        $subtitle = trim((string) ($s['theme.subtitle'] ?? ''));
+
+        return [
+            'id' => $key.'-'.($s['theme.updated'] ?? '0'),
+            'on' => $on,
+            'live' => $live,
+            'preset' => $key,
+            'image_url' => $image,
+            'title' => $title !== '' ? $title : $p['title'],
+            'subtitle' => $subtitle !== '' ? $subtitle : $p['subtitle'],
+            'link' => $s['theme.link'] ?? null,
+            'link_label' => $s['theme.link_label'] ?? null,
+            'top' => self::color($s['theme.top'] ?? null, $p['top']),
+            'bottom' => self::color($s['theme.bottom'] ?? null, $p['bottom']),
+            'from' => $from,
+            'until' => $until,
+            'web' => ($s['theme.web'] ?? '1') === '1',
+            'app' => ($s['theme.app'] ?? '1') === '1',
+            'has_custom_banner' => $custom !== null,
+        ];
+    }
+
+    /** The uploaded banner (no sign-in, cached). */
+    public function banner()
+    {
+        $path = Setting::value('theme.banner_path');
+        $disk = Storage::disk(config('abvp.media_disk'));
+        abort_unless($path && $disk->exists($path), 404);
+
+        return response($disk->get($path), 200, [
+            'Content-Type' => $disk->mimeType($path) ?: 'image/jpeg',
+            'Cache-Control' => 'public, max-age=31536000, immutable',
+        ]);
+    }
+
+    public function show()
+    {
+        $this->authorizeIn('settings.manage');
+
+        return $this->ok([
+            'theme' => self::current(true),
+            'presets' => collect(self::PRESETS)->map(fn ($p, $k) => [
+                'key' => $k, 'label' => $p['label'], 'title' => $p['title'], 'subtitle' => $p['subtitle'],
+                'image_url' => $p['image'] ? rtrim((string) config('abvp.web_url', 'https://abvpconnect.org'), '/').$p['image'] : null,
+            ])->values(),
+        ]);
+    }
+
+    public function update(Request $request)
+    {
+        $this->authorizeIn('settings.manage');
+        $d = $request->validate([
+            'on' => ['required', 'boolean'],
+            'preset' => ['required', 'in:'.implode(',', array_keys(self::PRESETS))],
+            'title' => ['nullable', 'string', 'max:60'],
+            'subtitle' => ['nullable', 'string', 'max:120'],
+            'link' => ['nullable', 'string', 'max:300', 'regex:#^(https://\S+|/[A-Za-z0-9/_\-@.?=&]*)$#'],
+            'link_label' => ['nullable', 'string', 'max:30'],
+            'from' => ['nullable', 'date'],
+            'until' => ['nullable', 'date', 'after:from'],
+            'web' => ['nullable', 'boolean'],
+            'app' => ['nullable', 'boolean'],
+        ], ['link.regex' => 'Use a full https:// link or a page like /guide.']);
+        if ($d['on'] && $d['preset'] === 'custom' && ! Setting::value('theme.banner_path')) {
+            throw new \App\Support\ApiException('NO_BANNER', 'Upload your banner first.', 422);
+        }
+        Setting::putMany([
+            'theme.on' => $d['on'] ? '1' : '0',
+            'theme.preset' => $d['preset'],
+            'theme.title' => $d['title'] ?? null,
+            'theme.subtitle' => $d['subtitle'] ?? null,
+            'theme.link' => ($d['link'] ?? null) ?: null,
+            'theme.link_label' => ($d['link_label'] ?? null) ?: null,
+            'theme.from' => isset($d['from']) ? \Illuminate\Support\Carbon::parse($d['from'])->toIso8601String() : null,
+            'theme.until' => isset($d['until']) ? \Illuminate\Support\Carbon::parse($d['until'])->toIso8601String() : null,
+            'theme.web' => ($d['web'] ?? true) ? '1' : '0',
+            'theme.app' => ($d['app'] ?? true) ? '1' : '0',
+            'theme.updated' => (string) now()->timestamp,
+        ], $request->user()->id);
+
+        return $this->ok(self::current(true));
+    }
+
+    public function upload(Request $request)
+    {
+        $this->authorizeIn('settings.manage');
+        $request->validate([
+            'banner' => ['required', 'file', 'mimes:png,jpg,jpeg,webp', 'max:3072', 'dimensions:min_width=1000,min_height=300'],
+        ], [
+            'banner.dimensions' => 'Use a wide image at least 1000 × 300 pixels (1500 × 620 looks best).',
+            'banner.max' => 'The banner can be up to 3 MB.',
+        ]);
+        $old = Setting::value('theme.banner_path');
+        $path = $request->file('banner')->storeAs('brand', 'theme-'.Str::random(10).'.'.$request->file('banner')->extension(),
+            ['disk' => config('abvp.media_disk'), 'visibility' => 'private']);
+        Setting::putMany([
+            'theme.banner_path' => $path,
+            'theme.banner_version' => substr(sha1($path), 0, 10),
+            'theme.updated' => (string) now()->timestamp,
+        ], $request->user()->id);
+        if ($old && $old !== $path) {
+            Storage::disk(config('abvp.media_disk'))->delete($old);
+        }
+
+        return $this->ok(self::current(true));
+    }
+}

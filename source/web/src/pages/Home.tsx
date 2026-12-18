@@ -7,6 +7,7 @@ import { useConference } from '../components/Layout'
 import { ConferenceNow, useConferenceNow } from '../components/ConferenceNow'
 import { useSeo } from '../seo'
 import { Icon, KIND, Orbs, Reveal, Tilt, fmtDate, grad, useCountdown } from '../components/ui'
+import ThemeBanner from '../components/ThemeBanner'
 import { t, useLang } from '../i18n'
 
 const words = (s: string, delay = 0) => s.split(' ').map((w, i) => (
@@ -58,6 +59,7 @@ export default function Home() {
     <>
       <section className="hero" ref={hero}>
         <Orbs />
+        <ThemeBanner className="in-hero" wrap="wrap hero-theme" />
         <div className="wrap">
           <motion.div style={{ y: textY, opacity: fade }}>
             <motion.span className="tag" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5 }}>

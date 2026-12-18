@@ -133,6 +133,19 @@ export function GuideHub() {
             </Link>
           </Reveal>
         )}
+        {me && (
+          <Reveal>
+            <Link to="/me/journey" className="card return-cta" style={{ marginTop: 12 }}>
+              <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: 'linear-gradient(135deg,#f6a700,#e8590c)' }}><Icon name="fire" size={26} /></span>
+              <div style={{ flex: 1, minWidth: 200 }}>
+                <small style={{ color: '#c97a00', fontWeight: 800, letterSpacing: '.06em' }}>YOUR STORY · <span className="hi">मेरी अभाविप यात्रा</span></small>
+                <div style={{ fontWeight: 800, fontSize: 19 }}>My ABVP journey</div>
+                <div className="muted">Years in ABVP, responsibilities, what you do now</div>
+              </div>
+              <Icon name="arrow" />
+            </Link>
+          </Reveal>
+        )}
         <Reveal i={1}><h2 style={{ fontSize: 28, fontWeight: 800, margin: '36px 0 16px' }}>Everything you need</h2></Reveal>
         <div className="tiles">
           {[...hub.sections, { kind: 'support', title: 'Help', hindi: 'सहायता', count: hub.open_tickets }].map((s, i) => (

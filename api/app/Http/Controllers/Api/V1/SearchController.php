@@ -122,6 +122,7 @@ class SearchController extends Controller
             'status' => \App\Http\Controllers\Api\V1\Admin\SiteStatusController::current(),
             // The pinned message at the top of the app and website (null when there is none).
             'announcement' => \App\Http\Controllers\Api\V1\Admin\AnnouncementController::current(),
+            'theme' => \App\Http\Controllers\Api\V1\Admin\ThemeController::current(),
             'push' => \App\Services\Push::enabled(),
             // Logo uploaded in admin (null = built-in emblem) and which home-screen icon the app uses.
             'brand' => \App\Http\Controllers\Api\V1\Admin\BrandingController::current(),

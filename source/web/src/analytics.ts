@@ -35,6 +35,12 @@ let logo: string | null = null
 const logoListeners = new Set<(u: string | null) => void>()
 export const getLogo = () => logo
 export function onLogo(f: (u: string | null) => void) { logoListeners.add(f); return () => { logoListeners.delete(f) } }
+/** Occasion theme (Admin → Settings → Banner & status): a festive banner on the home page. */
+export interface Theme { id: string; preset: string; image_url: string; title: string; subtitle: string; link: string | null; link_label: string | null; top: string; bottom: string; web: boolean; live?: boolean }
+let theme: Theme | null = null
+const themeListeners = new Set<(t: Theme | null) => void>()
+export const getTheme = () => theme
+export function onTheme(f: (t: Theme | null) => void) { themeListeners.add(f); return () => { themeListeners.delete(f) } }
 /** YouTube live stream from Admin → Settings → Website; null when off. */
 export interface Live { title: string | null; url: string; video_id: string | null }
 let live: Live | null = null
@@ -46,12 +52,14 @@ const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u
 
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null; theme?: Theme | null }>('/site')
     const s = r.data
     announcement = s.announcement && s.announcement.web ? s.announcement : null
     annListeners.forEach((f) => f(announcement))
     logo = typeof s.brand?.logo_url === 'string' && /^https?:\/\//.test(s.brand.logo_url) ? s.brand.logo_url : null
     logoListeners.forEach((f) => f(logo))
+    theme = s.theme && s.theme.live !== false && s.theme.web && /^https:\/\//.test(s.theme.image_url) ? s.theme : null
+    themeListeners.forEach((f) => f(theme))
     live = s.live && typeof s.live.url === 'string' && /^https:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//.test(s.live.url) ? s.live : null
     liveListeners.forEach((f) => f(live))
     status = s.status ?? null
