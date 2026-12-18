@@ -21,7 +21,7 @@ class ThemeController extends Controller
     public const PRESETS = [
         'telangana' => [
             'label' => 'Telangana heritage – Kakatiya Kala Thoranam, Statue of Equality, Rani Rudrama Devi, Bathukamma',
-            'image' => '/themes/telangana-skyline.png',
+            'image' => '/themes/telangana-skyline-real.png',
             'garland' => true,
             'title' => 'Swagatam to Bhagyanagar',
             'subtitle' => 'The land of the Kakatiyas welcomes you to the conference',

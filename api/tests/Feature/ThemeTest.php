@@ -44,7 +44,7 @@ class ThemeTest extends TestCase
             ->assertJsonPath('data.theme.title', 'Swagatam to Bhagyanagar')
             ->assertJsonPath('data.theme.subtitle', 'See you in Hyderabad')
             ->assertJsonPath('data.theme.link', '/guide')
-            ->assertJsonPath('data.theme.image_url', rtrim(config('abvp.web_url'), '/').'/themes/telangana-skyline.png')
+            ->assertJsonPath('data.theme.image_url', rtrim(config('abvp.web_url'), '/').'/themes/telangana-skyline-real.png')
             ->assertJsonPath('data.theme.garland', true)
             ->assertJsonPath('data.theme.garland_url', rtrim(config('abvp.web_url'), '/').'/themes/marigold-garland.png')
             ->assertJsonPath('data.theme.top', '#7a1f0e');
