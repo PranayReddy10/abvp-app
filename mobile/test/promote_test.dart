@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:abvp_connect/api/api_client.dart';
 import 'package:abvp_connect/screens/promote/new_promotion_screen.dart';
-import 'package:abvp_connect/screens/promote/promotion_detail_screen.dart';
 import 'package:abvp_connect/screens/promote/promotions_screen.dart';
 import 'package:abvp_connect/state/session.dart';
 import 'package:abvp_connect/theme.dart';
