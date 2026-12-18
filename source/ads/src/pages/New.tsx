@@ -5,7 +5,7 @@ import { AdPreview, ErrorBox, Field, KIND_ICON, num, rupees } from '../lib'
 import { payFor } from '../pay'
 
 const CARD = ['link', 'business', 'app', 'event', 'birthday']
-const STEPS = ['What', 'Details', 'Audience & budget', 'Review & pay']
+const STEPS = ['What', 'Details', 'Audience', 'Pay']
 
 export default function New() {
   const nav = useNavigate()
@@ -23,6 +23,8 @@ export default function New() {
   const [cta, setCta] = useState('Learn more')
   const [file, setFile] = useState<File | null>(null)
   const [states, setStates] = useState<string[]>([])
+  const [choosing, setChoosing] = useState(false)
+  const [picker, setPicker] = useState(false)
   const [perDay, setPerDay] = useState(0)
   const [days, setDays] = useState(3)
   const [start, setStart] = useState('')
@@ -100,11 +102,12 @@ export default function New() {
           {step === 0 && (
             <>
               <h2>What do you want to promote?</h2>
-              <div className="grid kinds pick">
+              <div className="kind-list">
                 {o.kinds.map((x) => (
-                  <button key={x.key} type="button" className={`card kind-card ${kind === x.key ? 'sel' : ''}`} onClick={() => { setKind(x.key); setPerDay(x.min_per_day); setStep(1) }}>
-                    <span className="kicon">{KIND_ICON[x.key] ?? '📣'}</span><b>{x.label}</b><span className="muted small">{x.about}</span>
-                    <span className="price">{x.cpm ? `from ${rupees(x.min_per_day)}/day` : `${rupees(x.min_per_day)}/day`}</span>
+                  <button key={x.key} type="button" className={`kind-row ${kind === x.key ? 'sel' : ''}`} onClick={() => { setKind(x.key); setPerDay(x.min_per_day); setStep(1) }}>
+                    <span className="kicon">{KIND_ICON[x.key] ?? '📣'}</span>
+                    <span className="grow"><b>{x.label}</b><span className="muted small">{x.about}</span></span>
+                    <span className="chev">›</span>
                   </button>
                 ))}
               </div>
@@ -158,13 +161,24 @@ export default function New() {
               {kind !== 'tag' && (
                 <>
                   <h2>Who should see it?</h2>
-                  <div className="row gap-s wrapchips">
-                    <button type="button" className={`pill ${states.length === 0 ? 'sel' : ''}`} onClick={() => setStates([])}>All of Bharat</button>
-                    {o.states.map((s) => (
-                      <button type="button" key={s} className={`pill ${states.includes(s) ? 'sel' : ''}`} onClick={() => setStates(states.includes(s) ? states.filter((x) => x !== s) : [...states, s])}>{s}</button>
-                    ))}
+                  <div className="aud">
+                    <button type="button" className={`aud-opt ${!choosing ? 'sel' : ''}`} onClick={() => { setStates([]); setChoosing(false) }}>
+                      <span className="aud-ic">🌏</span><b>All of Bharat</b><span className="muted small">Every state</span>
+                    </button>
+                    <button type="button" className={`aud-opt ${choosing ? 'sel' : ''}`} onClick={() => { setChoosing(true); if (!states.length) setPicker(true) }}>
+                      <span className="aud-ic">📍</span><b>Choose states</b><span className="muted small">Only where you want</span>
+                    </button>
                   </div>
+                  {choosing && (
+                    <div className="row gap-s wrapchips">
+                      {states.map((s) => (
+                        <span key={s} className="state-chip">{s}<button type="button" aria-label={`Remove ${s}`} onClick={() => { const n = states.filter((x) => x !== s); setStates(n); if (!n.length) setChoosing(false) }}>×</button></span>
+                      ))}
+                      <button type="button" className="state-chip add" onClick={() => setPicker(true)}>＋ {states.length ? 'Add' : 'Choose states'}</button>
+                    </div>
+                  )}
                   <p className="muted small">{states.length ? `Shown to members in ${states.join(', ')}.` : 'Shown to members in every state.'}</p>
+                  {picker && <StatePicker all={o.states} chosen={states} onClose={() => setPicker(false)} onDone={(n) => { setStates(n); setChoosing(n.length > 0); setPicker(false) }} />}
                 </>
               )}
               <h2>Budget and dates</h2>
@@ -227,5 +241,39 @@ export default function New() {
         )}
       </div>
     </>
+  )
+}
+
+/** Searchable list of states with tick boxes, in a sheet over the page. */
+function StatePicker({ all, chosen, onClose, onDone }: { all: string[]; chosen: string[]; onClose: () => void; onDone: (s: string[]) => void }) {
+  const [q, setQ] = useState('')
+  const [sel, setSel] = useState<string[]>(chosen)
+  const list = all.filter((s) => s.toLowerCase().includes(q.trim().toLowerCase()))
+  const toggle = (s: string) => setSel(sel.includes(s) ? sel.filter((x) => x !== s) : [...sel, s])
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', esc)
+    return () => window.removeEventListener('keydown', esc)
+  }, [onClose])
+  return (
+    <div className="sheet-bg" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}>
+      <div className="sheet" role="dialog" aria-label="Choose states">
+        <div className="row between"><h3>Choose states</h3><button type="button" className="x" onClick={onClose} aria-label="Close">×</button></div>
+        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍  Search states" />
+        <div className="sheet-list">
+          {list.length === 0 && <p className="muted small">No state matches “{q}”.</p>}
+          {list.map((s) => (
+            <label key={s} className={`sheet-row ${sel.includes(s) ? 'on' : ''}`}>
+              <span>{s}</span>
+              <input type="checkbox" checked={sel.includes(s)} onChange={() => toggle(s)} />
+            </label>
+          ))}
+        </div>
+        <div className="row gap-s sheet-foot">
+          <button type="button" className="btn ghost" onClick={() => setSel([])} disabled={!sel.length}>Clear</button>
+          <button type="button" className="btn primary grow" onClick={() => onDone(sel)}>{sel.length ? `Done (${sel.length})` : 'All of Bharat'}</button>
+        </div>
+      </div>
+    </div>
   )
 }

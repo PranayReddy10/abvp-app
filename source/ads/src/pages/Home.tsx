@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api, type Promotion } from '../api'
+import { api, type Options, type Promotion } from '../api'
 import { ErrorBox, KIND_ICON, StatusChip, day, num, rupees } from '../lib'
 
 export default function Home() {
   const [list, setList] = useState<Promotion[] | null>(null)
   const [err, setErr] = useState<unknown>(null)
+  const [me, setMe] = useState<Options['me'] | null>(null)
   useEffect(() => { api.get<Promotion[]>('/promotions').then(setList).catch(setErr) }, [])
+  useEffect(() => { api.get<Options>('/promotions/options').then((o) => setMe(o.me)).catch(() => {}) }, [])
 
   const live = list?.filter((p) => p.status === 'showing') ?? []
   const views = list?.reduce((s, p) => s + p.impressions, 0) ?? 0
@@ -14,6 +16,20 @@ export default function Home() {
 
   return (
     <>
+      {me && (
+        <div className="card hello">
+          {me.photo_url ? <img src={me.photo_url} alt="" /> : <span className="me-av lg">{(me.name || '?').slice(0, 1).toUpperCase()}</span>}
+          <div className="grow">
+            <div className="muted small">Namaste 🙏</div>
+            <b className="hello-name">{me.name}</b>
+            <div className="hello-ids">
+              {me.username && <span className="chip grey">@{me.username}</span>}
+              {me.member_id && <span className="chip grey">{me.member_id}</span>}
+              {!me.has_mobile && <span className="chip amber">Add a mobile number in the app to pay</span>}
+            </div>
+          </div>
+        </div>
+      )}
       <div className="row between head">
         <div><h1>Your promotions</h1><p className="muted">Create, pay and follow every promotion here.</p></div>
         <Link to="/new" className="btn primary">+ Create promotion</Link>
