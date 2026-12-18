@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
 import 'l10n.dart';
+import 'links.dart';
 import 'state/session.dart';
 import 'util/open_link.dart';
 import 'theme.dart';
@@ -124,6 +125,15 @@ class Ads {
     session.api.post('/ads/${ad['id']}/click').catchError((_) => null);
     final link = ad['link_url'] as String?;
     if (link == null || link.isEmpty) return;
+    // An abvpconnect.org page the app has (Promote, new post, reels…): open it here.
+    final uri = Uri.tryParse(link);
+    if (uri != null && AbvpLinks.open(session, uri)) return;
+    // Never send iPhone users to pay outside the app.
+    if (uri != null &&
+        uri.host.endsWith('abvpconnect.org') &&
+        uri.path.startsWith('/promote')) {
+      return;
+    }
     await openLink(link);
   }
 }

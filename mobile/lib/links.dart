@@ -1,11 +1,21 @@
 import 'dart:async';
 
+import 'dart:io' show Platform;
+
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 
 import 'push.dart' show navigatorKey;
+import 'screens/edit_profile_screen.dart';
 import 'screens/events_screen.dart';
 import 'screens/feed_screen.dart';
+import 'screens/journey_screen.dart';
+import 'screens/notifications_screen.dart';
+import 'screens/promote/new_promotion_screen.dart';
+import 'screens/promote/promotions_screen.dart';
+import 'screens/qr_screen.dart';
+import 'screens/reels_screen.dart';
 import 'state/session.dart';
 
 /// abvpconnect.org links that open inside the app, like WhatsApp: a member's profile
@@ -37,6 +47,39 @@ class AbvpLinks {
     if (parts.length == 2 && parts[0] == 'events') {
       final id = int.tryParse(parts[1]);
       if (id != null) return EventScreen(session: session, id: id);
+    }
+    // Pages an ad's button can open (admin → Ads → "A page in ABVP Connect").
+    final path = parts.join('/');
+    if (path == 'promote') {
+      // Buying happens only in the Android app (Apple rules on paying outside the app).
+      if (kIsWeb || !Platform.isAndroid) return null;
+      final kind = uri.queryParameters['kind'];
+      return kind == null
+          ? PromotionsScreen(session: session)
+          : NewPromotionScreen(session: session, kind: kind);
+    }
+    final signedIn = session.stage == SessionStage.member;
+    switch (path) {
+      case 'community/new':
+        return signedIn ? ComposeScreen(session: session) : null;
+      case 'reels':
+        return ReelsScreen(session: session);
+      case 'events':
+        return AllEventsScreen(session: session);
+      case 'live':
+        final live = session.live;
+        final id = live?['video_id'] as String?;
+        return id == null
+            ? null
+            : YouTubeScreen(id: id, url: live!['url'] as String, live: true);
+      case 'me/edit':
+        return signedIn ? EditProfileScreen(session: session) : null;
+      case 'me/journey':
+        return signedIn ? JourneyScreen(session: session) : null;
+      case 'me/qr':
+        return signedIn ? MyQrScreen(session: session) : null;
+      case 'notifications':
+        return signedIn ? NotificationsScreen(session: session) : null;
     }
     return null;
   }
