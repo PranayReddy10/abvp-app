@@ -135,11 +135,23 @@ class ProfileController extends Controller
 
         if (isset($data['org_unit_id'])) {
             $unit = OrgUnit::find($data['org_unit_id']);
-            if (! in_array($unit->type, ['district', 'unit'], true)) {
-                throw new ApiException('UNIT_TOO_BROAD', 'Choose your district or unit, not a state.');
+            $current = $profile?->org_unit_id ? OrgUnit::find($profile->org_unit_id) : null;
+            if ($unit->type === 'state' && $current && $this->isInside($current, $unit)) {
+                // They kept their state, but their district was switched off so the app could not show it:
+                // keep the area they have, nothing changed.
+                unset($data['org_unit_id']);
+            } elseif ($unit->type === 'state') {
+                // A state is fine when it has no active districts; districts come and go.
+                if (OrgUnit::where('parent_id', $unit->id)->where('is_active', true)->exists()) {
+                    throw new ApiException('UNIT_TOO_BROAD', 'Choose your district or unit, not a state.');
+                }
+            } elseif (! in_array($unit->type, ['district', 'unit'], true)) {
+                throw new ApiException('UNIT_TOO_BROAD', 'Choose your state or district.');
             }
-            // The first choice is always allowed; after that approved members move through their office.
-            if ($profile && $profile->membership_status === MemberProfile::STATUS_APPROVED && $profile->org_unit_id && $profile->org_unit_id !== $unit->id) {
+            // The first choice is always allowed; after that approved members move through their office,
+            // unless their old area was switched off.
+            if (isset($data['org_unit_id']) && $profile && $profile->membership_status === MemberProfile::STATUS_APPROVED
+                && $current && $current->is_active && $current->id !== $unit->id) {
                 throw new ApiException('UNIT_LOCKED', 'Approved members change their unit through their district office.');
             }
         }
@@ -221,5 +233,17 @@ class ProfileController extends Controller
         $profile->save();
 
         return $this->ok(new ProfileResource($profile->load('orgUnit', 'user.vibhags', 'user.responsibilities')));
+    }
+
+    /** Whether $unit is $area itself or lies somewhere under it. */
+    private function isInside(OrgUnit $unit, OrgUnit $area): bool
+    {
+        for ($u = $unit, $n = 0; $u && $n < 10; $u = $u->parent_id ? OrgUnit::find($u->parent_id) : null, $n++) {
+            if ($u->id === $area->id) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

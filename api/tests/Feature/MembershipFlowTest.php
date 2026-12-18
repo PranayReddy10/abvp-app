@@ -82,6 +82,30 @@ class MembershipFlowTest extends TestCase
             ->assertJsonPath('error.code', 'UNIT_TOO_BROAD');
     }
 
+    public function test_state_is_fine_when_its_districts_are_switched_off_and_the_member_id_stays(): void
+    {
+        $state = $this->unit('Telangana');
+        $user = User::create(['mobile' => '+919848012346']);
+        Sanctum::actingAs($user);
+        $this->patchJson('/api/v1/me/profile', ['full_name' => 'Ravi', 'org_unit_id' => $this->unit('Hyderabad')->id])->assertOk();
+        $profile = MemberProfile::where('user_id', $user->id)->first();
+        $profile->forceFill(['membership_status' => MemberProfile::STATUS_APPROVED])->save();
+        $id = $profile->member_id;
+
+        // Every district in Telangana is switched off.
+        OrgUnit::where('parent_id', $state->id)->update(['is_active' => false]);
+
+        // Saving the profile with just the state keeps the old district and the member ID.
+        $this->patchJson('/api/v1/me/profile', ['full_name' => 'Ravi K', 'org_unit_id' => $state->id])->assertOk();
+        $profile->refresh();
+        $this->assertSame($this->unit('Hyderabad')->id, $profile->org_unit_id);
+        $this->assertSame($id, $profile->member_id);
+
+        // Someone new picking that state is accepted too.
+        Sanctum::actingAs(User::create(['mobile' => '+919848012347']));
+        $this->patchJson('/api/v1/me/profile', ['full_name' => 'Sita', 'org_unit_id' => $state->id])->assertOk();
+    }
+
     public function test_district_admin_approves_and_member_gets_id_and_pass(): void
     {
         $applicant = $this->applicant();
