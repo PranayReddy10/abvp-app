@@ -25,7 +25,7 @@ class ThemeController extends Controller
             'ratio' => 617 / 997,
             'garland' => true,
             'garland_image' => '/themes/telangana-lights.webp',
-            'title' => 'Swagatam to Bhagyanagar',
+            'title' => '',
             'subtitle' => 'The land of the Kakatiyas welcomes you to the conference',
             'top' => '#a02000',
             'bottom' => '#cc3a03',

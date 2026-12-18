@@ -41,7 +41,7 @@ class ThemeTest extends TestCase
         ])->assertOk();
         $this->getJson('/api/v1/site')
             ->assertJsonPath('data.theme.preset', 'telangana')
-            ->assertJsonPath('data.theme.title', 'Swagatam to Bhagyanagar')
+            ->assertJsonPath('data.theme.title', '')
             ->assertJsonPath('data.theme.subtitle', 'See you in Hyderabad')
             ->assertJsonPath('data.theme.link', '/guide')
             ->assertJsonPath('data.theme.image_url', rtrim(config('abvp.web_url'), '/').'/themes/telangana-sunset-skyline.webp')
