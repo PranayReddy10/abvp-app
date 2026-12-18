@@ -49,6 +49,8 @@ class AdAdminController extends Controller
             'enabled' => ['required', 'boolean'],
             'feed_every' => ['required', 'integer', 'min:2', 'max:30'],
             'reels_every' => ['required', 'integer', 'min:2', 'max:30'],
+            'per_person_daily' => ['nullable', 'integer', 'min:1', 'max:20'],
+            'google_every' => ['nullable', 'integer', 'min:0', 'max:10'],
             'admob.enabled' => ['required', 'boolean'],
             'admob.android_feed' => $unit,
             'admob.android_reels' => $unit,
@@ -61,6 +63,8 @@ class AdAdminController extends Controller
             'ads.enabled' => $d['enabled'] ? '1' : '0',
             'ads.feed_every' => (string) $d['feed_every'],
             'ads.reels_every' => (string) $d['reels_every'],
+            'ads.per_person_daily' => (string) ($d['per_person_daily'] ?? AdController::settings()['per_person_daily']),
+            'ads.google_every' => (string) ($d['google_every'] ?? AdController::settings()['google_every']),
             'ads.admob_enabled' => $d['admob']['enabled'] ? '1' : '0',
             'ads.admob_android_feed' => $d['admob']['android_feed'] ?? null,
             'ads.admob_android_reels' => $d['admob']['android_reels'] ?? null,
@@ -69,6 +73,22 @@ class AdAdminController extends Controller
         ], $request->user()->id);
 
         return $this->ok(AdController::settings());
+    }
+
+    /** Views, people, taps and money across all ads for the last 7, 30 or 90 days. */
+    public function insights(Request $request)
+    {
+        $days = in_array((int) $request->query('days'), [1, 7, 30, 90], true) ? (int) $request->query('days') : 7;
+
+        return $this->ok(\App\Services\AdStats::overview($days));
+    }
+
+    /** One ad or promotion, day by day. */
+    public function adInsights(Request $request, Ad $ad)
+    {
+        $days = in_array((int) $request->query('days'), [7, 30, 90], true) ? (int) $request->query('days') : 30;
+
+        return $this->ok(\App\Services\AdStats::forAd($ad, $days));
     }
 
     public function store(Request $request)

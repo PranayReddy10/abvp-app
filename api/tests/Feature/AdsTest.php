@@ -34,7 +34,7 @@ class AdsTest extends TestCase
     private function settings(array $over = []): array
     {
         return array_replace_recursive([
-            'enabled' => true, 'feed_every' => 4, 'reels_every' => 3,
+            'enabled' => true, 'feed_every' => 4, 'reels_every' => 3, 'per_person_daily' => 3, 'google_every' => 0,
             'admob' => ['enabled' => false, 'android_feed' => null, 'android_reels' => null, 'ios_feed' => null, 'ios_reels' => null],
         ], $over);
     }
@@ -142,5 +142,43 @@ class AdsTest extends TestCase
         Sanctum::actingAs(User::create(['mobile' => '+919811100002', 'name' => 'Member']));
         $this->getJson('/api/v1/admin/ads')->assertForbidden();
         $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertForbidden();
+    }
+
+    public function test_one_person_sees_an_ad_at_most_the_daily_limit_and_admin_sees_insights(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings(['per_person_daily' => 2, 'google_every' => 3]))->assertOk();
+        $ad = Ad::create(['advertiser' => 'Book fair', 'body' => 'Come', 'placement' => 'feed', 'is_active' => true, 'media_type' => 'none', 'created_by' => $admin->id]);
+
+        $member = User::create(['mobile' => '+919811100009', 'name' => 'Member', 'status' => 'active', 'prant' => 'Telangana']);
+        Sanctum::actingAs($member);
+        $this->getJson('/api/v1/ads')->assertOk()
+            ->assertJsonPath('data.per_person_daily', 2)
+            ->assertJsonPath('data.google_every', 3)
+            ->assertJsonPath('data.ads.0.id', $ad->id)
+            ->assertJsonPath('data.ads.0.left_today', 2);
+
+        $this->postJson("/api/v1/ads/{$ad->id}/impression")->assertOk();
+        $this->getJson('/api/v1/ads')->assertJsonPath('data.ads.0.left_today', 1);
+        $this->postJson("/api/v1/ads/{$ad->id}/click")->assertOk();
+        $this->postJson("/api/v1/ads/{$ad->id}/impression")->assertOk();
+        // Seen twice today: not sent again until tomorrow; Google fills the slot instead.
+        $this->getJson('/api/v1/ads')->assertJsonPath('data.ads', []);
+        $this->withHeader('X-Platform', 'android')->postJson('/api/v1/ads/network', ['placement' => 'feed', 'event' => 'impression'])->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/ads/insights?days=7')->assertOk()
+            ->assertJsonPath('data.totals.views', 2)
+            ->assertJsonPath('data.totals.people', 1)
+            ->assertJsonPath('data.totals.clicks', 1)
+            ->assertJsonPath('data.totals.google_views', 1)
+            ->assertJsonPath('data.top.0.name', 'Book fair')
+            ->assertJsonPath('data.states.0.name', 'Telangana')
+            ->assertJsonCount(7, 'data.series');
+        $this->getJson("/api/v1/admin/ads/{$ad->id}/insights?days=7")->assertOk()
+            ->assertJsonPath('data.totals.views', 2)
+            ->assertJsonPath('data.totals.per_person', 2)
+            ->assertJsonPath('data.totals.ctr', 50);
     }
 }

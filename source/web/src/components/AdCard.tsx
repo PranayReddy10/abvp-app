@@ -3,15 +3,15 @@ import type { SponsoredAd } from '../ads'
 import { adClick, adSeen } from '../ads'
 
 /** A sponsored post in the Community feed: same look as a post, marked "Sponsored". */
-export function AdCard({ ad }: { ad: SponsoredAd }) {
+export function AdCard({ ad, slot = 0 }: { ad: SponsoredAd; slot?: number }) {
   const el = useRef<HTMLElement>(null)
   useEffect(() => {
     const node = el.current
     if (!node || !('IntersectionObserver' in window)) return
-    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio >= 0.5) { adSeen(ad); o.disconnect() } }, { threshold: 0.5 })
+    const o = new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRatio >= 0.5) { adSeen(ad, slot); o.disconnect() } }, { threshold: 0.5 })
     o.observe(node)
     return () => o.disconnect()
-  }, [ad])
+  }, [ad, slot])
 
   return (
     <article ref={el} className="post ad-post">

@@ -464,7 +464,7 @@ export default function Community() {
                     <PostCard p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onUndoRepost={() => undoRepost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
                       onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
                       onBlock={() => block(p)} onReel={setReel} />
-                    {ad && <AdCard ad={ad} />}
+                    {ad && <AdCard ad={ad} slot={slot} />}
                   </Fragment>
                 )
               })}</AnimatePresence>

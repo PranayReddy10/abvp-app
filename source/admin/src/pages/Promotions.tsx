@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useFetch } from '../useFetch'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
+import { AdInsightsDialog } from '../components/AdInsights'
 
 interface KindSet { key: string; label: string; about: string; enabled: boolean; cpm: number; min_per_day: number }
 interface Settings { enabled: boolean; ios_button: boolean; max_days: number; kinds: Record<string, KindSet>; cashfree: { mode: 'sandbox' | 'production'; app_id: string | null; has_secret: boolean } }
@@ -65,6 +66,7 @@ function PromoRow({ p, onChanged }: { p: Promo; onChanged: () => void }) {
   const [err, setErr] = useState<unknown>(null)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState('')
+  const [insights, setInsights] = useState(false)
   const [label, tone] = STATUS[p.status] ?? [p.status, 'mute']
   const run = async (fn: () => Promise<unknown>) => { setBusy(true); setErr(null); try { await fn(); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) } }
   const who = p.owner.username ? '@' + p.owner.username : p.owner.member_id
@@ -113,8 +115,10 @@ function PromoRow({ p, onChanged }: { p: Promo; onChanged: () => void }) {
             {['showing', 'scheduled'].includes(p.status) && <button className="btn" disabled={busy} onClick={() => run(() => api.post(`/admin/promotions/${p.id}/pause`, { paused: true }))}>Pause</button>}
             {p.status === 'paused' && <button className="btn" disabled={busy} onClick={() => run(() => api.post(`/admin/promotions/${p.id}/pause`, { paused: false }))}>Resume</button>}
             {p.payment_status === 'refund_failed' && <button className="btn primary" disabled={busy} onClick={() => run(() => api.post(`/admin/promotions/${p.id}/retry-refund`))}>Try refund again</button>}
+            {p.kind !== 'tag' && p.paid_at && <button className="btn" onClick={() => setInsights(true)}>📊 Insights</button>}
           </div>
         )}
+        {insights && <AdInsightsDialog id={p.id} onClose={() => setInsights(false)} />}
       </div>
     </section>
   )
@@ -160,7 +164,7 @@ function PromoSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
       </div>
 
       <h4 style={{ margin: '14px 0 6px' }}>Promotion types and prices</h4>
-      <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>Price per 1,000 views decides how many views a budget buys (₹50 a day at ₹25 per 1,000 = about 2,000 views a day). Profile tags have a fixed price per day.</p>
+      <p className="muted" style={{ margin: '0 0 8px', fontSize: 13 }}>Price per 1,000 views (like Meta and Google) decides how many views a budget buys: views a day = daily budget ÷ price × 1,000. For example ₹50 a day at ₹25 per 1,000 = about 2,000 views a day; at ₹50 per 1,000 = about 1,000. Lower the price to give more views for the same money. Changes apply to new promotions only; paid ones keep the price they were bought at. Profile tags have a fixed price per day.</p>
       <div className="promo-kinds">
         <div className="promo-kinds-head muted"><span>Type</span><span>On</span><span>₹ per 1,000 views</span><span>Minimum ₹ a day</span></div>
         {Object.values(f.kinds).map((k) => (

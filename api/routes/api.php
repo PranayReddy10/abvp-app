@@ -245,6 +245,7 @@ Route::prefix('v1')->group(function () {
         Route::post('promotions/{ad}/verify', [\App\Http\Controllers\Api\V1\PromotionController::class, 'verify'])->whereNumber('ad')->middleware('throttle:30,1');
         Route::post('ads/{ad}/impression', [\App\Http\Controllers\Api\V1\AdController::class, 'impression'])->middleware('throttle:120,1');
         Route::post('ads/{ad}/click', [\App\Http\Controllers\Api\V1\AdController::class, 'click'])->middleware('throttle:60,1');
+        Route::post('ads/network', [\App\Http\Controllers\Api\V1\AdController::class, 'network'])->middleware('throttle:120,1');
         Route::get('feed/trending', [FeedController::class, 'trending']);
         Route::post('posts', [FeedController::class, 'store'])->middleware('throttle:posts');
         Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
@@ -421,6 +422,8 @@ Route::prefix('v1')->group(function () {
             Route::post('promotions/{ad}/retry-refund', [Admin\PromotionAdminController::class, 'retryRefund']);
             Route::post('promotions/{ad}/pause', [Admin\PromotionAdminController::class, 'pause']);
             Route::put('ads/settings', [Admin\AdAdminController::class, 'settings']);
+            Route::get('ads/insights', [Admin\AdAdminController::class, 'insights']);
+            Route::get('ads/{ad}/insights', [Admin\AdAdminController::class, 'adInsights'])->whereNumber('ad');
             Route::post('ads', [Admin\AdAdminController::class, 'store']);
             Route::post('ads/{ad}', [Admin\AdAdminController::class, 'update']);
             Route::post('ads/{ad}/complete', [Admin\AdAdminController::class, 'complete']);

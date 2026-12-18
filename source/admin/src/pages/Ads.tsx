@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../api'
 import { useFetch } from '../useFetch'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
+import { AdInsightsDialog, AdsOverview } from '../components/AdInsights'
 
 /** Google's public test units for native ads: they always show a test ad, never real ones. */
 const GOOGLE_TEST_UNITS = {
@@ -12,7 +13,7 @@ const GOOGLE_TEST_UNITS = {
 }
 
 interface AdMob { enabled: boolean; android_feed: string | null; android_reels: string | null; ios_feed: string | null; ios_reels: string | null }
-interface Settings { enabled: boolean; feed_every: number; reels_every: number; admob: AdMob }
+interface Settings { enabled: boolean; feed_every: number; reels_every: number; per_person_daily: number; google_every: number; admob: AdMob }
 interface Ad {
   id: number; advertiser: string; body: string | null; media_type: 'none' | 'image' | 'video'; media_url: string | null
   link_url: string | null; cta_label: string | null; placement: 'feed' | 'reels' | 'both'
@@ -46,6 +47,7 @@ const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - 
 export default function Ads() {
   const { data, error, reload } = useFetch<Data>('/admin/ads')
   const [editing, setEditing] = useState<Ad | 'new' | null>(null)
+  const [insights, setInsights] = useState<number | null>(null)
 
   return (
     <main className="content">
@@ -57,11 +59,12 @@ export default function Ads() {
       {!data && !error && <Skeleton rows={5} />}
       {data && (
         <div style={{ display: 'grid', gap: 16, maxWidth: 980 }}>
+          <AdsOverview />
           <AdSettings s={data.settings} onSaved={reload} />
           {editing && <AdForm ad={editing === 'new' ? null : editing} ctas={data.ctas} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); reload() }} />}
           <section className="card settings-card">
             <h3 style={{ margin: '0 0 4px' }}>Your sponsored posts</h3>
-            <p className="muted" style={{ margin: '0 0 12px' }}>Shown as “Sponsored” posts in turn. When none fits a slot, the slot is filled by AdMob (if switched on) or skipped.</p>
+            <p className="muted" style={{ margin: '0 0 12px' }}>Shown as “Sponsored” posts in turn, after paid promotions. Each person sees one ad at most the daily limit set above; after that the slot goes to the next ad, then Google (if switched on), or is skipped.</p>
             {data.ads.length === 0 ? <Empty>No ads yet. Click “+ New ad”.</Empty> : (
               <div className="ad-list">
                 {data.ads.map((a) => (
@@ -85,6 +88,7 @@ export default function Ads() {
                       </p>
                     </div>
                     <div className="toolbar" style={{ margin: 0 }}>
+                      <button className="btn" onClick={() => setInsights(a.id)}>Insights</button>
                       <button className="btn" onClick={() => setEditing(a)}>Edit</button>
                       <CompleteButton ad={a} onDone={reload} />
                     </div>
@@ -93,6 +97,7 @@ export default function Ads() {
               </div>
             )}
           </section>
+          {insights !== null && <AdInsightsDialog id={insights} onClose={() => setInsights(null)} />}
         </div>
       )}
     </main>
@@ -149,6 +154,21 @@ function AdSettings({ s, onSaved }: { s: Settings; onSaved: () => void }) {
           <select className="input" id="ad-reels" value={f.reels_every} onChange={(e) => setF({ ...f, reels_every: +e.target.value })}>
             {[2, 3, 4, 5, 6, 8, 10].map((n) => <option key={n} value={n}>{n} reels</option>)}
           </select>
+        </div>
+        <div className="field">
+          <label htmlFor="ad-cap">Same ad to one person, at most</label>
+          <select className="input" id="ad-cap" value={f.per_person_daily} onChange={(e) => setF({ ...f, per_person_daily: +e.target.value })}>
+            {[1, 2, 3, 4, 5, 8, 10, 20].map((n) => <option key={n} value={n}>{n === 1 ? 'once a day' : `${n} times a day`}</option>)}
+          </select>
+          <small className="muted">After that, they get the next ad, then Google.</small>
+        </div>
+        <div className="field">
+          <label htmlFor="ad-google">Google ads</label>
+          <select className="input" id="ad-google" value={f.google_every} onChange={(e) => setF({ ...f, google_every: +e.target.value })}>
+            <option value={0}>Only when no other ad is left</option>
+            {[2, 3, 4, 5].map((n) => <option key={n} value={n}>{`Every ${n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`} ad slot`}</option>)}
+          </select>
+          <small className="muted">Needs “Fill empty slots with ad network ads” below.</small>
         </div>
       </div>
 

@@ -23,6 +23,10 @@ class AdController extends Controller
             'enabled' => ($s['ads.enabled'] ?? '0') === '1',
             'feed_every' => $every('ads.feed_every', 5),
             'reels_every' => $every('ads.reels_every', 4),
+            // The same ad is shown to one person at most this many times a day.
+            'per_person_daily' => max(1, min(20, (int) ($s['ads.per_person_daily'] ?? 3))),
+            // 0: Google only fills slots when no own ad or promotion is left; N: every Nth slot is Google.
+            'google_every' => max(0, min(10, (int) ($s['ads.google_every'] ?? 0))),
             'admob' => [
                 'enabled' => ($s['ads.admob_enabled'] ?? '0') === '1',
                 'android_feed' => $s['ads.admob_android_feed'] ?? null,
@@ -39,10 +43,19 @@ class AdController extends Controller
         $set = self::settings();
         $viewer = $request->user();
         $state = $viewer?->prant ?: $viewer?->profile?->orgUnit?->ancestorOfType('state')?->name;
+        $cap = $set['per_person_daily'];
+        $seen = \App\Services\AdStats::seenToday($viewer);
+        $day = \App\Services\AdStats::today();
         $ads = $set['enabled']
             ? Ad::live()->with('post.author.profile', 'subject.profile')->orderByDesc('id')->limit(60)->get()
                 ->filter(fn (Ad $a) => \App\Services\Promotions::servesTo($a, $state))
-                ->take(30)->map->present()->values()
+                ->filter(fn (Ad $a) => ($seen[$a->id] ?? 0) < $cap)
+                // Paid promotions first, then your own ads; inside each group a different order
+                // per person and day, so everyone does not get the same ad first.
+                ->sortBy(fn (Ad $a) => [$a->owner_id === null ? 1 : 0, crc32($a->id.'.'.($viewer?->id ?? 0).'.'.$day)])
+                ->take(30)
+                ->map(fn (Ad $a) => [...$a->present(), 'paid' => $a->owner_id !== null, 'left_today' => $cap - ($seen[$a->id] ?? 0)])
+                ->values()
             : collect();
         $promo = \App\Services\Promotions::settings();
 
@@ -50,6 +63,8 @@ class AdController extends Controller
             'enabled' => $set['enabled'],
             'feed_every' => $set['feed_every'],
             'reels_every' => $set['reels_every'],
+            'per_person_daily' => $cap,
+            'google_every' => $set['google_every'],
             'admob' => $set['enabled'] && $set['admob']['enabled'] ? $set['admob'] : ['enabled' => false],
             'ads' => $ads,
             // Where the app shows "Promote" buttons that open ads.abvpconnect.org.
@@ -61,8 +76,9 @@ class AdController extends Controller
         ]);
     }
 
-    public function impression(Ad $ad)
+    public function impression(\Illuminate\Http\Request $request, Ad $ad)
     {
+        \App\Services\AdStats::record($ad, $request->user(), \App\Services\Security::platform($request), 'view');
         if ($ad->owner_id !== null) {
             \App\Services\Promotions::countView($ad);
 
@@ -73,9 +89,19 @@ class AdController extends Controller
         return $this->ok(null);
     }
 
-    public function click(Ad $ad)
+    public function click(\Illuminate\Http\Request $request, Ad $ad)
     {
+        \App\Services\AdStats::record($ad, $request->user(), \App\Services\Security::platform($request), 'click');
         $ad->increment('clicks');
+
+        return $this->ok(null);
+    }
+
+    /** A Google AdMob ad was shown or tapped in the app (counted for admin insights). */
+    public function network(\Illuminate\Http\Request $request)
+    {
+        $d = $request->validate(['placement' => ['required', 'in:feed,reels'], 'event' => ['required', 'in:impression,click']]);
+        \App\Services\AdStats::network($d['placement'], \App\Services\Security::platform($request), $d['event'] === 'click' ? 'click' : 'view');
 
         return $this->ok(null);
     }

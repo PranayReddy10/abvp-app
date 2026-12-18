@@ -9,6 +9,9 @@ export interface SponsoredAd {
   link_url: string | null
   cta_label: string | null
   placement: 'feed' | 'reels' | 'both'
+  paid?: boolean
+  /** How many more times this person may see it today. */
+  left_today?: number
 }
 export interface AdConfig { enabled: boolean; feed_every: number; reels_every: number; ads: SponsoredAd[] }
 
@@ -24,18 +27,29 @@ export function loadAds(): Promise<AdConfig> {
   return cached
 }
 
-/** Ads for one place, in turn: slot 0 → first ad, slot 1 → second… */
+/**
+ * The ad for slot 0, 1, 2… in one place. Paid promotions come first (the server sends them first),
+ * each ad goes round once, then again while the person still has views left today; when every ad
+ * has used its daily limit the slot stays empty.
+ */
 export function adFor(cfg: AdConfig | null, where: 'feed' | 'reels', slot: number): SponsoredAd | null {
   if (!cfg?.enabled) return null
   const list = cfg.ads.filter((a) => a.placement === 'both' || a.placement === where).filter((a) => where === 'feed' || a.media_type === 'video')
-  return list.length ? list[slot % list.length] : null
+  const queue: SponsoredAd[] = []
+  for (let round = 0; round < 20; round++) {
+    const more = list.filter((a) => (a.left_today ?? 20) > round)
+    if (!more.length) break
+    queue.push(...more)
+  }
+  return queue[slot] ?? null
 }
 
-const seen = new Set<number>()
-/** Count a view once per page load. */
-export function adSeen(ad: SponsoredAd) {
-  if (seen.has(ad.id)) return
-  seen.add(ad.id)
+const seen = new Set<string>()
+/** Count a view once per slot per page load. */
+export function adSeen(ad: SponsoredAd, slot = 0) {
+  const key = `${ad.id}:${slot}`
+  if (seen.has(key)) return
+  seen.add(key)
   api.post(`/ads/${ad.id}/impression`).catch(() => {})
 }
 
