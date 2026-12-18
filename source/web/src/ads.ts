@@ -53,7 +53,24 @@ export function adSeen(ad: SponsoredAd, slot = 0) {
   api.post(`/ads/${ad.id}/impression`).catch(() => {})
 }
 
+/** abvpconnect.org pages an ad can open, as the website's own pages. */
+function sitePage(link: string): string | null {
+  let u: URL
+  try { u = new URL(link) } catch { return null }
+  if (!['abvpconnect.org', 'www.abvpconnect.org', window.location.hostname].includes(u.hostname)) return null
+  const p = u.pathname.replace(/\/$/, '') || '/'
+  if (p === '/promote') {
+    const kind = u.searchParams.get('kind')
+    return kind ? `/promote?to=${encodeURIComponent(`/new?kind=${kind}`)}` : '/promote'
+  }
+  const map: Record<string, string> = { '/community/new': '/community#new', '/reels': '/community', '/live': '/', '/me/qr': '/me', '/notifications': '/me' }
+  return map[p] ?? p + u.search
+}
+
 export function adClick(ad: SponsoredAd) {
   api.post(`/ads/${ad.id}/click`).catch(() => {})
-  if (ad.link_url) window.open(ad.link_url, '_blank', 'noopener')
+  if (!ad.link_url) return
+  const page = sitePage(ad.link_url)
+  if (page) window.location.assign(page)
+  else window.open(ad.link_url, '_blank', 'noopener')
 }

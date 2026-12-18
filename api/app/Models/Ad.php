@@ -13,6 +13,18 @@ class Ad extends Model
 
     public const CTAS = ['Learn more', 'Register', 'Visit', 'Watch', 'Download', 'Call now', 'Donate', 'Apply now'];
 
+    /** Extra button labels for admin ads that open a page in the app. */
+    public const APP_CTAS = ['Advertise now', 'Promote now', 'Post now', 'Upload a reel', 'Watch reels', 'Watch live', 'Open', 'See events', 'Update profile'];
+
+    /** True when the ad's button opens Promote (ads.abvpconnect.org) in the app. */
+    public function opensPromote(): bool
+    {
+        $u = parse_url((string) $this->link_url);
+
+        return in_array(strtolower($u['host'] ?? ''), ['abvpconnect.org', 'www.abvpconnect.org'], true)
+            && str_starts_with(rtrim($u['path'] ?? '', '/'), '/promote');
+    }
+
     protected $fillable = [
         'advertiser', 'body', 'media_type', 'media_path', 'link_url', 'cta_label',
         'placement', 'is_active', 'starts_at', 'ends_at', 'max_views', 'completed_at', 'created_by',

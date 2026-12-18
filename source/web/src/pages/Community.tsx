@@ -168,6 +168,12 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
   const previews = files.map((f) => URL.createObjectURL(f))
   const vpreview = video ? URL.createObjectURL(video) : null
   useEffect(() => () => { previews.forEach((u) => URL.revokeObjectURL(u)); if (vpreview) URL.revokeObjectURL(vpreview) })
+  // Opened from an ad's "Post now" button (/community#new): jump to the box and focus it.
+  useEffect(() => {
+    if (window.location.hash !== '#new') return
+    const el = document.getElementById('new-post') as HTMLTextAreaElement | null
+    if (el) { el.scrollIntoView({ block: 'center' }); el.focus() }
+  }, [])
   if (!me) return null
   const vibhags = me.profile?.vibhags ?? []
   const hasVideo = !!video || !!link.trim()
@@ -217,7 +223,7 @@ function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
         {me.profile?.member_id
           ? <Link to={profilePath(me.profile)} title="My profile" aria-label="My profile" style={{ display: 'inline-flex' }}><Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} /></Link>
           : <Avatar name={nameOf(me) || '?'} src={me.profile?.photo_url} size={44} />}
-        <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} placeholder="Share news, photos or a video from your unit… add #hashtags" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
+        <textarea className="input" style={{ minHeight: 84, border: 0, background: 'var(--bg)', paddingTop: 12 }} id="new-post" placeholder="Share news, photos or a video from your unit… add #hashtags" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} aria-label="New post" />
       </div>
       {previews.length > 0 && (
         <div className="photos">{previews.map((u, i) => (

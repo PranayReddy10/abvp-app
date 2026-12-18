@@ -43,6 +43,11 @@ class AdController extends Controller
         $set = self::settings();
         $viewer = $request->user();
         $state = $viewer?->prant ?: $viewer?->profile?->orgUnit?->ancestorOfType('state')?->name;
+        $promo = \App\Services\Promotions::settings();
+        // Ads whose button opens Promote: only where buying is allowed. Never in the iPhone
+        // app unless admin allowed it there (Apple rules on paying outside the app).
+        $platform = \App\Services\Security::platform($request);
+        $promoteOk = $promo['enabled'] && ($platform !== 'ios' || $promo['ios_button']);
         $cap = $set['per_person_daily'];
         $seen = \App\Services\AdStats::seenToday($viewer);
         $day = \App\Services\AdStats::today();
@@ -50,6 +55,7 @@ class AdController extends Controller
             ? Ad::live()->with('post.author.profile', 'subject.profile')->orderByDesc('id')->limit(60)->get()
                 ->filter(fn (Ad $a) => \App\Services\Promotions::servesTo($a, $state))
                 ->filter(fn (Ad $a) => ($seen[$a->id] ?? 0) < $cap)
+                ->filter(fn (Ad $a) => $promoteOk || ! $a->opensPromote())
                 // Paid promotions first, then your own ads; inside each group a different order
                 // per person and day, so everyone does not get the same ad first.
                 ->sortBy(fn (Ad $a) => [$a->owner_id === null ? 1 : 0, crc32($a->id.'.'.($viewer?->id ?? 0).'.'.$day)])
@@ -57,7 +63,6 @@ class AdController extends Controller
                 ->map(fn (Ad $a) => [...$a->present(), 'paid' => $a->owner_id !== null, 'left_today' => $cap - ($seen[$a->id] ?? 0)])
                 ->values()
             : collect();
-        $promo = \App\Services\Promotions::settings();
 
         return $this->ok([
             'enabled' => $set['enabled'],

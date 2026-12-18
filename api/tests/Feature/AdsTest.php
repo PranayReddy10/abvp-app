@@ -181,4 +181,21 @@ class AdsTest extends TestCase
             ->assertJsonPath('data.totals.per_person', 2)
             ->assertJsonPath('data.totals.ctr', 50);
     }
+
+    public function test_an_ad_that_opens_promote_never_reaches_the_iphone_app_unless_allowed(): void
+    {
+        $admin = $this->admin();
+        Sanctum::actingAs($admin);
+        $this->putJson('/api/v1/admin/ads/settings', $this->settings())->assertOk();
+        \App\Models\Setting::putMany(['promo.enabled' => '1', 'promo.ios_button' => '0']);
+        $ad = Ad::create(['advertiser' => 'ABVP Connect', 'body' => 'Advertise your business', 'placement' => 'both', 'is_active' => true,
+            'media_type' => 'none', 'link_url' => 'https://abvpconnect.org/promote?kind=business', 'cta_label' => 'Advertise now', 'created_by' => $admin->id]);
+        $this->assertTrue($ad->opensPromote());
+
+        Sanctum::actingAs(User::create(['mobile' => '+919811100010', 'name' => 'Member', 'status' => 'active']));
+        $this->withHeader('X-Platform', 'android')->getJson('/api/v1/ads')->assertJsonPath('data.ads.0.id', $ad->id);
+        $this->withHeader('X-Platform', 'ios')->getJson('/api/v1/ads')->assertJsonPath('data.ads', []);
+        \App\Models\Setting::putMany(['promo.enabled' => '0']);
+        $this->withHeader('X-Platform', 'android')->getJson('/api/v1/ads')->assertJsonPath('data.ads', []);
+    }
 }

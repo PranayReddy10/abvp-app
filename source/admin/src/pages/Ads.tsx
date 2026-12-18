@@ -41,6 +41,31 @@ const NETWORKS = [
     how: 'Copy your SDK key and ad unit IDs, then add them in AdMob → Mediation → your group → Add ad source → AppLovin.' },
 ]
 
+/** Pages inside ABVP Connect an ad's button can open (the app opens its own screen; the website its page). */
+const APP_PAGES: { path: string; label: string; cta: string }[] = [
+  { path: '/promote?kind=business', label: '📣 Promote your business (Android app + website)', cta: 'Advertise now' },
+  { path: '/promote', label: '📣 Create a promotion – choose type (Android app + website)', cta: 'Promote now' },
+  { path: '/promote?kind=post', label: '🚀 Boost a post or reel (Android app + website)', cta: 'Promote now' },
+  { path: '/promote?kind=profile', label: '👤 Boost your profile (Android app + website)', cta: 'Promote now' },
+  { path: '/promote?kind=birthday', label: '🎂 Birthday wishes (Android app + website)', cta: 'Promote now' },
+  { path: '/promote?kind=event', label: '🎟️ Promote an event (Android app + website)', cta: 'Promote now' },
+  { path: '/community/new', label: '✍️ New post / upload a reel', cta: 'Post now' },
+  { path: '/reels', label: '🎬 Reels', cta: 'Watch reels' },
+  { path: '/live', label: '🔴 Live stream', cta: 'Watch live' },
+  { path: '/events', label: '📅 Events', cta: 'See events' },
+  { path: '/me/edit', label: '📝 Edit profile', cta: 'Update profile' },
+  { path: '/me/journey', label: '🧭 ABVP journey form', cta: 'Open' },
+  { path: '/me/qr', label: '▦ My QR code', cta: 'Open' },
+]
+const SITE = 'https://abvpconnect.org'
+const appPageOf = (url: string) => {
+  try {
+    const u = new URL(url)
+    if (!['abvpconnect.org', 'www.abvpconnect.org'].includes(u.hostname)) return null
+    return APP_PAGES.find((p) => p.path === u.pathname + u.search) ?? null
+  } catch { return null }
+}
+
 const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '')
 
 /** Admin → Ads: sponsored posts between Community posts and reels, plus Google AdMob. */
@@ -222,6 +247,7 @@ function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[];
     placement: ad?.placement ?? 'both', is_active: ad?.is_active ?? true, starts_at: local(ad?.starts_at ?? null), ends_at: local(ad?.ends_at ?? null),
     max_views: ad?.max_views ? String(ad.max_views) : '',
   })
+  const [opens, setOpens] = useState<'web' | 'app'>(ad?.link_url && appPageOf(ad.link_url) ? 'app' : 'web')
   const [file, setFile] = useState<File | null>(null)
   const [preview, setPreview] = useState<string | null>(ad?.media_url ?? null)
   const [kind, setKind] = useState<Ad['media_type']>(ad?.media_type ?? 'none')
@@ -281,11 +307,32 @@ function AdForm({ ad, ctas, onClose, onSaved }: { ad: Ad | null; ctas: string[];
               {preview && !remove && <button className="btn" type="button" onClick={() => { setRemove(true); setFile(null); setPreview(null); setKind('none') }}>Remove</button>}
             </div>
           </div>
-          <div className="grid2" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
-            <div className="field">
-              <label htmlFor="ad-link">Button link <span className="muted">(optional)</span></label>
-              <input className="input" id="ad-link" type="url" placeholder="https://" value={f.link_url} onChange={(e) => setF({ ...f, link_url: e.target.value })} />
+          <div className="field">
+            <label>Button opens</label>
+            <div className="chips">
+              <button type="button" className={`chip ${opens === 'web' ? 'on' : ''}`} onClick={() => { setOpens('web'); if (appPageOf(f.link_url)) setF({ ...f, link_url: '' }) }}>🌐 A website link</button>
+              <button type="button" className={`chip ${opens === 'app' ? 'on' : ''}`} onClick={() => {
+                setOpens('app')
+                if (!appPageOf(f.link_url)) setF({ ...f, link_url: SITE + APP_PAGES[0].path, cta_label: APP_PAGES[0].cta })
+              }}>📱 A page in ABVP Connect</button>
             </div>
+          </div>
+          <div className="grid2" style={{ gridTemplateColumns: '1.4fr 1fr' }}>
+            {opens === 'web' ? (
+              <div className="field">
+                <label htmlFor="ad-link">Button link <span className="muted">(optional)</span></label>
+                <input className="input" id="ad-link" type="url" placeholder="https://" value={f.link_url} onChange={(e) => setF({ ...f, link_url: e.target.value })} />
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="ad-page">Page</label>
+                <select className="input" id="ad-page" value={appPageOf(f.link_url)?.path ?? APP_PAGES[0].path}
+                  onChange={(e) => { const pg = APP_PAGES.find((x) => x.path === e.target.value)!; setF({ ...f, link_url: SITE + pg.path, cta_label: pg.cta }) }}>
+                  {APP_PAGES.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
+                </select>
+                <small className="muted">Opens inside the app (and on the website). Promote ads are never shown in the iPhone app, because of Apple's payment rules.</small>
+              </div>
+            )}
             <div className="field">
               <label htmlFor="ad-cta">Button text</label>
               <select className="input" id="ad-cta" value={f.cta_label} onChange={(e) => setF({ ...f, cta_label: e.target.value })}>
