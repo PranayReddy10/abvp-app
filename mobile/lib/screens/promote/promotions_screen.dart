@@ -72,43 +72,45 @@ class _PromotionsScreenState extends State<PromotionsScreen> {
     final taps =
         list?.fold<int>(0, (s, p) => s + (p['clicks'] as int? ?? 0)) ?? 0;
 
-    return Scaffold(
-      appBar: AppBar(title: Text(t('Promote'))),
-      floatingActionButton: list == null || list.isEmpty
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: _create,
-              backgroundColor: AppColors.saffron,
-              foregroundColor: Colors.white,
-              icon: const Icon(Icons.add_rounded),
-              label: Text(t('Create promotion')),
-            ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
-          children: [
-            if (_error != null) ErrorBanner(_error!),
-            if (list == null && _error == null)
-              const Padding(
-                padding: EdgeInsets.only(top: 80),
-                child: Center(child: CircularProgressIndicator()),
+    return CompactButtons(
+      child: Scaffold(
+        appBar: AppBar(title: Text(t('Promote'))),
+        floatingActionButton: list == null || list.isEmpty
+            ? null
+            : FloatingActionButton.extended(
+                onPressed: _create,
+                backgroundColor: AppColors.saffron,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.add_rounded),
+                label: Text(t('Create promotion')),
               ),
-            if (list != null && list.isEmpty) _Empty(onCreate: _create),
-            if (list != null && list.isNotEmpty) ...[
-              Row(
-                children: [
-                  _Stat(count(live), t('Live now')),
-                  const SizedBox(width: 10),
-                  _Stat(count(views), t('Views')),
-                  const SizedBox(width: 10),
-                  _Stat(count(taps), t('Taps')),
-                ],
-              ),
-              const SizedBox(height: 16),
-              for (final p in list) _Row(p: p, onTap: () => _open(p)),
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 100),
+            children: [
+              if (_error != null) ErrorBanner(_error!),
+              if (list == null && _error == null)
+                const Padding(
+                  padding: EdgeInsets.only(top: 80),
+                  child: Center(child: CircularProgressIndicator()),
+                ),
+              if (list != null && list.isEmpty) _Empty(onCreate: _create),
+              if (list != null && list.isNotEmpty) ...[
+                Row(
+                  children: [
+                    _Stat(count(live), t('Live now')),
+                    const SizedBox(width: 10),
+                    _Stat(count(views), t('Views')),
+                    const SizedBox(width: 10),
+                    _Stat(count(taps), t('Taps')),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                for (final p in list) _Row(p: p, onTap: () => _open(p)),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

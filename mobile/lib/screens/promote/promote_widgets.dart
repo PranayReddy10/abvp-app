@@ -323,3 +323,35 @@ Future<Map<String, dynamic>> payPromotion(Session session, int id) async {
   }
   return row;
 }
+
+/// The app's buttons are full width by default; this lets buttons sit side
+/// by side (Back / Next, Pay / Delete, Add photo / Add video).
+class CompactButtons extends StatelessWidget {
+  const CompactButtons({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    const size = WidgetStatePropertyAll(Size(0, 46));
+    ButtonStyle fix(ButtonStyle? s) =>
+        (s ?? const ButtonStyle()).copyWith(minimumSize: size);
+    return Theme(
+      data: theme.copyWith(
+        filledButtonTheme: FilledButtonThemeData(
+          style: fix(theme.filledButtonTheme.style),
+        ),
+        outlinedButtonTheme: OutlinedButtonThemeData(
+          style: fix(theme.outlinedButtonTheme.style),
+        ),
+        textButtonTheme: TextButtonThemeData(
+          style: fix(theme.textButtonTheme.style),
+        ),
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: fix(theme.elevatedButtonTheme.style),
+        ),
+      ),
+      child: child,
+    );
+  }
+}

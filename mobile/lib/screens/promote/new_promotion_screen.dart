@@ -280,7 +280,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       },
       child: Scaffold(
         appBar: AppBar(title: Text(t('Create promotion'))),
-        body: body,
+        body: CompactButtons(child: body),
       ),
     );
   }
@@ -303,9 +303,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
         ),
         child: Row(
           children: [
-            OutlinedButton(
+            IconButton.outlined(
               onPressed: _busy ? null : () => setState(() => _step--),
-              child: Text(t('Back')),
+              tooltip: t('Back'),
+              icon: const Icon(Icons.arrow_back_rounded),
             ),
             const SizedBox(width: 10),
             if (_step >= 2)
@@ -333,26 +334,30 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
               )
             else
               const Spacer(),
-            FilledButton(
-              onPressed: !ok || _busy
-                  ? null
-                  : () {
-                      if (last) {
-                        _submit();
-                      } else {
-                        setState(() => _step++);
-                      }
-                    },
-              child: Text(
-                last
-                    ? (_busy
-                          ? t('Opening payment…')
-                          : pay
-                          ? t('Pay {amount}', {
-                              'amount': rupees(_perDay * _days),
-                            })
-                          : t('Save promotion'))
-                    : t('Next'),
+            Flexible(
+              child: FilledButton(
+                onPressed: !ok || _busy
+                    ? null
+                    : () {
+                        if (last) {
+                          _submit();
+                        } else {
+                          setState(() => _step++);
+                        }
+                      },
+                child: Text(
+                  last
+                      ? (_busy
+                            ? t('Opening payment…')
+                            : pay
+                            ? t('Pay {amount}', {
+                                'amount': rupees(_perDay * _days),
+                              })
+                            : t('Save promotion'))
+                      : t('Next'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
             ),
           ],
@@ -373,7 +378,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       physics: const NeverScrollableScrollPhysics(),
       mainAxisSpacing: 10,
       crossAxisSpacing: 10,
-      childAspectRatio: .95,
+      childAspectRatio: .8,
       children: [
         for (final k in _kinds)
           Material(

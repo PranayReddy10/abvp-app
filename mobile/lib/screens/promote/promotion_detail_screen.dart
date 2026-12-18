@@ -93,20 +93,22 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final p = _p;
-    return Scaffold(
-      appBar: AppBar(
-        title: Text(p == null ? t('Promote') : t(p['kind_label'] as String)),
+    return CompactButtons(
+      child: Scaffold(
+        appBar: AppBar(
+          title: Text(p == null ? t('Promote') : t(p['kind_label'] as String)),
+        ),
+        body: p == null
+            ? Center(
+                child: _error != null
+                    ? Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: ErrorBanner(_error!),
+                      )
+                    : const CircularProgressIndicator(),
+              )
+            : RefreshIndicator(onRefresh: _load, child: _body(p)),
       ),
-      body: p == null
-          ? Center(
-              child: _error != null
-                  ? Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: ErrorBanner(_error!),
-                    )
-                  : const CircularProgressIndicator(),
-            )
-          : RefreshIndicator(onRefresh: _load, child: _body(p)),
     );
   }
 
