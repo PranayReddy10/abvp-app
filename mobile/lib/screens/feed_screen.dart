@@ -32,6 +32,7 @@ import 'schedule_call_screen.dart';
 import 'edit_profile_screen.dart';
 import 'profile_screen.dart' show SettingsScreen;
 import '../util/open_link.dart';
+import '../util/promote.dart';
 import 'qr_screen.dart';
 
 typedef Post = Map<String, dynamic>;
@@ -587,6 +588,8 @@ class _PostCardState extends State<PostCard> {
     final authorId = _main['author']?['member_id'] as String?;
     final authorName = (_main['author']?['name'] ?? '') as String;
     final theirs = _main['is_mine'] != true && authorId != null;
+    final promoOpen = mine && await promotionsOpen(widget.session);
+    if (!mounted) return;
     final action = await showModalBottomSheet<String>(
       context: context,
       showDragHandle: true,
@@ -599,6 +602,16 @@ class _PostCardState extends State<PostCard> {
               title: Text(t('View profile')),
               onTap: () => Navigator.pop(ctx, 'profile'),
             ),
+            if (mine && promoOpen)
+              ListTile(
+                leading: const Icon(
+                  Icons.rocket_launch_outlined,
+                  color: AppColors.saffron,
+                ),
+                title: Text(t('Boost post')),
+                subtitle: Text(t('Show it to more people across Bharat')),
+                onTap: () => Navigator.pop(ctx, 'boost'),
+              ),
             if (mine)
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: AppColors.bad),
@@ -631,6 +644,14 @@ class _PostCardState extends State<PostCard> {
       ),
     );
     if (!mounted || action == null) return;
+    if (action == 'boost') {
+      await openPromote(
+        context,
+        widget.session,
+        to: '/new?kind=post&post=${p['id']}',
+      );
+      return;
+    }
     if (action == 'profile') {
       openMember(
         context,
@@ -3626,6 +3647,8 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             color: AppColors.ink,
                           ),
                         ),
+                        if ((p['promo_tag'] as String?)?.isNotEmpty == true)
+                          PromoTagChip(p['promo_tag'] as String),
                         // The ABVP member number, right under the name.
                         Padding(
                           padding: const EdgeInsets.only(top: 1),

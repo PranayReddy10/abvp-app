@@ -6,7 +6,6 @@ import '../screens/legal_screen.dart';
 import '../state/session.dart';
 import '../theme.dart';
 
-import 'package:url_launcher/url_launcher.dart';
 
 import 'loader.dart';
 

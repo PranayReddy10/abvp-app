@@ -7,6 +7,7 @@ import '../api/api_client.dart';
 import '../state/session.dart';
 import '../l10n.dart';
 import '../theme.dart';
+import '../util/promote.dart';
 import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../widgets/password_sheet.dart';
@@ -79,6 +80,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final Future<dynamic> _teams = widget.session.api
       .get('/me/teams')
       .catchError((_) => <dynamic>[]);
+  late final Future<bool> _promo = promotionsOpen(widget.session);
 
   void _pickLevel(String field, String label, String? current) {
     showModalBottomSheet<void>(
@@ -299,6 +301,21 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: t('My teams'),
                 subtitle: t('You lead {n} team(s)', {'n': n}),
                 onTap: () => go(MyTeamsScreen(session: widget.session)),
+              );
+            },
+          ),
+          FutureBuilder<bool>(
+            future: _promo,
+            builder: (context, snap) {
+              if (snap.data != true) return const SizedBox.shrink();
+              return _SettingsRow(
+                icon: Icons.campaign_rounded,
+                color: AppColors.saffron,
+                title: t('Promote'),
+                subtitle: t(
+                  'Boost a post, your profile, a birthday wish or your business',
+                ),
+                onTap: () => openPromote(context, widget.session),
               );
             },
           ),

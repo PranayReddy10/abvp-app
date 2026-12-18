@@ -1820,4 +1820,9 @@ const _phrases = <String, List<String>>{
   'Write here': ['यहाँ लिखें', 'ఇక్కడ రాయండి'],
   'Years in ABVP, responsibilities, what you do now': ['अभाविप में वर्ष, दायित्व, अभी क्या करते हैं', 'ఏబీవీపీలో సంవత్సరాలు, బాధ్యతలు, ఇప్పటి పని'],
   'By creating an account you agree to the': ['खाता बनाकर आप इनसे सहमत होते हैं:', 'ఖాతా సృష్టించడం ద్వారా మీరు వీటికి అంగీకరిస్తున్నారు:'],
+  'Promote': ['प्रमोट करें', 'ప్రమోట్ చేయండి'],
+  'Boost a post, your profile, a birthday wish or your business': ['पोस्ट, प्रोफ़ाइल, जन्मदिन की शुभकामना या अपना व्यवसाय बूस्ट करें', 'పోస్ట్, ప్రొఫైల్, పుట్టినరోజు శుభాకాంక్షలు లేదా మీ వ్యాపారాన్ని బూస్ట్ చేయండి'],
+  'Boost post': ['पोस्ट बूस्ट करें', 'పోస్ట్ బూస్ట్ చేయండి'],
+  'Show it to more people across Bharat': ['पूरे भारत में ज़्यादा लोगों को दिखाएँ', 'భారతదేశమంతటా ఎక్కువ మందికి చూపించండి'],
+  'Could not open ABVP Connect Ads.': ['ABVP Connect Ads नहीं खुल सका।', 'ABVP Connect Ads తెరవలేకపోయాం.'],
 };
