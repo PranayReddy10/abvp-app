@@ -99,4 +99,19 @@ class AccessRolesTest extends TestCase
         $this->getJson('/api/v1/admin/security/overview')->assertStatus(403);
         $this->getJson('/api/v1/admin/members')->assertOk();
     }
+
+    public function test_someone_given_edit_roles_still_cannot_raise_their_own_role(): void
+    {
+        $super = $this->person('super_admin');
+        Sanctum::actingAs($super);
+        // A super admin gives national admins the "Edit roles" permission.
+        $this->patchJson('/api/v1/admin/access/roles/national_admin', ['label' => 'National Admin', 'rank' => 90, 'permissions' => ['admin.access', 'roles.manage']])->assertOk();
+
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($this->person('national_admin'));
+        $this->getJson('/api/v1/admin/access/roles')->assertOk();
+        $this->patchJson('/api/v1/admin/access/roles/national_admin', ['label' => 'National Admin', 'rank' => 99, 'permissions' => ['admin.access', 'roles.manage', 'settings.manage']])
+            ->assertStatus(403)->assertJsonPath('error.code', 'SUPER_ADMIN_ONLY');
+        $this->postJson('/api/v1/admin/access/roles', ['label' => 'Shadow', 'rank' => 99, 'permissions' => ['settings.manage']])->assertStatus(403);
+    }
 }

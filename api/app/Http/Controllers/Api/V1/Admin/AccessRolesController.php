@@ -38,6 +38,7 @@ class AccessRolesController extends Controller
     public function store(Request $request)
     {
         $this->authorizeIn('roles.manage');
+        $this->superOnly();
         $this->needTable();
         $data = $this->validated($request, null);
         $key = Str::of($data['label'])->lower()->ascii()->replaceMatches('/[^a-z0-9]+/', '_')->trim('_')->limit(30, '')->value() ?: 'role';
@@ -58,6 +59,7 @@ class AccessRolesController extends Controller
     public function update(Request $request, string $key)
     {
         $this->authorizeIn('roles.manage');
+        $this->superOnly();
         $this->needTable();
         $row = DB::table('access_roles')->where('key', $key)->first() ?? abort(404);
         $data = $this->validated($request, $row);
@@ -75,6 +77,7 @@ class AccessRolesController extends Controller
     public function destroy(string $key)
     {
         $this->authorizeIn('roles.manage');
+        $this->superOnly();
         $this->needTable();
         $row = DB::table('access_roles')->where('key', $key)->first() ?? abort(404);
         if ($row->is_system) {
@@ -107,6 +110,18 @@ class AccessRolesController extends Controller
     {
         if (! \Illuminate\Support\Facades\Schema::hasTable('access_roles')) {
             throw new ApiException('SETUP_NEEDED', 'Run php artisan migrate on the server to edit roles.', 503);
+        }
+    }
+
+    /**
+     * Only a Super Admin may create or change roles. Otherwise anyone given "Edit roles" could
+     * raise their own role's rank or permissions and make themselves all-powerful.
+     */
+    private function superOnly(): void
+    {
+        $isSuper = RoleAssignment::active()->where('user_id', request()->user()->id)->where('role', RoleCatalog::SUPER)->exists();
+        if (! $isSuper) {
+            throw new ApiException('SUPER_ADMIN_ONLY', 'Only a Super Admin can create or change roles.', 403);
         }
     }
 }

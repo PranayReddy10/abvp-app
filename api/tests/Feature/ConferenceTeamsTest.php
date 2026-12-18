@@ -230,7 +230,9 @@ class ConferenceTeamsTest extends TestCase
 
         Sanctum::actingAs($this->admin('super_admin', 'Bharat'));
         $this->getJson('/api/v1/team-members/lookup?q='.strtolower($mid))->assertOk()
-            ->assertJsonPath('data.name', 'Kiran Rao')->assertJsonPath('data.mobile', '+919876533301');
+            ->assertJsonPath('data.name', 'Kiran Rao')->assertJsonPath('data.mobile', '+91 98xxx xx301');
+        // Searched by number: they already know it, so it is shown in full.
+        $this->getJson('/api/v1/team-members/lookup?q=9876533301')->assertJsonPath('data.mobile', '+919876533301');
         $this->getJson('/api/v1/team-members/lookup?q=9876533301')->assertOk()->assertJsonPath('data.member_id', $mid);
         $this->getJson('/api/v1/team-members/lookup?q=ABVP-XX-999999')->assertNotFound();
 

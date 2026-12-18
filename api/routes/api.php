@@ -89,7 +89,7 @@ Route::prefix('v1')->group(function () {
         Route::get('events/{event}/now', [GuideController::class, 'now']);
         Route::get('events/{event}/guide/{kind}', [GuideController::class, 'section']);
         // One search box (signed-in users get more) and the website's public settings.
-        Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search']);
+        Route::get('search', [\App\Http\Controllers\Api\V1\SearchController::class, 'search'])->middleware('throttle:30,1');
         Route::get('site', [\App\Http\Controllers\Api\V1\SearchController::class, 'site']);
         Route::get('brand/logo', [Admin\BrandingController::class, 'logo']);
         // Which app versions are still allowed (force update) – read by the app at start.
@@ -135,7 +135,7 @@ Route::prefix('v1')->group(function () {
         Route::get('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'messages']);
         Route::post('teams/{team}/messages', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'post'])->middleware('throttle:60,1');
         Route::post('teams/{team}/members', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'addMember']);
-        Route::get('team-members/lookup', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'lookup']);
+        Route::get('team-members/lookup', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'lookup'])->middleware('throttle:30,1');
         Route::patch('team-members/{member}', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'updateMember']);
         Route::delete('team-members/{member}', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'removeMember']);
         Route::post('teams/{team}/meetings', [\App\Http\Controllers\Api\V1\ConferenceTeamController::class, 'meeting']);
@@ -154,7 +154,7 @@ Route::prefix('v1')->group(function () {
 
         Route::post('membership/application', [MembershipController::class, 'submit']);
 
-        Route::get('directory', [DirectoryController::class, 'search']);
+        Route::get('directory', [DirectoryController::class, 'search'])->middleware('throttle:30,1');
         Route::get('members/{memberId}', [DirectoryController::class, 'show']);
 
         // Phase 2: Vibhag spaces

@@ -78,7 +78,7 @@ class RoleAssignmentController extends Controller
     {
         $this->authorizeIn('roles.assign', $unit);
 
-        if ($this->access->rankIn($request->user(), $unit) <= config("abvp.roles.$role.rank")) {
+        if ($this->access->rankIn($request->user(), $unit) <= (int) config("abvp.roles.$role.rank", PHP_INT_MAX)) {
             throw new ApiException('ROLE_TOO_HIGH', 'You can only assign roles below your own.', 403);
         }
     }

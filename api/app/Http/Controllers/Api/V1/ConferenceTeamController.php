@@ -490,11 +490,16 @@ class ConferenceTeamController extends Controller
             throw new ApiException('NOT_FOUND', 'No account has this member ID or mobile.', 404);
         }
 
+        // Only show the full number when it was what they searched for. Member IDs are public and
+        // numbered in order, so a full number here would let anyone collect everyone's phone.
+        // Adding the person by member ID fills in the number on the server.
+        $byMobile = Mobile::normalize($request->string('q')->toString()) === $found->mobile;
+
         return $this->ok([
             'user_id' => $found->id,
             'name' => $found->profile?->full_name ?: $found->name,
-            'mobile' => $found->mobile,
-            'member_id' => $found->profile?->member_id,
+            'mobile' => ! $found->mobile ? null : ($byMobile ? $found->mobile : Mobile::mask($found->mobile)),
+            'member_id' => $found->profile?->member_id ?? app(\App\Services\AccountIds::class)->ensure($found)?->member_id,
             'area' => $found->profile?->orgUnit?->label(),
         ]);
     }
