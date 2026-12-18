@@ -38,7 +38,7 @@ export default function New() {
     if (kind === 'birthday' && !body) setBody('Wishing you a very happy birthday! 🎉')
     if (kind === 'birthday') setCta('Send wishes')
     if (kind === 'event') setCta('Register')
-    if (kind === 'app') setCta('Install')
+    if (kind === 'app') setCta('Download')
   }, [kind]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const preview = useMemo(() => (file ? URL.createObjectURL(file) : null), [file])
