@@ -1,21 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../api/api_client.dart';
 import '../l10n.dart';
+import '../screens/legal_screen.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import 'blocking.dart';
-
-const _site = 'https://abvpconnect.org';
 
 /// Privacy policy, terms and "Delete my account" – shown in Me (Google Play requires deletion in the app).
 class AccountLegal extends StatelessWidget {
   const AccountLegal({super.key, required this.session});
   final Session session;
-
-  Future<void> _open(String path) =>
-      launchUrl(Uri.parse('$_site$path'), mode: LaunchMode.externalApplication);
 
   @override
   Widget build(BuildContext context) => Column(
@@ -36,14 +31,14 @@ class AccountLegal extends StatelessWidget {
       ListTile(
         leading: const Icon(Icons.privacy_tip_outlined),
         title: Text(t('Privacy policy')),
-        trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-        onTap: () => _open('/privacy'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openLegal(context, LegalDoc.privacy),
       ),
       ListTile(
         leading: const Icon(Icons.description_outlined),
         title: Text(t('Terms of use')),
-        trailing: const Icon(Icons.open_in_new_rounded, size: 18),
-        onTap: () => _open('/terms'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => openLegal(context, LegalDoc.terms),
       ),
       ListTile(
         leading: const Icon(

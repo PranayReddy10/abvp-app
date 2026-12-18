@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../api/api_client.dart';
 import '../l10n.dart';
+import '../screens/legal_screen.dart';
 import '../state/session.dart';
 import '../theme.dart';
 
@@ -186,10 +187,7 @@ Future<bool> agreeCommunityRules(BuildContext context, Session session) async {
             ),
             const SizedBox(height: 10),
             InkWell(
-              onTap: () => launchUrl(
-                Uri.parse('https://abvpconnect.org/terms'),
-                mode: LaunchMode.externalApplication,
-              ),
+              onTap: () => openLegal(context, LegalDoc.terms),
               child: Text(
                 t('Read the Terms of use'),
                 style: const TextStyle(

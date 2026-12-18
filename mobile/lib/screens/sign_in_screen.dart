@@ -12,6 +12,7 @@ import '../widgets/motion.dart';
 import '../widgets/area_picker.dart';
 import '../widgets/form_kit.dart';
 import '../l10n.dart';
+import 'legal_screen.dart';
 import '../app_info.dart';
 import '../brand.dart';
 import 'forgot_password_screen.dart';
@@ -593,12 +594,38 @@ class _SignInScreenState extends State<SignInScreen>
         if (creating)
           Padding(
             padding: const EdgeInsets.only(top: 8),
-            child: Text(
-              t(
-                'By creating an account you agree to the Terms of use and Privacy policy (abvpconnect.org/terms, /privacy).',
-              ),
-              textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            child: Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  t('By creating an account you agree to the'),
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                for (final (doc, label) in [
+                  (LegalDoc.terms, t('Terms of use')),
+                  (LegalDoc.privacy, t('Privacy policy')),
+                ])
+                  InkWell(
+                    onTap: () => openLegal(context, doc),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 3,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        label,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.saffron,
+                          fontWeight: FontWeight.w700,
+                          decoration: TextDecoration.underline,
+                          decorationColor: AppColors.saffron,
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
             ),
           ),
         if (!widget.session.otpEnabled)

@@ -1819,4 +1819,5 @@ const _phrases = <String, List<String>>{
   'A memory, a campaign you led, or a message.': ['कोई याद, आपका चलाया अभियान, या संदेश।', 'ఒక జ్ఞాపకం, మీరు నడిపిన ఉద్యమం లేదా సందేశం.'],
   'Write here': ['यहाँ लिखें', 'ఇక్కడ రాయండి'],
   'Years in ABVP, responsibilities, what you do now': ['अभाविप में वर्ष, दायित्व, अभी क्या करते हैं', 'ఏబీవీపీలో సంవత్సరాలు, బాధ్యతలు, ఇప్పటి పని'],
+  'By creating an account you agree to the': ['खाता बनाकर आप इनसे सहमत होते हैं:', 'ఖాతా సృష్టించడం ద్వారా మీరు వీటికి అంగీకరిస్తున్నారు:'],
 };
