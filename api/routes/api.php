@@ -75,6 +75,9 @@ Route::prefix('v1')->group(function () {
     // Meta's WhatsApp webhook: delivery reports and STOP replies (Meta sends bursts, so a high limit).
     Route::get('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'receive'])->middleware('throttle:1200,1');
+    Route::post('webhooks/cashfree', [\App\Http\Controllers\Api\V1\PromotionController::class, 'webhook'])->middleware('throttle:600,1');
+    // The ads portal swaps a one-time code from the app or website for its own sign-in.
+    Route::post('auth/handoff/exchange', [\App\Http\Controllers\Api\V1\PromotionController::class, 'exchange'])->middleware('throttle:10,1');
 
     // Conference guide: open to everyone, signed in or not (guests have no list).
     Route::middleware('throttle:60,1')->group(function () {
@@ -230,6 +233,16 @@ Route::prefix('v1')->group(function () {
         Route::put('events/{event}/return-travel', [\App\Http\Controllers\Api\V1\ReturnTravelController::class, 'save']);
         Route::get('feed', [FeedController::class, 'feed']);
         Route::get('ads', [\App\Http\Controllers\Api\V1\AdController::class, 'index']);
+        // Paid promotions (ads.abvpconnect.org).
+        Route::post('auth/handoff', [\App\Http\Controllers\Api\V1\PromotionController::class, 'handoff'])->middleware('throttle:20,1');
+        Route::get('promotions/options', [\App\Http\Controllers\Api\V1\PromotionController::class, 'options']);
+        Route::post('promotions/quote', [\App\Http\Controllers\Api\V1\PromotionController::class, 'quote'])->middleware('throttle:60,1');
+        Route::get('promotions', [\App\Http\Controllers\Api\V1\PromotionController::class, 'index']);
+        Route::post('promotions', [\App\Http\Controllers\Api\V1\PromotionController::class, 'store'])->middleware('throttle:20,1');
+        Route::get('promotions/{ad}', [\App\Http\Controllers\Api\V1\PromotionController::class, 'show'])->whereNumber('ad');
+        Route::delete('promotions/{ad}', [\App\Http\Controllers\Api\V1\PromotionController::class, 'destroy'])->whereNumber('ad');
+        Route::post('promotions/{ad}/pay', [\App\Http\Controllers\Api\V1\PromotionController::class, 'pay'])->whereNumber('ad')->middleware('throttle:10,1');
+        Route::post('promotions/{ad}/verify', [\App\Http\Controllers\Api\V1\PromotionController::class, 'verify'])->whereNumber('ad')->middleware('throttle:30,1');
         Route::post('ads/{ad}/impression', [\App\Http\Controllers\Api\V1\AdController::class, 'impression'])->middleware('throttle:120,1');
         Route::post('ads/{ad}/click', [\App\Http\Controllers\Api\V1\AdController::class, 'click'])->middleware('throttle:60,1');
         Route::get('feed/trending', [FeedController::class, 'trending']);
@@ -401,6 +414,12 @@ Route::prefix('v1')->group(function () {
             Route::get('site-status', [Admin\SiteStatusController::class, 'show']);
             Route::get('announcement', [Admin\AnnouncementController::class, 'show']);
             Route::get('ads', [Admin\AdAdminController::class, 'index']);
+            Route::get('promotions', [Admin\PromotionAdminController::class, 'index']);
+            Route::put('promotions/settings', [Admin\PromotionAdminController::class, 'settings']);
+            Route::post('promotions/{ad}/approve', [Admin\PromotionAdminController::class, 'approve']);
+            Route::post('promotions/{ad}/reject', [Admin\PromotionAdminController::class, 'reject']);
+            Route::post('promotions/{ad}/retry-refund', [Admin\PromotionAdminController::class, 'retryRefund']);
+            Route::post('promotions/{ad}/pause', [Admin\PromotionAdminController::class, 'pause']);
             Route::put('ads/settings', [Admin\AdAdminController::class, 'settings']);
             Route::post('ads', [Admin\AdAdminController::class, 'store']);
             Route::post('ads/{ad}', [Admin\AdAdminController::class, 'update']);

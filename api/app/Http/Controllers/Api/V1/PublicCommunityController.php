@@ -58,6 +58,7 @@ class PublicCommunityController extends Controller
             // District, not the exact unit or college.
             'place' => ($profile->orgUnit?->ancestorOfType('district') ?? $profile->orgUnit)?->name,
             'bio' => $profile->bio,
+            'promo_tag' => \App\Services\Promotions::activeTag($profile->user_id),
             'socials' => \App\Support\SocialHandle::present($profile->instagram, $profile->facebook),
             'journey_summary' => \App\Support\Journey::summary($profile->journey),
             'roles' => $u->responsibilities()->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))->with('orgUnit')->get()

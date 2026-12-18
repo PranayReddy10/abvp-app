@@ -37,7 +37,7 @@ class AdAdminController extends Controller
         return $this->ok([
             'settings' => AdController::settings(),
             'ctas' => Ad::CTAS,
-            'ads' => Ad::orderByDesc('id')->get()->map(fn ($a) => $this->row($a))->values(),
+            'ads' => Ad::whereNull('owner_id')->orderByDesc('id')->get()->map(fn ($a) => $this->row($a))->values(),
         ]);
     }
 

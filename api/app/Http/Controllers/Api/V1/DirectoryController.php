@@ -139,6 +139,7 @@ class DirectoryController extends Controller
             'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p?->photo_path, 30) : null,
             'org_unit' => $p->orgUnit?->label(),
             'bio' => $p->bio,
+            'promo_tag' => \App\Services\Promotions::activeTag($p->user_id),
             'languages' => $p->languages ?? [],
             'skills' => $p->skills ?? [],
             'links' => $p->links ?? [],

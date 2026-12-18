@@ -35,6 +35,7 @@ class ProfileResource extends JsonResource
             'course' => $this->course,
             'study_year' => $this->study_year,
             'bio' => $this->bio,
+            'promo_tag' => \App\Services\Promotions::activeTag($this->user_id),
             'public_profile' => (bool) ($this->public_profile ?? true),
             'languages' => $this->languages ?? [],
             'skills' => $this->skills ?? [],

@@ -8,6 +8,7 @@ return [
     'allowed_origins' => array_values(array_filter(array_map('trim', array_merge(
         explode(',', (string) env('ADMIN_URL', 'http://localhost:5173')),
         explode(',', (string) env('WEB_URL', 'http://localhost:5175')),
+        explode(',', (string) env('ADS_URL', 'https://ads.abvpconnect.org')),
     )))),
     'allowed_origins_patterns' => [],
     'allowed_headers' => ['*'],

@@ -34,12 +34,17 @@ class AdController extends Controller
     }
 
     /** What the app and website need to place ads. */
-    public function index()
+    public function index(\Illuminate\Http\Request $request)
     {
         $set = self::settings();
+        $viewer = $request->user();
+        $state = $viewer?->prant ?: $viewer?->profile?->orgUnit?->ancestorOfType('state')?->name;
         $ads = $set['enabled']
-            ? Ad::live()->orderByDesc('id')->limit(30)->get()->map->present()->values()
+            ? Ad::live()->with('post.author.profile', 'subject.profile')->orderByDesc('id')->limit(60)->get()
+                ->filter(fn (Ad $a) => \App\Services\Promotions::servesTo($a, $state))
+                ->take(30)->map->present()->values()
             : collect();
+        $promo = \App\Services\Promotions::settings();
 
         return $this->ok([
             'enabled' => $set['enabled'],
@@ -47,11 +52,22 @@ class AdController extends Controller
             'reels_every' => $set['reels_every'],
             'admob' => $set['enabled'] && $set['admob']['enabled'] ? $set['admob'] : ['enabled' => false],
             'ads' => $ads,
+            // Where the app shows "Promote" buttons that open ads.abvpconnect.org.
+            'promotions' => [
+                'enabled' => $promo['enabled'],
+                'ios_button' => $promo['enabled'] && $promo['ios_button'],
+                'url' => config('abvp.ads_url'),
+            ],
         ]);
     }
 
     public function impression(Ad $ad)
     {
+        if ($ad->owner_id !== null) {
+            \App\Services\Promotions::countView($ad);
+
+            return $this->ok(null);
+        }
         $ad->increment('impressions');
 
         return $this->ok(null);

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    // Public website and the ads portal (ads.abvpconnect.org), used in links and payment returns.
+    'web_url' => env('PUBLIC_WEB_URL', 'https://abvpconnect.org'),
+    'ads_url' => env('ADS_URL', 'https://ads.abvpconnect.org'),
+
 
     /*
     | One-time passwords sent by SMS for sign-in.
