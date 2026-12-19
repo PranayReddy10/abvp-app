@@ -75,7 +75,9 @@ class AbvpLinks {
       case 'me/edit':
         return signedIn ? EditProfileScreen(session: session) : null;
       case 'me/journey':
-        return signedIn ? JourneyScreen(session: session) : null;
+        return signedIn && session.journeyOn
+            ? JourneyScreen(session: session)
+            : null;
       case 'me/qr':
         return signedIn ? MyQrScreen(session: session) : null;
       case 'notifications':

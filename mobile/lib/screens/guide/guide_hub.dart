@@ -630,7 +630,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                     ),
                   ),
                 ),
-              if (widget.session.me != null)
+              if (widget.session.me != null && widget.session.journeyOn)
                 Transform.translate(
                   offset: const Offset(0, -28),
                   child: Padding(

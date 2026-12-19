@@ -210,6 +210,9 @@ class Session extends ChangeNotifier {
   /// Occasion banner (festival / conference theme) from Admin → Settings → Occasion theme.
   Map<String, dynamic>? theme;
 
+  /// Admin → Settings → Website → Features: whether "My ABVP journey" is shown.
+  bool journeyOn = true;
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -226,6 +229,7 @@ class Session extends ChangeNotifier {
       announcement = a != null && a['app'] != false ? a : null;
       Brand.apply((site['brand'] as Map?)?.cast<String, dynamic>());
       live = (site['live'] as Map?)?.cast<String, dynamic>();
+      journeyOn = (site['features'] as Map?)?['journey'] != false;
       final th = (site['theme'] as Map?)?.cast<String, dynamic>();
       theme =
           th != null &&

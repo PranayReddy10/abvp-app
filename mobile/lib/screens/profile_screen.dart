@@ -246,23 +246,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
             subtitle: t('Photo, name, username, area and more'),
             onTap: () => go(EditProfileScreen(session: widget.session)),
           ),
-          _SettingsRow(
-            icon: Icons.auto_awesome_rounded,
-            color: AppColors.warn,
-            title: t('My ABVP journey'),
-            subtitle:
-                p.json['journey_summary'] as String? ??
-                t('Years in ABVP, responsibilities, what you do now'),
-            onTap: () async {
-              await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) => JourneyScreen(session: widget.session),
-                ),
-              );
-              if (mounted) setState(() {});
-            },
-          ),
+          if (widget.session.journeyOn)
+            _SettingsRow(
+              icon: Icons.auto_awesome_rounded,
+              color: AppColors.warn,
+              title: t('My ABVP journey'),
+              subtitle:
+                  p.json['journey_summary'] as String? ??
+                  t('Years in ABVP, responsibilities, what you do now'),
+              onTap: () async {
+                await Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => JourneyScreen(session: widget.session),
+                  ),
+                );
+                if (mounted) setState(() {});
+              },
+            ),
           _SettingsRow(
             icon: Icons.lock_outline_rounded,
             color: AppColors.inkSoft,

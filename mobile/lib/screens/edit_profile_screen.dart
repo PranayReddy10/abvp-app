@@ -709,7 +709,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 ),
               ],
             ),
-            _journeyCard(),
+            if (widget.session.journeyOn) _journeyCard(),
             FormCard(
               title: t('Social links'),
               icon: Icons.link_rounded,
