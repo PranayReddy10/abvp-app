@@ -1068,7 +1068,6 @@ class _SideTiles extends StatelessWidget {
         onTap: onTap,
         child: Container(
           height: 150,
-          padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(26),
             gradient: LinearGradient(
@@ -1094,60 +1093,67 @@ class _SideTiles extends StatelessWidget {
           ),
           child: Stack(
             children: [
+              // Soft shade between the picture and the words so they read.
               if (image != null)
-                Positioned.fill(
-                  left: -16,
-                  right: -16,
-                  top: -16,
-                  bottom: -16,
+                const Positioned.fill(
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(26),
-                      gradient: const LinearGradient(
+                      borderRadius: BorderRadius.all(Radius.circular(26)),
+                      gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x00000000), Color(0x99000000)],
-                        stops: [0.35, 1],
+                        colors: [Color(0x00000000), Color(0x80000000)],
+                        stops: [0.45, 1],
                       ),
                     ),
                   ),
-                )
-              else
-                Positioned(
-                  right: -14,
-                  bottom: -14,
-                  child: Icon(
-                    icon,
-                    size: 90,
-                    color: Colors.white.withValues(alpha: 0.14),
-                  ),
                 ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.22),
-                      borderRadius: BorderRadius.circular(14),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Stack(
+                  children: [
+                    if (image == null)
+                      Positioned(
+                        right: -14,
+                        bottom: -14,
+                        child: Icon(
+                          icon,
+                          size: 90,
+                          color: Colors.white.withValues(alpha: 0.14),
+                        ),
+                      ),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Icon(icon, color: Colors.white, size: 24),
+                        ),
+                        const Spacer(),
+                        Text(
+                          title,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 18,
+                          ),
+                        ),
+                        Text(
+                          sub,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                          ),
+                          maxLines: 2,
+                        ),
+                      ],
                     ),
-                    child: Icon(icon, color: Colors.white, size: 24),
-                  ),
-                  const Spacer(),
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
-                  ),
-                  Text(
-                    sub,
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5),
-                    maxLines: 2,
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
