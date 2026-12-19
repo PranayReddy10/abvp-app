@@ -32,6 +32,7 @@ const guideImages = <String, String>{
   'arrival': 'assets/guide/arrival.webp',
   'food': 'assets/guide/food.webp',
   'session': 'assets/guide/session.webp',
+  'office': 'assets/guide/office.webp',
 };
 
 const guideKinds = <String, GuideKind>{
