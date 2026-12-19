@@ -1060,8 +1060,9 @@ class _SideTiles extends StatelessWidget {
       String sub,
       IconData icon,
       List<Color> colors,
-      VoidCallback onTap,
-    ) => Expanded(
+      VoidCallback onTap, {
+      String? image,
+    }) => Expanded(
       child: Pressable(
         onTap: onTap,
         child: Container(
@@ -1074,6 +1075,14 @@ class _SideTiles extends StatelessWidget {
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
             ),
+            // A picture behind the tile, darker at the bottom so the words read.
+            image: image == null
+                ? null
+                : DecorationImage(
+                    image: AssetImage(image),
+                    fit: BoxFit.cover,
+                    alignment: const Alignment(0.9, 0),
+                  ),
             boxShadow: [
               BoxShadow(
                 color: colors.last.withValues(alpha: 0.3),
@@ -1084,15 +1093,34 @@ class _SideTiles extends StatelessWidget {
           ),
           child: Stack(
             children: [
-              Positioned(
-                right: -14,
-                bottom: -14,
-                child: Icon(
-                  icon,
-                  size: 90,
-                  color: Colors.white.withValues(alpha: 0.14),
+              if (image != null)
+                Positioned.fill(
+                  left: -16,
+                  right: -16,
+                  top: -16,
+                  bottom: -16,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(26),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x00000000), Color(0x99000000)],
+                        stops: [0.35, 1],
+                      ),
+                    ),
+                  ),
+                )
+              else
+                Positioned(
+                  right: -14,
+                  bottom: -14,
+                  child: Icon(
+                    icon,
+                    size: 90,
+                    color: Colors.white.withValues(alpha: 0.14),
+                  ),
                 ),
-              ),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1137,6 +1165,7 @@ class _SideTiles extends StatelessWidget {
           data.isDelegate ? Icons.verified_rounded : Icons.badge_rounded,
           const [Color(0xFFF59A4C), Color(0xFFC24F06)],
           () => _delegate(context),
+          image: 'assets/guide/delegate.webp',
         ),
         const SizedBox(width: 12),
         tile(
