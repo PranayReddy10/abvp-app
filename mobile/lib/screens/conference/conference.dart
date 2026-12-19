@@ -319,7 +319,6 @@ class _HomeHeaderState extends State<_HomeHeader>
           Icons.volunteer_activism_rounded,
           '${t(pl['role_label'] as String? ?? '')} · ${(pl['team'] as Json)['name']}',
         ),
-      if (p?.status == 'approved') (Icons.verified_rounded, t('Member')),
     ];
     final top = MediaQuery.paddingOf(context).top;
     // Festival / conference look from Admin → Settings → Occasion theme.
