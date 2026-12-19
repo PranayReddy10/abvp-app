@@ -16,7 +16,6 @@ import 'return_travel.dart' show ReturnTravelScreen;
 import 'support_screen.dart';
 import '../../analytics.dart';
 import 'guide_widgets.dart';
-import '../../widgets/theme_banner.dart' show HomeThemeArt;
 
 /// "26 Dec · Starts in 45 days" or "Day 2 · Live now".
 (String, bool) guideWhen(Json event) {
@@ -363,8 +362,6 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
     final tiles = sections.where((x) => x['kind'] != 'support').toList();
     final support = sections.firstWhere((x) => x['kind'] == 'support');
 
-    final th = widget.session.theme;
-    final art = th == null ? null : HomeThemeArt.of(th);
     return CustomScrollView(
       slivers: [
         // Header and the "my stay" card in one box so the card can overlap the header.
@@ -375,47 +372,39 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                 value: lightStatusBar,
                 child: Container(
                   height: 330 + top,
-                  decoration: BoxDecoration(
-                    // Same occasion picture as Home when admin turned a theme on.
-                    gradient: art != null
-                        ? LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [art.top, art.bottom],
-                          )
-                        : const LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: [
-                              AppColors.saffron,
-                              AppColors.saffronDeep,
-                              AppColors.ink,
-                            ],
-                            stops: [0, 0.42, 1],
-                          ),
-                    borderRadius: const BorderRadius.vertical(
+                  decoration: const BoxDecoration(
+                    color: AppColors.saffronDeep,
+                    borderRadius: BorderRadius.vertical(
                       bottom: Radius.circular(36),
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
-                      if (art != null)
-                        ...art.layers(context, widget.session, top: top),
-                      if (art == null && event['cover_url'] != null)
-                        Positioned.fill(
-                          child: Opacity(
-                            opacity: 0.22,
-                            child: Image.network(
-                              event['cover_url'] as String,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const SizedBox.shrink(),
+                      // Telangana picture, darker at the bottom so the title reads.
+                      Positioned.fill(
+                        child: Image.asset(
+                          'assets/guide/hub.webp',
+                          fit: BoxFit.cover,
+                          alignment: Alignment.topCenter,
+                        ),
+                      ),
+                      const Positioned.fill(
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: [
+                                Color(0x33000000),
+                                Color(0x00000000),
+                                Color(0xCC000000),
+                              ],
+                              stops: [0, 0.3, 1],
                             ),
                           ),
                         ),
-                      if (art == null)
-                        const Positioned.fill(child: FloatingOrbs()),
+                      ),
                       Positioned(
                         left: 16,
                         right: 16,
