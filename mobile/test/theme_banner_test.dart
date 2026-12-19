@@ -116,14 +116,16 @@ void main() {
             }
           }
         });
-        HomeThemeArt.debugImage = (url) {
+        HomeThemeArt.debugImage = (url, fit) {
           final key = art.keys.firstWhere(url.contains, orElse: () => '');
           return key.isEmpty
               ? const SizedBox(height: 10)
               : RawImage(
                   image: art[key],
                   width: double.infinity,
-                  fit: BoxFit.fitWidth,
+                  height: fit == BoxFit.cover ? double.infinity : null,
+                  fit: fit,
+                  alignment: Alignment.bottomCenter,
                 );
         };
         addTearDown(() => HomeThemeArt.debugImage = null);

@@ -159,9 +159,8 @@ class _LogisticsCardState extends State<LogisticsCard> {
                       ? null
                       : IconButton.filledTonal(
                           icon: const Icon(Icons.call),
-                          onPressed: () => launchUrl(
-                            Uri.parse('tel:${pickup['mobile']}'),
-                          ),
+                          onPressed: () =>
+                              launchUrl(Uri.parse('tel:${pickup['mobile']}')),
                         ),
                 ),
               if (stay != null)

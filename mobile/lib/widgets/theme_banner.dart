@@ -43,13 +43,14 @@ class HomeThemeArt {
 
   /// Tests draw local copies of the pictures instead of downloading them.
   @visibleForTesting
-  static Widget Function(String url)? debugImage;
+  static Widget Function(String url, BoxFit fit)? debugImage;
 
-  static Widget _img(String url) =>
-      debugImage?.call(url) ??
+  static Widget _img(String url, {BoxFit fit = BoxFit.fitWidth}) =>
+      debugImage?.call(url, fit) ??
       CachedNetworkImage(
         imageUrl: url,
-        fit: BoxFit.fitWidth,
+        fit: fit,
+        alignment: Alignment.bottomCenter,
         fadeInDuration: const Duration(milliseconds: 250),
         errorWidget: (_, _, _) => const SizedBox.shrink(),
       );
@@ -77,12 +78,9 @@ class HomeThemeArt {
   }) {
     final g = garlandUrl;
     return [
-      // Along the very bottom, its dark ground faded into the header colour so the
-      // monuments blend in instead of ending in a black band.
-      Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
+      // Fills the whole header from the top (text sits on the sky and monuments);
+      // its dark ground fades into the header colour at the bottom.
+      Positioned.fill(
         child: IgnorePointer(
           child: ShaderMask(
             blendMode: BlendMode.dstIn,
@@ -90,9 +88,9 @@ class HomeThemeArt {
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
               colors: [Colors.black, Colors.black, Colors.transparent],
-              stops: [0, 0.62, 0.96],
+              stops: [0, 0.78, 1],
             ).createShader(r),
-            child: _img(imageUrl),
+            child: _img(imageUrl, fit: BoxFit.cover),
           ),
         ),
       ),
@@ -151,7 +149,7 @@ class HomeThemeArt {
           ],
           // Room for the monuments; the top of the picture is sky and fades in
           // behind the chips and the festive line.
-          SizedBox(height: math.max(24, w * artRatio * 0.5 - 30)),
+          SizedBox(height: math.max(24, w * artRatio * 0.42 - 30)),
         ],
       ),
     );

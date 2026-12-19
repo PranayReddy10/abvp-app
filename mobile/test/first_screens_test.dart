@@ -323,8 +323,8 @@ void main() {
   ) async {
     await _openEveryTab(tester, member: true);
     expect(find.text('72nd National Conference – Bhagyanagar'), findsOneWidget);
-    // Home: no volunteer section, only a message icon for team chats.
-    expect(find.byTooltip('Team chats'), findsOneWidget);
+    // Home: no volunteer section and no chats icon (that is on Volunteer).
+    expect(find.byTooltip('Team chats'), findsNothing);
     expect(find.text('Meeting at 6 pm'), findsNothing);
     expect(find.text('Karyalaya'), findsNothing);
     await tester.ensureVisible(find.text('Volunteer').first);

@@ -104,19 +104,19 @@ class _DirectoryScreenState extends State<DirectoryScreen> {
                             trailing: r['allow_calls'] != true
                                 ? null
                                 : IconButton.filledTonal(
-                              tooltip: t('Schedule a call'),
-                              icon: const Icon(Icons.videocam_outlined),
-                              onPressed: () => Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => ScheduleCallScreen(
-                                    session: widget.session,
-                                    memberId: r['member_id'] as String,
-                                    name: r['full_name'] as String,
+                                    tooltip: t('Schedule a call'),
+                                    icon: const Icon(Icons.videocam_outlined),
+                                    onPressed: () => Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ScheduleCallScreen(
+                                          session: widget.session,
+                                          memberId: r['member_id'] as String,
+                                          name: r['full_name'] as String,
+                                        ),
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
-                            ),
                             onTap: () => openMember(
                               context,
                               widget.session,

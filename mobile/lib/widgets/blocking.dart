@@ -6,7 +6,6 @@ import '../screens/legal_screen.dart';
 import '../state/session.dart';
 import '../theme.dart';
 
-
 import 'loader.dart';
 
 /// Member IDs blocked while the app is open. Posts, reels and comments from

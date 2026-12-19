@@ -557,20 +557,10 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ],
                   ),
                 ),
-                if (widget.data.chats.isNotEmpty) ...[
-                  TeamChatsButton(session: session, compact: true),
-                  SizedBox(width: widget.data.chats.isNotEmpty ? 6 : 8),
-                ],
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: IconButton(
-                    constraints: widget.data.chats.isNotEmpty
-                        ? const BoxConstraints.tightFor(width: 42, height: 42)
-                        : null,
-                    padding: widget.data.chats.isNotEmpty
-                        ? EdgeInsets.zero
-                        : null,
                     tooltip: t('Search'),
                     icon: const Icon(Icons.search_rounded, color: Colors.white),
                     onPressed: () => Navigator.push(
@@ -581,17 +571,11 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ),
                   ),
                 ),
-                SizedBox(width: widget.data.chats.isNotEmpty ? 6 : 8),
+                const SizedBox(width: 8),
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: IconButton(
-                    constraints: widget.data.chats.isNotEmpty
-                        ? const BoxConstraints.tightFor(width: 42, height: 42)
-                        : null,
-                    padding: widget.data.chats.isNotEmpty
-                        ? EdgeInsets.zero
-                        : null,
                     tooltip: t('Notifications'),
                     icon: const Icon(
                       Icons.notifications_none_rounded,

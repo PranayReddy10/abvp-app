@@ -38,7 +38,8 @@ class RateApp {
         await api.writeCache(_lastDay, today);
       }
       final asked = DateTime.tryParse(await api.readCache(_asked) ?? '');
-      final ready = days >= 5 &&
+      final ready =
+          days >= 5 &&
           first != null &&
           now.difference(first).inDays >= 3 &&
           (asked == null || now.difference(asked).inDays >= 90);
@@ -75,7 +76,8 @@ class RateApp {
     final links = session.appLinks ?? const <String, dynamic>{};
     final saved = links[ios ? 'ios' : 'android'] as String?;
     final link =
-        saved ?? 'https://play.google.com/store/apps/details?id=com.abvp.connect';
+        saved ??
+        'https://play.google.com/store/apps/details?id=com.abvp.connect';
     await launchUrl(Uri.parse(link), mode: LaunchMode.externalApplication);
   }
 }

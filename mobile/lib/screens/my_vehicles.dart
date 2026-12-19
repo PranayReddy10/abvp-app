@@ -44,7 +44,8 @@ class _MyVehiclesCardState extends State<MyVehiclesCard> {
   Future<void> _load() async {
     try {
       final r = await widget.session.api.get('/me/vehicles');
-      if (mounted) setState(() => _vehicles = ((r as List?) ?? []).cast<Json>());
+      if (mounted)
+        setState(() => _vehicles = ((r as List?) ?? []).cast<Json>());
     } on ApiException {
       // Not in charge of any vehicle, or offline: show nothing.
     }
@@ -94,7 +95,8 @@ class _VehicleHead extends StatelessWidget {
     final done = people.where((p) => p['picked_up'] == true).length;
     final sub = [
       if (v['pickup_point'] != null) '${t('Pickup at')} ${v['pickup_point']}',
-      if (v['departs_at'] != null) '${t('leaves')} ${_when(v['departs_at'] as String)}',
+      if (v['departs_at'] != null)
+        '${t('leaves')} ${_when(v['departs_at'] as String)}',
     ].join(' · ');
     return Row(
       children: [
@@ -123,7 +125,10 @@ class _VehicleHead extends StatelessWidget {
               ),
               Text(
                 '${v['name']}${v['number'] != null ? ' · ${v['number']}' : ''}',
-                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 16,
+                ),
               ),
               if (sub.isNotEmpty)
                 Text(
@@ -146,7 +151,8 @@ class _VehicleHead extends StatelessWidget {
             ),
           ],
         ),
-        if (showArrow) const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+        if (showArrow)
+          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
       ],
     );
   }
@@ -163,7 +169,8 @@ class VehiclePassengersScreen extends StatefulWidget {
   final int vehicleId;
 
   @override
-  State<VehiclePassengersScreen> createState() => _VehiclePassengersScreenState();
+  State<VehiclePassengersScreen> createState() =>
+      _VehiclePassengersScreenState();
 }
 
 class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
@@ -179,11 +186,14 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
 
   Future<void> _load() async {
     try {
-      final r = ((await widget.session.api.get('/me/vehicles') as List?) ?? []).cast<Json>();
+      final r = ((await widget.session.api.get('/me/vehicles') as List?) ?? [])
+          .cast<Json>();
       if (!mounted) return;
       setState(() {
         _v = r.where((v) => v['id'] == widget.vehicleId).firstOrNull;
-        _error = _v == null ? t('This vehicle is no longer given to you.') : null;
+        _error = _v == null
+            ? t('This vehicle is no longer given to you.')
+            : null;
       });
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -200,7 +210,8 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
       await _load();
     } on ApiException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     } finally {
       if (mounted) setState(() => _busy = null);
@@ -213,7 +224,9 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
     final people = ((v?['passengers'] as List?) ?? []).cast<Json>();
     return Scaffold(
       backgroundColor: AppColors.ground,
-      appBar: AppBar(title: Text(v == null ? t('My vehicle') : v['name'] as String)),
+      appBar: AppBar(
+        title: Text(v == null ? t('My vehicle') : v['name'] as String),
+      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
@@ -236,7 +249,9 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                 Padding(
                   padding: const EdgeInsets.all(24),
                   child: Text(
-                    t('No passengers yet. The organisers will add people to this vehicle.'),
+                    t(
+                      'No passengers yet. The organisers will add people to this vehicle.',
+                    ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(color: AppColors.muted),
                   ),
@@ -257,17 +272,24 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: 15,
-                                  color: p['picked_up'] == true ? AppColors.muted : AppColors.ink,
+                                  color: p['picked_up'] == true
+                                      ? AppColors.muted
+                                      : AppColors.ink,
                                 ),
                               ),
                               Text(
                                 [
-                                  if (p['mode'] != null) _mode[p['mode']] ?? p['mode'],
+                                  if (p['mode'] != null)
+                                    _mode[p['mode']] ?? p['mode'],
                                   p['reference'],
-                                  if (p['arriving_at'] != null) _when(p['arriving_at'] as String),
+                                  if (p['arriving_at'] != null)
+                                    _when(p['arriving_at'] as String),
                                   p['arrival_point'],
                                 ].whereType<String>().join(' · '),
-                                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 13,
+                                ),
                               ),
                             ],
                           ),
@@ -276,19 +298,28 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                           IconButton.filledTonal(
                             tooltip: t('Call'),
                             icon: const Icon(Icons.call_rounded),
-                            onPressed: () => launchUrl(Uri.parse('tel:${p['mobile']}')),
+                            onPressed: () =>
+                                launchUrl(Uri.parse('tel:${p['mobile']}')),
                           ),
                         const SizedBox(width: 4),
                         p['picked_up'] == true
                             ? OutlinedButton(
                                 // Not full width (the theme's default) – it sits in a row.
-                                style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-                                onPressed: _busy == p['id'] ? null : () => _mark(p),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                ),
+                                onPressed: _busy == p['id']
+                                    ? null
+                                    : () => _mark(p),
                                 child: Text('✓ ${t('Picked up')}'),
                               )
                             : FilledButton(
-                                style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
-                                onPressed: _busy == p['id'] ? null : () => _mark(p),
+                                style: FilledButton.styleFrom(
+                                  minimumSize: const Size(0, 40),
+                                ),
+                                onPressed: _busy == p['id']
+                                    ? null
+                                    : () => _mark(p),
                                 child: Text(t('Picked up')),
                               ),
                       ],
