@@ -27,7 +27,24 @@ Session _session() {
       final p = req.url.path;
       Object? data = <dynamic>[];
       if (p.endsWith('/conference')) data = null;
-      if (p.endsWith('/me/seva')) data = {'places': <dynamic>[]};
+      if (p.endsWith('/me/seva')) {
+        data = {
+          'places': [
+            {
+              'role_label': 'Ghat Palak',
+              'team': {'id': 1, 'name': 'Karyalaya', 'color': '#e8590c'},
+            },
+          ],
+          'chats': [
+            {
+              'team_id': 1,
+              'name': 'Karyalaya',
+              'kind': 'ghat',
+              'color': '#e8590c',
+            },
+          ],
+        };
+      }
       if (p.endsWith('/thought-for-today')) data = null;
       return http.Response(
         jsonEncode({'success': true, 'data': data, 'meta': {}}),

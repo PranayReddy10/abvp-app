@@ -76,22 +76,25 @@ class HomeThemeArt {
     required double top,
   }) {
     final g = garlandUrl;
-    final gr = ground;
     return [
-      if (gr != null)
-        Positioned(
-          left: 0,
-          right: 0,
-          bottom: 0,
-          height: 54,
-          child: ColoredBox(color: gr),
-        ),
-      // Along the very bottom: the first card rests on the picture's ground.
+      // Along the very bottom, its dark ground faded into the header colour so the
+      // monuments blend in instead of ending in a black band.
       Positioned(
         left: 0,
         right: 0,
         bottom: 0,
-        child: IgnorePointer(child: _img(imageUrl)),
+        child: IgnorePointer(
+          child: ShaderMask(
+            blendMode: BlendMode.dstIn,
+            shaderCallback: (r) => const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Colors.black, Colors.black, Colors.transparent],
+              stops: [0, 0.62, 0.96],
+            ).createShader(r),
+            child: _img(imageUrl),
+          ),
+        ),
       ),
       if (g != null)
         Positioned(
@@ -148,7 +151,7 @@ class HomeThemeArt {
           ],
           // Room for the monuments; the top of the picture is sky and fades in
           // behind the chips and the festive line.
-          SizedBox(height: math.max(24, w * artRatio * 0.78 - 50)),
+          SizedBox(height: math.max(24, w * artRatio * 0.5 - 30)),
         ],
       ),
     );

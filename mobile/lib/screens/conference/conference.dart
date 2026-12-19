@@ -167,17 +167,6 @@ class ConferenceHome extends StatelessWidget {
                   FadeSlideIn(index: 3, child: _Thought(custom: d.thought)),
                   // Only for the karyakarta in charge of a vehicle: its passengers.
                   MyVehiclesCard(session: session),
-                  if (d.places.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 4,
-                      child: _MySeva(
-                        session: session,
-                        data: d,
-                        onChanged: reload,
-                      ),
-                    ),
-                  ],
                   if (d.posts.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     FadeSlideIn(
@@ -217,6 +206,8 @@ class VolunteerScreen extends StatelessWidget {
               backgroundColor: const Color(0xFFC24F06),
               foregroundColor: Colors.white,
               actions: [
+                if (d.chats.isNotEmpty)
+                  TeamChatsButton(session: session, filled: false),
                 if (d.ghats.isNotEmpty)
                   IconButton(
                     tooltip: t('Search the team'),
@@ -515,13 +506,19 @@ class _HomeHeaderState extends State<_HomeHeader>
                                 color: Colors.white70,
                               ),
                               const SizedBox(width: 5),
-                              Text(
-                                p!.memberId!,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  letterSpacing: 0.4,
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  alignment: Alignment.centerLeft,
+                                  child: Text(
+                                    p!.memberId!,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.w700,
+                                      letterSpacing: 0.4,
+                                    ),
+                                  ),
                                 ),
                               ),
                             ],
@@ -560,10 +557,20 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ],
                   ),
                 ),
+                if (widget.data.chats.isNotEmpty) ...[
+                  TeamChatsButton(session: session, compact: true),
+                  SizedBox(width: widget.data.chats.isNotEmpty ? 6 : 8),
+                ],
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: IconButton(
+                    constraints: widget.data.chats.isNotEmpty
+                        ? const BoxConstraints.tightFor(width: 42, height: 42)
+                        : null,
+                    padding: widget.data.chats.isNotEmpty
+                        ? EdgeInsets.zero
+                        : null,
                     tooltip: t('Search'),
                     icon: const Icon(Icons.search_rounded, color: Colors.white),
                     onPressed: () => Navigator.push(
@@ -574,11 +581,17 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: widget.data.chats.isNotEmpty ? 6 : 8),
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: IconButton(
+                    constraints: widget.data.chats.isNotEmpty
+                        ? const BoxConstraints.tightFor(width: 42, height: 42)
+                        : null,
+                    padding: widget.data.chats.isNotEmpty
+                        ? EdgeInsets.zero
+                        : null,
                     tooltip: t('Notifications'),
                     icon: const Icon(
                       Icons.notifications_none_rounded,
@@ -1385,6 +1398,127 @@ class _CommunityStrip extends StatelessWidget {
   }
 }
 
+/// One team chat row: team colour, name and the last message.
+Widget _chatTile(
+  BuildContext context,
+  Session session,
+  Json c,
+  Future<void> Function() onChanged,
+) {
+  final text = Theme.of(context).textTheme;
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Panel(
+      padding: const EdgeInsets.all(14),
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                TeamChatScreen(session: session, teamId: c['team_id'] as int),
+          ),
+        );
+        onChanged();
+      },
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: _hex(c['color'] as String?)
+                .withValues(alpha: 0.15),
+            child: Icon(
+              Icons.forum_rounded,
+              color: _hex(c['color'] as String?),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${c['name']}${c['kind'] == 'ghat' ? ' ghat' : ''}',
+                  style: text.titleSmall,
+                ),
+                Text(
+                  c['last'] == null
+                      ? t('No messages yet')
+                      : '${(c['last'] as Json)['by']}: ${(c['last'] as Json)['body']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    ),
+  );
+}
+
+/// All my conference team chats, opened from the message icon on Home and Volunteer.
+class TeamChatsScreen extends StatelessWidget {
+  const TeamChatsScreen({super.key, required this.session});
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Team chats'))),
+      body: Loader<List<Json>>(
+        load: () async =>
+            (((await session.api.get('/me/seva') as Json)['chats'] as List?) ??
+                    [])
+                .cast<Json>(),
+        builder: (context, chats, reload) => chats.isEmpty
+            ? Center(child: EmptyNote(t('No messages yet')))
+            : ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
+                children: [
+                  for (final c in chats) _chatTile(context, session, c, reload),
+                ],
+              ),
+      ),
+    );
+  }
+}
+
+/// Round message button for the headers, shown only to conference team members.
+class TeamChatsButton extends StatelessWidget {
+  const TeamChatsButton({
+    super.key,
+    required this.session,
+    this.filled = true,
+    this.compact = false,
+  });
+  final Session session;
+  final bool filled;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final btn = IconButton(
+      constraints: compact
+          ? const BoxConstraints.tightFor(width: 42, height: 42)
+          : null,
+      padding: compact ? EdgeInsets.zero : null,
+      tooltip: t('Team chats'),
+      icon: Icon(Icons.forum_outlined, color: filled ? Colors.white : null),
+      onPressed: () => Navigator.push(
+        context,
+        MaterialPageRoute(builder: (_) => TeamChatsScreen(session: session)),
+      ),
+    );
+    if (!filled) return btn;
+    return Material(
+      color: Colors.white.withValues(alpha: 0.18),
+      shape: const CircleBorder(),
+      child: btn,
+    );
+  }
+}
+
 /// My role(s), my team chats, next meeting, tasks and announcements.
 class _MySeva extends StatelessWidget {
   const _MySeva({
@@ -1463,60 +1597,6 @@ class _MySeva extends StatelessWidget {
                           style: const TextStyle(
                             color: AppColors.muted,
                             fontSize: 13,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(Icons.chevron_right_rounded),
-                ],
-              ),
-            ),
-          ),
-        for (final c in data.chats)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Panel(
-              padding: const EdgeInsets.all(14),
-              onTap: () async {
-                await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => TeamChatScreen(
-                      session: session,
-                      teamId: c['team_id'] as int,
-                    ),
-                  ),
-                );
-                onChanged();
-              },
-              child: Row(
-                children: [
-                  CircleAvatar(
-                    backgroundColor: _hex(c['color'] as String?)
-                        .withValues(alpha: 0.15),
-                    child: Icon(
-                      Icons.forum_rounded,
-                      color: _hex(c['color'] as String?),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          '${c['name']}${c['kind'] == 'ghat' ? ' ghat' : ''}',
-                          style: text.titleSmall,
-                        ),
-                        Text(
-                          c['last'] == null
-                              ? t('No messages yet')
-                              : '${(c['last'] as Json)['by']}: ${(c['last'] as Json)['body']}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: text.bodySmall?.copyWith(
-                            color: AppColors.muted,
                           ),
                         ),
                       ],
