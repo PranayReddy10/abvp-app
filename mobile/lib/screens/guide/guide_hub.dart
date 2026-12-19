@@ -16,6 +16,7 @@ import 'return_travel.dart' show ReturnTravelScreen;
 import 'support_screen.dart';
 import '../../analytics.dart';
 import 'guide_widgets.dart';
+import '../../widgets/theme_banner.dart' show HomeThemeArt;
 
 /// "26 Dec · Starts in 45 days" or "Day 2 · Live now".
 (String, bool) guideWhen(Json event) {
@@ -362,6 +363,8 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
     final tiles = sections.where((x) => x['kind'] != 'support').toList();
     final support = sections.firstWhere((x) => x['kind'] == 'support');
 
+    final th = widget.session.theme;
+    final art = th == null ? null : HomeThemeArt.of(th);
     return CustomScrollView(
       slivers: [
         // Header and the "my stay" card in one box so the card can overlap the header.
@@ -372,25 +375,34 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                 value: lightStatusBar,
                 child: Container(
                   height: 330 + top,
-                  decoration: const BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [
-                        AppColors.saffron,
-                        AppColors.saffronDeep,
-                        AppColors.ink,
-                      ],
-                      stops: [0, 0.42, 1],
-                    ),
-                    borderRadius: BorderRadius.vertical(
+                  decoration: BoxDecoration(
+                    // Same occasion picture as Home when admin turned a theme on.
+                    gradient: art != null
+                        ? LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [art.top, art.bottom],
+                          )
+                        : const LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              AppColors.saffron,
+                              AppColors.saffronDeep,
+                              AppColors.ink,
+                            ],
+                            stops: [0, 0.42, 1],
+                          ),
+                    borderRadius: const BorderRadius.vertical(
                       bottom: Radius.circular(36),
                     ),
                   ),
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
-                      if (event['cover_url'] != null)
+                      if (art != null)
+                        ...art.layers(context, widget.session, top: top),
+                      if (art == null && event['cover_url'] != null)
                         Positioned.fill(
                           child: Opacity(
                             opacity: 0.22,
@@ -402,7 +414,8 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                             ),
                           ),
                         ),
-                      const Positioned.fill(child: FloatingOrbs()),
+                      if (art == null)
+                        const Positioned.fill(child: FloatingOrbs()),
                       Positioned(
                         left: 16,
                         right: 16,
