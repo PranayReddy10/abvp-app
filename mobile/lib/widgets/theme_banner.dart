@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
@@ -106,7 +104,6 @@ class HomeThemeArt {
 
   /// The festive line and the space that lets the skyline show under the chips.
   Widget footer(BuildContext context, Session session) {
-    final w = MediaQuery.sizeOf(context).width;
     return GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: link.isEmpty ? null : () => open(context, session),
@@ -149,7 +146,7 @@ class HomeThemeArt {
           ],
           // Room for the monuments; the top of the picture is sky and fades in
           // behind the chips and the festive line.
-          SizedBox(height: math.max(24, w * artRatio * 0.42 - 30)),
+          const SizedBox(height: 14),
         ],
       ),
     );
