@@ -1,5 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
-
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -201,16 +199,10 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
-                      if (widget.session.guideImages[widget.kind]
-                          case final img?) ...[
+                      if (guideImages[widget.kind] case final img?) ...[
                         // The section's picture, darker at the bottom so the title reads.
                         Positioned.fill(
-                          child: CachedNetworkImage(
-                            imageUrl: img,
-                            fit: BoxFit.cover,
-                            fadeInDuration: const Duration(milliseconds: 250),
-                            errorWidget: (_, _, _) => const SizedBox.shrink(),
-                          ),
+                          child: Image.asset(img, fit: BoxFit.cover),
                         ),
                         const Positioned.fill(
                           child: DecoratedBox(

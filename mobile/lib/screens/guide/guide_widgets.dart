@@ -26,6 +26,9 @@ class GuideKind {
   );
 }
 
+/// Pictures built into the app for the top of a Guide section (others keep their colours).
+const guideImages = <String, String>{'stay': 'assets/guide/stay.webp'};
+
 const guideKinds = <String, GuideKind>{
   'stay': GuideKind(Icons.bed_rounded, Color(0xFF8B7BFF), Color(0xFF5A46D6)),
   'arrival': GuideKind(
