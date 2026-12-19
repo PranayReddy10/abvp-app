@@ -213,6 +213,9 @@ class Session extends ChangeNotifier {
   /// Admin → Settings → Website → Features: whether "My ABVP journey" is shown.
   bool journeyOn = true;
 
+  /// Picture for the top of each Guide section (section kind → URL), from /site.
+  Map<String, String> guideImages = const {};
+
   /// True when people should see the Maintenance / Coming soon screen instead of the app.
   bool get closed {
     final s = siteStatus;
@@ -230,6 +233,10 @@ class Session extends ChangeNotifier {
       Brand.apply((site['brand'] as Map?)?.cast<String, dynamic>());
       live = (site['live'] as Map?)?.cast<String, dynamic>();
       journeyOn = (site['features'] as Map?)?['journey'] != false;
+      guideImages = {
+        for (final e in ((site['guide_images'] as Map?) ?? {}).entries)
+          if ('${e.value}'.startsWith('https://')) '${e.key}': '${e.value}',
+      };
       final th = (site['theme'] as Map?)?.cast<String, dynamic>();
       theme =
           th != null &&
