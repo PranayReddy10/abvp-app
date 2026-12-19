@@ -479,6 +479,8 @@ Route::prefix('v1')->group(function () {
             Route::post('security/accounts/{user}/sign-out', [Admin\SecurityController::class, 'signOutEverywhere']);
             Route::get('settings/website', [Admin\SiteSettingsController::class, 'show']);
             Route::put('settings/website', [Admin\SiteSettingsController::class, 'update']);
+            Route::get('settings/features', [Admin\FeaturesController::class, 'show']);
+            Route::put('settings/features', [Admin\FeaturesController::class, 'update']);
             Route::get('settings/storage', [Admin\SettingsController::class, 'storage']);
             Route::put('settings/storage', [Admin\SettingsController::class, 'update']);
             Route::post('settings/storage/test', [Admin\SettingsController::class, 'test']);

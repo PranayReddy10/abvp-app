@@ -70,8 +70,17 @@ class Journey
     }
 
     /** One line for profiles, e.g. "With ABVP since 2008 · Prant Sah Mantri (2014–2016)". */
+    /** Admin → Settings → Website: whether members see and fill the ABVP journey. On by default. */
+    public static function enabled(): bool
+    {
+        return \App\Models\Setting::value('features.journey', '1') !== '0';
+    }
+
     public static function summary(?array $j): ?string
     {
+        if (! self::enabled()) {
+            return null;
+        }
         if (! $j || empty($j['status'])) {
             return null;
         }

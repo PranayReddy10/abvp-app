@@ -76,4 +76,19 @@ class JourneyTest extends TestCase
         $this->assertSame([$former->id, $active->id], $ids('journey'));
         $this->assertSame([$former->id], $ids('former'));
     }
+
+    public function test_admin_can_switch_the_journey_off(): void
+    {
+        $u = User::create(['mobile' => '+919848000223', 'name' => 'Ravi', 'status' => 'active']);
+        $u->profile()->create(['full_name' => 'Ravi', 'journey' => ['status' => 'current', 'joined_year' => 2010]]);
+        Sanctum::actingAs($u);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.features.journey', true);
+        $this->getJson('/api/v1/admin/settings/features')->assertForbidden();
+
+        \App\Models\Setting::putMany(['features.journey' => '0']);
+        $this->getJson('/api/v1/site')->assertJsonPath('data.features.journey', false);
+        $this->putJson('/api/v1/me/journey', ['status' => 'current'])->assertForbidden();
+        $this->getJson('/api/v1/me')->assertJsonPath('data.profile.journey', null)
+            ->assertJsonPath('data.profile.journey_summary', null);
+    }
 }

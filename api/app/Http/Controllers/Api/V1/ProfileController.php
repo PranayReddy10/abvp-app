@@ -61,6 +61,9 @@ class ProfileController extends Controller
     /** PUT /me/journey – "My ABVP journey": past work in ABVP and what they do now. */
     public function journey(Request $request)
     {
+        if (! \App\Support\Journey::enabled()) {
+            throw new ApiException('JOURNEY_OFF', 'ABVP journey is switched off right now.', 403);
+        }
         $profile = $request->user()->profile;
         if (! $profile) {
             throw new ApiException('NO_PROFILE', 'Complete your profile first.', 422);

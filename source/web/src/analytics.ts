@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import { api } from './api'
 
 /**
@@ -47,12 +48,24 @@ let live: Live | null = null
 const liveListeners = new Set<(l: Live | null) => void>()
 export const getLive = () => live
 export function onLive(f: (l: Live | null) => void) { liveListeners.add(f); return () => { liveListeners.delete(f) } }
+/** Parts admin can switch off (Settings → Website → Features). On until /site says otherwise. */
+export interface Features { journey: boolean }
+let features: Features = { journey: true }
+const featureListeners = new Set<(f: Features) => void>()
+export const getFeatures = () => features
+export function onFeatures(f: (x: Features) => void) { featureListeners.add(f); return () => { featureListeners.delete(f) } }
+/** React hook: the current feature switches, updated when /site loads. */
+export function useFeatures(): Features {
+  const [f, setF] = useState(features)
+  useEffect(() => onFeatures(setF), [])
+  return f
+}
 // Only real store addresses are ever shown (the server checks too).
 const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u) ? u : null)
 
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null; theme?: Theme | null }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null; theme?: Theme | null; features?: { journey?: boolean } }>('/site')
     const s = r.data
     announcement = s.announcement && s.announcement.web ? s.announcement : null
     annListeners.forEach((f) => f(announcement))
@@ -62,6 +75,8 @@ export async function initSite() {
     themeListeners.forEach((f) => f(theme))
     live = s.live && typeof s.live.url === 'string' && /^https:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//.test(s.live.url) ? s.live : null
     liveListeners.forEach((f) => f(live))
+    features = { journey: s.features?.journey !== false }
+    featureListeners.forEach((f) => f(features))
     status = s.status ?? null
     listeners.forEach((f) => f(status))
     apps = { android: safe(s.apps?.android, /^https:\/\/play\.google\.com\//), ios: safe(s.apps?.ios, /^https:\/\/(apps|itunes)\.apple\.com\//) }

@@ -41,7 +41,7 @@ class ProfileResource extends JsonResource
             'skills' => $this->skills ?? [],
             'links' => $this->links ?? [],
             'socials' => \App\Support\SocialHandle::present($this->instagram, $this->facebook),
-            'journey' => $this->journey,
+            'journey' => \App\Support\Journey::enabled() ? $this->journey : null,
             'journey_summary' => \App\Support\Journey::summary($this->journey),
             'privacy' => collect(config('abvp.privacy_defaults'))->keys()
                 ->mapWithKeys(fn ($f) => [$f => $this->privacyFor($f)]),

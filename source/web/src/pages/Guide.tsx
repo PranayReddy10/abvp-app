@@ -5,6 +5,7 @@ import { useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, KIND, Orbs, Reveal, Skeleton, fmtDate, grad, telHref, useCountdown, waHref } from '../components/ui'
 import type { Contact, Delegate, GuideItem, Hub, MyPickup } from '../types'
 import { useSeo } from '../seo'
+import { useFeatures } from '../analytics'
 import { useFetch } from '../useFetch'
 import Lightbox from '../components/Lightbox'
 import TouristPlaces from '../components/TouristPlaces'
@@ -49,6 +50,7 @@ function CampusMapCard({ eventId, map }: { eventId: string | undefined; map: Non
 }
 
 export function GuideHub() {
+  const feat = useFeatures()
   useSeo({ title: 'Conference guide', description: 'Stay, transport, food, sessions, gallery and help for delegates of the ABVP Rashtriya Adhiveshan.', noindex: true })
   const { id } = useParams()
   const { me, loading } = useAuth()
@@ -133,7 +135,7 @@ export function GuideHub() {
             </Link>
           </Reveal>
         )}
-        {me && (
+        {me && feat.journey && (
           <Reveal>
             <Link to="/me/journey" className="card return-cta" style={{ marginTop: 12 }}>
               <span className="tile ic" style={{ width: 56, height: 56, borderRadius: 18, display: 'grid', placeItems: 'center', color: '#fff', background: 'linear-gradient(135deg,#f6a700,#e8590c)' }}><Icon name="fire" size={26} /></span>

@@ -5,6 +5,7 @@ import { api } from '../api'
 import { useAuth } from '../auth'
 import { ErrorBox, Orbs } from '../components/ui'
 import { useSeo } from '../seo'
+import { useFeatures } from '../analytics'
 import type { JourneyRole } from '../types'
 import { Celebrate } from './Auth'
 
@@ -23,6 +24,7 @@ const fromApi = (r: JourneyRole): Role => ({ title: r.title, level: r.level ?? '
 export default function Journey() {
   useSeo({ title: 'My ABVP journey', noindex: true })
   const { me, loading, refresh } = useAuth()
+  const feat = useFeatures()
   const nav = useNavigate()
   const [status, setStatus] = useState('')
   const [joined, setJoined] = useState('')
@@ -48,6 +50,7 @@ export default function Journey() {
 
   if (!loading && !me) return <Navigate to="/login?next=%2Fme%2Fjourney" replace />
   if (!me) return null
+  if (!feat.journey) return <Navigate to="/me" replace />
 
   const setRole = (i: number, p: Partial<Role>) => setRoles((rs) => rs.map((r, k) => (k === i ? { ...r, ...p } : r)))
   const years = joined ? YEAR - Number(joined) : 0

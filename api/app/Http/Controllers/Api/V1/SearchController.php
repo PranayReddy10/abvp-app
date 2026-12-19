@@ -124,6 +124,8 @@ class SearchController extends Controller
             'announcement' => \App\Http\Controllers\Api\V1\Admin\AnnouncementController::current(),
             'theme' => \App\Http\Controllers\Api\V1\Admin\ThemeController::current(),
             'push' => \App\Services\Push::enabled(),
+            // Parts of the app and website admin can switch off.
+            'features' => ['journey' => \App\Support\Journey::enabled()],
             // Logo uploaded in admin (null = built-in emblem) and which home-screen icon the app uses.
             'brand' => \App\Http\Controllers\Api\V1\Admin\BrandingController::current(),
             // YouTube Live from admin: the app's Live button and the website's Live link; null hides them.

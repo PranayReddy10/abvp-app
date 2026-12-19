@@ -17,6 +17,7 @@ import SeoSettings from '../components/SeoSettings'
 import PushSettings from '../components/PushSettings'
 import AppLinksSettings from '../components/AppLinksSettings'
 import AppUpdateSettings from '../components/AppUpdateSettings'
+import FeaturesSettings from '../components/FeaturesSettings'
 import LiveSettings from '../components/LiveSettings'
 import BrandingSettings from '../components/BrandingSettings'
 import ThemeSettings from '../components/ThemeSettings'
@@ -249,7 +250,7 @@ export default function Settings() {
         </section>
       </div>}
       {sec === 'signin' && <div className="settings-stack"><SignInOverview onChange={() => setSiV((v) => v + 1)} /><div id="si-whatsapp"><WhatsAppSettings /></div><div id="si-sms"><SignInSettings key={'s' + siV} /></div><div id="si-mail"><MailSettings /></div><div id="si-twostep"><TwoStepSettings key={'t' + siV} /></div><div id="si-google"><GoogleSettings /></div><div id="si-apple"><AppleSettings /></div><MembershipSetting /></div>}
-      {sec === 'website' && <div className="settings-stack"><LiveSettings /><WebsiteSettings /><SeoSettings /><BrandingSettings /><AppUpdateSettings /><AppLinksSettings /></div>}
+      {sec === 'website' && <div className="settings-stack"><FeaturesSettings /><LiveSettings /><WebsiteSettings /><SeoSettings /><BrandingSettings /><AppUpdateSettings /><AppLinksSettings /></div>}
       {sec === 'status' && <div className="settings-stack"><ThemeSettings /><AnnouncementSettings /><SiteStatusSettings /><PushSettings /></div>}
       {sec === 'health' && <div className="settings-stack"><HealthCheck /></div>}
       </div>
