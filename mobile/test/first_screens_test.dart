@@ -323,17 +323,9 @@ void main() {
   ) async {
     await _openEveryTab(tester, member: true);
     expect(find.text('72nd National Conference – Bhagyanagar'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Meeting at 6 pm'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(
-      find.text('Pramukh · Adhiveshan office · Karyalaya'),
-      findsOneWidget,
-    );
-    expect(find.text('Meeting at 6 pm'), findsOneWidget);
-    // The team is no longer on Home: it lives behind the Volunteer tile.
+    // Home: no volunteer section, only a message icon for team chats.
+    expect(find.byTooltip('Team chats'), findsOneWidget);
+    expect(find.text('Meeting at 6 pm'), findsNothing);
     expect(find.text('Karyalaya'), findsNothing);
     await tester.ensureVisible(find.text('Volunteer').first);
     await tester.pump();
@@ -341,6 +333,17 @@ void main() {
     for (var i = 0; i < 15; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    // My role and meetings live on the Volunteer screen, chats behind its icon.
+    expect(find.byTooltip('Team chats'), findsOneWidget);
+    expect(
+      find.text('Pramukh · Adhiveshan office · Karyalaya'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Meeting at 6 pm'),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.scrollUntilVisible(
       find.text('Karyalaya'),
       300,
