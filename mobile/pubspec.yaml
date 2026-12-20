@@ -112,7 +112,8 @@ flutter:
   # ABVP emblem, and the karyakartas and flag for the opening animation.
   assets:
     - assets/brand/emblem.png
-    - assets/brand/splash.webp
+    - assets/brand/crowd.png
+    - assets/brand/flag.png
     - assets/guide/
 
   # To add assets to your application, add an assets section, like this:

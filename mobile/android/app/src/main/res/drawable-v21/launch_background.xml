@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- ABVP emblem on saffron while the app starts; the animated opening takes over in Flutter. -->
+<!-- ABVP emblem on white while the app starts; the animated opening takes over in Flutter. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
     <item>
