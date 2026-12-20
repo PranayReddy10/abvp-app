@@ -459,6 +459,8 @@ Route::prefix('v1')->group(function () {
             Route::post('whatsapp-campaigns/{campaign}/cancel', [Admin\WhatsAppCampaignController::class, 'cancel']);
             Route::get('whatsapp-campaigns/{campaign}/failures', [Admin\WhatsAppCampaignController::class, 'failures']);
             Route::get('whatsapp-insights', [Admin\WhatsAppInboxController::class, 'insights'])->middleware('throttle:30,1');
+            Route::get('whatsapp-inbox/health', [Admin\WhatsAppInboxController::class, 'health'])->middleware('throttle:20,1');
+            Route::post('whatsapp-inbox/subscribe', [Admin\WhatsAppInboxController::class, 'subscribe'])->middleware('throttle:10,10');
             Route::get('whatsapp-inbox', [Admin\WhatsAppInboxController::class, 'index']);
             Route::post('whatsapp-inbox/start', [Admin\WhatsAppInboxController::class, 'start'])->middleware('throttle:30,60');
             Route::get('whatsapp-inbox/{chat}', [Admin\WhatsAppInboxController::class, 'show']);

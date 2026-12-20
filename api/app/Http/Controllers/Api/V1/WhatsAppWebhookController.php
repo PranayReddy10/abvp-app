@@ -35,9 +35,18 @@ class WhatsAppWebhookController extends Controller
     {
         $secret = SignInSettings::whatsapp()['app_secret'];
         $signed = $secret && hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), (string) $request->header('X-Hub-Signature-256'));
+        // Remembered for the inbox's connection check.
+        $seen = fn (string $k) => rescue(fn () => \Illuminate\Support\Facades\Cache::forever('whatsapp.webhook.'.$k, now()->toIso8601String()), null, false);
+        $seen('any');
         if ($secret && ! $signed) {
+            $seen($request->header('X-Hub-Signature-256') ? 'bad_signature' : 'unsigned');
+
             return response('Bad signature', 403);
         }
+        if (! $secret) {
+            $seen('no_secret');
+        }
+        $seen('ok');
 
         $touched = [];
         $download = [];
@@ -73,6 +82,9 @@ class WhatsAppWebhookController extends Controller
                         }
                     }
                     // Everything they write lands in the admin WhatsApp inbox.
+                    if (! empty($v['messages'])) {
+                        $seen('message');
+                    }
                     $download = array_merge($download, \App\Services\WhatsAppInbox::receive($v));
                 }
             }

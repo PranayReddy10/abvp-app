@@ -127,6 +127,59 @@ class WhatsAppInboxController extends WhatsAppCampaignController
         }
     }
 
+    /**
+     * Why replies might not arrive: the settings, when Meta last called the webhook (and whether it
+     * was refused), and whether the WhatsApp Business Account sends its events to the app at all.
+     */
+    public function health(Request $request)
+    {
+        $this->authorizeInbox($request);
+        $w = SignInSettings::whatsapp();
+        $seen = fn (string $k) => \Illuminate\Support\Facades\Cache::get('whatsapp.webhook.'.$k);
+
+        $apps = null;
+        $appsError = null;
+        if ($w['token'] && $w['waba_id']) {
+            try {
+                $r = \Illuminate\Support\Facades\Http::timeout(15)->withToken($w['token'])->acceptJson()
+                    ->get(WhatsAppMessages::url(rawurlencode($w['waba_id']).'/subscribed_apps'));
+                if ($r->successful()) {
+                    $apps = collect($r->json('data', []))->map(fn ($a) => $a['whatsapp_business_api_data']['name'] ?? $a['name'] ?? 'App')->values();
+                } else {
+                    $appsError = str((string) ($r->json('error.message') ?: 'HTTP '.$r->status()))->limit(200)->toString();
+                }
+            } catch (\Throwable $e) {
+                $appsError = 'Could not reach Meta.';
+            }
+        }
+
+        return $this->ok([
+            'callback_url' => rtrim((string) config('app.url'), '/').'/api/v1/webhooks/whatsapp',
+            'token_set' => (bool) $w['token'], 'waba_set' => (bool) $w['waba_id'],
+            'app_secret_set' => (bool) $w['app_secret'], 'verify_token_set' => (bool) $w['webhook_token'],
+            'subscribed_apps' => $apps, 'subscribed_error' => $appsError,
+            'last_call' => $seen('any'), 'last_ok' => $seen('ok'), 'last_message' => $seen('message'),
+            'last_bad_signature' => $seen('bad_signature'), 'last_unsigned' => $seen('unsigned'), 'last_no_secret' => $seen('no_secret'),
+        ]);
+    }
+
+    /** Tells Meta to send this WhatsApp Business Account's messages to the app's webhook. */
+    public function subscribe(Request $request)
+    {
+        $this->authorizeInbox($request);
+        $w = SignInSettings::whatsapp();
+        if (! $w['token'] || ! $w['waba_id']) {
+            throw new ApiException('NOT_SET_UP', 'Add the WhatsApp Business Account ID and token first.', 422);
+        }
+        $r = \Illuminate\Support\Facades\Http::timeout(15)->withToken($w['token'])->acceptJson()
+            ->post(WhatsAppMessages::url(rawurlencode($w['waba_id']).'/subscribed_apps'));
+        if (! $r->successful() || ! $r->json('success')) {
+            throw new ApiException('WHATSAPP_FAILED', 'Meta refused it: '.str((string) ($r->json('error.message') ?: 'HTTP '.$r->status()))->limit(250), 422);
+        }
+
+        return $this->ok(['subscribed' => true]);
+    }
+
     /** Usage: Meta's numbers (all messages, cost by category, the number's limits) and ours. */
     public function insights(Request $request)
     {

@@ -1327,3 +1327,11 @@ a.chip { text-decoration: none; color: inherit }
 @media (max-width: 700px) { .wa-ins-split { grid-template-columns: 1fr } .wa-ins .kpi b { font-size: 22px } }
 .wa-ins .chips { flex-wrap: wrap }
 .wa-ins .collabels span { overflow: visible; white-space: nowrap; min-width: 0 }
+.wa-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px }
+.wa-steps li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 13.5px }
+.wa-steps li b { font-size: 14px }
+.wa-steps li.ok b { color: var(--ok) }
+.wa-steps li.bad { border-color: var(--bad); background: var(--bad-soft) }
+.wa-steps li.bad b { color: var(--bad) }
+.wa-steps li.wait b { color: var(--muted) }
+.wa-steps .mono { overflow-wrap: anywhere }

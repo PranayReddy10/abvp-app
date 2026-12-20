@@ -46,6 +46,7 @@ export default function WhatsAppInbox() {
   const [error, setError] = useState<unknown>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [starting, setStarting] = useState(false)
+  const [checking, setChecking] = useState(false)
 
   const load = useCallback(async () => {
     try {
@@ -73,6 +74,7 @@ export default function WhatsAppInbox() {
           <p className="muted" style={{ margin: 0 }}>Messages people send to the ABVP Connect WhatsApp number. Kept {list?.keep_days ?? 90} days, then deleted.</p>
         </div>
         <div className="toolbar">
+          <button className="btn" onClick={() => setChecking(!checking)}>{checking ? 'Hide connection check' : 'Check connection'}</button>
           <Link className="btn" to="/whatsapp">Send to many · Usage &amp; cost</Link>
           <button className="btn primary" onClick={() => { setSelected(null); setStarting(true) }}>New chat</button>
         </div>
@@ -81,6 +83,7 @@ export default function WhatsAppInbox() {
       {list && !list.ready && <div className="notice warn">WhatsApp is not set up yet. Add it in <Link to="/settings">Settings → Sign-in &amp; members → WhatsApp</Link>.</div>}
       {list?.ready && !list.receiving && <div className="notice warn">Replies can’t arrive here yet: add the <b>App secret</b> and the webhook in <Link to="/settings">Settings → Sign-in &amp; members → WhatsApp</Link>.</div>}
       <ErrorBox error={error} />
+      {(checking || (list && list.chats.length === 0 && !search && filter === 'all')) && <ConnectionCheck />}
 
       <div className="hd-filters">
         <div className="chips" role="tablist">
@@ -334,6 +337,71 @@ function StartChat({ onClose, onStarted }: { onClose: () => void; onStarted: (id
         <TemplateForm path="/admin/whatsapp-inbox/start" extra={() => (mobile.replace(/\D/g, '').length >= 10 ? { mobile } : (window.alert('Type a 10-digit mobile number.'), null))}
           onSent={(r) => onStarted(r.chat.id)} />
       </div>
+    </section>
+  )
+}
+
+interface Health {
+  callback_url: string; token_set: boolean; waba_set: boolean; app_secret_set: boolean; verify_token_set: boolean
+  subscribed_apps: string[] | null; subscribed_error: string | null
+  last_call: string | null; last_ok: string | null; last_message: string | null
+  last_bad_signature: string | null; last_unsigned: string | null; last_no_secret: string | null
+}
+
+/** Step by step: why replies are (not) arriving, with the fix for each step. */
+function ConnectionCheck() {
+  const [h, setH] = useState<Health | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState('')
+
+  const load = useCallback(async () => {
+    try { const r = await api.get<Health>('/admin/whatsapp-inbox/health'); setH(r.data); setErr(null) } catch (e) { setErr(e) }
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  async function subscribe() {
+    setBusy(true); setErr(null)
+    try { await api.post('/admin/whatsapp-inbox/subscribe', {}); setDone('Done. Meta now sends this account’s messages to your webhook. Send a test message from your phone to the WhatsApp number.'); load() } catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+
+  if (!h) return <section className="card">{err ? <ErrorBox error={err} /> : <Skeleton rows={3} />}</section>
+  const newer = (a: string | null, b: string | null) => !!a && (!b || new Date(a) > new Date(b))
+  const refused = newer(h.last_bad_signature, h.last_ok) || newer(h.last_unsigned, h.last_ok)
+  const when = (iso: string | null) => (iso ? `${fmtTime(iso)} (${ago(iso)} ago)` : 'never')
+
+  const steps: { ok: boolean | null; title: string; detail: React.ReactNode }[] = [
+    { ok: h.token_set && h.waba_set, title: 'Token and WhatsApp Business Account ID saved',
+      detail: <>In <Link to="/settings">Settings → Sign-in &amp; members → WhatsApp</Link>.</> },
+    { ok: h.app_secret_set && h.verify_token_set, title: 'App secret and verify token saved',
+      detail: <>The <b>App secret</b> is in Meta for Developers → your app → App settings → Basic. Without it, replies are ignored for safety.</> },
+    { ok: h.subscribed_apps === null ? null : h.subscribed_apps.length > 0, title: 'Your WhatsApp account sends messages to the app',
+      detail: h.subscribed_error ? <>Could not check: {h.subscribed_error}</>
+        : h.subscribed_apps?.length ? <>Connected app: {h.subscribed_apps.join(', ')}.</>
+          : <>Not connected, so Meta sends nothing. <button className="btn small primary" disabled={busy} onClick={subscribe}>{busy ? 'Connecting…' : 'Connect now'}</button></> },
+    { ok: !!h.last_call, title: 'Meta has called your webhook',
+      detail: <>Last call: {when(h.last_call)}. In Meta for Developers → your app → WhatsApp → Configuration, the <b>Callback URL</b> must be <span className="mono">{h.callback_url}</span> with your verify token, and under <b>Webhook fields</b> <b>messages</b> must be subscribed.</> },
+    { ok: h.last_call ? !refused : null, title: 'Meta’s calls are accepted',
+      detail: refused ? <>Refused at {when(h.last_bad_signature ?? h.last_unsigned)}: the <b>App secret</b> saved here is not the secret of the app the webhook belongs to. Copy it again from that app’s Basic settings.</>
+        : h.last_ok ? <>Last accepted: {when(h.last_ok)}.</> : <>No calls yet.</> },
+    { ok: h.last_message ? true : h.last_ok ? false : null, title: 'A reply from someone has arrived',
+      detail: h.last_message ? <>Last reply: {when(h.last_message)}.</>
+        : <>None yet. Reply to one of your WhatsApp messages from your own phone, then press Check again. If delivery reports arrive but replies don’t, the app may still be in <b>Development</b> mode: switch it to <b>Live</b> in Meta for Developers (needs a privacy policy link: https://abvpconnect.org/privacy).</> },
+  ]
+
+  return (
+    <section className="card" style={{ display: 'grid', gap: 10 }} aria-label="WhatsApp connection check">
+      <div className="hd-row-top"><h3 style={{ margin: 0 }}>Connection check</h3><button className="btn small" onClick={load}>Check again</button></div>
+      <ol className="wa-steps">
+        {steps.map((s) => (
+          <li key={s.title} className={s.ok === true ? 'ok' : s.ok === false ? 'bad' : 'wait'}>
+            <b>{s.ok === true ? '✓' : s.ok === false ? '✗' : '…'} {s.title}</b>
+            <span>{s.detail}</span>
+          </li>
+        ))}
+      </ol>
+      {done && <div className="notice">{done}</div>}
+      <ErrorBox error={err} />
     </section>
   )
 }

@@ -187,4 +187,21 @@ class WhatsAppInboxTest extends TestCase
         Sanctum::actingAs($this->admin('state'));
         $this->getJson('/api/v1/admin/whatsapp-insights')->assertForbidden();
     }
+
+    public function test_connection_check_shows_refused_webhooks_and_subscribes_the_account(): void
+    {
+        Http::fake(['graph.facebook.com/*/subscribed_apps' => function ($r) {
+            return $r->method() === 'POST' ? Http::response(['success' => true]) : Http::response(['data' => []]);
+        }]);
+        $this->hook($this->incoming('wamid.x', ['type' => 'text', 'text' => ['body' => 'Hi']]), false)->assertForbidden();
+        Sanctum::actingAs($this->admin());
+
+        $h = $this->getJson('/api/v1/admin/whatsapp-inbox/health')->assertOk();
+        $this->assertNotNull($h->json('data.last_bad_signature'));
+        $this->assertNull($h->json('data.last_message'));
+        $h->assertJsonPath('data.subscribed_apps', [])->assertJsonPath('data.app_secret_set', true);
+
+        $this->postJson('/api/v1/admin/whatsapp-inbox/subscribe')->assertOk()->assertJsonPath('data.subscribed', true);
+        Http::assertSent(fn ($r) => $r->method() === 'POST' && str_ends_with($r->url(), '/1407171760982012/subscribed_apps'));
+    }
 }
