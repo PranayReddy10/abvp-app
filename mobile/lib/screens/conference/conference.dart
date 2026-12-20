@@ -1102,12 +1102,8 @@ class _SideTiles extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [
-                          Color(0x00000000),
-                          Color(0x00000000),
-                          Color(0xB3000000),
-                        ],
-                        stops: [0, 0.5, 1],
+                        colors: [Color(0x00000000), Color(0x80000000)],
+                        stops: [0.45, 1],
                       ),
                     ),
                   ),
@@ -1144,9 +1140,6 @@ class _SideTiles extends StatelessWidget {
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
                             fontSize: 18,
-                            shadows: [
-                              Shadow(color: Color(0x99000000), blurRadius: 6),
-                            ],
                           ),
                         ),
                         Text(
@@ -1154,10 +1147,6 @@ class _SideTiles extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 12.5,
-                            fontWeight: FontWeight.w500,
-                            shadows: [
-                              Shadow(color: Color(0x99000000), blurRadius: 6),
-                            ],
                           ),
                           maxLines: 2,
                         ),
