@@ -94,6 +94,10 @@ class DashboardController extends Controller
                     'live' => $e->starts_at?->isPast() ?? false,
                 ])->values(),
             'announcement' => AnnouncementController::current(),
+            // WhatsApp inbox chats with unread messages (national admins who send notifications).
+            'whatsapp_unread' => $access->grants($user, 'notifications.send')->map->orgUnit->filter()->contains(fn ($u) => $u->type === 'national' || $u->parent_id === null)
+                ? rescue(fn () => \App\Models\WhatsAppChat::where('unread', '>', 0)->count(), 0, false)
+                : null, // null: this admin has no WhatsApp inbox
             // Help desk tickets still to do (new or in progress) in events this admin coordinates.
             'open_help' => $access->can($user, 'events.manage')
                 ? rescue(function () use ($user) {

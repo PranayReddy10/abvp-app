@@ -13,7 +13,8 @@ use Illuminate\Support\Str;
 
 /**
  * Meta's WhatsApp webhook: delivery reports (sent → delivered → read, or failed with the reason)
- * for WhatsApp messages, and STOP replies, which opt the number out of announcements.
+ * for WhatsApp messages, STOP replies, which opt the number out of announcements, and every
+ * reply people send, which lands in the admin WhatsApp inbox.
  */
 class WhatsAppWebhookController extends Controller
 {
@@ -39,11 +40,13 @@ class WhatsAppWebhookController extends Controller
         }
 
         $touched = [];
+        $download = [];
         foreach ($request->input('entry', []) as $entry) {
             foreach ($entry['changes'] ?? [] as $change) {
                 $v = $change['value'] ?? [];
                 // Delivery reports: matched by Meta's message ID, which only Meta and we know.
                 foreach ($v['statuses'] ?? [] as $s) {
+                    \App\Services\WhatsAppInbox::status($s);
                     $status = $s['status'] ?? null;
                     if (! isset(WhatsAppMessage::RANK[$status]) || empty($s['id'])) {
                         continue;
@@ -69,8 +72,18 @@ class WhatsAppWebhookController extends Controller
                             WhatsAppOptOut::firstOrCreate(['mobile' => $mobile]);
                         }
                     }
+                    // Everything they write lands in the admin WhatsApp inbox.
+                    $download = array_merge($download, \App\Services\WhatsAppInbox::receive($v));
                 }
             }
+        }
+        if ($download) {
+            // Photos and files are fetched after Meta has its answer (Meta wants one quickly).
+            dispatch(function () use ($download) {
+                foreach (\App\Models\WhatsAppChatMessage::whereIn('id', $download)->get() as $m) {
+                    \App\Services\WhatsAppInbox::download($m);
+                }
+            })->afterResponse();
         }
         foreach (array_keys($touched) as $id) {
             WhatsAppCampaign::find($id)?->recount();

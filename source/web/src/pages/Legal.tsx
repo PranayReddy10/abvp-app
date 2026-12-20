@@ -7,7 +7,7 @@ import { useSeo } from '../seo'
 
 /** Contact for privacy questions and deletion requests. */
 export const CONTACT = 'support@abvpconnect.org'
-const UPDATED = '18 December 2026'
+const UPDATED = '20 December 2026'
 
 function Doc({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -74,13 +74,13 @@ export function Privacy() {
         <li><b>Anyone on the internet</b> can see your public profile page and your approved community posts on abvpconnect.org: your name, photo, username, member ID, area, blue tick, bio, Instagram and Facebook links, ABVP journey summary and posts. Profiles and posts with content can appear in search engines such as Google. Your mobile number, email, date of birth and forms are never shown there.</li>
         <li><b>Other signed-in users</b> see the same, plus your college or institution (you can hide it in <b>Edit profile → Privacy</b>). Volunteers on the conference team show their mobile number to signed-in users so delegates can call them.</li>
         <li><b>ABVP office-bearers and admins</b> for your area see your account details and conference forms to organise events and verify members.</li>
-        <li><b>Service providers</b> who work for us: our web hosting and file storage (Hostinger and DigitalOcean); the SMS companies that send sign-in codes; Meta (WhatsApp, if codes are sent by WhatsApp); our email sending service (such as Amazon Web Services); Google (sign-in, Firebase analytics and notifications, AdMob ads, and YouTube for live streams and videos); Apple (Sign in with Apple and notifications); Meta Audience Network and AppLovin (ads, see section 3); and ip-api.com, which turns a sign-in IP address into an approximate city (only the IP address is sent). They may use the data only to provide their service.</li>
+        <li><b>Service providers</b> who work for us: our web hosting and file storage (Hostinger and DigitalOcean); the SMS companies that send sign-in codes; Meta (WhatsApp, for sign-in codes, updates and replies to messages you send us); our email sending service (such as Amazon Web Services); Google (sign-in, Firebase analytics and notifications, AdMob ads, and YouTube for live streams and videos); Apple (Sign in with Apple and notifications); Meta Audience Network and AppLovin (ads, see section 3); and ip-api.com, which turns a sign-in IP address into an approximate city (only the IP address is sent). They may use the data only to provide their service.</li>
         <li><b>The law:</b> if a valid legal request requires it.</li>
       </ul>
       <h2>5. How we protect it</h2>
       <p>All connections use HTTPS encryption. Passwords and sign-in codes are stored as one-way hashes. Photos are served through short-lived signed links. Sign-ins are limited to stop guessing, admins can turn on a second sign-in step, and admin access is limited by role and area. Sign-in tokens expire after a year.</p>
       <h2>6. How long we keep it</h2>
-      <p>We keep your information while your account is open. When you delete your account it is deleted straight away from our live systems; copies in server backups are overwritten in the normal backup cycle. Anonymous counts (for example how many people attended an event) are kept.</p>
+      <p>We keep your information while your account is open. Messages you send to the ABVP Connect WhatsApp number (with any photos or files) are kept for 90 days so our team can reply, then deleted. When you delete your account it is deleted straight away from our live systems; copies in server backups are overwritten in the normal backup cycle. Anonymous counts (for example how many people attended an event) are kept.</p>
       <h2>7. Your choices and rights</h2>
       <ul>
         <li>See and correct your details any time in <b>Settings → Edit profile</b> (app) or <b>Home → Edit profile</b> (website), and choose who sees your mobile, email, institution and date of birth under <b>Privacy</b>.</li>

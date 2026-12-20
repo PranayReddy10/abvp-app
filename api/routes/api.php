@@ -75,6 +75,9 @@ Route::prefix('v1')->group(function () {
     // Meta's WhatsApp webhook: delivery reports and STOP replies (Meta sends bursts, so a high limit).
     Route::get('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'verify'])->middleware('throttle:30,1');
     Route::post('webhooks/whatsapp', [\App\Http\Controllers\Api\V1\WhatsAppWebhookController::class, 'receive'])->middleware('throttle:1200,1');
+    // Photos and files people sent on WhatsApp, when kept on the server's own disk (signed, 1 hour).
+    Route::get('whatsapp-media/{message}', [\App\Http\Controllers\Api\V1\Admin\WhatsAppInboxController::class, 'media'])
+        ->name('whatsapp.media')->middleware(['signed', 'throttle:120,1']);
     Route::post('webhooks/cashfree', [\App\Http\Controllers\Api\V1\PromotionController::class, 'webhook'])->middleware('throttle:600,1');
     // The ads portal swaps a one-time code from the app or website for its own sign-in.
     Route::post('auth/handoff/exchange', [\App\Http\Controllers\Api\V1\PromotionController::class, 'exchange'])->middleware('throttle:10,1');
@@ -455,6 +458,12 @@ Route::prefix('v1')->group(function () {
             Route::post('whatsapp-campaigns', [Admin\WhatsAppCampaignController::class, 'store'])->middleware('throttle:20,60');
             Route::post('whatsapp-campaigns/{campaign}/cancel', [Admin\WhatsAppCampaignController::class, 'cancel']);
             Route::get('whatsapp-campaigns/{campaign}/failures', [Admin\WhatsAppCampaignController::class, 'failures']);
+            Route::get('whatsapp-inbox', [Admin\WhatsAppInboxController::class, 'index']);
+            Route::post('whatsapp-inbox/start', [Admin\WhatsAppInboxController::class, 'start'])->middleware('throttle:30,60');
+            Route::get('whatsapp-inbox/{chat}', [Admin\WhatsAppInboxController::class, 'show']);
+            Route::post('whatsapp-inbox/{chat}/reply', [Admin\WhatsAppInboxController::class, 'reply'])->middleware('throttle:120,1');
+            Route::post('whatsapp-inbox/{chat}/template', [Admin\WhatsAppInboxController::class, 'template'])->middleware('throttle:60,60');
+            Route::delete('whatsapp-inbox/{chat}', [Admin\WhatsAppInboxController::class, 'destroy']);
             Route::get('direct-emails', [Admin\DirectEmailController::class, 'index']);
             Route::get('direct-emails/people', [Admin\DirectEmailController::class, 'people'])->middleware('throttle:120,1');
             Route::post('direct-emails', [Admin\DirectEmailController::class, 'send'])->middleware('throttle:30,60');

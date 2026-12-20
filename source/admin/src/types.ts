@@ -49,6 +49,7 @@ export interface Dashboard {
   pending_posts?: number
   pending_promotions?: number
   open_help?: number
+  whatsapp_unread?: number | null
   new_members?: { user_id: number; name: string | null; username: string | null; member_id: string | null; place: string | null; at: string | null; photo_url: string | null }[]
   upcoming_events?: { id: number; title: string; venue: string | null; starts_at: string | null; ends_at: string | null; registered: number; live: boolean }[]
   announcement?: { text: string; level: string; until: string | null } | null

@@ -230,7 +230,7 @@ class WhatsAppCampaignController extends BroadcastController
             ]));
     }
 
-    private function validatedMessage(Request $request): array
+    protected function validatedMessage(Request $request): array
     {
         $d = $request->validate([
             'template' => ['required', 'string', 'max:512', 'regex:/^[a-z0-9_]+$/'],

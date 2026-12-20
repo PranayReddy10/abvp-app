@@ -59,6 +59,10 @@ class AccountEraser
                 $a->delete();
             });
 
+            // WhatsApp inbox chats with their number (messages, photos and files).
+            \App\Models\WhatsAppChat::where('user_id', $user->id)->orWhere('mobile', (string) $user->mobile)->get()
+                ->each(fn ($c) => \App\Services\WhatsAppInbox::forget($c));
+
             // Sign-in security log stays (up to 180 days) but without the mobile number.
             if (\Illuminate\Support\Facades\Schema::hasTable('login_events')) {
                 DB::table('login_events')->where('user_id', $user->id)->update(['login' => null]);
