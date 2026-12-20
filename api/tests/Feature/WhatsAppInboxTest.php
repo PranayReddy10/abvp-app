@@ -153,4 +153,38 @@ class WhatsAppInboxTest extends TestCase
         $this->assertSame(0, WhatsAppChat::count());
         $this->assertFalse(Storage::disk('local')->exists($path));
     }
+
+    public function test_insights_combine_meta_numbers_and_ours(): void
+    {
+        Http::fake([
+            'graph.facebook.com/*/1407171760982012*' => function ($r) {
+                $q = $r->data()['fields'] ?? '';
+                if (str_contains($q, 'pricing_analytics')) {
+                    return Http::response(['pricing_analytics' => ['data' => [['data_points' => [
+                        ['start' => now()->subDay()->timestamp, 'pricing_category' => 'AUTHENTICATION', 'pricing_type' => 'REGULAR', 'volume' => 40, 'cost' => 4.6],
+                        ['start' => now()->subDay()->timestamp, 'pricing_category' => 'SERVICE', 'pricing_type' => 'FREE_CUSTOMER_SERVICE', 'volume' => 5, 'cost' => 0],
+                    ]]]]]);
+                }
+
+                return Http::response(['currency' => 'INR', 'analytics' => ['data_points' => [
+                    ['start' => now()->subDays(2)->timestamp, 'sent' => 30, 'delivered' => 28],
+                    ['start' => now()->subDay()->timestamp, 'sent' => 15, 'delivered' => 15],
+                ]]]);
+            },
+            'graph.facebook.com/*/943137422209202?*' => Http::response(['display_phone_number' => '+91 90000 00000', 'verified_name' => 'ABVP Connect', 'quality_rating' => 'GREEN', 'messaging_limit_tier' => 'TIER_1K']),
+        ]);
+        $this->hook($this->incoming('wamid.in1', ['type' => 'text', 'text' => ['body' => 'Hi']]))->assertOk();
+        Sanctum::actingAs($this->admin());
+
+        $r = $this->getJson('/api/v1/admin/whatsapp-insights?days=30')->assertOk();
+        $r->assertJsonPath('data.meta.sent', 45)->assertJsonPath('data.meta.delivered', 43)
+            ->assertJsonPath('data.meta.cost', 4.6)->assertJsonPath('data.meta.currency', 'INR')
+            ->assertJsonPath('data.meta.by_category.0.category', 'authentication')
+            ->assertJsonPath('data.meta.by_category.1.free', 5)
+            ->assertJsonPath('data.meta.phone.daily_limit', 1000)->assertJsonPath('data.meta.phone.quality', 'GREEN')
+            ->assertJsonPath('data.ours.inbox_in', 1)->assertJsonPath('data.ours.inbox_people', 1);
+
+        Sanctum::actingAs($this->admin('state'));
+        $this->getJson('/api/v1/admin/whatsapp-insights')->assertForbidden();
+    }
 }

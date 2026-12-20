@@ -73,7 +73,7 @@ export default function WhatsAppInbox() {
           <p className="muted" style={{ margin: 0 }}>Messages people send to the ABVP Connect WhatsApp number. Kept {list?.keep_days ?? 90} days, then deleted.</p>
         </div>
         <div className="toolbar">
-          <Link className="btn" to="/whatsapp">Send to many</Link>
+          <Link className="btn" to="/whatsapp">Send to many · Usage &amp; cost</Link>
           <button className="btn primary" onClick={() => { setSelected(null); setStarting(true) }}>New chat</button>
         </div>
       </div>

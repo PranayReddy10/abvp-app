@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import AreaPicker from '../components/AreaPicker'
+import WhatsAppInsights from '../components/WhatsAppInsights'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
 import { fmtNum, fmtTime } from '../format'
 import { useFetch } from '../useFetch'
@@ -299,6 +300,8 @@ export default function WhatsAppMessages() {
           <p className="muted" style={{ margin: '4px 0 0' }}>Send an approved WhatsApp template to a group of members, to members you pick, or to numbers from a sheet. Each person gets it with their own name and details. Anyone who replies <b>STOP</b> is not sent announcements again.</p>
         </div>
       </div>
+
+      {data.national && <WhatsAppInsights />}
 
       {!data.ready && (
         <div className="card notify-warn">WhatsApp messages are not set up yet. Fill in the <b>WhatsApp Business Account ID</b> in <Link to="/settings">Settings → Sign-in & members → WhatsApp →</Link></div>

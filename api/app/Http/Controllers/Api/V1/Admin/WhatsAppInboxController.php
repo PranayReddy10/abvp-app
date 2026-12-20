@@ -127,6 +127,15 @@ class WhatsAppInboxController extends WhatsAppCampaignController
         }
     }
 
+    /** Usage: Meta's numbers (all messages, cost by category, the number's limits) and ours. */
+    public function insights(Request $request)
+    {
+        $this->authorizeInbox($request);
+        $d = $request->validate(['days' => ['nullable', 'in:1,7,30,90'], 'fresh' => ['nullable', 'boolean']]);
+
+        return $this->ok(\App\Services\WhatsAppInsights::get((int) ($d['days'] ?? 30), $request->boolean('fresh')));
+    }
+
     public function destroy(Request $request, WhatsAppChat $chat)
     {
         $this->authorizeInbox($request);

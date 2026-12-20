@@ -1320,3 +1320,10 @@ a.chip { text-decoration: none; color: inherit }
 .bubble.them .wa-tick.failed { color: var(--bad); background: var(--bad-soft, #fde8e8) }
 .wa-preview { white-space: pre-wrap; font-size: 13px; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); color: var(--ink) }
 .notice.warn { background: var(--warn-soft, #fff4e0); color: var(--warn) }
+.wa-cost td, .wa-cost th { padding: 8px 10px; font-size: 13px }
+.wa-ins { display: grid; gap: 14px; min-width: 0 }
+.wa-ins > *, .wa-ins-split > * { min-width: 0 }
+.wa-ins-split { gap: 16px }
+@media (max-width: 700px) { .wa-ins-split { grid-template-columns: 1fr } .wa-ins .kpi b { font-size: 22px } }
+.wa-ins .chips { flex-wrap: wrap }
+.wa-ins .collabels span { overflow: visible; white-space: nowrap; min-width: 0 }
