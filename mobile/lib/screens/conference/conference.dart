@@ -1062,7 +1062,6 @@ class _SideTiles extends StatelessWidget {
       List<Color> colors,
       VoidCallback onTap, {
       String? image,
-      Alignment imageAlign = const Alignment(0.9, 0),
     }) => Expanded(
       child: Pressable(
         onTap: onTap,
@@ -1082,7 +1081,7 @@ class _SideTiles extends StatelessWidget {
                 : DecorationImage(
                     image: AssetImage(image),
                     fit: BoxFit.cover,
-                    alignment: imageAlign,
+                    alignment: const Alignment(0.9, 0),
                   ),
             boxShadow: [
               BoxShadow(
@@ -1186,8 +1185,6 @@ class _SideTiles extends StatelessWidget {
             );
             onChanged();
           },
-          image: 'assets/guide/volunteer.webp',
-          imageAlign: Alignment.centerRight,
         ),
       ],
     );
