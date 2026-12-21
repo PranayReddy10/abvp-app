@@ -112,6 +112,7 @@ flutter:
   # ABVP emblem, and the karyakartas and flag for the opening animation.
   assets:
     - assets/brand/emblem.png
+    - assets/brand/splash_adhiveshan.png
     - assets/brand/crowd.png
     - assets/brand/flag.png
     - assets/guide/
