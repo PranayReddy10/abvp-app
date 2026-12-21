@@ -12,13 +12,6 @@ final ValueNotifier<Uint8List?> brandLogo = ValueNotifier(null);
 
 const _builtIn = 'assets/brand/emblem.png';
 
-/// The home-screen icon admin picked (saved on the phone), so the opening
-/// screen can match it: the conference icon shows the conference badge.
-final ValueNotifier<String> brandIcon = ValueNotifier('default');
-
-/// Opening-screen artwork for icons that are not the plain ABVP emblem.
-const splashArt = {'adhiveshan': 'assets/brand/splash_adhiveshan.png'};
-
 /// Home-screen icons built into the app (see AndroidManifest activity-alias and
 /// ios/Runner/Assets.xcassets/AppIcon-*.appiconset). Admin picks one of these.
 const appIcons = ['default', 'night', 'tiranga', 'utsav', 'adhiveshan'];
@@ -40,13 +33,6 @@ class Brand {
       final f = await _file('brand_logo.img');
       if (f != null && await f.exists())
         brandLogo.value = await f.readAsBytes();
-    } catch (_) {}
-    try {
-      final f = await _file('brand_icon.txt');
-      if (f != null && await f.exists()) {
-        final v = (await f.readAsString()).trim();
-        if (appIcons.contains(v)) brandIcon.value = v;
-      }
     } catch (_) {}
   }
 
@@ -87,11 +73,6 @@ class Brand {
 
   static Future<void> _applyIcon(String icon) async {
     if (!appIcons.contains(icon)) return;
-    brandIcon.value = icon;
-    try {
-      final f = await _file('brand_icon.txt');
-      await f?.writeAsString(icon, flush: true);
-    } catch (_) {}
     if (defaultTargetPlatform != TargetPlatform.android &&
         defaultTargetPlatform != TargetPlatform.iOS) {
       return;

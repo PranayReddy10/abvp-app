@@ -95,18 +95,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
                             ),
                           ],
                         ),
-                        child: ValueListenableBuilder<String>(
-                          valueListenable: brandIcon,
-                          builder: (context, icon, _) {
-                            final art = splashArt[icon];
-                            if (art == null) return const BrandLogo();
-                            return Image.asset(
-                              art,
-                              fit: BoxFit.contain,
-                              errorBuilder: (_, _, _) => const BrandLogo(),
-                            );
-                          },
-                        ),
+                        child: const BrandLogo(),
                       ),
                     ),
                   ),
