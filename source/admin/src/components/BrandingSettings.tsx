@@ -62,7 +62,7 @@ export default function BrandingSettings() {
           <h4 style={{ margin: '6px 0 8px' }}>Logo</h4>
           <div className="brand-logo-row">
             <div className="brand-logo-preview">
-              <img src={data.logo_url ?? '/abvp-emblem-r.png'} alt="Current logo" />
+              <img src={data.logo_url ?? '/abvp-emblem-r.png?v=3'} alt="Current logo" />
             </div>
             <div>
               <p style={{ margin: '0 0 6px' }}><b>{data.logo_url ? 'Your uploaded logo' : 'Built-in ABVP emblem'}</b></p>
@@ -82,7 +82,7 @@ export default function BrandingSettings() {
           <div className="brand-icons">
             {ICONS.map((i) => (
               <button key={i.id} type="button" className={`brand-icon${data.app_icon === i.id ? ' on' : ''}`} disabled={!!busy} onClick={() => pickIcon(i.id)} aria-pressed={data.app_icon === i.id}>
-                <img src={`/app-icons/app-icon-${i.id}.png`} alt="" />
+                <img src={`/app-icons/app-icon-${i.id}.png?v=3`} alt="" />
                 <b>{i.name}</b>
                 <small className="muted">{i.note}</small>
                 {data.app_icon === i.id && <span className="pill ok">In use</span>}

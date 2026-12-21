@@ -68,7 +68,7 @@ function Shell() {
     <>
       <header className="top">
         <div className="wrap row">
-          <Link to="/" className="brand"><img src="/abvp-emblem-r.png" alt="" /><span>ABVP Connect <em>Ads</em></span></Link>
+          <Link to="/" className="brand"><img src="/abvp-emblem-r.png?v=3" alt="" /><span>ABVP Connect <em>Ads</em></span></Link>
           <span className="grow" />
           {signedIn && <Link to="/new" className="btn primary sm hide-xs">+ Create promotion</Link>}
           {signedIn && (me

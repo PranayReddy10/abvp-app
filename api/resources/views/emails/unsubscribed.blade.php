@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#E8650C">
 <title>{{ $on ? 'Subscribed' : 'Unsubscribed' }} · ABVP Connect</title>
-<link rel="icon" href="https://abvpconnect.org/favicon-r.png">
+<link rel="icon" href="https://abvpconnect.org/favicon-r.png?v=3">
 <style>
   * { box-sizing: border-box }
   body { margin: 0; min-height: 100vh; background: #FFF3E6; background-image: radial-gradient(circle at 15% 0%, #FFE2C4 0, transparent 45%), radial-gradient(circle at 100% 100%, #FFE9D6 0, transparent 40%); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1B1B2F; }
@@ -41,7 +41,7 @@
 <div class="wrap">
   <div class="card">
     <div class="head">
-      <img src="https://abvpconnect.org/abvp-emblem-r.png" alt="ABVP">
+      <img src="https://abvpconnect.org/abvp-emblem-r.png?v=3" alt="ABVP">
       <div><b>ABVP Connect</b><span>Akhil Bharatiya Vidyarthi Parishad</span></div>
     </div>
     <div class="body">

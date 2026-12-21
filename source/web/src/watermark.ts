@@ -12,7 +12,7 @@ function loadEmblem() {
     const img = new Image()
     img.onload = () => resolve(img)
     img.onerror = () => resolve(null)
-    img.src = '/abvp-emblem-r.png'
+    img.src = '/abvp-emblem-r.png?v=3'
   })
   return emblem
 }

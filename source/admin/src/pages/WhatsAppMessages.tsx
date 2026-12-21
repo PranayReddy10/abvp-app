@@ -438,7 +438,7 @@ export default function WhatsAppMessages() {
         <aside className="card notify-preview" aria-label="Preview">
           <span className="muted" style={{ fontSize: 12, fontWeight: 600 }}>How it looks on WhatsApp{sample.first_name ? ` (for ${sample.first_name})` : ''}</span>
           <div className="wa-chat">
-            <div className="wa-head"><img src="/abvp-emblem-r.png" alt="" width={32} height={32} /><div><b>ABVP Connect</b><small>Business account</small></div></div>
+            <div className="wa-head"><img src="/abvp-emblem-r.png?v=3" alt="" width={32} height={32} /><div><b>ABVP Connect</b><small>Business account</small></div></div>
             <div className="wa-body">
               {tpl ? (
                 <div className="wa-bubble">

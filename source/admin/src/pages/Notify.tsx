@@ -121,7 +121,7 @@ export default function Notify() {
           <span className="muted" style={{ fontSize: 12, fontWeight: 600 }}>How it looks on a phone</span>
           <div className="notify-phone">
             <div className="notify-bubble">
-              <img src="/abvp-emblem-r.png" alt="" width={34} height={34} />
+              <img src="/abvp-emblem-r.png?v=3" alt="" width={34} height={34} />
               <div>
                 <small>ABVP Connect · now</small>
                 <b>{f.title.trim() || 'Title'}</b>

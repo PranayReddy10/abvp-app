@@ -5,7 +5,7 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:18px;overflow:hidden;">
     <tr><td style="background:#E8650C;background-image:linear-gradient(135deg,#F07B1F,#C2410C);padding:22px 28px;color:#fff;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td><img src="https://abvpconnect.org/abvp-emblem-r.png" width="44" height="44" alt="ABVP" style="display:block;border-radius:50%;background:#fff;"></td>
+        <td><img src="https://abvpconnect.org/abvp-emblem-r.png?v=3" width="44" height="44" alt="ABVP" style="display:block;border-radius:50%;background:#fff;"></td>
         <td style="padding-left:12px;"><div style="font-size:18px;font-weight:800;">ABVP Connect</div><div style="font-size:12px;opacity:.9;">Akhil Bharatiya Vidyarthi Parishad</div></td>
       </tr></table>
     </td></tr>

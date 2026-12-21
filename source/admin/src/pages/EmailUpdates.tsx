@@ -189,7 +189,7 @@ export default function EmailUpdates() {
         <aside className="card notify-preview" aria-label="Preview">
           <span className="muted" style={{ fontSize: 12, fontWeight: 600 }}>How the email looks</span>
           <div className="email-preview">
-            <div className="email-head"><img src="/abvp-emblem-r.png" alt="" width={34} height={34} /><div><b>ABVP Connect</b><small>Akhil Bharatiya Vidyarthi Parishad</small></div></div>
+            <div className="email-head"><img src="/abvp-emblem-r.png?v=3" alt="" width={34} height={34} /><div><b>ABVP Connect</b><small>Akhil Bharatiya Vidyarthi Parishad</small></div></div>
             <div className="email-body">
               <div className="email-subject">{f.subject.trim() || 'Subject'}</div>
               <p>Namaste {me?.name?.split(' ')[0] || 'Karyakarta'} 🙏</p>

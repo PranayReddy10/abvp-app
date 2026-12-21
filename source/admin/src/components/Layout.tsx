@@ -56,7 +56,7 @@ export default function Layout() {
     <div className={`shell ${menu ? 'menu-open' : ''}`}>
       {menu && <div className="side-backdrop" onClick={() => setMenu(false)} aria-hidden="true" />}
       <aside className="side" aria-label="Main">
-        <div className="brand"><span className="brand-mark"><img src="/abvp-emblem-r.png" alt="" /></span><span>ABVP Connect<small>Admin panel</small></span></div>
+        <div className="brand"><span className="brand-mark"><img src="/abvp-emblem-r.png?v=3" alt="" /></span><span>ABVP Connect<small>Admin panel</small></span></div>
         <h6>Main</h6>
         <Item to="/" end icon="dashboard" label="Dashboard" />
         {can('analytics.view') && <Item to="/analytics" icon="chart" label="Analysis" />}
@@ -95,7 +95,7 @@ export default function Layout() {
           <button className="icon-btn menu-btn" onClick={() => setMenu(!menu)} aria-label={menu ? 'Close menu' : 'Open menu'} aria-expanded={menu}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
           </button>
-          <span className="top-brand"><img src="/abvp-emblem-r.png" alt="" /> ABVP Connect</span>
+          <span className="top-brand"><img src="/abvp-emblem-r.png?v=3" alt="" /> ABVP Connect</span>
           {top && (
             <div className="scope" title="Everything on screen is limited to this area">
               <span className="dot" /> {dash?.scope?.name ?? top.org_unit.name}

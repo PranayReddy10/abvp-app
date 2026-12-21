@@ -13,7 +13,7 @@
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:18px;overflow:hidden;box-shadow:0 6px 24px rgba(150,70,0,.10);">
     <tr><td style="background:#E8650C;background-image:linear-gradient(135deg,#F07B1F,#C2410C);padding:22px 28px;">
       <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-        <td style="vertical-align:middle;"><img src="https://abvpconnect.org/abvp-emblem-r.png" width="44" height="44" alt="ABVP" style="display:block;border-radius:50%;background:#fff;"></td>
+        <td style="vertical-align:middle;"><img src="https://abvpconnect.org/abvp-emblem-r.png?v=3" width="44" height="44" alt="ABVP" style="display:block;border-radius:50%;background:#fff;"></td>
         <td style="vertical-align:middle;padding-left:12px;color:#ffffff;">
           <div style="font-size:18px;font-weight:800;letter-spacing:.2px;">ABVP Connect</div>
           <div style="font-size:12px;opacity:.9;">Akhil Bharatiya Vidyarthi Parishad</div>
