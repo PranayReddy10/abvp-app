@@ -678,8 +678,20 @@ tr.click.on td { background: var(--surface-2) }
   .card { padding: 16px }
   .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px }
   .table-wrap table { min-width: 640px }
-  .chips { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; -webkit-overflow-scrolling: touch }
+  /* Chip rows wrap onto a second line on phones, so every tab stays visible and nothing runs off the screen. */
+  .chips { flex-wrap: wrap; min-width: 0; max-width: 100% }
   .chips .chip { flex: none }
+  /* Day-by-day charts: bars share the width however many days there are. */
+  .cols, .collabels { grid-auto-columns: minmax(0, 1fr); gap: 2px }
+  .collabels span { min-width: 0; overflow: visible; white-space: nowrap; font-size: 10px }
+  .collabels.many span:not(:nth-child(3n+1)) { visibility: hidden }
+  /* Dashboard cards: smaller so two fit side by side. */
+  .stat { padding: 16px; min-height: 0; gap: 8px; min-width: 0 }
+  .stat .ico { top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 11px }
+  .stat .ico svg { width: 18px; height: 18px }
+  .stat .label { padding-right: 38px; font-size: 13.5px; line-height: 1.25 }
+  .stat .num { font-size: 30px }
+  .stat .foot { flex-wrap: wrap; gap: 4px 8px; font-size: 12px }
   .drawer { width: 100% }
   .drawer-head, .drawer-body, .drawer-foot { padding-left: 16px; padding-right: 16px }
   .drawer-foot { flex-wrap: wrap }
@@ -692,7 +704,7 @@ tr.click.on td { background: var(--surface-2) }
   .login-tabs { min-width: 0 !important }
 }
 @media (max-width: 480px) {
-  .kpis, .kpis.six, .kpis.seven { grid-template-columns: 1fr 1fr }
+  .kpis, .kpis.six, .kpis.seven { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px }
   .ct-form { grid-template-columns: 1fr }
   .contact-row { grid-template-columns: 34px 1fr }
   .page-head h1 { font-size: 22px }

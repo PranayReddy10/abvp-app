@@ -16,7 +16,7 @@ export function Columns({ data, unit }: { data: { label: string; full: string; v
           </div>
         ))}
       </div>
-      <div className="collabels" aria-hidden>{data.map((d) => <span key={d.full}>{d.label}</span>)}</div>
+      <div className={`collabels ${data.length > 14 ? 'many' : ''}`} aria-hidden>{data.map((d) => <span key={d.full}>{d.label}</span>)}</div>
     </div>
   )
 }
