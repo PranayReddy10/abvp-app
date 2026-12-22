@@ -114,7 +114,14 @@ class GuideTest extends TestCase
 
         // Delegate: hub, my prant's stay, sections with phones.
         Sanctum::actingAs($delegate);
+        // Registered but no form sent yet: the guide does not open by itself.
+        $this->getJson('/api/v1/me/guide-events')->assertOk()->assertJsonPath('data.0.open_first', false);
+        EventRegistration::where('user_id', $delegate->id)->update(['details' => json_encode(['prant' => 'Telangana'])]);
         $this->getJson('/api/v1/me/guide-events')->assertOk()->assertJsonPath('data.0.event.id', $event->id)->assertJsonPath('data.0.open_first', true);
+        // Admin can switch "open the guide first" off.
+        $event->forceFill(['guide_open_first' => false])->save();
+        $this->getJson('/api/v1/me/guide-events')->assertOk()->assertJsonPath('data.0.open_first', false);
+        $event->forceFill(['guide_open_first' => true])->save();
         $hub = $this->getJson("/api/v1/events/{$event->id}/guide")->assertOk()
             ->assertJsonPath('my_region', null)
             ->assertJsonPath('data.event.helpline', '1800 123 4567')
@@ -190,7 +197,7 @@ class GuideTest extends TestCase
 
         // Signed in but not registered: sees it, gets "my prant", and can raise a support ticket.
         Sanctum::actingAs($outsider);
-        $this->getJson('/api/v1/me/guide-events')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson('/api/v1/me/guide-events')->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.open_first', false);
         $this->getJson("/api/v1/events/{$event->id}/guide")->assertOk()->assertJsonPath('data.my_region', 'Telangana');
         $this->postJson("/api/v1/events/{$event->id}/help", ['category' => 'venue', 'message' => 'Where is the Telangana stall?'])->assertCreated();
         $this->getJson("/api/v1/events/{$event->id}/announcements")->assertOk();

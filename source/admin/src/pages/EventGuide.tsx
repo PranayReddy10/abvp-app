@@ -19,7 +19,7 @@ interface Speaker { name: string; role: string | null }
 interface Video { url: string | null; title: string | null; kind: 'file' | 'youtube' | 'link'; thumb_url: string | null }
 interface Kind { kind: string; title: string; hindi: string }
 interface Guide {
-  settings: { guide_enabled: boolean; delegate_registration_open?: boolean; return_form_open?: boolean; venue_lat: number | null; venue_lng: number | null; helpline_phone: string | null; starts_at?: string; ends_at?: string }
+  settings: { guide_enabled: boolean; delegate_registration_open?: boolean; return_form_open?: boolean; guide_open_first?: boolean; venue_lat: number | null; venue_lng: number | null; helpline_phone: string | null; starts_at?: string; ends_at?: string }
   kinds: Kind[]; prants: string[]; items: Item[]
   campus_map: CampusMap | null
 }
@@ -276,15 +276,15 @@ function SessionDays({ list, days, onOpen }: { list: Item[]; days: string[]; onO
 }
 
 function Settings({ guide, id, onSaved }: { guide: Guide; id: number; onSaved: (m: string) => void }) {
-  const [s, setS] = useState({ guide_enabled: guide.settings.guide_enabled, delegate_registration_open: !!guide.settings.delegate_registration_open, return_form_open: !!guide.settings.return_form_open, venue_lat: guide.settings.venue_lat?.toString() ?? '', venue_lng: guide.settings.venue_lng?.toString() ?? '', helpline_phone: guide.settings.helpline_phone ?? '' })
+  const [s, setS] = useState({ guide_enabled: guide.settings.guide_enabled, delegate_registration_open: !!guide.settings.delegate_registration_open, return_form_open: !!guide.settings.return_form_open, guide_open_first: guide.settings.guide_open_first !== false, venue_lat: guide.settings.venue_lat?.toString() ?? '', venue_lng: guide.settings.venue_lng?.toString() ?? '', helpline_phone: guide.settings.helpline_phone ?? '' })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
-  async function save(e?: FormEvent, enabled = s.guide_enabled, delegates = s.delegate_registration_open, returns = s.return_form_open) {
+  async function save(e?: FormEvent, enabled = s.guide_enabled, delegates = s.delegate_registration_open, returns = s.return_form_open, first = s.guide_open_first) {
     e?.preventDefault()
     setBusy(true)
     setErr(null)
     try {
-      await api.put(`/admin/events/${id}/guide/settings`, { guide_enabled: enabled, delegate_registration_open: delegates, return_form_open: returns, venue_lat: s.venue_lat || null, venue_lng: s.venue_lng || null, helpline_phone: s.helpline_phone || null })
+      await api.put(`/admin/events/${id}/guide/settings`, { guide_enabled: enabled, delegate_registration_open: delegates, return_form_open: returns, guide_open_first: first, venue_lat: s.venue_lat || null, venue_lng: s.venue_lng || null, helpline_phone: s.helpline_phone || null })
       onSaved(`${enabled ? 'Guide is on.' : 'Guide is off.'} Delegate form ${delegates ? 'on' : 'off'}, return travel form ${returns ? 'on' : 'off'}.${!delegates && !returns ? ' The whole guide is open to everyone without sign-in.' : ''}`)
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
@@ -304,6 +304,11 @@ function Settings({ guide, id, onSaved }: { guide: Guide; id: number; onSaved: (
         <button type="button" role="switch" aria-checked={s.return_form_open} className={`switch ${s.return_form_open ? 'on' : ''}`} disabled={busy}
           onClick={() => { const v = !s.return_form_open; setS({ ...s, return_form_open: v }); save(undefined, s.guide_enabled, s.delegate_registration_open, v) }}><i /></button>
         <div><b>Return travel form {s.return_form_open ? 'is on' : 'is off'}</b><span className="muted">{s.return_form_open ? 'People sign in and say when and how they go back, and if they need a drop. See Logistics → Return travel.' : 'Switch on near the end of the conference.'}</span></div>
+      </div>
+      <div className="gs-switch">
+        <button type="button" role="switch" aria-checked={s.guide_open_first} className={`switch ${s.guide_open_first ? 'on' : ''}`} disabled={busy}
+          onClick={() => { const v = !s.guide_open_first; setS({ ...s, guide_open_first: v }); save(undefined, s.guide_enabled, s.delegate_registration_open, s.return_form_open, v) }}><i /></button>
+        <div><b>Open the guide first {s.guide_open_first ? 'is on' : 'is off'}</b><span className="muted">{s.guide_open_first ? 'From 2 days before until the end, the app opens on the guide for delegates who sent the delegate form. Everyone else opens the app as usual.' : 'The app always opens on the home screen.'}</span></div>
       </div>
       <p className="muted" style={{ gridColumn: '1 / -1', margin: 0 }}>{!s.delegate_registration_open && !s.return_form_open ? 'Both forms are off, so anyone can open the whole guide without signing in.' : 'Only the forms that are on are shown. Sign-in is needed only to fill a form.'}</p>
       <div className="field"><label htmlFor="g-hl">Helpline</label><input id="g-hl" className="input" placeholder="24x7 number" value={s.helpline_phone} onChange={(e) => setS({ ...s, helpline_phone: e.target.value })} /></div>

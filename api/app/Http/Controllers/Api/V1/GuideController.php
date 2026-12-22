@@ -20,7 +20,20 @@ class GuideController extends Controller
         $rows = Event::where('guide_enabled', true)->where('status', 'published')
             ->where('ends_at', '>', now()->subDay())->orderBy('starts_at')->get();
 
-        return $this->ok($rows->map(fn (Event $e) => $this->summary($e)));
+        $user = $request->user();
+        // Events this person sent a delegate form for (not cancelled or rejected).
+        $mine = $user ? \App\Models\EventRegistration::where('user_id', $user->id)
+            ->whereIn('event_id', $rows->pluck('id'))
+            ->whereNotIn('status', [\App\Models\EventRegistration::CANCELLED, \App\Models\EventRegistration::REJECTED])
+            ->get()->filter(fn ($r) => $r->hasForm())->pluck('event_id')->all() : [];
+
+        return $this->ok($rows->map(function (Event $e) use ($mine) {
+            $row = $this->summary($e);
+            // The guide opens by itself only for delegates who sent the form, and only while admin keeps it on.
+            $row['open_first'] = $row['open_first'] && ($e->guide_open_first ?? true) && in_array($e->id, $mine, true);
+
+            return $row;
+        }));
     }
 
     /** ABVP prants, for sign-up and registration forms. */
