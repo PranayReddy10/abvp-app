@@ -480,4 +480,22 @@ class FeedTest extends TestCase
         $this->postJson("/api/v1/posts/$id/view")->assertOk()->assertJsonPath('data.views', 2);
         $this->getJson("/api/v1/posts/$id")->assertOk()->assertJsonPath('data.views', 2);
     }
+
+    public function test_admin_community_list_pages_through_all_posts_with_a_total(): void
+    {
+        $author = $this->member('Busy Poster');
+        for ($i = 1; $i <= 120; $i++) {
+            Post::create(['user_id' => $author->id, 'body' => "Post $i", 'audience' => 'members']);
+        }
+        $admin = $this->member('National admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'national_admin', 'org_unit_id' => OrgUnit::whereNull('parent_id')->value('id')]);
+        Sanctum::actingAs($admin);
+
+        $first = $this->getJson('/api/v1/admin/moderation?status=all')->assertOk()
+            ->assertJsonCount(50, 'data')->assertJsonPath('meta.total', 120)->assertJsonPath('meta.has_more', true);
+        $third = $this->getJson('/api/v1/admin/moderation?status=all&page=3')->assertOk()
+            ->assertJsonCount(20, 'data')->assertJsonPath('meta.has_more', false);
+        $this->assertSame('Post 120', $first->json('data.0.body'));
+        $this->assertSame('Post 1', $third->json('data.19.body'));
+    }
 }

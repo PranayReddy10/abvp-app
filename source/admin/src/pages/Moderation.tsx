@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api, ApiError, deletePost } from '../api'
 import { Icon, VerifiedBadge } from '../components/icons'
@@ -57,7 +57,8 @@ export default function Moderation() {
   const [q, setQ] = useState('')
   const [search, setSearch] = useState('')
   const settings = useFetch<{ approval_required: boolean; pending: number; reported?: number; ready?: boolean }>('/admin/moderation/settings')
-  const list = useFetch<Flagged[]>(`/admin/moderation?status=${status}${search ? `&q=${encodeURIComponent(search)}` : ''}`)
+  const base = `/admin/moderation?status=${status}${search ? `&q=${encodeURIComponent(search)}` : ''}`
+  const list = usePagedPosts(base)
   const [busy, setBusy] = useState<number | null>(null)
   const [reasons, setReasons] = useState<Record<number, string>>({})
   const [flash, setFlash] = useState<string | null>(null)
@@ -131,7 +132,7 @@ export default function Moderation() {
       <div className="chips" role="tablist">
         {TABS.map((t) => (
           <button key={t.key} role="tab" aria-selected={status === t.key} className={`chip ${status === t.key ? 'on' : ''}`} onClick={() => { setStatus(t.key); setFlash(null) }}>
-            {t.label}{t.key === 'pending' && settings.data?.pending ? ` · ${settings.data.pending}` : t.key === 'reported' && settings.data?.reported ? ` · ${settings.data.reported}` : status === t.key && list.data ? ` · ${list.data.length}` : ''}
+            {t.label}{t.key === 'pending' && settings.data?.pending ? ` · ${settings.data.pending}` : t.key === 'reported' && settings.data?.reported ? ` · ${settings.data.reported}` : status === t.key && list.data ? ` · ${fmtNum(list.total ?? list.data.length)}` : ''}
           </button>
         ))}
       </div>
@@ -232,8 +233,66 @@ export default function Moderation() {
           </article>
         ))}
       </div>
+      {list.data && list.data.length > 0 && (
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 6 }}>
+          <span className="muted" style={{ fontSize: 13 }}>Showing {fmtNum(list.data.length)} of {fmtNum(list.total ?? list.data.length)}</span>
+          {list.hasMore && <button className="btn" disabled={list.loadingMore} onClick={list.loadMore}>{list.loadingMore ? 'Loading…' : 'Load older posts'}</button>}
+        </div>
+      )}
     </main>
   )
+}
+
+/**
+ * The Community list, 50 posts a page. "Load older posts" adds the next page; after an action
+ * the pages already open are fetched again, so the admin keeps their place in the list.
+ */
+function usePagedPosts(base: string) {
+  const [data, setData] = useState<Flagged[] | null>(null)
+  const [pages, setPages] = useState(1)
+  const [total, setTotal] = useState<number | null>(null)
+  const [hasMore, setHasMore] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+  const [loadingMore, setLoadingMore] = useState(false)
+
+  const fetchPages = useCallback(async (upTo: number) => {
+    const rows: Flagged[] = []
+    let meta: Record<string, unknown> = {}
+    for (let page = 1; page <= upTo; page++) {
+      const r = await api.get<Flagged[]>(`${base}&page=${page}`)
+      rows.push(...r.data)
+      meta = r.meta
+      if (!meta.has_more) break
+    }
+    const seen = new Set<number>()
+    setData(rows.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))))
+    setTotal(typeof meta.total === 'number' ? meta.total : null)
+    setHasMore(!!meta.has_more)
+    setError(null)
+  }, [base])
+
+  useEffect(() => {
+    setData(null); setPages(1)
+    fetchPages(1).catch(setError)
+  }, [fetchPages])
+
+  const reload = useCallback(() => { fetchPages(pages).catch(setError) }, [fetchPages, pages])
+  const loadMore = useCallback(async () => {
+    setLoadingMore(true)
+    try {
+      const next = pages + 1
+      const r = await api.get<Flagged[]>(`${base}&page=${next}`)
+      setData((cur) => {
+        const have = new Set((cur ?? []).map((p) => p.id))
+        return [...(cur ?? []), ...r.data.filter((p) => !have.has(p.id))]
+      })
+      setTotal(typeof r.meta.total === 'number' ? r.meta.total : null)
+      setHasMore(!!r.meta.has_more)
+      setPages(next)
+    } catch (e) { setError(e) } finally { setLoadingMore(false) }
+  }, [base, pages])
+
+  return { data, total, hasMore, error, loadingMore, reload, loadMore }
 }
 
 async function copyLink(url: string, flash: (m: string) => void) {

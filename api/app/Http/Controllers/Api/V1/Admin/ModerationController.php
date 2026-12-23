@@ -21,12 +21,12 @@ class ModerationController extends Controller
 
     public function index(Request $request)
     {
-        $request->validate(['status' => ['nullable', 'in:approved,all,reported,hidden,pending,rejected,boosted'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer']]);
+        $request->validate(['status' => ['nullable', 'in:approved,all,reported,hidden,pending,rejected,boosted'], 'q' => ['nullable', 'string', 'max:60'], 'before' => ['nullable', 'integer'], 'page' => ['nullable', 'integer', 'min:1']]);
         $this->authorizeIn('feed.moderate');
         $status = $request->input('status', 'approved');
         $rej = Post::canReject();
 
-        $posts = Post::query()
+        $query = Post::query()
             ->when(! $this->national($request), fn ($q) => $q->whereIn('user_id', $this->access->scopeQuery(MemberProfile::query(), $request->user(), 'feed.moderate')->select('user_id')))
             ->when($status === 'approved', fn ($q) => $q->whereNull('hidden_at'))
             ->when($status === 'hidden', fn ($q) => (Post::canHoldForApproval() ? $q->whereNotNull('hidden_at')->whereNull('pending_at') : $q->whereNotNull('hidden_at'))->when($rej, fn ($w) => $w->whereNull('rejected_at')))
@@ -35,8 +35,13 @@ class ModerationController extends Controller
             ->when($status === 'reported', fn ($q) => $q->reportsToReview()->orderByDesc('reports_count'))
             ->when($status === 'boosted', fn ($q) => Post::hasBoost() ? $q->whereNotNull('boosted_at')->orderByRaw('boosted_until > ? desc', [now()])->orderByDesc('boosted_at') : $q->whereRaw('1 = 0'))
             ->when($request->input('q'), fn ($q, $t) => $q->where('body', 'like', "%$t%"))
-            ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b))
-            ->with(['author.profile.orgUnit', 'original.author.profile'])->latest('id')->limit(50)->get();
+            ->when($request->integer('before'), fn ($q, $b) => $q->where('id', '<', $b));
+        // 50 a page; the admin page loads older ones with "Load more" and shows the full count.
+        $perPage = 50;
+        $page = max(1, $request->integer('page', 1));
+        $total = (clone $query)->toBase()->getCountForPagination();
+        $posts = $query->with(['author.profile.orgUnit', 'original.author.profile'])->latest('id')
+            ->offset(($page - 1) * $perPage)->limit($perPage)->get();
 
         $reports = DB::table('post_reports')->whereIn('post_id', $posts->pluck('id'))->orderByDesc('created_at')->get()->groupBy('post_id');
         // Who reported: name, member number and @username, so the admin can judge the report.
@@ -103,7 +108,7 @@ class ModerationController extends Controller
                 'until' => $p->boosted_until?->toIso8601String(),
                 'views' => (int) $p->boost_views,
             ] : null,
-        ]));
+        ]), 200, ['page' => $page, 'per_page' => $perPage, 'total' => $total, 'has_more' => $page * $perPage < $total]);
     }
 
     /** Boost a live post: it shows at the top of everyone's "For you" feed for some days. */
