@@ -206,6 +206,36 @@ class FeedController extends Controller
         return $this->ok(['deleted' => true]);
     }
 
+    /**
+     * The author changes the text of their post (like Instagram and X). Photos, videos and the
+     * audience stay as they are. Hashtags follow the new text and the post shows "Edited".
+     */
+    public function update(Request $request, Post $post)
+    {
+        $viewer = $request->user();
+        if ($post->user_id !== $viewer->id) {
+            throw new ApiException('FORBIDDEN', 'You can edit only your own posts.', 403);
+        }
+        $hasMedia = ! empty($post->photos) || ! empty($post->videos) || $post->repost_of_id;
+        $data = $request->validate([
+            'body' => [$hasMedia ? 'nullable' : 'required', 'string', 'max:'.($viewer->profile?->isVerified() ? 5000 : 2000)],
+        ], ['body.required' => 'Write something – a post without photos or a video needs text.']);
+        $body = trim((string) ($data['body'] ?? ''));
+        $body = $body === '' ? null : $body;
+        if ($body === $post->body) {
+            return $this->ok($this->present(new \Illuminate\Database\Eloquent\Collection([$post]), $viewer)[0]);
+        }
+        DB::transaction(function () use ($post, $body) {
+            $post->forceFill(['body' => $body, 'edited_at' => now()])->save();
+            DB::table('post_tags')->where('post_id', $post->id)->delete();
+            foreach (Post::extractTags($body) as $tag) {
+                DB::table('post_tags')->insert(['post_id' => $post->id, 'tag' => $tag, 'created_at' => now()]);
+            }
+        });
+
+        return $this->ok($this->present(new \Illuminate\Database\Eloquent\Collection([$post->fresh()]), $viewer)[0]);
+    }
+
     /** Undo a repost: removes your plain repost of this post (the original, or a repost of it). */
     /** Members to tag in a post: matching name or username, people I follow first. */
     public function suggestPeople(Request $request)
@@ -616,6 +646,8 @@ class FeedController extends Controller
                 'status' => $p->status(),
                 'status_reason' => $p->user_id === $viewer->id && $p->hidden_at !== null ? $p->hidden_reason : null,
                 'at' => $p->shownAt()->toIso8601String(),
+                // Set when the author changed the text after posting.
+                'edited_at' => $p->edited_at?->toIso8601String(),
             ];
         };
 

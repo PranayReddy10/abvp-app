@@ -254,6 +254,7 @@ Route::prefix('v1')->group(function () {
         Route::post('posts', [FeedController::class, 'store'])->middleware('throttle:posts');
         Route::get('posts/{id}', [FeedController::class, 'show'])->whereNumber('id');
         Route::delete('posts/{post}', [FeedController::class, 'destroy']);
+        Route::patch('posts/{post}', [FeedController::class, 'update'])->middleware('throttle:posts');
         Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id');
         Route::delete('posts/{id}/repost', [FeedController::class, 'undoRepost'])->whereNumber('id');
         Route::post('posts/{id}/tag', [FeedController::class, 'approveTag'])->whereNumber('id');

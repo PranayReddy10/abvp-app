@@ -54,7 +54,7 @@ class Post extends Model
 
     protected function casts(): array
     {
-        return ['photos' => 'array', 'photo_thumbs' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime', 'boosted_at' => 'datetime', 'boosted_until' => 'datetime'];
+        return ['photos' => 'array', 'photo_thumbs' => 'array', 'videos' => 'array', 'hidden_at' => 'datetime', 'reviewed_at' => 'datetime', 'pending_at' => 'datetime', 'rejected_at' => 'datetime', 'published_at' => 'datetime', 'boosted_at' => 'datetime', 'boosted_until' => 'datetime', 'edited_at' => 'datetime'];
     }
 
     public function author(): BelongsTo

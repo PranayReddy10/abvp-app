@@ -498,4 +498,29 @@ class FeedTest extends TestCase
         $this->assertSame('Post 120', $first->json('data.0.body'));
         $this->assertSame('Post 1', $third->json('data.19.body'));
     }
+
+    public function test_authors_edit_the_text_of_their_own_posts_only(): void
+    {
+        $author = $this->member('Writer');
+        $id = $this->createPost($author, ['body' => 'Seva camp at #Osmania'], ['photos' => [UploadedFile::fake()->image('a.jpg')]])->json('data.id');
+        $photos = Post::find($id)->photos;
+
+        $this->patchJson("/api/v1/posts/$id", ['body' => 'Seva camp at #Warangal today'])->assertOk()
+            ->assertJsonPath('data.body', 'Seva camp at #Warangal today')
+            ->assertJsonPath('data.photo_urls.0', fn ($u) => is_string($u));
+        $post = Post::find($id);
+        $this->assertNotNull($post->edited_at);
+        $this->assertSame($photos, $post->photos);
+        $this->assertSame(['warangal'], \Illuminate\Support\Facades\DB::table('post_tags')->where('post_id', $id)->pluck('tag')->all());
+        // With photos the text can be cleared.
+        $this->patchJson("/api/v1/posts/$id", ['body' => ''])->assertOk()->assertJsonPath('data.body', null);
+
+        // A text-only post needs text.
+        $textOnly = $this->createPost($author, ['body' => 'Hello'])->json('data.id');
+        $this->patchJson("/api/v1/posts/$textOnly", ['body' => ''])->assertStatus(422);
+
+        // Nobody else can edit it.
+        Sanctum::actingAs($this->member('Someone else'));
+        $this->patchJson("/api/v1/posts/$id", ['body' => 'Hacked'])->assertForbidden();
+    }
 }

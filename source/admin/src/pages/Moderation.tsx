@@ -35,6 +35,7 @@ interface Flagged {
   status?: string
   hidden_reason: string | null
   at: string
+  edited_at?: string | null
   boost?: { active: boolean; from: string; until: string | null; views: number } | null
 }
 
@@ -149,7 +150,7 @@ export default function Moderation() {
               <Avatar name={p.author.name} size={40} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 {p.author.user_id ? <Link to={`/people/${p.author.user_id}`} className="name-link"><b>{p.author.name}</b></Link> : <b>{p.author.name}</b>} {p.author.verified && <VerifiedBadge />}
-                <div className="muted" style={{ fontSize: 12.5 }}>{[p.author.member_id ?? 'Not a member', p.author.place, p.author.mobile, fmtTime(p.at), AUDIENCE[p.audience] ?? p.audience].filter(Boolean).join(' · ')}</div>
+                <div className="muted" style={{ fontSize: 12.5 }}>{[p.author.member_id ?? 'Not a member', p.author.place, p.author.mobile, fmtTime(p.at), p.edited_at ? 'Edited' : null, AUDIENCE[p.audience] ?? p.audience].filter(Boolean).join(' · ')}</div>
               </div>
               {p.pending ? <span className="pill warn">Waiting approval</span> : p.status === 'rejected' ? <span className="pill bad">Not approved</span> : p.hidden ? <span className="pill bad">Hidden</span> : p.reports_count > 0 ? <span className="pill warn">{fmtNum(p.reports_count)} report{p.reports_count === 1 ? '' : 's'}</span> : p.repost_of ? <span className="pill mute">{p.body ? 'Quote' : 'Repost'}</span> : null}
             </header>

@@ -126,6 +126,7 @@ class PublicCommunityController extends Controller
             'comments' => $p->comments_count,
             'reposts' => $p->reposts_count,
             'at' => $p->shownAt()->toIso8601String(),
+            'edited_at' => $p->edited_at?->toIso8601String(),
             'share_url' => ShareController::SITE.'/community/post/'.$p->id,
         ];
         $orig = $p->original;

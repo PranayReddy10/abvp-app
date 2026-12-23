@@ -20,7 +20,7 @@ import { TaggedLine, TagPicker, TagRequest, type TaggedPerson, type TagSuggestio
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
   id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]; thumb_urls?: string[]
-  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string
+  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string; edited_at?: string | null
   repost_of: Post | null
   videos?: Video[]
   share_url?: string
@@ -87,7 +87,7 @@ async function sharePost(p: Post, toast: (m: string) => void) {
   try { await navigator.clipboard.writeText(url); toast('Link copied – paste it anywhere.') } catch { toast(url) }
 }
 
-function Menu({ p, onDelete, onReport, onBlock }: { p: Post; onDelete: () => void; onReport: () => void; onBlock: () => void }) {
+function Menu({ p, onDelete, onReport, onBlock, onEdit }: { p: Post; onDelete: () => void; onReport: () => void; onBlock: () => void; onEdit: () => void }) {
   const s = shown(p)
   const [open, setOpen] = useState(false)
   return (
@@ -95,6 +95,7 @@ function Menu({ p, onDelete, onReport, onBlock }: { p: Post; onDelete: () => voi
       <button className="icon-btn sm" aria-label="More" aria-expanded={open} onClick={(e) => { e.stopPropagation(); setOpen(!open) }}>⋯</button>
       <AnimatePresence>{open && (
         <motion.div className="pop" initial={{ opacity: 0, y: -6, scale: .96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6 }} onMouseLeave={() => setOpen(false)}>
+          {p.is_mine && !(p.repost_of && !p.body) && <button onClick={() => { setOpen(false); onEdit() }}><Icon name="edit" size={16} /> Edit text</button>}
           {p.is_mine ? <button onClick={() => { setOpen(false); onDelete() }}><Icon name="trash" size={16} /> Delete post</button>
             : <button onClick={() => { setOpen(false); onReport() }}><Icon name="flag" size={16} /> Report post</button>}
           {!s.is_mine && s.author.member_id && <button className="bad-text" onClick={() => { setOpen(false); onBlock() }}><Icon name="close" size={16} /> Block {s.author.name}</button>}
@@ -104,12 +105,36 @@ function Menu({ p, onDelete, onReport, onBlock }: { p: Post; onDelete: () => voi
   )
 }
 
-function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare, onBlock, onReel }: {
+/** The author changes the text of their post. Photos and videos stay as they are. */
+function EditText({ p, onSaved, onCancel }: { p: Post; onSaved: (p: Post) => void; onCancel: () => void }) {
+  const [text, setText] = useState(p.body ?? '')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+  const needsText = !p.photo_urls.length && !p.videos?.length && !p.repost_of
+  const save = async () => {
+    setBusy(true); setErr(null)
+    try { onSaved((await api.patch<Post>(`/posts/${p.id}`, { body: text })).data) } catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+  return (
+    <div className="edit-text" onClick={(e) => e.stopPropagation()}>
+      <textarea className="input" rows={4} autoFocus maxLength={5000} value={text} onChange={(e) => setText(e.target.value)} aria-label="Post text" />
+      <p className="muted" style={{ fontSize: 12.5, margin: 0 }}>Only the text can be changed. Photos and videos stay as they are.</p>
+      <ErrorBox error={err} />
+      <div className="row" style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+        <button className="btn ghost small" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button className="btn primary small" onClick={save} disabled={busy || (needsText && !text.trim()) || text === (p.body ?? '')}>{busy ? 'Saving…' : 'Save'}</button>
+      </div>
+    </div>
+  )
+}
+
+function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto, onDelete, onReport, onShare, onBlock, onReel, onEdited }: {
   p: Post; i: number; onLike: () => void; onRepost: () => void; onUndoRepost: () => void; onOpen: () => void; onTag: (t: string) => void; onPhoto: (u: string) => void; onDelete: () => void; onReport: () => void; onShare: () => void
-  onBlock: () => void; onReel: (p: Post) => void
+  onBlock: () => void; onReel: (p: Post) => void; onEdited: (p: Post) => void
 }) {
   const s = shown(p)
   const [repostMenu, setRepostMenu] = useState(false)
+  const [editing, setEditing] = useState(false)
   return (
     <motion.article className="post clickable" layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, scale: .97 }} transition={{ delay: Math.min(i, 6) * .04 }} onClick={onOpen}>
       {p.boosted && <span className="boosted-tag"><Icon name="fire" size={14} /> Boosted</span>}
@@ -119,12 +144,15 @@ function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto
         <ProfileLink a={s.author}><Avatar name={s.author.name} src={s.author.photo_url} size={44} /></ProfileLink>
         <div style={{ minWidth: 0 }}>
           <ProfileLink a={s.author}><b>{s.author.name}{s.author.verified && <Tick size={16} />}</b></ProfileLink>
-          <div className="muted" style={{ fontSize: 13.5 }}>{[s.author.place, ago(s.at), s.audience !== 'members' ? s.audience_label : null].filter(Boolean).join(' · ')}</div>
+          <div className="muted" style={{ fontSize: 13.5 }}>{[s.author.place, ago(s.at), s.audience !== 'members' ? s.audience_label : null, (p === s ? p.edited_at : s.edited_at) ? 'Edited' : null].filter(Boolean).join(' · ')}</div>
         </div>
-        <Menu p={p} onDelete={onDelete} onReport={onReport} onBlock={onBlock} />
+        <Menu p={p} onDelete={onDelete} onReport={onReport} onBlock={onBlock} onEdit={() => setEditing(true)} />
       </div>
-      {p !== s && p.body && <Body text={p.body} onTag={onTag} />}
-      {s.body && <Body text={s.body} onTag={onTag} />}
+      {editing ? <EditText p={p} onCancel={() => setEditing(false)} onSaved={(n) => { setEditing(false); onEdited(n) }} /> : <>
+        {p !== s && p.body && <Body text={p.body} onTag={onTag} />}
+        {p === s && s.body && <Body text={s.body} onTag={onTag} />}
+      </>}
+      {p !== s && s.body && <Body text={s.body} onTag={onTag} />}
       <Photos urls={s.photo_urls} thumbs={s.thumb_urls} onOpen={onPhoto} />
       <Videos videos={s.videos} onReel={s.hidden ? undefined : () => onReel(s)} />
       <PostTags s={s} />
@@ -303,7 +331,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComme
     <Drawer onClose={onClose}>
       {!d.data ? <><ErrorBox error={d.error} />{!d.error && <Skeleton h={120} n={2} />}</> : (
         <div style={{ display: 'grid', gap: 14 }}>
-          <div className="who"><ProfileLink a={d.data.author}><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /></ProfileLink><div><ProfileLink a={d.data.author}><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b></ProfileLink><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at)].filter(Boolean).join(' · ')}</div></div></div>
+          <div className="who"><ProfileLink a={d.data.author}><Avatar name={d.data.author.name} src={d.data.author.photo_url} size={48} /></ProfileLink><div><ProfileLink a={d.data.author}><b>{d.data.author.name}{d.data.author.verified && <Tick size={16} />}</b></ProfileLink><div className="muted" style={{ fontSize: 13.5 }}>{[d.data.author.place, ago(d.data.at), d.data.edited_at ? 'Edited' : null].filter(Boolean).join(' · ')}</div></div></div>
           {d.data.body && <Body text={d.data.body} onTag={(t) => { onClose(); onTag(t) }} />}
           <Photos urls={d.data.photo_urls} thumbs={d.data.thumb_urls} onOpen={onPhoto} />
           <Videos videos={d.data.videos} />
@@ -469,7 +497,7 @@ export default function Community() {
                   <Fragment key={p.id}>
                     <PostCard p={p} i={i} onLike={() => like(p)} onRepost={() => repost(p)} onUndoRepost={() => undoRepost(p)} onOpen={() => setOpen(shown(p).id)} onTag={(t) => setTag(t.toLowerCase())}
                       onPhoto={setPhoto} onDelete={() => remove(p)} onReport={() => setReporting({ post: p })} onShare={() => sharePost(shown(p), setToast)}
-                      onBlock={() => block(p)} onReel={setReel} />
+                      onBlock={() => block(p)} onReel={setReel} onEdited={(n) => { patch(p.id, (x) => ({ ...x, body: n.body, edited_at: n.edited_at })); setToast('Post updated.') }} />
                     {ad && <AdCard ad={ad} slot={slot} />}
                   </Fragment>
                 )

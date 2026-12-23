@@ -101,6 +101,7 @@ class ModerationController extends Controller
             'hidden_reason' => $p->hidden_reason,
             'status' => $p->status(),
             'at' => $p->created_at->toIso8601String(),
+            'edited_at' => $p->edited_at?->toIso8601String(),
             // Boost: until when, and how many times it was shown at the top of the feed.
             'boost' => Post::hasBoost() && $p->boosted_at ? [
                 'active' => $p->isBoosted(),
