@@ -132,16 +132,18 @@ function PrantPicker({ value, options, onChange, idFor }: { value: string[]; opt
 function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
   const [f, setF] = useState({ name: '', address: '', for_gender: 'any', room_prefix: 'Room', room_count: '10', beds_per_room: '4' })
   const [prants, setPrants] = useState<string[]>([])
-  const [editing, setEditing] = useState<{ id: number; prants: string[] } | null>(null)
+  const [editing, setEditing] = useState<{ id: number; name: string; address: string; for_gender: string; prants: string[] } | null>(null)
   const [assign, setAssign] = useState<Record<number, string>>({})
 
   const add = (e: FormEvent) => { e.preventDefault(); act(async () => {
     const r = await api.post<{ beds: number }>(`/admin/events/${id}/stays`, { ...f, prants, room_count: Number(f.room_count), beds_per_room: Number(f.beds_per_room) })
     setF({ ...f, name: '', address: '' }); setPrants([]); return `Added ${r.data.beds} beds.`
   }) }
-  const savePrants = () => editing && act(async () => {
-    await api.patch(`/admin/events/${id}/stays/${editing.id}`, { prants: editing.prants }); setEditing(null); return 'Prants saved.'
-  })
+  const saveEdit = (e?: FormEvent) => { e?.preventDefault(); if (!editing) return; act(async () => {
+    await api.patch(`/admin/events/${id}/stays/${editing.id}`, { name: editing.name.trim(), address: editing.address.trim() || null, for_gender: editing.for_gender, prants: editing.prants })
+    setEditing(null); return 'Place saved. The guide shows the new details too.'
+  }) }
+  const startEdit = (p: Overview['stay']['places'][number]) => setEditing({ id: p.id, name: p.name, address: p.address ?? '', for_gender: p.for_gender, prants: p.prants })
 
   return (
     <div className="grid2">
@@ -156,17 +158,25 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
         {o.stay.places.map((p) => (
           <div key={p.id} style={{ display: 'grid', gap: 8 }}>
             <div className="page-head"><b>{p.name} <span className="muted" style={{ fontWeight: 500 }}>· {GENDER[p.for_gender]} · {p.used}/{p.beds} beds</span></b>
-              <button className="btn small danger" onClick={() => act(async () => { await api.del(`/admin/events/${id}/stays/${p.id}`) })}>Remove place</button></div>
+              <div className="toolbar">
+                {editing?.id !== p.id && <button className="btn small" onClick={() => startEdit(p)}>Edit</button>}
+                <button className="btn small danger" onClick={() => act(async () => { await api.del(`/admin/events/${id}/stays/${p.id}`) })}>Remove place</button>
+              </div></div>
+            {p.address && editing?.id !== p.id && <span className="muted" style={{ fontSize: 13 }}>{p.address}</span>}
             {editing?.id === p.id ? (
-              <div style={{ display: 'grid', gap: 8 }}>
-                <PrantPicker idFor={`pp-${p.id}`} value={editing.prants} options={o.stay.prants} onChange={(v) => setEditing({ id: p.id, prants: v })} />
-                <div className="toolbar"><button className="btn primary small" onClick={savePrants}>Save prants</button><button className="btn small ghost" onClick={() => setEditing(null)}>Cancel</button></div>
-              </div>
+              <form className="post" style={{ display: 'grid', gap: 10 }} onSubmit={saveEdit}>
+                <div className="field"><label htmlFor={`en-${p.id}`}>Name</label><input id={`en-${p.id}`} className="input" required maxLength={120} value={editing.name} onChange={(e) => setEditing({ ...editing, name: e.target.value })} /></div>
+                <div className="field"><label htmlFor={`ea-${p.id}`}>Address</label><input id={`ea-${p.id}`} className="input" maxLength={255} value={editing.address} onChange={(e) => setEditing({ ...editing, address: e.target.value })} /></div>
+                <div className="field"><label htmlFor={`eg-${p.id}`}>Who stays here</label><select id={`eg-${p.id}`} className="input" value={editing.for_gender} onChange={(e) => setEditing({ ...editing, for_gender: e.target.value })}><option value="any">Everyone</option><option value="female">Women only</option><option value="male">Men only</option></select></div>
+                <div className="field"><label htmlFor={`pp-${p.id}`}>Prants staying here</label>
+                  <PrantPicker idFor={`pp-${p.id}`} value={editing.prants} options={o.stay.prants} onChange={(v) => setEditing({ ...editing, prants: v })} /></div>
+                <div className="toolbar"><button className="btn primary small">Save</button><button type="button" className="btn small ghost" onClick={() => setEditing(null)}>Cancel</button></div>
+              </form>
             ) : (
               <div className="prant-chips">
                 <span className="muted" style={{ fontSize: 13 }}>Prants:</span>
                 {p.prants.length ? p.prants.map((x) => <span key={x} className="prant-chip">{x}</span>) : <span className="pill warn">No prant chosen</span>}
-                <button className="btn small" onClick={() => setEditing({ id: p.id, prants: p.prants })}>{p.prants.length ? 'Change' : 'Choose prants'}</button>
+                <button className="btn small" onClick={() => startEdit(p)}>{p.prants.length ? 'Change' : 'Choose prants'}</button>
               </div>
             )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(190px, 1fr))', gap: 8 }}>

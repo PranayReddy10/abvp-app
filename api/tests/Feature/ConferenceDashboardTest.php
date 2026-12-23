@@ -212,6 +212,13 @@ class ConferenceDashboardTest extends TestCase
         $guide = collect($this->getJson("/api/v1/admin/events/{$event->id}/guide")->json('data.items'))->firstWhere('stay_id', $stayId);
         $this->assertSame(['Telangana', 'Karnataka'], $guide['stay']['prants']);
         $this->assertSame(['Telangana', 'Karnataka'], $guide['regions']);
+        // Renaming the place (with its address and who stays) also renames its guide page.
+        $this->patchJson("/api/v1/admin/events/{$event->id}/stays/{$stayId}", ['name' => 'South Hostel Block A', 'address' => 'Near Gate 2', 'for_gender' => 'female', 'prants' => ['Telangana', 'Karnataka']])->assertOk();
+        $this->assertSame('South Hostel Block A', GuideItem::find($guide['id'])->title);
+        $this->assertSame('Near Gate 2', GuideItem::find($guide['id'])->location);
+        $place = collect($this->getJson("/api/v1/admin/events/{$event->id}/logistics")->json('data.stay.places'))->firstWhere('id', $stayId);
+        $this->assertSame(['South Hostel Block A', 'female'], [$place['name'], $place['for_gender']]);
+        $this->patchJson("/api/v1/admin/events/{$event->id}/stays/{$stayId}", ['for_gender' => 'any'])->assertOk();
         // The guide editor cannot change a linked hostel's prants, and does not ask for one.
         $this->patchJson("/api/v1/admin/guide-items/{$guide['id']}", ['title' => 'South Hostel', 'region' => 'Kerala'])->assertOk();
         $this->assertSame('Telangana', GuideItem::find($guide['id'])->region);
