@@ -612,6 +612,14 @@ class _PostCardState extends State<PostCard> {
                 subtitle: Text(t('Show it to more people across Bharat')),
                 onTap: () => Navigator.pop(ctx, 'boost'),
               ),
+            // Plain reposts have no text of their own to edit.
+            if (mine && !(p['repost_of'] != null && (p['body'] ?? '') == ''))
+              ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(t('Edit text')),
+                subtitle: Text(t('Photos and videos stay as they are')),
+                onTap: () => Navigator.pop(ctx, 'edit'),
+              ),
             if (mine)
               ListTile(
                 leading: const Icon(Icons.delete_outline, color: AppColors.bad),
@@ -651,6 +659,17 @@ class _PostCardState extends State<PostCard> {
         kind: 'post',
         postId: p['id'] as int,
       );
+      return;
+    }
+    if (action == 'edit') {
+      final updated = await editPostText(context, widget.session, p);
+      if (updated != null && mounted) {
+        setState(() {
+          p['body'] = updated['body'];
+          p['edited_at'] = updated['edited_at'];
+        });
+        _snack(t('Post updated'));
+      }
       return;
     }
     if (action == 'profile') {
@@ -830,6 +849,7 @@ class _PostCardState extends State<PostCard> {
                             [
                               m['author']['place'],
                               ago(m['at'] as String),
+                              if (m['edited_at'] != null) t('Edited'),
                             ].whereType<String>().join(' · '),
                             style: const TextStyle(
                               color: AppColors.muted,
@@ -1076,7 +1096,7 @@ class _Quoted extends StatelessWidget {
                 ),
               ),
               Text(
-                ' · ${ago(post['at'] as String)}',
+                ' · ${ago(post['at'] as String)}${post['edited_at'] != null ? ' · ${t('Edited')}' : ''}',
                 style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
               ),
             ],
@@ -5182,6 +5202,140 @@ class _PeoplePickerState extends State<_PeoplePicker> {
           ),
         ),
       ],
+    );
+  }
+}
+
+/// The author changes the text of their post (like Instagram and X). Photos and videos stay.
+/// Returns the updated post, or null when cancelled.
+Future<Map<String, dynamic>?> editPostText(
+  BuildContext context,
+  Session session,
+  Map<String, dynamic> post,
+) {
+  return showModalBottomSheet<Map<String, dynamic>>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (ctx) => _EditPostSheet(session: session, post: post),
+  );
+}
+
+class _EditPostSheet extends StatefulWidget {
+  const _EditPostSheet({required this.session, required this.post});
+  final Session session;
+  final Map<String, dynamic> post;
+
+  @override
+  State<_EditPostSheet> createState() => _EditPostSheetState();
+}
+
+class _EditPostSheetState extends State<_EditPostSheet> {
+  late final _text = TextEditingController(
+    text: (widget.post['body'] ?? '') as String,
+  );
+  bool _busy = false;
+  String? _error;
+
+  bool get _needsText =>
+      ((widget.post['photo_urls'] as List?)?.isEmpty ?? true) &&
+      ((widget.post['videos'] as List?)?.isEmpty ?? true) &&
+      widget.post['repost_of'] == null;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final r = await widget.session.api.patch('/posts/${widget.post['id']}', {
+        'body': _text.text,
+      });
+      if (mounted) Navigator.pop(context, (r as Map).cast<String, dynamic>());
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        16,
+        0,
+        16,
+        16 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SafeArea(
+        child: ValueListenableBuilder<TextEditingValue>(
+          valueListenable: _text,
+          builder: (context, v, _) {
+            final unchanged = v.text == ((widget.post['body'] ?? '') as String);
+            final empty = v.text.trim().isEmpty && _needsText;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  t('Edit text'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  t('Photos and videos stay as they are'),
+                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _text,
+                  autofocus: true,
+                  minLines: 3,
+                  maxLines: 8,
+                  maxLength: 5000,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                if (_error != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      _error!,
+                      style: const TextStyle(color: AppColors.bad),
+                    ),
+                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: [
+                    TextButton(
+                      onPressed: _busy ? null : () => Navigator.pop(context),
+                      child: Text(t('Cancel')),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton(
+                      onPressed: _busy || unchanged || empty ? null : _save,
+                      child: Text(_busy ? t('Saving…') : t('Save')),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          },
+        ),
+      ),
     );
   }
 }
