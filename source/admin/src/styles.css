@@ -1347,3 +1347,4 @@ a.chip { text-decoration: none; color: inherit }
 .wa-steps li.bad b { color: var(--bad) }
 .wa-steps li.wait b { color: var(--muted) }
 .wa-steps .mono { overflow-wrap: anywhere }
+.mod-pager { justify-content: center; flex-wrap: wrap }

@@ -234,65 +234,63 @@ export default function Moderation() {
         ))}
       </div>
       {list.data && list.data.length > 0 && (
-        <div style={{ display: 'grid', justifyItems: 'center', gap: 6 }}>
-          <span className="muted" style={{ fontSize: 13 }}>Showing {fmtNum(list.data.length)} of {fmtNum(list.total ?? list.data.length)}</span>
-          {list.hasMore && <button className="btn" disabled={list.loadingMore} onClick={list.loadMore}>{list.loadingMore ? 'Loading…' : 'Load older posts'}</button>}
-        </div>
+        <nav className="pager mod-pager" aria-label="Pages">
+          <span className="muted">{fmtNum((list.page - 1) * PER_PAGE + 1)}–{fmtNum((list.page - 1) * PER_PAGE + list.data.length)} of {fmtNum(list.total ?? list.data.length)}</span>
+          {list.pages > 1 && <>
+            <button className="btn small" disabled={list.page <= 1 || list.loading} onClick={() => list.setPage(list.page - 1)} aria-label="Previous page">‹ Prev</button>
+            {pageList(list.page, list.pages).map((n, i) => n === '…'
+              ? <span key={`gap${i}`} className="muted" aria-hidden>…</span>
+              : <button key={n} className={`btn small ${n === list.page ? 'primary' : ''}`} aria-current={n === list.page ? 'page' : undefined} disabled={list.loading} onClick={() => list.setPage(n)}>{n}</button>)}
+            <button className="btn small" disabled={list.page >= list.pages || list.loading} onClick={() => list.setPage(list.page + 1)} aria-label="Next page">Next ›</button>
+          </>}
+        </nav>
       )}
     </main>
   )
 }
 
-/**
- * The Community list, 50 posts a page. "Load older posts" adds the next page; after an action
- * the pages already open are fetched again, so the admin keeps their place in the list.
- */
+const PER_PAGE = 50
+
+/** The Community list, 50 posts a page, with page numbers. After an action the same page is fetched again. */
 function usePagedPosts(base: string) {
   const [data, setData] = useState<Flagged[] | null>(null)
-  const [pages, setPages] = useState(1)
+  const [page, setPageState] = useState(1)
   const [total, setTotal] = useState<number | null>(null)
-  const [hasMore, setHasMore] = useState(false)
   const [error, setError] = useState<unknown>(null)
-  const [loadingMore, setLoadingMore] = useState(false)
+  const [loading, setLoading] = useState(false)
 
-  const fetchPages = useCallback(async (upTo: number) => {
-    const rows: Flagged[] = []
-    let meta: Record<string, unknown> = {}
-    for (let page = 1; page <= upTo; page++) {
-      const r = await api.get<Flagged[]>(`${base}&page=${page}`)
-      rows.push(...r.data)
-      meta = r.meta
-      if (!meta.has_more) break
-    }
-    const seen = new Set<number>()
-    setData(rows.filter((p) => (seen.has(p.id) ? false : (seen.add(p.id), true))))
-    setTotal(typeof meta.total === 'number' ? meta.total : null)
-    setHasMore(!!meta.has_more)
-    setError(null)
+  const fetchPage = useCallback(async (n: number) => {
+    setLoading(true)
+    try {
+      const r = await api.get<Flagged[]>(`${base}&page=${n}`)
+      setData(r.data)
+      setTotal(typeof r.meta.total === 'number' ? r.meta.total : null)
+      setError(null)
+    } catch (e) { setError(e) } finally { setLoading(false) }
   }, [base])
 
-  useEffect(() => {
-    setData(null); setPages(1)
-    fetchPages(1).catch(setError)
-  }, [fetchPages])
+  // A new tab or search starts again at page 1.
+  useEffect(() => { setData(null); setPageState(1); fetchPage(1) }, [fetchPage])
 
-  const reload = useCallback(() => { fetchPages(pages).catch(setError) }, [fetchPages, pages])
-  const loadMore = useCallback(async () => {
-    setLoadingMore(true)
-    try {
-      const next = pages + 1
-      const r = await api.get<Flagged[]>(`${base}&page=${next}`)
-      setData((cur) => {
-        const have = new Set((cur ?? []).map((p) => p.id))
-        return [...(cur ?? []), ...r.data.filter((p) => !have.has(p.id))]
-      })
-      setTotal(typeof r.meta.total === 'number' ? r.meta.total : null)
-      setHasMore(!!r.meta.has_more)
-      setPages(next)
-    } catch (e) { setError(e) } finally { setLoadingMore(false) }
-  }, [base, pages])
+  const pages = Math.max(1, Math.ceil((total ?? 0) / PER_PAGE))
+  const setPage = (n: number) => {
+    const to = Math.min(Math.max(1, n), pages)
+    setPageState(to); fetchPage(to)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+  const reload = useCallback(() => { fetchPage(page) }, [fetchPage, page])
 
-  return { data, total, hasMore, error, loadingMore, reload, loadMore }
+  return { data, total, page, pages, setPage, error, loading, reload }
+}
+
+/** 1 … 4 5 [6] 7 8 … 20 */
+function pageList(page: number, pages: number): (number | '…')[] {
+  const out: (number | '…')[] = []
+  for (let n = 1; n <= pages; n++) {
+    if (n === 1 || n === pages || Math.abs(n - page) <= 1) out.push(n)
+    else if (out[out.length - 1] !== '…') out.push('…')
+  }
+  return out
 }
 
 async function copyLink(url: string, flash: (m: string) => void) {
