@@ -291,6 +291,8 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                                   : 'sec.albums')
                                             : widget.kind == 'session'
                                             ? 'sec.sessions'
+                                            : widget.kind == 'samiti'
+                                            ? 'sec.team'
                                             : 'sec.places',
                                         {'n': count},
                                       ),
@@ -377,6 +379,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       'exhibit' => [ExhibitionView(items: items, onOpen: _open)],
       'tourist' => [TouristPlaces(items: items, onOpen: _open)],
       'session' => _sessions(items),
+      'samiti' => [SamitiList(items: items)],
       'emergency' => _emergency(items),
       'gallery' => _gallery(items),
       _ => _cards(items),
@@ -3754,6 +3757,176 @@ class _ExhibitionViewState extends State<ExhibitionView> {
               style: const TextStyle(color: Color(0xB3F6E9D8), fontSize: 12.5),
             ),
           ],
+        ],
+      ),
+    );
+  }
+}
+
+/// Sanchalan Samiti: the main team, one card per person, in the order the admin set.
+class SamitiList extends StatelessWidget {
+  const SamitiList({super.key, required this.items});
+  final List<Json> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        for (var i = 0; i < items.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _SamitiCard(item: items[i], lead: i == 0),
+          ),
+      ],
+    );
+  }
+}
+
+class _SamitiCard extends StatelessWidget {
+  const _SamitiCard({required this.item, required this.lead});
+  final Json item;
+  final bool lead;
+
+  @override
+  Widget build(BuildContext context) {
+    final k = kindOf('samiti');
+    final photos = ((item['photo_urls'] as List?) ?? []).cast<String>();
+    final contacts = ((item['contacts'] as List?) ?? []).cast<Json>();
+    final phone = contacts.isEmpty ? null : contacts.first['phone'] as String?;
+    final name = (item['title'] ?? '') as String;
+    final role = (item['subtitle'] ?? '') as String;
+    final about = item['description'] as String?;
+    final size = lead ? 72.0 : 56.0;
+    final fg = lead ? Colors.white : AppColors.ink;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: lead ? k.gradient : null,
+        color: lead ? null : AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: lead
+            ? [
+                BoxShadow(
+                  color: k.b.withValues(alpha: 0.30),
+                  blurRadius: 18,
+                  offset: const Offset(0, 8),
+                  spreadRadius: -6,
+                ),
+              ]
+            : null,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: size,
+            height: size,
+            padding: const EdgeInsets.all(2.5),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: lead ? Colors.white : null,
+              gradient: lead ? null : k.gradient,
+            ),
+            child: ClipOval(
+              child: photos.isNotEmpty
+                  ? Image.network(photos.first, fit: BoxFit.cover)
+                  : Container(
+                      color: lead ? k.a : Colors.white,
+                      alignment: Alignment.center,
+                      child: Text(
+                        name.trim().isEmpty
+                            ? '?'
+                            : name.trim()[0].toUpperCase(),
+                        style: TextStyle(
+                          fontSize: size * 0.4,
+                          fontWeight: FontWeight.w800,
+                          color: lead ? Colors.white : k.b,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (role.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: lead
+                          ? Colors.white.withValues(alpha: 0.22)
+                          : k.a.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(999),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.workspace_premium_rounded,
+                          size: 13,
+                          color: lead ? Colors.white : k.b,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            role,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.2,
+                              color: lead ? Colors.white : k.b,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Text(
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: 'Anek',
+                    fontSize: lead ? 20 : 17,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                    color: fg,
+                  ),
+                ),
+                if (about != null && about.trim().isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 3),
+                    child: Text(
+                      about,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: lead ? Colors.white70 : AppColors.muted,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          if (phone != null && phone.isNotEmpty)
+            IconButton.filled(
+              tooltip: t('Call'),
+              style: IconButton.styleFrom(
+                backgroundColor: lead ? Colors.white : k.b,
+                foregroundColor: lead ? k.b : Colors.white,
+              ),
+              onPressed: () => callNumber(phone),
+              icon: const Icon(Icons.call_rounded, size: 20),
+            ),
         ],
       ),
     );

@@ -63,9 +63,13 @@ class ApiClient {
       ? 'android'
       : 'app';
 
+  /// This app's build number (set at start), so the server only offers screens this build has.
+  static String build = '';
+
   Map<String, String> get _headers => {
     'Accept': 'application/json',
     'X-Platform': platform,
+    if (build.isNotEmpty) 'X-App-Build': build,
     if (_token != null) 'Authorization': 'Bearer $_token',
   };
 

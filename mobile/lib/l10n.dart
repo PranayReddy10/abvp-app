@@ -304,6 +304,11 @@ const _t = <String, Map<String, String>>{
   'kind.food': {'en': 'Food', 'hi': 'भोजन', 'te': 'భోజనం'},
   'kind.office': {'en': 'Offices', 'hi': 'कार्यालय', 'te': 'కార్యాలయాలు'},
   'kind.session': {'en': 'Sessions', 'hi': 'बैठक', 'te': 'సమావేశాలు'},
+  'kind.samiti': {
+    'en': 'Sanchalan Samiti',
+    'hi': 'संचालन समिति',
+    'te': 'సంచాలన సమితి',
+  },
   'kind.exhibit': {'en': 'Exhibition', 'hi': 'प्रदर्शनी', 'te': 'ప్రదర్శన'},
   'kind.gallery': {'en': 'Gallery', 'hi': 'चित्र दीर्घा', 'te': 'గ్యాలరీ'},
   'sec.albums': {'en': '{n} albums', 'hi': '{n} एल्बम', 'te': '{n} ఆల్బమ్‌లు'},
@@ -320,6 +325,11 @@ const _t = <String, Map<String, String>>{
   // Section screens
   'sec.places': {'en': '{n} places', 'hi': '{n} स्थान', 'te': '{n} ప్రదేశాలు'},
   'sec.sessions': {'en': '{n} sessions', 'hi': '{n} सत्र', 'te': '{n} సెషన్లు'},
+  'sec.team': {
+    'en': 'Main team · {n}',
+    'hi': 'मुख्य टोली · {n}',
+    'te': 'ముఖ్య బృందం · {n}',
+  },
   'sec.prantsPlaces': {
     'en': '{p} prants · {n} places',
     'hi': '{p} प्रांत · {n} स्थान',

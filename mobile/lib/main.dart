@@ -12,6 +12,9 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 
 import 'api/api_client.dart';
+
+import 'package:package_info_plus/package_info_plus.dart';
+
 import 'l10n.dart';
 import 'screens/apply_screen.dart';
 import 'screens/account_shell.dart';
@@ -31,6 +34,9 @@ import 'widgets/update_gate.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  try {
+    ApiClient.build = (await PackageInfo.fromPlatform()).buildNumber;
+  } catch (_) {}
   final api = ApiClient();
   try {
     final saved = await api.readCache('lang');

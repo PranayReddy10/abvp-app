@@ -57,6 +57,11 @@ const guideKinds = <String, GuideKind>{
     Color(0xFF0E8577),
   ),
   'session': GuideKind(Icons.mic_rounded, Color(0xFF7B88FF), Color(0xFF3B47C4)),
+  'samiti': GuideKind(
+    Icons.groups_rounded,
+    Color(0xFFFF9F43),
+    Color(0xFFD9480F),
+  ),
   'exhibit': GuideKind(
     Icons.photo_library_rounded,
     Color(0xFFF06AAE),
