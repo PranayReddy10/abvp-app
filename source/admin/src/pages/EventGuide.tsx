@@ -39,8 +39,6 @@ const HINT: Record<string, string> = {
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
 }
 
-const SAMITI_ROLES = ['Program Head', 'Co-Program Head', 'Convener', 'Co-Convener', 'Organising Secretary', 'Office Head', 'Finance Head', 'Member']
-
 /** Sanchalan Samiti: one card per person, in the order delegates see it. */
 function SamitiList({ list, eventId, onOpen, onMoved }: { list: Item[]; eventId: number; onOpen: (i: Item) => void; onMoved: () => void }) {
   const [busy, setBusy] = useState(false)
@@ -557,8 +555,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
           )}
           {samiti && (
             <div className="field"><label htmlFor="gi-role">Responsibility *</label>
-              <input id="gi-role" className="input" required list="samiti-roles" maxLength={160} value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder="Program Head" />
-              <datalist id="samiti-roles">{SAMITI_ROLES.map((r) => <option key={r} value={r} />)}</datalist>
+              <input id="gi-role" className="input" required autoComplete="off" maxLength={160} value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder="Type it – e.g. Program Head" />
             </div>
           )}
           <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : ev === 'timeline' ? 'ABVP is founded' : ev === 'martyr' ? 'Full name' : 'Name'} /></div>
