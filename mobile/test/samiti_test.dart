@@ -92,7 +92,6 @@ void main() {
     expect(find.text('Program Head'), findsOneWidget);
     expect(find.text('Co-Program Head'), findsNWidgets(2));
     expect(find.byIcon(Icons.call_rounded), findsNWidgets(3));
-    expect(find.text('The team'), findsOneWidget);
     if (shot != null) {
       await tester.runAsync(() async {
         final b =

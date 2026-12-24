@@ -3763,64 +3763,33 @@ class _ExhibitionViewState extends State<ExhibitionView> {
   }
 }
 
-/// Sanchalan Samiti: the main team. The first person in the admin's order gets the spotlight,
-/// the rest sit in a two-column grid of portrait cards.
+/// Sanchalan Samiti: the main team, all in equal portrait cards, two to a row, in the admin's order.
 class SamitiList extends StatelessWidget {
   const SamitiList({super.key, required this.items});
   final List<Json> items;
 
   @override
   Widget build(BuildContext context) {
-    if (items.isEmpty) return const SizedBox.shrink();
-    final rest = items.skip(1).toList();
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _SamitiSpotlight(item: items.first),
-        if (rest.isNotEmpty) ...[
-          const SizedBox(height: 22),
-          Row(
-            children: [
-              Container(
-                width: 4,
-                height: 18,
-                decoration: BoxDecoration(
-                  gradient: kindOf('samiti').gradient,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Text(
-                t('The team'),
-                style: const TextStyle(
-                  fontFamily: 'Anek',
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          for (var i = 0; i < rest.length; i += 2)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: IntrinsicHeight(
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Expanded(child: _SamitiTile(item: rest[i])),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: i + 1 < rest.length
-                          ? _SamitiTile(item: rest[i + 1])
-                          : const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
+        for (var i = 0; i < items.length; i += 2)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(child: _SamitiTile(item: items[i])),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: i + 1 < items.length
+                        ? _SamitiTile(item: items[i + 1])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
               ),
             ),
-        ],
+          ),
       ],
     );
   }
@@ -3916,115 +3885,7 @@ class _SamitiRole extends StatelessWidget {
   }
 }
 
-/// The first person: a large centred card with the photo rising out of a saffron band.
-class _SamitiSpotlight extends StatelessWidget {
-  const _SamitiSpotlight({required this.item});
-  final Json item;
-
-  @override
-  Widget build(BuildContext context) {
-    final k = kindOf('samiti');
-    final phone = _samitiPhone(item);
-    final role = (item['subtitle'] ?? '') as String;
-    final about = item['description'] as String?;
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [
-          BoxShadow(
-            color: k.b.withValues(alpha: 0.18),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-            spreadRadius: -10,
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: [
-          Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.topCenter,
-            children: [
-              Container(
-                height: 86,
-                decoration: BoxDecoration(gradient: k.gradient),
-                child: Stack(
-                  children: [
-                    Positioned(
-                      right: -20,
-                      top: -30,
-                      child: Icon(
-                        Icons.groups_rounded,
-                        size: 120,
-                        color: Colors.white.withValues(alpha: 0.12),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: _SamitiPhoto(item: item, size: 116),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-            child: Column(
-              children: [
-                if (role.isNotEmpty) _SamitiRole(role),
-                const SizedBox(height: 8),
-                Text(
-                  (item['title'] ?? '') as String,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontFamily: 'Anek',
-                    fontSize: 23,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.ink,
-                    height: 1.15,
-                  ),
-                ),
-                if (about != null && about.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                    about,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 13.5,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-                if (phone != null) ...[
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: k.b,
-                      shape: const StadiumBorder(),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 12,
-                      ),
-                    ),
-                    onPressed: () => callNumber(phone),
-                    icon: const Icon(Icons.call_rounded, size: 18),
-                    label: Text(t('Call')),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Everyone else: a portrait card in the grid.
+/// One person: a portrait card in the grid.
 class _SamitiTile extends StatelessWidget {
   const _SamitiTile({required this.item});
   final Json item;
