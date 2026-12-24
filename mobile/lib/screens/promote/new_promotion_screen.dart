@@ -1,3 +1,5 @@
+import '../../util/video_shrink.dart';
+
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -126,14 +128,16 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
 
   Future<void> _pickFile({required bool video}) async {
     final picker = ImagePicker();
-    final f = video
+    var f = video
         ? await picker.pickVideo(source: ImageSource.gallery)
         : await picker.pickImage(
             source: ImageSource.gallery,
             maxWidth: 2000,
             imageQuality: 85,
           );
-    if (f != null)
+    // Videos are made smaller first, like in Community posts.
+    if (f != null && video) f = await VideoShrink.run(f);
+    if (f != null && mounted)
       setState(() {
         _file = f;
         _fileIsVideo = video;

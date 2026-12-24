@@ -4,6 +4,7 @@ import AVFoundation
 public class SwiftVideoCompressPlugin: NSObject, FlutterPlugin {
     private let channelName = "video_compress"
     private var exporter: AVAssetExportSession? = nil
+    private var smallWriter: SmallVideoWriter? = nil
     private var stopCommand = false
     private let channel: FlutterMethodChannel
     private let avController = AvController()
@@ -174,7 +175,64 @@ public class SwiftVideoCompressPlugin: NSObject, FlutterPlugin {
         return composition    
     }
     
+    /// ABVP Connect: 720p uploads use SmallVideoWriter (fixed bitrate, like WhatsApp). If it
+    /// fails for any reason, the built-in export preset is used as before.
     private func compressVideo(_ path: String,_ quality: NSNumber,_ deleteOrigin: Bool,_ startTime: Double?,
+                               _ duration: Double?,_ includeAudio: Bool?,_ frameRate: Int?,
+                               _ result: @escaping FlutterResult) {
+        if quality.intValue != 6 || startTime != nil || duration != nil {
+            compressWithPreset(path, quality, deleteOrigin, startTime, duration, includeAudio, frameRate, result)
+            return
+        }
+        let sourceUrl = Utility.getPathUrl(path)
+        let asset = avController.getVideoAsset(sourceUrl)
+        let uuid = NSUUID()
+        let outputUrl = Utility.getPathUrl("\(Utility.basePath())/\(Utility.getFileName(path))\(uuid.uuidString).mp4")
+        Utility.deleteFile(outputUrl.absoluteString)
+        let job = SmallVideoWriter()
+        smallWriter = job
+        stopCommand = false
+        job.run(asset: asset,
+                output: outputUrl,
+                maxSide: 1280,
+                videoBitRate: 1_500_000,
+                audioBitRate: 96_000,
+                frameRate: frameRate,
+                includeAudio: includeAudio ?? true,
+                progress: { [weak self] percent in
+                    DispatchQueue.main.async {
+                        guard let me = self, !me.stopCommand else { return }
+                        me.channel.invokeMethod("updateProgress", arguments: "\(percent)")
+                    }
+                },
+                done: { [weak self] ok in
+                    DispatchQueue.main.async {
+                        guard let me = self else { return }
+                        me.smallWriter = nil
+                        if me.stopCommand || job.cancelled {
+                            me.stopCommand = false
+                            Utility.deleteFile(outputUrl.absoluteString)
+                            var json = me.getMediaInfoJson(path)
+                            json["isCancel"] = true
+                            result(Utility.keyValueToJson(json))
+                            return
+                        }
+                        if !ok {
+                            Utility.deleteFile(outputUrl.absoluteString)
+                            me.compressWithPreset(path, quality, deleteOrigin, startTime, duration, includeAudio, frameRate, result)
+                            return
+                        }
+                        if deleteOrigin {
+                            try? FileManager.default.removeItem(atPath: path)
+                        }
+                        var json = me.getMediaInfoJson(Utility.excludeEncoding(outputUrl.path))
+                        json["isCancel"] = false
+                        result(Utility.keyValueToJson(json))
+                    }
+                })
+    }
+
+    private func compressWithPreset(_ path: String,_ quality: NSNumber,_ deleteOrigin: Bool,_ startTime: Double?,
                                _ duration: Double?,_ includeAudio: Bool?,_ frameRate: Int?,
                                _ result: @escaping FlutterResult) {
         let sourceVideoUrl = Utility.getPathUrl(path)
@@ -255,6 +313,7 @@ public class SwiftVideoCompressPlugin: NSObject, FlutterPlugin {
     
     private func cancelCompression(_ result: FlutterResult) {
         stopCommand = true
+        smallWriter?.cancel()
         exporter?.cancelExport()
         result("")
     }

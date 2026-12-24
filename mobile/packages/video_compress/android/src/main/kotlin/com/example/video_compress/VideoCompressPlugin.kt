@@ -118,7 +118,13 @@ class VideoCompressPlugin : MethodCallHandler, FlutterPlugin {
                         videoTrackStrategy = DefaultVideoStrategy.atMost(540, 960).build()
                     }
                     6 -> {
-                        videoTrackStrategy = DefaultVideoStrategy.atMost(720, 1280).build()
+                        // ABVP Connect: 720p at a fixed 1.5 Mbps (like WhatsApp), a key frame every
+                        // 2 seconds. The library's own estimate was about 3.9 Mbps.
+                        videoTrackStrategy = DefaultVideoStrategy.atMost(720, 1280)
+                                .bitRate(1_500_000L)
+                                .keyFrameInterval(2f)
+                                .frameRate(frameRate ?: 30)
+                                .build()
                     }
                     7 -> {
                         videoTrackStrategy = DefaultVideoStrategy.atMost(1080, 1920).build()
@@ -132,6 +138,8 @@ class VideoCompressPlugin : MethodCallHandler, FlutterPlugin {
                     DefaultAudioStrategy.builder()
                         .channels(channels)
                         .sampleRate(sampleRate)
+                        // AAC at 96 kbps; the library's estimate was about 1.15 Mbps for stereo.
+                        .bitRate(96_000L)
                         .build()
                 } else {
                     RemoveTrackStrategy()
