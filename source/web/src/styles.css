@@ -1153,8 +1153,3 @@ a.theme-line:hover { text-decoration: underline; }
 .samiti-role { background: #FFEEDD; color: #D9480F; font-weight: 800; font-size: 12px; padding: 3px 10px; border-radius: 999px }
 .samiti-call { margin-top: auto; width: 100%; height: 38px; border-radius: 999px; display: flex; gap: 6px; align-items: center; justify-content: center; border: 1.5px solid #F7B98A; color: #D9480F; font-weight: 700 }
 .samiti-call::after { content: 'Call' }
-.samiti-card.lead { grid-column: 1 / -1; padding: 0 0 20px; overflow: hidden; border: 0; box-shadow: 0 14px 30px -18px rgba(217,72,15,.5) }
-.samiti-card.lead::before { content: ''; align-self: stretch; height: 86px; margin-bottom: -66px; background: linear-gradient(135deg, #FF9F43, #D9480F) }
-.samiti-card.lead img, .samiti-card.lead .samiti-ph { width: 116px; height: 116px; font-size: 44px }
-.samiti-card.lead .samiti-text b { font-size: 24px; order: 0 }
-.samiti-card.lead .samiti-call { width: auto; padding: 0 26px; height: 44px; background: #D9480F; color: #fff; border: 0 }

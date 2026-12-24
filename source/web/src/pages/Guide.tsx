@@ -391,7 +391,7 @@ export function GuideSection() {
         {items.map((p, n) => {
           const phone = p.contacts[0]?.phone
           return (
-            <motion.div key={p.id} className={`samiti-card ${n === 0 ? 'lead' : ''}`} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(n, 10) * .04 }}>
+            <motion.div key={p.id} className="samiti-card" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(n, 10) * .04 }}>
               {p.photo_urls[0] ? <img src={p.photo_urls[0]} alt="" loading="lazy" /> : <span className="samiti-ph">{p.title.trim()[0]?.toUpperCase() ?? '?'}</span>}
               <span className="samiti-text">
                 {p.subtitle && <span className="samiti-role">🎖 {p.subtitle}</span>}
