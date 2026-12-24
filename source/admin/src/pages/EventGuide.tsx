@@ -24,18 +24,50 @@ interface Guide {
   campus_map: CampusMap | null
 }
 
-const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
+const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', samiti: '👥', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
 const HINT: Record<string, string> = {
   stay: 'Hostels added under Logistics → Stay appear here by themselves. Open each one to add its prant, Pramukh, photos and map.',
   arrival: 'Airport, stations and bus stands: the desk, its lead and how to reach the venue.',
   food: 'Halls and stalls with a colour and a landmark so people can spot them.',
   office: 'Which office handles what, and where it is.',
   session: 'The programme: what happens when and where.',
+  samiti: 'The main team running the conference: add each person with their responsibility (Program Head, Co-Program Head…). Use ↑ ↓ to set the order delegates see.',
   exhibit: 'Digital showcase: history, pictures and stories.',
   facility: 'Parking, washrooms, water, cloak room. The campus map above shows every place of the guide.',
   tourist: 'Places to visit nearby.',
   gallery: 'Event gallery: add an album (title + photos) for each day or programme. Delegates see it in the guide.',
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
+}
+
+const SAMITI_ROLES = ['Program Head', 'Co-Program Head', 'Convener', 'Co-Convener', 'Organising Secretary', 'Office Head', 'Finance Head', 'Member']
+
+/** Sanchalan Samiti: one card per person, in the order delegates see it. */
+function SamitiList({ list, eventId, onOpen, onMoved }: { list: Item[]; eventId: number; onOpen: (i: Item) => void; onMoved: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const move = async (from: number, to: number) => {
+    if (to < 0 || to >= list.length) return
+    const ids = list.map((i) => i.id)
+    ;[ids[from], ids[to]] = [ids[to], ids[from]]
+    setBusy(true)
+    try { await api.post(`/admin/events/${eventId}/guide/reorder`, { ids }); onMoved() } finally { setBusy(false) }
+  }
+  return (
+    <div className="samiti-list">
+      {list.map((i, n) => (
+        <div key={i.id} className="samiti-row">
+          <span className="samiti-no">{n + 1}</span>
+          <button className="samiti-main" onClick={() => onOpen(i)}>
+            {i.photo_urls[0] ? <img src={i.photo_urls[0]} alt="" /> : <span className="samiti-ph">{i.title.trim()[0]?.toUpperCase() ?? '?'}</span>}
+            <span className="samiti-text"><small>{i.subtitle || 'Add the responsibility'}</small><b>{i.title}</b>{i.contacts[0]?.phone && <span className="muted">📞 {i.contacts[0].phone}</span>}</span>
+          </button>
+          <span className="samiti-move">
+            <button className="btn small ghost" disabled={busy || n === 0} onClick={() => move(n, n - 1)} aria-label={`Move ${i.title} up`}>↑</button>
+            <button className="btn small ghost" disabled={busy || n === list.length - 1} onClick={() => move(n, n + 1)} aria-label={`Move ${i.title} down`}>↓</button>
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 const EXHIBIT_TYPES: [string, string, string][] = [
@@ -71,7 +103,7 @@ function eventDays(from?: string, to?: string): string[] {
 
 const blank = (kind: string): Draft => ({
   kind, title: '', subtitle: '', region: '', description: '', location: '', landmark: '', color: null, timings: '', tags: '', steps: '',
-  map_url: '', lat: '', lng: '', distance_km: '', travel_time: '', contacts: kind === 'session' ? [] : [{ name: '', role: 'Lead', phone: '', is_lead: true, member_id: '' }],
+  map_url: '', lat: '', lng: '', distance_km: '', travel_time: '', contacts: kind === 'session' || kind === 'samiti' ? [] : [{ name: '', role: 'Lead', phone: '', is_lead: true, member_id: '' }],
   day: '', start: '', end: '', speakers: kind === 'session' ? [{ name: '', role: '' }] : [],
 })
 
@@ -131,6 +163,8 @@ export default function GuideTab({ id }: { id: number }) {
         </div>
         {list.length === 0 ? (
           <div className="empty">Nothing here yet. Add the first one – delegates see it in the app straight away.</div>
+        ) : kind === 'samiti' ? (
+          <SamitiList list={list} eventId={id} onOpen={(i) => setEditing({ item: i, draft: toDraft(i) })} onMoved={reload} />
         ) : kind === 'session' ? (
           <SessionDays list={list} days={days} onOpen={(i) => setEditing({ item: i, draft: toDraft(i) })} />
         ) : kind === 'tourist' ? (
@@ -336,7 +370,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
   const [vUrl, setVUrl] = useState('')
   const [progress, setProgress] = useState<string | null>(null)
   const gallery = d.kind === 'gallery'
-  const maxPhotos = gallery ? 60 : 8
+  const maxPhotos = gallery ? 60 : d.kind === 'samiti' ? 1 : 8
   const kindLabel = kinds.find((k) => k.kind === d.kind)?.title ?? d.kind
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch })
   const setContact = (i: number, patch: Partial<Contact>) => set({ contacts: d.contacts.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
@@ -356,7 +390,9 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
       tags: d.tags.split(',').map((t) => t.trim()).filter(Boolean),
       steps: d.steps.split('\n').map((t) => t.trim()).filter(Boolean),
       lat: d.lat || null, lng: d.lng || null, distance_km: d.distance_km || null, color: d.color || null,
-      contacts: d.contacts.filter((c) => c.name || c.member_id).map((c) => ({ name: c.name || null, role: c.role || null, phone: c.phone || null, member_id: c.member_id || null, is_lead: c.is_lead })),
+      contacts: d.kind === 'samiti'
+        ? (d.contacts[0]?.phone || d.contacts[0]?.member_id ? [{ name: d.title, role: d.subtitle || null, phone: d.contacts[0].phone || null, member_id: d.contacts[0].member_id || null, is_lead: true }] : [])
+        : d.contacts.filter((c) => c.name || c.member_id).map((c) => ({ name: c.name || null, role: c.role || null, phone: c.phone || null, member_id: c.member_id || null, is_lead: c.is_lead })),
       ...(d.kind === 'session' ? {
         starts_at: d.day && d.start ? `${d.day}T${d.start}` : null,
         ends_at: d.day && d.end ? `${d.day}T${d.end}` : null,
@@ -435,14 +471,17 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
   const maps = ['arrival', 'stay', 'tourist', 'facility', 'office'].includes(d.kind)
   // Each section asks only what it needs.
   const k = d.kind
+  const samiti = k === 'samiti'
   const show = {
-    where: k !== 'gallery',
-    timings: !['gallery', 'emergency', 'session'].includes(k),
-    landmark: !['gallery', 'exhibit', 'session', 'emergency'].includes(k),
+    where: k !== 'gallery' && !samiti,
+    timings: !['gallery', 'emergency', 'session', 'samiti'].includes(k),
+    landmark: !['gallery', 'exhibit', 'session', 'emergency', 'samiti'].includes(k),
     color: ['food', 'office', 'facility', 'stay', 'exhibit', 'session'].includes(k),
-    tags: !['gallery', 'exhibit'].includes(k),
-    contacts: k !== 'gallery',
+    tags: !['gallery', 'exhibit', 'samiti'].includes(k),
+    contacts: k !== 'gallery' && !samiti,
   }
+  const samitiContact = d.contacts[0] ?? { name: '', role: '', phone: '', is_lead: true, member_id: '' }
+  const setSamitiContact = (patch: Partial<Contact>) => set({ contacts: [{ ...samitiContact, ...patch }] })
   const tourist = k === 'tourist'
   const ev = k === 'exhibit' ? (d.variant || 'showcase') : null
   const photoFirst = k === 'gallery' || k === 'exhibit' || k === 'tourist'
@@ -516,8 +555,20 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
               {ev === 'timeline' && <small className="muted">The timeline is put in order by this year, oldest first.</small>}
             </div>
           )}
+          {samiti && (
+            <div className="field"><label htmlFor="gi-role">Responsibility *</label>
+              <input id="gi-role" className="input" required list="samiti-roles" maxLength={160} value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder="Program Head" />
+              <datalist id="samiti-roles">{SAMITI_ROLES.map((r) => <option key={r} value={r} />)}</datalist>
+            </div>
+          )}
           <div className="field"><label htmlFor="gi-title">{labels.title}</label><input id="gi-title" className="input" required value={d.title} onChange={(e) => set({ title: e.target.value })} placeholder={d.kind === 'stay' ? 'SVIT Engineering College' : d.kind === 'arrival' ? 'RGI Airport' : ev === 'timeline' ? 'ABVP is founded' : ev === 'martyr' ? 'Full name' : 'Name'} /></div>
-          <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : ev === 'martyr' ? 'Kerala · attacked while organising students' : ev === 'timeline' ? 'Students come together for national reconstruction' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : tourist ? 'Iconic 16th-century monument' : 'One line under the name'} /></div>
+          {!samiti && <div className="field"><label htmlFor="gi-sub">{labels.sub}</label><input id="gi-sub" className="input" value={d.subtitle ?? ''} onChange={(e) => set({ subtitle: e.target.value })} placeholder={k === 'food' ? 'What is served' : k === 'gallery' ? '24 Dec · Inauguration' : ev === 'martyr' ? 'Kerala · attacked while organising students' : ev === 'timeline' ? 'Students come together for national reconstruction' : k === 'exhibit' ? 'ABVP – 75 years of student movement' : tourist ? 'Iconic 16th-century monument' : 'One line under the name'} /></div>}
+          {samiti && (
+            <div className="row2">
+              <div className="field"><label htmlFor="gi-sphone">Mobile (optional)</label><input id="gi-sphone" className="input" inputMode="tel" value={samitiContact.phone ?? ''} onChange={(e) => setSamitiContact({ phone: e.target.value })} placeholder="98480 12345" /><small className="muted">Shown with a Call button. Leave empty to show only the name.</small></div>
+              <div className="field"><label htmlFor="gi-smember">Member ID (optional)</label><input id="gi-smember" className="input mono" value={samitiContact.member_id ?? ''} onChange={(e) => setSamitiContact({ member_id: e.target.value })} placeholder="ABVP-IN-000123" /><small className="muted">Links their profile and blue tick; their mobile is used if the box is empty.</small></div>
+            </div>
+          )}
           {k === 'session' && (
             <fieldset className="fs">
               <legend>Day and time</legend>

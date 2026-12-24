@@ -1143,3 +1143,19 @@ a.theme-line:hover { text-decoration: underline; }
 
 .edit-text { display: grid; gap: 8px }
 .edit-text textarea { width: 100%; resize: vertical; font: inherit }
+.samiti { display: grid; gap: 12px; max-width: 760px }
+.samiti-card { display: flex; align-items: center; gap: 16px; background: #fff; border-radius: 22px; padding: 14px 16px; box-shadow: 0 6px 20px -14px rgba(0,0,0,.25) }
+.samiti-card img, .samiti-ph { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; flex: none; border: 3px solid #FF9F43 }
+.samiti-ph { display: grid; place-items: center; background: #fff; color: #D9480F; font-weight: 800; font-size: 24px }
+.samiti-text { flex: 1; min-width: 0; display: grid; gap: 4px }
+.samiti-text b { font-size: 18px }
+.samiti-text small { color: var(--muted, #777) }
+.samiti-role { justify-self: start; background: #FFEEDD; color: #D9480F; font-weight: 800; font-size: 12.5px; padding: 3px 10px; border-radius: 999px }
+.samiti-call { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: #D9480F; color: #fff; flex: none }
+.samiti-card.lead { background: linear-gradient(135deg, #FF9F43, #D9480F); color: #fff }
+.samiti-card.lead img, .samiti-card.lead .samiti-ph { width: 76px; height: 76px; border-color: #fff }
+.samiti-card.lead .samiti-ph { background: #FF9F43; color: #fff }
+.samiti-card.lead .samiti-role { background: rgba(255,255,255,.22); color: #fff }
+.samiti-card.lead .samiti-text b { font-size: 21px }
+.samiti-card.lead .samiti-text small { color: rgba(255,255,255,.8) }
+.samiti-card.lead .samiti-call { background: #fff; color: #D9480F }

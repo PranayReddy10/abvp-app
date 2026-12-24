@@ -379,4 +379,32 @@ class GuideTest extends TestCase
         $this->postJson("/api/v1/public/help/$id/reopen", ['token' => $token, 'body' => 'Gate 3 is locked'])->assertOk()
             ->assertJsonPath('data.status', 'open')->assertJsonPath('data.replies.2.body', 'Gate 3 is locked');
     }
+
+    public function test_sanchalan_samiti_lists_the_main_team_in_order(): void
+    {
+        $admin = $this->admin();
+        $event = $this->conference($admin);
+        Sanctum::actingAs($admin);
+        $this->putJson("/api/v1/admin/events/{$event->id}/guide/settings", ['guide_enabled' => true])->assertOk();
+
+        // Empty: no tile yet.
+        $sections = collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.sections'))->pluck('kind');
+        $this->assertNotContains('samiti', $sections);
+
+        $co = $this->postJson("/api/v1/admin/events/{$event->id}/guide/items", ['kind' => 'samiti', 'title' => 'Ravi Kumar', 'subtitle' => 'Co-Program Head', 'contacts' => [['name' => 'Ravi Kumar', 'role' => 'Co-Program Head', 'phone' => '9000000005', 'is_lead' => true]]])->assertCreated()->json('data.id');
+        $head = $this->postJson("/api/v1/admin/events/{$event->id}/guide/items", ['kind' => 'samiti', 'title' => 'Suresh Rao', 'subtitle' => 'Program Head'])->assertCreated()->json('data.id');
+        $this->postJson("/api/v1/admin/events/{$event->id}/guide/reorder", ['ids' => [$head, $co]])->assertOk();
+
+        $this->assertContains('samiti', collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.sections'))->pluck('kind'));
+        // An app older than build 25 does not get a tile it cannot open.
+        $old = $this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'android', 'X-App-Build' => '24'])->json('data.sections');
+        $this->assertNotContains('samiti', collect($old)->pluck('kind'));
+        $new = $this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'ios', 'X-App-Build' => '25'])->json('data.sections');
+        $this->assertContains('samiti', collect($new)->pluck('kind'));
+
+        $this->getJson("/api/v1/events/{$event->id}/guide/samiti")->assertOk()
+            ->assertJsonPath('data.0.subtitle', 'Program Head')
+            ->assertJsonPath('data.1.title', 'Ravi Kumar')
+            ->assertJsonPath('data.1.contacts.0.phone', '9000000005');
+    }
 }

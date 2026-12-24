@@ -12,7 +12,7 @@ interface Kind { kind: string; title: string }
 const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
 export const PIN_COLOR: Record<string, string> = { stay: '#7C4DDB', arrival: '#2E55C9', food: '#1C9C6B', office: '#5D6178', session: '#E3620C', exhibit: '#C2410C', facility: '#0E8AA8', tourist: '#A16207', emergency: '#C62828' }
 // Places off the campus or with no single spot are not offered for the map.
-const OFF_MAP = new Set(['gallery', 'tourist'])
+const OFF_MAP = new Set(['gallery', 'tourist', 'samiti'])
 // Stations and airports are outside the campus: listed last, under their own heading.
 const OUTSIDE = new Set(['arrival'])
 // Quick names for spots on a campus that usually are not in any guide section yet.

@@ -54,7 +54,9 @@ class GuideController extends Controller
         $myRoom = $user ? self::myRoom($event, $user->id) : null;
 
         return $this->ok($this->summary($event) + [
-            'sections' => collect(GuidePresenter::kinds())->map(fn ($k) => $k + ['count' => (int) ($counts[$k['kind']] ?? 0)])->values(),
+            'sections' => collect(GuidePresenter::kinds())->map(fn ($k) => $k + ['count' => (int) ($counts[$k['kind']] ?? 0)])
+                // Sanchalan Samiti shows once people are added, and only in apps that know it (build 25+).
+                ->reject(fn ($k) => $k['kind'] === 'samiti' && ($k['count'] === 0 || ! self::appKnowsSamiti($request)))->values(),
             'my_region' => $myRegion,
             'signed_in' => $user !== null,
             // The hostel this person was given a bed in comes first, then the others for their prant.
@@ -70,6 +72,17 @@ class GuideController extends Controller
             'open_tickets' => $user ? HelpRequest::where('event_id', $event->id)->where('raised_by', $user->id)->whereNotIn('status', ['resolved', 'closed'])->count() : 0,
             'help_categories' => collect(HelpRequest::CATEGORIES)->map(fn ($label, $key) => ['key' => $key, 'label' => $label])->values(),
         ]);
+    }
+
+    /** Phones on an app older than build 25 have no Sanchalan Samiti screen; the website always does. */
+    private static function appKnowsSamiti(Request $request): bool
+    {
+        $platform = strtolower((string) $request->header('X-Platform', ''));
+        if (! in_array($platform, ['android', 'ios'], true)) {
+            return true;
+        }
+
+        return (int) $request->header('X-App-Build', '0') >= 25;
     }
 
     /**

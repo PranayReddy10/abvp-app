@@ -135,6 +135,8 @@ return [
         'food' => ['title' => 'Food', 'hindi' => 'भोजन', 'icon' => 'food'],
         'office' => ['title' => 'Offices', 'hindi' => 'कार्यालय', 'icon' => 'office'],
         'session' => ['title' => 'Sessions', 'hindi' => 'बैठक', 'icon' => 'session'],
+        // The main team running the conference: Program Head, Co-Program Head… one entry per person.
+        'samiti' => ['title' => 'Sanchalan Samiti', 'hindi' => 'संचालन समिति', 'icon' => 'samiti'],
         'exhibit' => ['title' => 'Exhibition', 'hindi' => 'प्रदर्शनी', 'icon' => 'exhibit'],
         'facility' => ['title' => 'Campus', 'hindi' => 'परिसर', 'icon' => 'parking'],
         'tourist' => ['title' => 'Tourist places', 'hindi' => 'पर्यटन', 'icon' => 'tourist'],
