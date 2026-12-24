@@ -54,6 +54,7 @@ void main() {
       _p(2, 'Ravi Kumar', 'Co-Program Head', phone: '9848012346'),
       _p(3, 'Lakshmi Prasanna', 'Co-Program Head'),
       _p(4, 'Venkatesh Goud', 'Office Head', phone: '9848012347'),
+      _p(5, 'Srinivas Reddy', 'Accommodation and Transport Coordinator'),
     ];
     final api = ApiClient(
       client: MockClient(
@@ -91,6 +92,7 @@ void main() {
     expect(find.text('Program Head'), findsOneWidget);
     expect(find.text('Co-Program Head'), findsNWidgets(2));
     expect(find.byIcon(Icons.call_rounded), findsNWidgets(3));
+    expect(find.text('The team'), findsOneWidget);
     if (shot != null) {
       await tester.runAsync(() async {
         final b =
