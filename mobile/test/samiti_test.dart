@@ -19,27 +19,6 @@ Future<void> _font(String family, String file) async {
   await l.load();
 }
 
-Map<String, dynamic> _s(
-  int id,
-  String title,
-  String from,
-  String? to, {
-  List<Map<String, String>> speakers = const [],
-  String? where,
-}) => {
-  'id': id,
-  'kind': 'session',
-  'title': title,
-  'subtitle': null,
-  'starts_at': from,
-  'ends_at': to,
-  'speakers': speakers,
-  'location': where,
-  'color': null,
-  'contacts': <dynamic>[],
-  'photos': <dynamic>[],
-};
-
 Map<String, dynamic> _p(int id, String name, String role, {String? phone}) => {
   'id': id,
   'kind': 'samiti',

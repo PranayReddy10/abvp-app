@@ -182,8 +182,15 @@ final _conference = {
   'id': 9,
   'title': '72nd National Conference – Bhagyanagar',
   'venue': 'Bhagyanagar',
-  'starts_at': '2026-12-24T03:30:00+00:00',
-  'ends_at': '2026-12-27T12:30:00+00:00',
+  // Always a month ahead, so the countdown shows whatever day the tests run.
+  'starts_at': DateTime.now()
+      .toUtc()
+      .add(const Duration(days: 30))
+      .toIso8601String(),
+  'ends_at': DateTime.now()
+      .toUtc()
+      .add(const Duration(days: 33))
+      .toIso8601String(),
   'helpline': '9000000000',
   'guide_enabled': false,
   'delegate_registration_open': false,
