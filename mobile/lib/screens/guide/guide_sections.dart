@@ -2438,28 +2438,6 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                           it['timings'] as String,
                           accent,
                         ),
-                      if ((it['meals'] as List? ?? []).isNotEmpty)
-                        _InfoRow(
-                          Icons.restaurant_rounded,
-                          t('Meal times'),
-                          (it['meals'] as List)
-                              .cast<Map<String, dynamic>>()
-                              .map((m) {
-                                final s = _GuideSectionScreenState._ist(
-                                  m['starts_at'] as String,
-                                );
-                                final e = _GuideSectionScreenState._ist(
-                                  m['ends_at'] as String,
-                                );
-                                final menu = ((m['menu'] as List?) ?? [])
-                                    .cast<String>();
-                                return '${m['name']} · ${DateFormat('EEE d MMM').format(s)}, '
-                                    '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}'
-                                    '${menu.isEmpty ? '' : '\n${menu.join(' · ')}'}';
-                              })
-                              .join('\n'),
-                          accent,
-                        ),
                       if ((it['speakers'] as List? ?? []).isNotEmpty)
                         _InfoRow(
                           Icons.mic_rounded,
