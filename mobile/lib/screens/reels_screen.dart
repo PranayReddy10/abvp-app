@@ -1,3 +1,5 @@
+import 'comments_sheet.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart' show NativeAd;
@@ -834,11 +836,13 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
 
   Future<void> _comments() async {
     _c?.pause();
-    await Navigator.push(
+    await openComments(
       context,
-      MaterialPageRoute(
-        builder: (_) => PostScreen(session: widget.session, id: p['id'] as int),
-      ),
+      widget.session,
+      p['id'] as int,
+      onCount: (n) {
+        if (mounted) setState(() => p['comments'] = n);
+      },
     );
     _resumeIfShown();
   }

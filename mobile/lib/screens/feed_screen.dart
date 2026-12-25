@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 
 import '../l10n.dart';
+import '../models.dart';
+import 'comments_sheet.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -946,7 +948,14 @@ class _PostCardState extends State<PostCard> {
                 icon: Icons.chat_bubble_outline,
                 count: m['comments'] as int,
                 tooltip: t('Reply'),
-                onTap: _open,
+                onTap: () => openComments(
+                  context,
+                  widget.session,
+                  m['id'] as int,
+                  onCount: (n) {
+                    if (mounted) setState(() => m['comments'] = n);
+                  },
+                ),
               ),
               _Act(
                 icon: Icons.repeat,
@@ -2319,13 +2328,23 @@ class _PostScreenState extends State<PostScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            ListTile(
-              leading: const Icon(Icons.flag_outlined),
-              title: Text(t('Report comment')),
-              subtitle: Text(t('Your name is not shown to the author')),
-              onTap: () => Navigator.pop(ctx, 'report'),
-            ),
-            if (id != null)
+            if (r['is_mine'] == true || _post?['is_mine'] == true)
+              ListTile(
+                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                title: Text(
+                  t('Delete reply'),
+                  style: TextStyle(color: AppColors.bad),
+                ),
+                onTap: () => Navigator.pop(ctx, 'delete'),
+              ),
+            if (r['is_mine'] != true)
+              ListTile(
+                leading: const Icon(Icons.flag_outlined),
+                title: Text(t('Report comment')),
+                subtitle: Text(t('Your name is not shown to the author')),
+                onTap: () => Navigator.pop(ctx, 'report'),
+              ),
+            if (id != null && r['is_mine'] != true)
               ListTile(
                 leading: const Icon(Icons.block, color: AppColors.bad),
                 title: Text(
@@ -2341,7 +2360,9 @@ class _PostScreenState extends State<PostScreen> {
       ),
     );
     if (!mounted || action == null) return;
-    if (action == 'report') {
+    if (action == 'delete') {
+      await _deleteReply(r);
+    } else if (action == 'report') {
       final body = (r['body'] ?? '') as String;
       await reportPost(
         context,
@@ -2468,121 +2489,10 @@ class _PostScreenState extends State<PostScreen> {
                         ),
                         const SizedBox(height: 10),
                         ...replies.map(
-                          (r) => Padding(
-                            padding: const EdgeInsets.only(bottom: 10),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                GestureDetector(
-                                  onTap: () => openMember(
-                                    context,
-                                    widget.session,
-                                    r['author']['member_id'] as String,
-                                  ),
-                                  child: Initials(
-                                    r['author']['name'] as String,
-                                    photoUrl:
-                                        r['author']['photo_url'] as String?,
-                                    size: 36,
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Container(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      14,
-                                      10,
-                                      14,
-                                      12,
-                                    ),
-                                    decoration: const BoxDecoration(
-                                      color: AppColors.surface,
-                                      borderRadius: BorderRadius.only(
-                                        topRight: Radius.circular(20),
-                                        bottomLeft: Radius.circular(20),
-                                        bottomRight: Radius.circular(20),
-                                        topLeft: Radius.circular(6),
-                                      ),
-                                    ),
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Flexible(
-                                              child: GestureDetector(
-                                                onTap: () => openMember(
-                                                  context,
-                                                  widget.session,
-                                                  r['author']['member_id']
-                                                      as String,
-                                                ),
-                                                child: NameWithBadge(
-                                                  r['author']['name'] as String,
-                                                  verified:
-                                                      r['author']['verified'] ==
-                                                      true,
-                                                  badgeSize: 14,
-                                                  style: const TextStyle(
-                                                    fontWeight: FontWeight.w700,
-                                                    fontSize: 14,
-                                                  ),
-                                                ),
-                                              ),
-                                            ),
-                                            Text(
-                                              ' · ${ago(r['at'] as String)}',
-                                              style: const TextStyle(
-                                                color: AppColors.muted,
-                                                fontSize: 12.5,
-                                              ),
-                                            ),
-                                            const Spacer(),
-                                            if (r['is_mine'] == true ||
-                                                p['is_mine'] == true)
-                                              InkWell(
-                                                onTap: () => _deleteReply(r),
-                                                child: const Padding(
-                                                  padding: EdgeInsets.all(2),
-                                                  child: Icon(
-                                                    Icons.close,
-                                                    size: 16,
-                                                    color: AppColors.muted,
-                                                  ),
-                                                ),
-                                              ),
-                                            if (r['is_mine'] != true)
-                                              InkWell(
-                                                onTap: () => _replyMenu(r),
-                                                child: Padding(
-                                                  padding: const EdgeInsets.all(
-                                                    2,
-                                                  ),
-                                                  child: Icon(
-                                                    Icons.more_horiz,
-                                                    size: 18,
-                                                    color: AppColors.muted,
-                                                    semanticLabel: t(
-                                                      'More options',
-                                                    ),
-                                                  ),
-                                                ),
-                                              ),
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        PostText(
-                                          r['body'] as String,
-                                          session: widget.session,
-                                          size: 14.5,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                          (r) => CommentTile(
+                            session: widget.session,
+                            reply: r,
+                            onMore: () => _replyMenu(r),
                           ),
                         ),
                       ],
@@ -2842,397 +2752,627 @@ class _ComposeScreenState extends State<ComposeScreen> {
     }
   }
 
+  String _audienceLabel(Profile? p) {
+    if (_audience == 'area') return t('My district');
+    if (_audience == 'vibhag') {
+      for (final v in p?.vibhags ?? const <Vibhag>[]) {
+        if (v.id == _vibhagId) return v.name;
+      }
+    }
+    return t('Everyone');
+  }
+
+  IconData get _audienceIcon => switch (_audience) {
+    'area' => Icons.place_outlined,
+    'vibhag' => Icons.grid_view_rounded,
+    _ => Icons.public,
+  };
+
+  Future<void> _chooseAudience(Profile? p) async {
+    final vibhags = p?.vibhags ?? const <Vibhag>[];
+    Widget opt(String key, IconData icon, String label, String sub, {int? v}) {
+      final on = _audience == key && (v == null || _vibhagId == v);
+      return ListTile(
+        leading: CircleAvatar(
+          backgroundColor: on ? AppColors.saffronSoft : AppColors.ground,
+          child: Icon(icon, color: on ? AppColors.saffronInk : AppColors.ink),
+        ),
+        title: Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(sub),
+        trailing: on
+            ? const Icon(Icons.check_circle_rounded, color: AppColors.saffron)
+            : const Icon(Icons.circle_outlined, color: Color(0xFFD9D6D0)),
+        onTap: () {
+          setState(() {
+            _audience = key;
+            if (v != null) _vibhagId = v;
+          });
+          Navigator.pop(context);
+        },
+      );
+    }
+
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (_) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                t('Who can see this'),
+                style: const TextStyle(
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+            opt(
+              'members',
+              Icons.public,
+              t('Everyone'),
+              t('All ABVP Connect members'),
+            ),
+            if (p?.orgUnitId != null)
+              opt(
+                'area',
+                Icons.place_outlined,
+                t('My district'),
+                t('Members of your district'),
+              ),
+            for (final v in vibhags)
+              opt(
+                'vibhag',
+                Icons.grid_view_rounded,
+                v.name,
+                t('Only this vibhag'),
+                v: v.id,
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _tool(
+    IconData icon,
+    String label,
+    VoidCallback? onTap, {
+    bool on = false,
+  }) {
+    final off = onTap == null;
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: Material(
+        color: on ? AppColors.saffronSoft : const Color(0xFFF4F2EE),
+        borderRadius: BorderRadius.circular(22),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  icon,
+                  size: 20,
+                  color: off
+                      ? AppColors.muted.withValues(alpha: 0.5)
+                      : on
+                      ? AppColors.saffronInk
+                      : AppColors.ink,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                    color: off
+                        ? AppColors.muted.withValues(alpha: 0.5)
+                        : AppColors.ink,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _photoTile(int i) => Stack(
+    children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: FutureBuilder(
+          future: _photos[i].readAsBytes(),
+          builder: (_, s) => s.hasData
+              ? Image.memory(
+                  s.data!,
+                  width: 150,
+                  height: 190,
+                  fit: BoxFit.cover,
+                )
+              : Container(width: 150, height: 190, color: AppColors.ground),
+        ),
+      ),
+      Positioned(
+        right: 6,
+        top: 6,
+        child: GestureDetector(
+          onTap: () => setState(() => _photos.removeAt(i)),
+          child: Container(
+            padding: const EdgeInsets.all(5),
+            decoration: const BoxDecoration(
+              color: Colors.black54,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(Icons.close, size: 15, color: Colors.white),
+          ),
+        ),
+      ),
+    ],
+  );
+
   @override
   Widget build(BuildContext context) {
     final me = widget.session.me!;
     final p = me.profile;
-    final vibhags = p?.vibhags ?? const [];
+    final name = p?.fullName.isNotEmpty == true ? p!.fullName : (me.name ?? '');
     final left = 2000 - _text.text.characters.length;
+    final canPost = !(_busy || left < 0 || _shrinking != null);
 
     return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-              child: Row(
-                children: [
-                  CircleIconButton(
-                    icon: Icons.close,
-                    tooltip: t('Cancel'),
-                    onTap: () => Navigator.pop(context),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Text(
-                      widget.quote != null ? 'Quote post' : t('New post'),
-                      style: const TextStyle(
-                        fontFamily: 'Anek',
-                        fontSize: 22,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                  SizedBox(
-                    width: 110,
-                    child: FilledButton(
-                      style: FilledButton.styleFrom(
-                        minimumSize: const Size(0, 48),
-                      ),
-                      onPressed: _busy || left < 0 || _shrinking != null
-                          ? null
-                          : _post,
-                      child: Text(_busy ? 'Posting…' : t('Post')),
-                    ),
-                  ),
-                ],
+      backgroundColor: Colors.white,
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        surfaceTintColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          tooltip: t('Cancel'),
+          icon: const Icon(Icons.close_rounded),
+          onPressed: () => Navigator.pop(context),
+        ),
+        centerTitle: true,
+        title: Text(
+          widget.quote != null ? t('Quote post') : t('New post'),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: FilledButton(
+              style: FilledButton.styleFrom(
+                minimumSize: const Size(0, 40),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: const StadiumBorder(),
               ),
+              onPressed: canPost ? _post : null,
+              child: _busy
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : Text(
+                      t('Share'),
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
             ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                children: [
-                  if (_error != null) ...[
-                    ErrorBanner(_error!),
-                    const SizedBox(height: 12),
-                  ],
-                  Panel(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Initials(
-                              (p?.fullName.isNotEmpty == true
-                                  ? p!.fullName
-                                  : (me.name ?? '')),
-                              photoUrl: p?.photoUrl,
-                              size: 44,
+          ),
+        ],
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1),
+        ),
+      ),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+              children: [
+                if (_error != null) ...[
+                  ErrorBanner(_error!),
+                  const SizedBox(height: 12),
+                ],
+                Row(
+                  children: [
+                    Initials(name, photoUrl: p?.photoUrl, size: 46),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15.5,
                             ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextField(
-                                controller: _text,
-                                autofocus: true,
-                                minLines: 4,
-                                maxLines: 12,
-                                onChanged: (_) => setState(() {}),
-                                textCapitalization:
-                                    TextCapitalization.sentences,
-                                style: const TextStyle(
-                                  fontSize: 17,
-                                  height: 1.45,
-                                ),
-                                decoration: InputDecoration(
-                                  hintText: t(
-                                    'What did your unit do today? Add #hashtags so others find it.',
+                          ),
+                          const SizedBox(height: 4),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(14),
+                            onTap: () => _chooseAudience(p),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: AppColors.saffron.withValues(
+                                    alpha: 0.5,
                                   ),
-                                  border: InputBorder.none,
-                                  enabledBorder: InputBorder.none,
-                                  focusedBorder: InputBorder.none,
-                                  filled: false,
-                                  contentPadding: EdgeInsets.only(top: 10),
                                 ),
                               ),
-                            ),
-                          ],
-                        ),
-                        if (_photos.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            height: 96,
-                            child: ListView.separated(
-                              scrollDirection: Axis.horizontal,
-                              itemCount: _photos.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (_, i) => Stack(
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  ClipRRect(
-                                    borderRadius: BorderRadius.circular(16),
-                                    child: FutureBuilder(
-                                      future: _photos[i].readAsBytes(),
-                                      builder: (_, s) => s.hasData
-                                          ? Image.memory(
-                                              s.data!,
-                                              width: 96,
-                                              height: 96,
-                                              fit: BoxFit.cover,
-                                            )
-                                          : Container(
-                                              width: 96,
-                                              height: 96,
-                                              color: AppColors.ground,
-                                            ),
+                                  Icon(
+                                    _audienceIcon,
+                                    size: 14,
+                                    color: AppColors.saffronInk,
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    _audienceLabel(p),
+                                    style: const TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: AppColors.saffronInk,
                                     ),
                                   ),
-                                  Positioned(
-                                    right: 4,
-                                    top: 4,
-                                    child: GestureDetector(
-                                      onTap: () =>
-                                          setState(() => _photos.removeAt(i)),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(4),
-                                        decoration: const BoxDecoration(
-                                          color: Colors.black54,
-                                          shape: BoxShape.circle,
-                                        ),
-                                        child: const Icon(
-                                          Icons.close,
-                                          size: 14,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
+                                  const Icon(
+                                    Icons.expand_more_rounded,
+                                    size: 16,
+                                    color: AppColors.saffronInk,
                                   ),
                                 ],
                               ),
                             ),
                           ),
                         ],
-                        if (_shrinking != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.ground,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              children: [
-                                const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.4,
+                      ),
+                    ),
+                  ],
+                ),
+                TextField(
+                  controller: _text,
+                  autofocus: true,
+                  minLines: 5,
+                  maxLines: null,
+                  onChanged: (_) => setState(() {}),
+                  textCapitalization: TextCapitalization.sentences,
+                  style: const TextStyle(fontSize: 18, height: 1.45),
+                  decoration: InputDecoration(
+                    hintText: t(
+                      'What did your unit do today? Add #hashtags so others find it.',
+                    ),
+                    hintStyle: const TextStyle(color: Color(0xFFA8A49C)),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                    filled: false,
+                    contentPadding: const EdgeInsets.only(top: 14),
+                  ),
+                ),
+                if (_photos.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    height: 190,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      itemCount:
+                          _photos.length +
+                          (_photos.length < _maxPhotos ? 1 : 0),
+                      separatorBuilder: (_, _) => const SizedBox(width: 8),
+                      itemBuilder: (_, i) => i < _photos.length
+                          ? _photoTile(i)
+                          : InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: _pick,
+                              child: Container(
+                                width: 110,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(
+                                    color: const Color(0xFFE2DED8),
+                                    width: 1.5,
                                   ),
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    '${t('Preparing video…')} ${_shrinking!.clamp(0, 100).round()}%',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                TextButton(
-                                  onPressed: () {
-                                    _shrinkCancelled = true;
-                                    VideoShrink.cancel();
-                                  },
-                                  child: Text(t('Cancel')),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (_video != null) ...[
-                          const SizedBox(height: 12),
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: AppColors.ground,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              children: [
-                                const Icon(
-                                  Icons.movie_outlined,
-                                  color: AppColors.saffronDeep,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    _video!.name,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: t('Remove'),
-                                  icon: const Icon(Icons.close_rounded),
-                                  onPressed: () =>
-                                      setState(() => _video = null),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                        if (_showLink) ...[
-                          const SizedBox(height: 12),
-                          TextField(
-                            controller: _link,
-                            keyboardType: TextInputType.url,
-                            decoration: InputDecoration(
-                              labelText: t('YouTube or video link'),
-                              hintText: 'https://youtu.be/…',
-                              prefixIcon: const Icon(Icons.link_rounded),
-                            ),
-                          ),
-                        ],
-                        if (widget.quote != null) ...[
-                          const SizedBox(height: 12),
-                          _Quoted(post: widget.quote!, session: widget.session),
-                        ],
-                        if (_people.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 6,
-                            runSpacing: 6,
-                            crossAxisAlignment: WrapCrossAlignment.center,
-                            children: [
-                              const Icon(
-                                Icons.person_outline,
-                                size: 18,
-                                color: AppColors.muted,
-                              ),
-                              for (final x in _people)
-                                InputChip(
-                                  label: Text('@${x['username']}'),
-                                  onDeleted: () =>
-                                      setState(() => _people.remove(x)),
-                                ),
-                            ],
-                          ),
-                        ],
-                        const SizedBox(height: 8),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    TextButton.icon(
-                                      onPressed: _photos.length >= _maxPhotos
-                                          ? null
-                                          : _pick,
-                                      icon: const Icon(
-                                        Icons.add_photo_alternate_outlined,
-                                      ),
-                                      label: Text(
-                                        _photos.isEmpty
-                                            ? t('Photos')
-                                            : '${_photos.length}/$_maxPhotos',
+                                    const Icon(
+                                      Icons.add_rounded,
+                                      size: 30,
+                                      color: AppColors.muted,
+                                    ),
+                                    Text(
+                                      '${_photos.length}/$_maxPhotos',
+                                      style: const TextStyle(
+                                        color: AppColors.muted,
+                                        fontWeight: FontWeight.w700,
                                       ),
                                     ),
-                                    TextButton.icon(
-                                      onPressed:
-                                          _video != null || _shrinking != null
-                                          ? null
-                                          : _videoSheet,
-                                      icon: const Icon(Icons.videocam_outlined),
-                                      label: Text(t('Video')),
-                                    ),
-                                    if (widget.quote == null)
-                                      IconButton(
-                                        tooltip: t('Tag people'),
-                                        onPressed: () async {
-                                          await pickPeopleToTag(
-                                            context,
-                                            widget.session,
-                                            _people,
-                                          );
-                                          if (mounted) setState(() {});
-                                        },
-                                        icon: Icon(
-                                          Icons.person_add_alt_1_outlined,
-                                          color: _people.isEmpty
-                                              ? null
-                                              : AppColors.saffronDeep,
-                                        ),
-                                      ),
                                   ],
                                 ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            Text(
-                              '$left',
-                              style: TextStyle(
-                                color: left < 0
-                                    ? AppColors.bad
-                                    : left < 40
-                                    ? AppColors.warn
-                                    : AppColors.muted,
-                                fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+                if (_shrinking != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFF4F2EE),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.movie_creation_outlined,
+                              color: AppColors.saffronDeep,
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text(
+                                '${t('Preparing video…')} ${_shrinking!.clamp(0, 100).round()}%',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
+                            TextButton(
+                              onPressed: () {
+                                _shrinkCancelled = true;
+                                VideoShrink.cancel();
+                              },
+                              child: Text(t('Cancel')),
+                            ),
                           ],
+                        ),
+                        const SizedBox(height: 6),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: (_shrinking!.clamp(0, 100)) / 100,
+                            minHeight: 6,
+                          ),
                         ),
                       ],
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Text(
-                    t('Who can see this'),
-                    style: TextStyle(
-                      fontFamily: 'Anek',
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
+                ],
+                if (_video != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(14, 10, 4, 10),
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF2A2E4A), Color(0xFF171A2E)],
+                      ),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.play_arrow_rounded,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                t('Video ready'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              Text(
+                                _video!.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: t('Remove'),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Colors.white,
+                          ),
+                          onPressed: () => setState(() => _video = null),
+                        ),
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      PillChip(
-                        label: t('Everyone'),
-                        icon: Icons.public,
-                        selected: _audience == 'members',
-                        onTap: () => setState(() => _audience = 'members'),
-                      ),
-                      if (p?.orgUnitId != null)
-                        PillChip(
-                          label: t('My district'),
-                          icon: Icons.place_outlined,
-                          selected: _audience == 'area',
-                          onTap: () => setState(() => _audience = 'area'),
-                        ),
-                      for (final v in vibhags)
-                        PillChip(
-                          label: v.name,
-                          icon: Icons.grid_view_rounded,
-                          selected: _audience == 'vibhag' && _vibhagId == v.id,
-                          onTap: () => setState(() {
-                            _audience = 'vibhag';
-                            _vibhagId = v.id;
-                          }),
-                        ),
-                    ],
+                ],
+                if (_showLink) ...[
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _link,
+                    keyboardType: TextInputType.url,
+                    decoration: InputDecoration(
+                      labelText: t('YouTube or video link'),
+                      hintText: 'https://youtu.be/…',
+                      prefixIcon: const Icon(Icons.link_rounded),
+                    ),
                   ),
-                  const SizedBox(height: 18),
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                ],
+                if (widget.quote != null) ...[
+                  const SizedBox(height: 12),
+                  _Quoted(post: widget.quote!, session: widget.session),
+                ],
+                if (_people.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.shield_outlined,
-                        size: 18,
-                        color: AppColors.muted,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          t(
-                            'Posts are for members only. Don’t share phone numbers or private details; posts reported by several members are hidden until reviewed.',
-                          ),
-                          style: Theme.of(context).textTheme.bodySmall,
+                      for (final x in _people)
+                        InputChip(
+                          avatar: const Icon(Icons.person_rounded, size: 16),
+                          label: Text('@${x['username']}'),
+                          onDeleted: () => setState(() => _people.remove(x)),
                         ),
-                      ),
                     ],
                   ),
                 ],
+                const SizedBox(height: 24),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Icon(
+                      Icons.shield_outlined,
+                      size: 16,
+                      color: AppColors.muted,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        t(
+                          'Posts are for members only. Don’t share phone numbers or private details; posts reported by several members are hidden until reviewed.',
+                        ),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          // Tools sit just above the keyboard, like Instagram and X.
+          Container(
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              border: Border(top: BorderSide(color: Color(0xFFEDE9E3))),
+            ),
+            child: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _tool(
+                              Icons.photo_library_outlined,
+                              _photos.isEmpty
+                                  ? t('Photos')
+                                  : '${_photos.length}/$_maxPhotos',
+                              _photos.length >= _maxPhotos || _video != null
+                                  ? null
+                                  : _pick,
+                              on: _photos.isNotEmpty,
+                            ),
+                            _tool(
+                              Icons.videocam_outlined,
+                              t('Video'),
+                              _video != null ||
+                                      _shrinking != null ||
+                                      _photos.isNotEmpty
+                                  ? null
+                                  : _videoSheet,
+                              on: _video != null,
+                            ),
+                            if (widget.quote == null)
+                              _tool(
+                                Icons.person_add_alt_1_outlined,
+                                _people.isEmpty
+                                    ? t('Tag')
+                                    : '${_people.length}',
+                                () async {
+                                  await pickPeopleToTag(
+                                    context,
+                                    widget.session,
+                                    _people,
+                                  );
+                                  if (mounted) setState(() {});
+                                },
+                                on: _people.isNotEmpty,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 30,
+                      height: 30,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          CircularProgressIndicator(
+                            value: ((2000 - left) / 2000).clamp(0.0, 1.0),
+                            strokeWidth: 3,
+                            backgroundColor: const Color(0xFFEDE9E3),
+                            color: left < 0
+                                ? AppColors.bad
+                                : left < 100
+                                ? AppColors.warn
+                                : AppColors.saffron,
+                          ),
+                          if (left < 100)
+                            Text(
+                              '$left',
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: left < 0
+                                    ? AppColors.bad
+                                    : AppColors.warn,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
