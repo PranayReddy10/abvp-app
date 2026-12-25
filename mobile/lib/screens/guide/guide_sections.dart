@@ -61,6 +61,8 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
   Json? _campusMap; // Campus section: the map of the whole place, shown first
   Json? _myRoom; // Accommodation: the bed this person was given
   Json? _myPickup; // Transport: the vehicle coming for this person
+  List<Json> _menu =
+      const []; // Food: every meal of the conference with its menu
 
   GuideKind get k => kindOf(widget.kind);
 
@@ -98,6 +100,9 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         _myRoom = room;
         _myPickup = pickup;
         _items = (r['data'] as List).cast<Json>();
+        _menu = widget.kind == 'food'
+            ? ((r['meta']?['menu'] as List?) ?? []).cast<Json>()
+            : const [];
         _regions = ((r['meta']?['regions'] as List?) ?? []).cast<Json>();
         _error = null;
       });
@@ -366,10 +371,22 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
     if (_error != null) return [ErrorBanner(_error!)];
     final items = _items;
     if (items == null) return const [SkeletonList(rows: 4)];
-    if (items.isEmpty) {
+    if (items.isEmpty && _menu.isEmpty) {
       return [EmptyNote(tr('sec.empty'))];
     }
     return switch (widget.kind) {
+      'food' when _menu.isNotEmpty => [
+        FoodMenu(meals: _menu),
+        if (items.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+            t('Where to eat'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          ..._filtered(items),
+        ],
+      ],
       'stay' when widget.region == null => _regionsGrid(),
       'stay' => _cards(
         items.where((i) => i['region'] == widget.region).toList(),
@@ -2434,8 +2451,11 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                                 final e = _GuideSectionScreenState._ist(
                                   m['ends_at'] as String,
                                 );
+                                final menu = ((m['menu'] as List?) ?? [])
+                                    .cast<String>();
                                 return '${m['name']} · ${DateFormat('EEE d MMM').format(s)}, '
-                                    '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}';
+                                    '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}'
+                                    '${menu.isEmpty ? '' : '\n${menu.join(' · ')}'}';
                               })
                               .join('\n'),
                           accent,
@@ -3940,6 +3960,267 @@ class _SamitiTile extends StatelessWidget {
                 ),
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The Food menu, day by day: pick a day, see breakfast, lunch, snacks and dinner with their
+/// time, place and dishes. Opens on today during the conference.
+class FoodMenu extends StatefulWidget {
+  const FoodMenu({super.key, required this.meals});
+  final List<Json> meals;
+
+  @override
+  State<FoodMenu> createState() => _FoodMenuState();
+}
+
+class _FoodMenuState extends State<FoodMenu> {
+  late final List<String> _days;
+  late String _day;
+
+  static String _key(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
+
+  @override
+  void initState() {
+    super.initState();
+    _days = {
+      for (final m in widget.meals)
+        _key(_GuideSectionScreenState._ist(m['starts_at'] as String)),
+    }.toList()..sort();
+    final today = _key(
+      DateTime.now().toUtc().add(const Duration(hours: 5, minutes: 30)),
+    );
+    _day = _days.contains(today) ? today : _days.first;
+  }
+
+  static ({IconData icon, Color a, Color b}) _look(String name) {
+    final n = name.toLowerCase();
+    if (n.contains('break') || n.contains('nashta') || n.contains('tiffin')) {
+      return (
+        icon: Icons.free_breakfast_rounded,
+        a: const Color(0xFFFFC857),
+        b: const Color(0xFFF08A24),
+      );
+    }
+    if (n.contains('lunch') || n.contains('bhojan')) {
+      return (
+        icon: Icons.lunch_dining_rounded,
+        a: const Color(0xFFFF9F43),
+        b: const Color(0xFFD9480F),
+      );
+    }
+    if (n.contains('snack') || n.contains('tea') || n.contains('chai')) {
+      return (
+        icon: Icons.emoji_food_beverage_rounded,
+        a: const Color(0xFF8BC34A),
+        b: const Color(0xFF2E7D32),
+      );
+    }
+    if (n.contains('dinner') || n.contains('supper')) {
+      return (
+        icon: Icons.dinner_dining_rounded,
+        a: const Color(0xFF7E57C2),
+        b: const Color(0xFF3949AB),
+      );
+    }
+    return (
+      icon: Icons.restaurant_rounded,
+      a: const Color(0xFFFF9F43),
+      b: const Color(0xFFD9480F),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final meals = widget.meals
+        .where(
+          (m) =>
+              _key(_GuideSectionScreenState._ist(m['starts_at'] as String)) ==
+              _day,
+        )
+        .toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          t('Menu'),
+          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 10),
+        if (_days.length > 1)
+          SizedBox(
+            height: 58,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: _days.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (_, i) {
+                final d = DateTime.parse(_days[i]);
+                final on = _days[i] == _day;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => setState(() => _day = _days[i]),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    decoration: BoxDecoration(
+                      color: on ? AppColors.saffron : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: on ? AppColors.saffron : const Color(0xFFE6E2DC),
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '${t('Day')} ${i + 1}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: on ? Colors.white70 : AppColors.muted,
+                          ),
+                        ),
+                        Text(
+                          DateFormat('EEE d MMM').format(d),
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: on ? Colors.white : AppColors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        const SizedBox(height: 12),
+        for (final m in meals)
+          _MealCard(meal: m, look: _look(m['name'] as String? ?? '')),
+        const SizedBox(height: 10),
+      ],
+    );
+  }
+}
+
+class _MealCard extends StatelessWidget {
+  const _MealCard({required this.meal, required this.look});
+  final Json meal;
+  final ({IconData icon, Color a, Color b}) look;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = _GuideSectionScreenState._ist(meal['starts_at'] as String);
+    final e = _GuideSectionScreenState._ist(meal['ends_at'] as String);
+    final menu = ((meal['menu'] as List?) ?? []).cast<String>();
+    final place = meal['place'] as String?;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFEDE9E3)),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [
+                  look.a.withValues(alpha: 0.18),
+                  look.b.withValues(alpha: 0.06),
+                ],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: [look.a, look.b]),
+                  ),
+                  child: Icon(look.icon, color: Colors.white, size: 22),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        meal['name'] as String? ?? '',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}'
+                        '${place == null || place.isEmpty ? '' : ' · $place'}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.muted,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
+            child: menu.isEmpty
+                ? Text(
+                    t('Menu will be shared soon'),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontStyle: FontStyle.italic,
+                    ),
+                  )
+                : Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final dish in menu)
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: look.a.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            dish,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w700,
+                              color: look.b,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+          ),
         ],
       ),
     );
