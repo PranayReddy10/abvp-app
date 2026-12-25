@@ -75,13 +75,13 @@ void main() {
       },
     ];
     final menu = [
-      _meal('Day 1 Breakfast', 0, 7, 30, [
+      _meal('Breakfast', 0, 7, 30, [
         'Idli',
         'Sambar',
         'Coconut chutney',
         'Tea',
       ]),
-      _meal('Day 1 Lunch', 0, 12, 30, [
+      _meal('Lunch', 0, 12, 30, [
         'Rice',
         'Dal',
         'Bagara baingan',
@@ -89,9 +89,9 @@ void main() {
         'Papad',
         'Sweet',
       ]),
-      _meal('Day 1 Evening snacks', 0, 16, 30, ['Mirchi bajji', 'Tea']),
-      _meal('Day 1 Dinner', 0, 19, 30, []),
-      _meal('Day 2 Breakfast', 1, 7, 30, ['Upma', 'Coffee']),
+      _meal('Evening snacks', 0, 16, 30, ['Mirchi bajji', 'Tea']),
+      _meal('Dinner', 0, 19, 30, []),
+      _meal('Breakfast', 1, 7, 30, ['Upma', 'Coffee']),
     ];
     final api = ApiClient(
       client: MockClient(
@@ -125,7 +125,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
     }
     expect(tester.takeException(), isNull);
-    expect(find.text('Day 1 Breakfast'), findsOneWidget);
+    expect(find.text('Breakfast'), findsOneWidget);
     expect(find.text('Bagara baingan'), findsOneWidget);
     expect(find.text('Menu will be shared soon'), findsOneWidget);
     // Day 2 is a tap away.

@@ -3995,43 +3995,6 @@ class _FoodMenuState extends State<FoodMenu> {
     _day = _days.contains(today) ? today : _days.first;
   }
 
-  static ({IconData icon, Color a, Color b}) _look(String name) {
-    final n = name.toLowerCase();
-    if (n.contains('break') || n.contains('nashta') || n.contains('tiffin')) {
-      return (
-        icon: Icons.free_breakfast_rounded,
-        a: const Color(0xFFFFC857),
-        b: const Color(0xFFF08A24),
-      );
-    }
-    if (n.contains('lunch') || n.contains('bhojan')) {
-      return (
-        icon: Icons.lunch_dining_rounded,
-        a: const Color(0xFFFF9F43),
-        b: const Color(0xFFD9480F),
-      );
-    }
-    if (n.contains('snack') || n.contains('tea') || n.contains('chai')) {
-      return (
-        icon: Icons.emoji_food_beverage_rounded,
-        a: const Color(0xFF8BC34A),
-        b: const Color(0xFF2E7D32),
-      );
-    }
-    if (n.contains('dinner') || n.contains('supper')) {
-      return (
-        icon: Icons.dinner_dining_rounded,
-        a: const Color(0xFF7E57C2),
-        b: const Color(0xFF3949AB),
-      );
-    }
-    return (
-      icon: Icons.restaurant_rounded,
-      a: const Color(0xFFFF9F43),
-      b: const Color(0xFFD9480F),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final meals = widget.meals
@@ -4041,15 +4004,11 @@ class _FoodMenuState extends State<FoodMenu> {
               _day,
         )
         .toList();
+    final dayNo = _days.indexOf(_day) + 1;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          t('Menu'),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 10),
-        if (_days.length > 1)
+        if (_days.length > 1) ...[
           SizedBox(
             height: 58,
             child: ListView.separated(
@@ -4066,17 +4025,17 @@ class _FoodMenuState extends State<FoodMenu> {
                     duration: const Duration(milliseconds: 180),
                     padding: const EdgeInsets.symmetric(horizontal: 14),
                     decoration: BoxDecoration(
-                      color: on ? AppColors.saffron : Colors.white,
+                      color: on ? _MenuCard.maroon : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: on ? AppColors.saffron : const Color(0xFFE6E2DC),
+                        color: on ? _MenuCard.maroon : const Color(0xFFE6E2DC),
                       ),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          '${t('Day')} ${i + 1}',
+                          t('Day {x}', {'x': '${i + 1}'}),
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
@@ -4098,19 +4057,143 @@ class _FoodMenuState extends State<FoodMenu> {
               },
             ),
           ),
-        const SizedBox(height: 12),
-        for (final m in meals)
-          _MealCard(meal: m, look: _look(m['name'] as String? ?? '')),
-        const SizedBox(height: 10),
+          const SizedBox(height: 14),
+        ],
+        _MenuCard(
+          dayLabel: t('Day {x}', {'x': '$dayNo'}),
+          date: DateFormat('EEEE, d MMMM').format(DateTime.parse(_day)),
+          meals: meals,
+        ),
+        const SizedBox(height: 18),
       ],
     );
   }
 }
 
-class _MealCard extends StatelessWidget {
-  const _MealCard({required this.meal, required this.look});
+/// One day's menu, made to look like a printed menu card: cream paper, a double border,
+/// a heading per meal with its time and place, dishes in a dotted list.
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({
+    required this.dayLabel,
+    required this.date,
+    required this.meals,
+  });
+  final String dayLabel;
+  final String date;
+  final List<Json> meals;
+
+  static const maroon = Color(0xFF7A1F1F);
+  static const gold = Color(0xFFC08A2E);
+  static const paper = Color(0xFFFFF8EC);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: paper,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: gold, width: 1.4),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 14,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(6),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(13),
+          border: Border.all(color: gold.withValues(alpha: 0.55)),
+        ),
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
+        child: Column(
+          children: [
+            Text(
+              t('Menu').toUpperCase(),
+              style: const TextStyle(
+                fontSize: 13,
+                letterSpacing: 4,
+                fontWeight: FontWeight.w800,
+                color: gold,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              dayLabel,
+              style: const TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: maroon,
+                height: 1.1,
+              ),
+            ),
+            Text(
+              date,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+                color: AppColors.muted,
+              ),
+            ),
+            const SizedBox(height: 10),
+            const _Ornament(),
+            for (var i = 0; i < meals.length; i++) ...[
+              _MealBlock(meal: meals[i]),
+              if (i < meals.length - 1) const _Ornament(small: true),
+            ],
+            const SizedBox(height: 6),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Ornament extends StatelessWidget {
+  const _Ornament({this.small = false});
+  final bool small;
+
+  @override
+  Widget build(BuildContext context) {
+    final line = Expanded(
+      child: Container(height: 1, color: _MenuCard.gold.withValues(alpha: 0.5)),
+    );
+    return Padding(
+      padding: EdgeInsets.symmetric(vertical: small ? 10 : 6),
+      child: Row(
+        children: [
+          line,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Row(
+              children: [
+                for (var n = 0; n < (small ? 1 : 3); n++)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Transform.rotate(
+                      angle: math.pi / 4,
+                      child: Container(
+                        width: small ? 6 : (n == 1 ? 8 : 5),
+                        height: small ? 6 : (n == 1 ? 8 : 5),
+                        color: _MenuCard.gold,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          line,
+        ],
+      ),
+    );
+  }
+}
+
+class _MealBlock extends StatelessWidget {
+  const _MealBlock({required this.meal});
   final Json meal;
-  final ({IconData icon, Color a, Color b}) look;
 
   @override
   Widget build(BuildContext context) {
@@ -4118,109 +4201,53 @@ class _MealCard extends StatelessWidget {
     final e = _GuideSectionScreenState._ist(meal['ends_at'] as String);
     final menu = ((meal['menu'] as List?) ?? []).cast<String>();
     final place = meal['place'] as String?;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFEDE9E3)),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0F000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  look.a.withValues(alpha: 0.18),
-                  look.b.withValues(alpha: 0.06),
-                ],
+          Text(
+            meal['name'] as String? ?? '',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: _MenuCard.maroon,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}'
+            '${place == null || place.isEmpty ? '' : '  ·  $place'}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+              color: _MenuCard.gold,
+            ),
+          ),
+          const SizedBox(height: 10),
+          if (menu.isEmpty)
+            Text(
+              t('Menu will be shared soon'),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontStyle: FontStyle.italic,
               ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 42,
-                  height: 42,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(colors: [look.a, look.b]),
-                  ),
-                  child: Icon(look.icon, color: Colors.white, size: 22),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        meal['name'] as String? ?? '',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${_GuideSectionScreenState._hm(s)} – ${_GuideSectionScreenState._hm(e)}'
-                        '${place == null || place.isEmpty ? '' : ' · $place'}',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.muted,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+            )
+          else
+            for (final dish in menu)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Text(
+                  dish,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.ink,
                   ),
                 ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 14),
-            child: menu.isEmpty
-                ? Text(
-                    t('Menu will be shared soon'),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontStyle: FontStyle.italic,
-                    ),
-                  )
-                : Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      for (final dish in menu)
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 7,
-                          ),
-                          decoration: BoxDecoration(
-                            color: look.a.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            dish,
-                            style: TextStyle(
-                              fontWeight: FontWeight.w700,
-                              color: look.b,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-          ),
+              ),
         ],
       ),
     );
