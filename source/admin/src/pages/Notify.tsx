@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
@@ -11,9 +11,22 @@ interface Info {
   groups: { key: string; label: string }[]
   national: boolean
   push_on: boolean
-  history: { id: number; title: string; body: string; group: string; area: string; recipients: number; pushed: number | null; push_failed: number | null; sent_by: string | null; at: string }[]
+  history: { id: number; title: string; body: string; image_url: string | null; link: string | null; group: string; area: string; recipients: number; pushed: number | null; push_failed: number | null; sent_by: string | null; at: string }[]
 }
 interface Preview { people: number; with_app: number }
+
+/** Pages a tapped notification can open (the app opens its own screen; the website its page). */
+const PAGES: { path: string; label: string }[] = [
+  { path: '/community', label: '🏠 Community feed' },
+  { path: '/reels', label: '🎬 Reels' },
+  { path: '/live', label: '🔴 Live stream' },
+  { path: '/events', label: '📅 Events' },
+  { path: '/community/new', label: '✍️ New post / upload a reel' },
+  { path: '/me/edit', label: '📝 Edit profile' },
+  { path: '/me/journey', label: '🧭 ABVP journey form' },
+  { path: '/me/qr', label: '▦ My QR code' },
+]
+type Opens = 'inbox' | 'page' | 'link'
 
 const HINTS: Record<string, string> = {
   everyone: 'Every active account in the area.',
@@ -33,6 +46,18 @@ export default function Notify() {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
   const [msg, setMsg] = useState('')
+  const [opens, setOpens] = useState<Opens>('inbox')
+  const [page, setPage] = useState(PAGES[0].path)
+  const [link, setLink] = useState('')
+  const [image, setImage] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const pickRef = useRef<HTMLInputElement>(null)
+  const pick = (x?: File) => {
+    if (!x) return
+    if (x.size > 8 * 1024 * 1024) { setErr(new Error('The picture can be up to 8 MB.')); return }
+    setImage(x); setPreview(URL.createObjectURL(x))
+  }
+  const target = opens === 'page' ? page : opens === 'link' ? link.trim() : ''
 
   // Count who it reaches whenever the choice changes.
   useEffect(() => {
@@ -53,15 +78,22 @@ export default function Notify() {
     if (!window.confirm(`Send "${f.title.trim()}" to ${fmtNum(count.people)} ${count.people === 1 ? 'person' : 'people'}? It cannot be taken back.`)) return
     setBusy(true); setErr(null); setMsg('')
     try {
-      const r = await api.post<{ recipients: number }>('/admin/broadcasts', { group: f.group, org_unit_id: f.area ? Number(f.area) : null, title: f.title.trim(), body: f.body.trim() })
+      const form = new FormData()
+      form.append('group', f.group)
+      if (f.area) form.append('org_unit_id', f.area)
+      form.append('title', f.title.trim())
+      form.append('body', f.body.trim())
+      if (target) form.append('link', target)
+      if (image) form.append('image', image)
+      const r = await api.post<{ recipients: number }>('/admin/broadcasts', form)
       setMsg(`Sent to ${fmtNum(r.data.recipients)} people.${data?.push_on ? ' Phones get it within a minute.' : ''}`)
-      setF({ ...f, title: '', body: '' })
+      setF({ ...f, title: '', body: '' }); setImage(null); setPreview(null); setLink(''); setOpens('inbox')
       reload()
     } catch (x) { setErr(x) } finally { setBusy(false) }
   }
 
   if (!data) return <main className="content"><h1>Send notification</h1><ErrorBox error={error} />{!error && <section className="card"><Skeleton rows={5} /></section>}</main>
-  const ready = f.title.trim().length >= 3 && f.body.trim().length >= 3 && !!count && count.people > 0
+  const ready = f.title.trim().length >= 3 && f.body.trim().length >= 3 && !!count && count.people > 0 && (opens !== 'link' || link.trim().length > 3)
 
   return (
     <main className="content">
@@ -104,6 +136,35 @@ export default function Notify() {
             <textarea id="nt-body" className="input" required minLength={3} maxLength={1000} rows={5} value={f.body} placeholder="What should people know or do?" onChange={(e) => setF({ ...f, body: e.target.value })} />
           </div>
 
+          <div className="field">
+            <label>Picture <span className="muted">(optional · shows in the notification on Android and in the app)</span></label>
+            <input ref={pickRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+            <div className="toolbar" style={{ margin: 0 }}>
+              <button type="button" className="btn" onClick={() => pickRef.current?.click()}>{image ? 'Change picture' : 'Add picture'}</button>
+              {image && <button type="button" className="btn" onClick={() => { setImage(null); setPreview(null) }}>Remove</button>}
+              {image && <span className="muted" style={{ fontSize: 12.5 }}>{image.name}</span>}
+            </div>
+          </div>
+          <div className="field">
+            <label>When tapped, open</label>
+            <div className="chips">
+              <button type="button" className={`chip ${opens === 'inbox' ? 'on' : ''}`} onClick={() => setOpens('inbox')}>🔔 Notifications list</button>
+              <button type="button" className={`chip ${opens === 'page' ? 'on' : ''}`} onClick={() => setOpens('page')}>📱 A page in the app</button>
+              <button type="button" className={`chip ${opens === 'link' ? 'on' : ''}`} onClick={() => setOpens('link')}>🔗 A post, profile, guide page or link</button>
+            </div>
+            {opens === 'page' && (
+              <select className="input" aria-label="Page" value={page} onChange={(e) => setPage(e.target.value)} style={{ marginTop: 8 }}>
+                {PAGES.map((p) => <option key={p.path} value={p.path}>{p.label}</option>)}
+              </select>
+            )}
+            {opens === 'link' && (
+              <>
+                <input className="input" aria-label="Link" style={{ marginTop: 8 }} value={link} placeholder="https://abvpconnect.org/community/post/123" onChange={(e) => setLink(e.target.value)} />
+                <small className="muted">Copy the link from the website or the app's Share button. A post (…/community/post/123), a member (…/@username), an event (…/events/5) or a guide page (…/guide/1/food) opens straight in the app. Any other https link opens in the browser.</small>
+              </>
+            )}
+          </div>
+
           <div className="notify-reach" aria-live="polite">
             {counting ? <span className="muted">Counting…</span> : count && (
               <>
@@ -126,6 +187,7 @@ export default function Notify() {
                 <small>ABVP Connect · now</small>
                 <b>{f.title.trim() || 'Title'}</b>
                 <p>{f.body.trim() || 'Your message appears here.'}</p>
+                {preview && <img className="notify-pic" src={preview} alt="" />}
               </div>
             </div>
           </div>
@@ -143,6 +205,8 @@ export default function Notify() {
                 <span className="muted" style={{ fontSize: 12.5 }}>{fmtTime(h.at)}{h.sent_by ? ` · ${h.sent_by}` : ''}</span>
               </div>
               <p style={{ margin: '4px 0', whiteSpace: 'pre-wrap' }}>{h.body}</p>
+              {h.image_url && <img className="notify-hist-pic" src={h.image_url} alt="" loading="lazy" />}
+              {h.link && <div className="muted" style={{ fontSize: 12.5, wordBreak: 'break-all' }}>Opens: {h.link.replace('https://abvpconnect.org', '') || '/'}</div>}
               <div className="toolbar">
                 <span className="pill info">{h.group}</span>
                 <span className="pill mute">{h.area}</span>

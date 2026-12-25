@@ -65,6 +65,17 @@ class BroadcastTest extends TestCase
         $this->assertSame(0, AppNotification::where('user_id', $wgl->id)->count());
         $this->getJson('/api/v1/admin/broadcasts')->assertJsonPath('data.history.0.title', 'Meeting today')->assertJsonPath('data.history.0.recipients', 3);
 
+        // With a picture and a page to open: both reach the notification.
+        \Illuminate\Support\Facades\Storage::fake(config('abvp.media_disk'));
+        $this->post('/api/v1/admin/broadcasts', ['group' => 'everyone', 'title' => 'See the photos', 'body' => 'Day 1 highlights are up.',
+            'link' => '/community/post/42', 'image' => \Illuminate\Http\UploadedFile::fake()->image('day1.jpg', 1600, 1200)], ['Accept' => 'application/json'])
+            ->assertCreated();
+        $n = AppNotification::where('user_id', $hyd2->id)->where('title', 'See the photos')->firstOrFail();
+        $this->assertSame('https://abvpconnect.org/community/post/42', $n->data['link']);
+        $this->assertStringContainsString('/media/broadcasts/', $n->data['image']);
+        $this->get(parse_url($n->data['image'], PHP_URL_PATH).'?'.parse_url($n->data['image'], PHP_URL_QUERY))->assertOk();
+        $this->postJson('/api/v1/admin/broadcasts', ['group' => 'everyone', 'title' => 'Bad link', 'body' => 'Bad link here', 'link' => 'javascript:alert(1)'])->assertStatus(422);
+
         // Members without the permission cannot send.
         Sanctum::actingAs($hyd2);
         $this->postJson('/api/v1/admin/broadcasts', ['group' => 'everyone', 'title' => 'Spam', 'body' => 'Spam spam'])->assertStatus(403);
@@ -75,6 +86,6 @@ class BroadcastTest extends TestCase
         Sanctum::actingAs($nat);
         $this->getJson('/api/v1/admin/broadcasts')->assertJsonPath('data.national', true);
         $this->postJson('/api/v1/admin/broadcasts/preview', ['group' => 'everyone'])->assertJsonPath('data.people', User::where('status', 'active')->count());
-        $this->assertSame(1, Broadcast::count());
+        $this->assertSame(2, Broadcast::count());
     }
 }

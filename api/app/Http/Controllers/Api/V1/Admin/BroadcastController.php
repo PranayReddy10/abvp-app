@@ -20,6 +20,7 @@ use App\Services\Push;
 use App\Support\ApiException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Send notification: a message from the admin panel to a group of people in the admin's area.
@@ -57,7 +58,7 @@ class BroadcastController extends Controller
             'national' => $national,
             'push_on' => Push::enabled(),
             'history' => $history->map(fn (Broadcast $b) => [
-                'id' => $b->id, 'title' => $b->title, 'body' => $b->body,
+                'id' => $b->id, 'title' => $b->title, 'body' => $b->body, 'image_url' => $b->imageUrl(), 'link' => $b->link,
                 'group' => self::GROUPS[$b->group] ?? $b->group,
                 'area' => $b->orgUnit ? ($b->orgUnit->label() ?: $b->orgUnit->name) : 'All of Bharat',
                 'recipients' => $b->recipients, 'pushed' => $b->pushed, 'push_failed' => $b->push_failed,
@@ -81,7 +82,10 @@ class BroadcastController extends Controller
         $data = $request->validate([
             'title' => ['required', 'string', 'min:3', 'max:120'],
             'body' => ['required', 'string', 'min:3', 'max:1000'],
-        ]);
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
+            'link' => ['nullable', 'string', 'max:500'],
+        ], ['image.max' => 'The picture can be up to 8 MB.', 'image.mimes' => 'The picture must be a JPG, PNG or WebP photo.']);
+        $link = self::cleanLink($data['link'] ?? null);
         [$group, $unit] = $this->audience($request);
         $ids = $this->recipients($group, $unit);
         if ($ids->isEmpty()) {
@@ -91,20 +95,64 @@ class BroadcastController extends Controller
         $b = Broadcast::create([
             'title' => trim($data['title']), 'body' => trim($data['body']), 'group' => $group,
             'org_unit_id' => $unit?->id, 'recipients' => $ids->count(), 'sent_by' => $request->user()->id,
+            'link' => $link,
         ]);
-        AppNotification::sendMany($ids, 'broadcast', $b->title, $b->body, ['broadcast_id' => $b->id], push: false);
+        if ($file = $request->file('image')) {
+            $path = $file->storeAs('broadcasts/'.now()->format('Y-m'), Str::random(24).'.'.$file->extension(),
+                ['disk' => config('abvp.media_disk'), 'visibility' => 'private']);
+            // A phone-size copy (about 100–200 KB), so it shows quickly in the notification.
+            $small = \App\Support\Thumbnail::make($path);
+            $b->update(['image_path' => $small ?: $path]);
+        }
+        $extra = array_filter(['link' => $b->link, 'image' => $b->imageUrl()]);
+        AppNotification::sendMany($ids, 'broadcast', $b->title, $b->body, ['broadcast_id' => $b->id] + $extra, push: false);
 
         // Phones are sent to after the answer, so the admin is not kept waiting.
         if (Push::enabled() && ! app()->runningUnitTests()) {
-            app()->terminating(function () use ($b, $ids) {
+            app()->terminating(function () use ($b, $ids, $extra) {
                 @set_time_limit(0);
                 ignore_user_abort(true);
-                $r = Push::send($ids->all(), $b->title, $b->body, ['type' => 'broadcast', 'broadcast_id' => (string) $b->id]);
+                $r = Push::send($ids->all(), $b->title, $b->body, ['type' => 'broadcast', 'broadcast_id' => (string) $b->id] + $extra);
                 $b->update(['pushed' => $r['sent'], 'push_failed' => $r['failed']]);
             });
         }
 
         return $this->ok(['id' => $b->id, 'recipients' => $b->recipients], 201);
+    }
+
+    /** The notification's picture. */
+    public function image(Broadcast $broadcast)
+    {
+        $disk = $broadcast->image_path ? \App\Services\MediaStorage::read($broadcast->image_path) : null;
+        abort_unless($disk !== null, 404);
+        if (! \App\Services\MediaStorage::isLocal($disk)) {
+            return redirect()->away($disk->temporaryUrl($broadcast->image_path, now()->addHours(6)));
+        }
+
+        return response()->file($disk->path($broadcast->image_path), ['Cache-Control' => 'public, max-age=86400']);
+    }
+
+    /**
+     * The page a notification opens: an abvpconnect.org page (post, profile, event, guide…), opened
+     * inside the app, or any https link. Plain paths like "/reels" become abvpconnect.org links.
+     */
+    public static function cleanLink(?string $link): ?string
+    {
+        $link = trim((string) $link);
+        if ($link === '') {
+            return null;
+        }
+        if (str_starts_with($link, '/')) {
+            $link = 'https://abvpconnect.org'.$link;
+        } elseif (preg_match('#^(www\.)?abvpconnect\.org(/|$)#i', $link)) {
+            $link = 'https://'.$link;
+        }
+        $u = parse_url($link);
+        if (! $u || ! in_array($u['scheme'] ?? '', ['https', 'http'], true) || empty($u['host'])) {
+            throw new ApiException('BAD_LINK', 'The link must start with https:// or be an abvpconnect.org page.', 422);
+        }
+
+        return $link;
     }
 
     /** @return array{0: string, 1: ?OrgUnit} */

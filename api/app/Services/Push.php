@@ -62,16 +62,18 @@ class Push
             return ['error' => 'Google refused the service-account key: '.Str::limit($e->getMessage(), 140)] + $out;
         }
         $url = "https://fcm.googleapis.com/v1/projects/{$c['project_id']}/messages:send";
+        $image = isset($data['image']) && is_string($data['image']) && str_starts_with($data['image'], 'https://') ? $data['image'] : null;
         $payloadData = collect($data + ['title' => $title])->map(fn ($v) => is_scalar($v) ? (string) $v : json_encode($v))->all();
         $dead = [];
         foreach ($tokens->chunk(50) as $chunk) {
             $chunk = $chunk->values();
             $responses = Http::pool(fn (Pool $pool) => $chunk->map(fn ($t) => $pool->withToken($access)->timeout(10)->post($url, ['message' => [
                 'token' => $t,
-                'notification' => ['title' => Str::limit($title, 110), 'body' => Str::limit((string) $body, 240)],
+                'notification' => ['title' => Str::limit($title, 110), 'body' => Str::limit((string) $body, 240)] + ($image ? ['image' => $image] : []),
                 'data' => $payloadData,
-                'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'abvp_default', 'sound' => 'default']],
-                'apns' => ['payload' => ['aps' => ['sound' => 'default']]],
+                'android' => ['priority' => 'high', 'notification' => ['channel_id' => 'abvp_default', 'sound' => 'default'] + ($image ? ['image' => $image] : [])],
+                // iPhone: mutable-content lets the app's notification extension add the picture.
+                'apns' => ['payload' => ['aps' => ['sound' => 'default'] + ($image ? ['mutable-content' => 1] : [])]] + ($image ? ['fcm_options' => ['image' => $image]] : []),
             ]]))->all());
             foreach ($responses as $i => $r) {
                 if ($r instanceof \Illuminate\Http\Client\Response && $r->successful()) {
