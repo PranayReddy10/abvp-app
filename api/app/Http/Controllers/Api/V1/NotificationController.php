@@ -11,8 +11,15 @@ class NotificationController extends Controller
     public function index(Request $request)
     {
         $items = AppNotification::where('user_id', $request->user()->id)->latest('id')->limit(50)->get();
+        // Who did it (followed, replied, reposted, tagged): their photo shows next to it.
+        $actors = \App\Models\MemberProfile::whereIn('user_id', $items->pluck('data.actor_id')->filter()->unique())->get()->keyBy('user_id');
 
         return $this->ok($items->map(fn (AppNotification $n) => [
+            'actor' => ($p = $actors->get($n->data['actor_id'] ?? 0)) ? [
+                'name' => $p->full_name,
+                'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p->photo_path, 60) : null,
+                'verified' => $p->isVerified(),
+            ] : null,
             'id' => $n->id,
             'type' => $n->type,
             'title' => $n->title,

@@ -164,7 +164,7 @@ class FeedController extends Controller
         }
 
         if ($original && $original->user_id !== $viewer->id) {
-            AppNotification::sendMany([$original->user_id], 'post_repost', $this->nameOf($viewer).' reposted your post', Str::limit((string) $original->body, 80), ['post_id' => $original->id]);
+            AppNotification::sendMany([$original->user_id], 'post_repost', $this->nameOf($viewer).' reposted your post', Str::limit((string) $original->body, 80), ['post_id' => $original->id, 'actor_id' => $viewer->id]);
         }
 
         if ($post->audience === 'members' && ! $post->hidden_at) {
@@ -373,7 +373,7 @@ class FeedController extends Controller
             return $c;
         });
         if ($post->user_id !== $viewer->id) {
-            AppNotification::sendMany([$post->user_id], 'post_comment', $this->nameOf($viewer).' replied to your post', Str::limit($data['body'], 80), ['post_id' => $post->id]);
+            AppNotification::sendMany([$post->user_id], 'post_comment', $this->nameOf($viewer).' replied to your post', Str::limit($data['body'], 80), ['post_id' => $post->id, 'actor_id' => $viewer->id]);
         }
 
         return $this->ok(['id' => $c->id, 'body' => $c->body, 'author' => $this->person($viewer), 'is_mine' => true, 'at' => $c->created_at->toIso8601String()], 201);
@@ -447,7 +447,7 @@ class FeedController extends Controller
         $deleted = DB::table('follows')->where('follower_id', $viewer->id)->where('followee_id', $target->id)->delete();
         if (! $deleted) {
             DB::table('follows')->insertOrIgnore(['follower_id' => $viewer->id, 'followee_id' => $target->id, 'created_at' => now()]);
-            AppNotification::sendMany([$target->id], 'new_follower', $this->nameOf($viewer).' started following you', null, ['member_id' => $viewer->profile?->member_id]);
+            AppNotification::sendMany([$target->id], 'new_follower', $this->nameOf($viewer).' started following you', null, ['member_id' => $viewer->profile?->member_id, 'actor_id' => $viewer->id]);
         }
 
         return $this->ok(['following' => ! $deleted, 'followers' => DB::table('follows')->where('followee_id', $target->id)->count()]);

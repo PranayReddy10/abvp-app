@@ -167,6 +167,9 @@ class FeedTest extends TestCase
         $this->assertSame(['new_follower', 'post_comment', 'post_repost'], $types);
 
         Sanctum::actingAs($a);
+        // Each one shows who did it.
+        $actor = $this->getJson('/api/v1/notifications')->assertOk()->json('data.0.actor');
+        $this->assertNotEmpty($actor['name']);
         $this->deleteJson("/api/v1/posts/$id")->assertOk();
     }
 

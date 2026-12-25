@@ -50,7 +50,7 @@ class PostPeople
         DB::table('post_people')->where('post_id', $post->id)->whereIn('user_id', $ids)->update(['notified' => true]);
         $author = $post->author;
         $name = (string) ($author?->profile?->full_name ?: $author?->name ?? 'Someone');
-        AppNotification::sendMany($ids, 'post_tag', $name.' tagged you in a post', 'Approve it to show it on your profile. '.Str::limit((string) $post->body, 60), ['post_id' => $post->id]);
+        AppNotification::sendMany($ids, 'post_tag', $name.' tagged you in a post', 'Approve it to show it on your profile. '.Str::limit((string) $post->body, 60), ['post_id' => $post->id, 'actor_id' => $post->user_id]);
     }
 
     /**
