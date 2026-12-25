@@ -444,7 +444,8 @@ Route::prefix('v1')->group(function () {
             Route::put('site-status', [Admin\SiteStatusController::class, 'update']);
             Route::get('broadcasts', [Admin\BroadcastController::class, 'index']);
             Route::post('broadcasts/preview', [Admin\BroadcastController::class, 'preview']);
-            Route::post('broadcasts', [Admin\BroadcastController::class, 'store'])->middleware('throttle:10,60');
+            // Admin announcements: a safety cap against a stuck button, high enough for a live event.
+            Route::post('broadcasts', [Admin\BroadcastController::class, 'store'])->middleware('throttle:60,10');
             Route::get('email-campaigns', [Admin\EmailCampaignController::class, 'index']);
             Route::post('email-campaigns/preview', [Admin\EmailCampaignController::class, 'preview']);
             Route::post('email-campaigns/test', [Admin\EmailCampaignController::class, 'test'])->middleware('throttle:20,60');
