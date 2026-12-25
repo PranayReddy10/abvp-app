@@ -1258,3 +1258,60 @@ class _GuideEntryState extends State<GuideEntry> {
     ),
   );
 }
+
+/// Opens one guide section from a link (a notification, a shared abvpconnect.org/guide/1/food
+/// link): loads the guide first for the section's name, then shows the section.
+class GuideSectionLink extends StatefulWidget {
+  const GuideSectionLink({
+    super.key,
+    required this.session,
+    required this.eventId,
+    required this.kind,
+  });
+  final Session session;
+  final int eventId;
+  final String kind;
+
+  @override
+  State<GuideSectionLink> createState() => _GuideSectionLinkState();
+}
+
+class _GuideSectionLinkState extends State<GuideSectionLink> {
+  @override
+  void initState() {
+    super.initState();
+    _go();
+  }
+
+  Future<void> _go() async {
+    Widget next;
+    try {
+      final hub = (await widget.session.api.get(
+        '/events/${widget.eventId}/guide',
+      ) as Map).cast<String, dynamic>();
+      final s = ((hub['sections'] as List?) ?? [])
+          .cast<Map>()
+          .map((m) => m.cast<String, dynamic>())
+          .where((m) => m['kind'] == widget.kind)
+          .firstOrNull;
+      next = s == null || widget.kind == 'support'
+          ? GuideHub(session: widget.session, eventId: widget.eventId)
+          : GuideSectionScreen(
+              session: widget.session,
+              event: (hub['event'] as Map).cast<String, dynamic>(),
+              kind: widget.kind,
+              title: s['title'] as String,
+              hindi: s['hindi'] as String? ?? '',
+              myRegion: hub['my_region'] as String?,
+            );
+    } catch (_) {
+      next = GuideHub(session: widget.session, eventId: widget.eventId);
+    }
+    if (!mounted) return;
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => next));
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
+}

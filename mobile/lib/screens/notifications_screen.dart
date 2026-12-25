@@ -10,6 +10,8 @@ import 'events_screen.dart';
 import 'feed_screen.dart';
 import 'guide/support_screen.dart';
 import 'meeting_screen.dart';
+import '../links.dart';
+import '../util/open_link.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.session});
@@ -194,61 +196,85 @@ class _NotificationListState extends State<_NotificationList> {
           fontWeight: n['is_read'] == true ? FontWeight.w500 : FontWeight.w800,
         ),
       ),
-      subtitle: Text(
-        [n['body'], ago(n['at'] as String)].whereType<String>().join(' · '),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            [n['body'], ago(n['at'] as String)].whereType<String>().join(' · '),
+          ),
+          if (data['image'] is String)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Image.network(
+                    data['image'] as String,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                ),
+              ),
+            ),
+        ],
       ),
-      onTap: () {
-        if (data['meeting_id'] != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => MeetingScreen(
-                session: session,
-                id: data['meeting_id'] as int,
-              ),
-            ),
-          );
-        } else if (data['help_id'] != null && data['event_id'] != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ChatScreen(
-                session: session,
-                eventId: data['event_id'] as int,
-                helpId: data['help_id'] as int,
-              ),
-            ),
-          );
-        } else if (data['post_id'] != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  PostScreen(session: session, id: data['post_id'] as int),
-            ),
-          );
-        } else if (data['member_id'] != null) {
-          openMember(context, session, data['member_id'] as String);
-        } else if (data['event_id'] != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) =>
-                  EventScreen(session: session, id: data['event_id'] as int),
-            ),
-          );
-        } else if (data['circular_id'] != null) {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => CircularScreen(
-                session: session,
-                id: data['circular_id'] as int,
-              ),
-            ),
-          );
-        }
-      },
+      onTap: () => openNotification(Navigator.of(context), session, data),
+    );
+  }
+}
+
+int? _int(Object? v) => v is int ? v : int.tryParse('${v ?? ''}');
+
+/// The screen a notification opens: its link (a post, profile, guide page…) or what it is about.
+/// Push messages carry every value as text, so ids are read either way.
+Widget? notificationScreen(Session session, Map<String, dynamic> data) {
+  final link = data['link'];
+  if (link is String && link.isNotEmpty) {
+    final uri = Uri.tryParse(link);
+    final w = uri == null ? null : AbvpLinks.screenFor(session, uri);
+    if (w != null) return w;
+  }
+  final meeting = _int(data['meeting_id']);
+  final help = _int(data['help_id']);
+  final event = _int(data['event_id']);
+  final post = _int(data['post_id']);
+  final circular = _int(data['circular_id']);
+  if (meeting != null) return MeetingScreen(session: session, id: meeting);
+  if (help != null && event != null) {
+    return ChatScreen(session: session, eventId: event, helpId: help);
+  }
+  if (post != null) return PostScreen(session: session, id: post);
+  final member = data['member_id'];
+  if (member is String && member.isNotEmpty) {
+    return MemberProfileScreen(session: session, memberId: member);
+  }
+  if (event != null) return EventScreen(session: session, id: event);
+  if (circular != null) return CircularScreen(session: session, id: circular);
+  return null;
+}
+
+/// Opens what a notification is about. A link to another website opens in the browser; with
+/// nothing to open, [fallbackToList] shows the notifications list.
+void openNotification(
+  NavigatorState nav,
+  Session session,
+  Map<String, dynamic> data, {
+  bool fallbackToList = false,
+}) {
+  final w = notificationScreen(session, data);
+  if (w != null) {
+    nav.push(MaterialPageRoute(builder: (_) => w));
+    return;
+  }
+  final link = data['link'];
+  if (link is String && link.startsWith('http')) {
+    openLink(link);
+    return;
+  }
+  if (fallbackToList) {
+    nav.push(
+      MaterialPageRoute(builder: (_) => NotificationsScreen(session: session)),
     );
   }
 }

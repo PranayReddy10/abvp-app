@@ -89,6 +89,20 @@ class PushNotifications {
                   ),
                   if ((n.body ?? '').isNotEmpty)
                     Text(n.body!, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  if (m.data['image'] is String)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: Image.network(
+                          m.data['image'] as String,
+                          height: 120,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                        ),
+                      ),
+                    ),
                 ],
               ),
               actions: [
@@ -100,7 +114,7 @@ class PushNotifications {
                 TextButton(
                   onPressed: () {
                     messengerKey.currentState?.hideCurrentMaterialBanner();
-                    _openInbox(session);
+                    _open(session, m.data);
                   },
                   child: Text(t('View')),
                 ),
@@ -113,9 +127,12 @@ class PushNotifications {
         );
       });
       // Tapped in the phone's notification shade: open the notifications list.
-      FirebaseMessaging.onMessageOpenedApp.listen((_) => _openInbox(session));
+      // Tapped: open the post, profile or page it is about (or the notifications list).
+      FirebaseMessaging.onMessageOpenedApp.listen(
+        (m) => _open(session, m.data),
+      );
       final first = await fm.getInitialMessage();
-      if (first != null) _openInbox(session);
+      if (first != null) _open(session, first.data);
     } catch (e) {
       debugPrint('push: $e');
     }
@@ -134,9 +151,9 @@ class PushNotifications {
     } catch (_) {}
   }
 
-  static void _openInbox(Session session) {
-    navigatorKey.currentState?.push(
-      MaterialPageRoute(builder: (_) => NotificationsScreen(session: session)),
-    );
+  static void _open(Session session, Map<String, dynamic> data) {
+    final nav = navigatorKey.currentState;
+    if (nav == null) return;
+    openNotification(nav, session, data, fallbackToList: true);
   }
 }

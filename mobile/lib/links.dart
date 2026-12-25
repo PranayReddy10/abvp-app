@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 
 import 'push.dart' show navigatorKey;
 import 'screens/edit_profile_screen.dart';
+import 'screens/guide/guide_hub.dart';
 import 'screens/events_screen.dart';
 import 'screens/feed_screen.dart';
 import 'screens/journey_screen.dart';
@@ -48,6 +49,18 @@ class AbvpLinks {
       final id = int.tryParse(parts[1]);
       if (id != null) return EventScreen(session: session, id: id);
     }
+    // The conference guide, or one section of it (a notification can open these).
+    if (parts.length >= 2 && parts[0] == 'guide') {
+      final id = int.tryParse(parts[1]);
+      if (id != null && parts.length == 2) {
+        return GuideHub(session: session, eventId: id);
+      }
+      if (id != null &&
+          parts.length == 3 &&
+          RegExp(r'^[a-z_]+$').hasMatch(parts[2])) {
+        return GuideSectionLink(session: session, eventId: id, kind: parts[2]);
+      }
+    }
     // Pages an ad's button can open (admin → Ads → "A page in ABVP Connect").
     final path = parts.join('/');
     if (path == 'promote') {
@@ -60,6 +73,8 @@ class AbvpLinks {
     }
     final signedIn = session.stage == SessionStage.member;
     switch (path) {
+      case 'community':
+        return FeedScreen(session: session);
       case 'community/new':
         return signedIn ? ComposeScreen(session: session) : null;
       case 'reels':
