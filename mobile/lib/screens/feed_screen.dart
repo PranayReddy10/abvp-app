@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/gestures.dart';
 
 import '../l10n.dart';
-import '../models.dart';
 import 'comments_sheet.dart';
 
 import 'package:flutter/material.dart';
