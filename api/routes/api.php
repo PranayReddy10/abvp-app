@@ -507,6 +507,7 @@ Route::prefix('v1')->group(function () {
             Route::post('events/{event}/allocations/{allocation}', [Admin\LogisticsController::class, 'stayAction']);
             Route::post('events/{event}/meal-sessions', [Admin\LogisticsController::class, 'storeMeal']);
             Route::delete('events/{event}/meal-sessions/{meal}', [Admin\LogisticsController::class, 'deleteMeal']);
+            Route::patch('events/{event}/meal-sessions/{meal}', [Admin\LogisticsController::class, 'updateMeal']);
             Route::post('events/{event}/vehicles', [Admin\LogisticsController::class, 'storeVehicle']);
             Route::delete('events/{event}/vehicles/{vehicle}', [Admin\LogisticsController::class, 'deleteVehicle']);
             Route::get('events/{event}/arrivals', [Admin\LogisticsController::class, 'arrivals']);

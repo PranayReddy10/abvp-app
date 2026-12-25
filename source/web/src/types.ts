@@ -80,7 +80,7 @@ export interface GuideItem {
   subtitle: string | null
   region: string | null
   regions?: string[]
-  meals?: { name: string; starts_at: string; ends_at: string }[]
+  meals?: { name: string; starts_at: string; ends_at: string; menu?: string[] }[]
   description: string | null
   location: string | null
   landmark: string | null

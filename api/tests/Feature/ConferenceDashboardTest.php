@@ -252,14 +252,23 @@ class ConferenceDashboardTest extends TestCase
 
         // A meal at a guide place shows on that Food page; a new place typed in is added to the guide.
         $start = now()->addDays(10)->setTime(7, 0);
-        $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'Day 1 Breakfast', 'place_id' => $hall->id,
-            'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHours(2)->toIso8601String()])->assertCreated();
+        $breakfastId = $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'Day 1 Breakfast', 'place_id' => $hall->id,
+            'menu' => "Idli\n- Sambar\n\n  Coconut chutney ",
+            'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHours(2)->toIso8601String()])->assertCreated()->json('data.id');
         $newId = $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'Day 1 Lunch', 'location' => 'Dining Hall B',
             'starts_at' => $start->copy()->setTime(12, 30)->toIso8601String(), 'ends_at' => $start->copy()->setTime(14, 30)->toIso8601String()])->assertCreated()->json('data.place_id');
         $this->assertSame('food', GuideItem::find($newId)->kind);
         $food = collect($this->getJson("/api/v1/events/{$event->id}/guide/food")->assertOk()->json('data'))->keyBy('title');
         $this->assertSame('Day 1 Breakfast', $food['Annapurna Hall']['meals'][0]['name']);
         $this->assertSame('Day 1 Lunch', $food['Dining Hall B']['meals'][0]['name']);
+        // The menu: one dish per line, cleaned, on the place page and in the day-by-day menu.
+        $this->assertSame(['Idli', 'Sambar', 'Coconut chutney'], $food['Annapurna Hall']['meals'][0]['menu']);
+        $menu = $this->getJson("/api/v1/events/{$event->id}/guide/food")->json('meta.menu');
+        $this->assertSame(['Day 1 Breakfast', 'Day 1 Lunch'], array_column($menu, 'name'));
+        $this->assertSame('Annapurna Hall', $menu[0]['place']);
+        // Admin changes the menu later.
+        $this->patchJson("/api/v1/admin/events/{$event->id}/meal-sessions/{$breakfastId}", ['menu' => "Poha\nTea"])->assertOk();
+        $this->assertSame(['Poha', 'Tea'], $this->getJson("/api/v1/events/{$event->id}/guide/food")->json('meta.menu.0.menu'));
         $this->postJson("/api/v1/admin/events/{$event->id}/meal-sessions", ['name' => 'X', 'place_id' => $station->id,
             'starts_at' => $start->toIso8601String(), 'ends_at' => $start->copy()->addHour()->toIso8601String()])->assertStatus(422);
 

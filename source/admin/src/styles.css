@@ -1358,3 +1358,10 @@ a.chip { text-decoration: none; color: inherit }
 .samiti-text small { color: var(--saffron, #E3620C); font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .04em }
 .samiti-text b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .samiti-move { display: flex; gap: 4px }
+.meal-list { display: grid; gap: 8px; margin-top: 12px }
+.meal-row { border: 1px solid var(--line, #e6e6ea); border-radius: 10px; padding: 10px 12px }
+.meal-head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center }
+.meal-acts { margin-left: auto; display: flex; gap: 6px }
+.meal-menu { margin-top: 6px; font-size: 13px; color: #555 }
+.meal-edit { margin-top: 8px; display: grid; gap: 8px }
+.meal-edit .row-btns { display: flex; gap: 6px }

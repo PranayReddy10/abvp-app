@@ -12,7 +12,7 @@ interface Overview {
     places: { id: number; name: string; address: string | null; for_gender: string; prants: string[]; beds: number; used: number
       rooms: { id: number; name: string; capacity: number; people: { allocation_id: number; name: string; member_id: string | null; checked_in: boolean }[] }[] }[]
   }
-  meals: { id: number; name: string; starts_at: string; ends_at: string; location: string | null; place_id: number | null; served: number; entitled: number }[]
+  meals: { id: number; name: string; starts_at: string; ends_at: string; location: string | null; place_id: number | null; served: number; entitled: number; menu: string[] }[]
   food_places: Place[]
   pickup_points: Place[]
   vehicles: { id: number; name: string; vehicle_number: string | null; capacity: number; pickup_point: string | null; departs_at: string | null
@@ -222,12 +222,13 @@ function StaySection({ id, o, act }: { id: number; o: Overview; act: Act }) {
 }
 
 function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: Act; startsAt: string }) {
-  const [f, setF] = useState({ name: '', place: '', location: '', starts_at: local(startsAt), hours: '2' })
+  const [f, setF] = useState({ name: '', place: '', location: '', starts_at: local(startsAt), hours: '2', menu: '' })
+  const [editing, setEditing] = useState<{ id: number; menu: string } | null>(null)
   const add = (e: FormEvent) => { e.preventDefault(); act(async () => {
     const s = new Date(f.starts_at)
     const placeId = f.place && f.place !== NEW ? Number(f.place) : null
-    await api.post(`/admin/events/${id}/meal-sessions`, { name: f.name, place_id: placeId, location: placeId ? null : f.location || null, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + Number(f.hours) * 3600000).toISOString() })
-    setF({ ...f, name: '' }); return 'Meal added. It shows on the place\'s Food page in the guide; counter volunteers pick it in Gate check-in.'
+    await api.post(`/admin/events/${id}/meal-sessions`, { name: f.name, place_id: placeId, location: placeId ? null : f.location || null, starts_at: s.toISOString(), ends_at: new Date(s.getTime() + Number(f.hours) * 3600000).toISOString(), menu: f.menu })
+    setF({ ...f, name: '', menu: '' }); return 'Meal added. It shows on the place\'s Food page in the guide; counter volunteers pick it in Gate check-in.'
   }) }
   return (
     <div className="grid2">
@@ -237,8 +238,26 @@ function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: A
         {o.meals.length === 0 ? <Empty>No meals yet.</Empty> : (
           <HBars rows={o.meals.map((m) => ({ label: m.name, value: m.served, hint: `${fmtTime(m.starts_at)} · ${m.location ?? ''} · ${m.served} of ${m.entitled}` }))} format={(n) => fmtNum(n)} unit={` / ${fmtNum(o.participants)}`} />
         )}
-        <div className="history">{o.meals.map((m) => (
-          <div key={m.id}><span className="muted">{fmtTime(m.starts_at)}</span><span>{m.name}{m.location ? ` · ${m.location}` : ''} {m.served === 0 && <button className="btn small danger" onClick={() => act(async () => { await api.del(`/admin/events/${id}/meal-sessions/${m.id}`) })}>Remove</button>}</span></div>
+        <div className="meal-list">{o.meals.map((m) => (
+          <div key={m.id} className="meal-row">
+            <div className="meal-head">
+              <span className="muted">{fmtTime(m.starts_at)}</span>
+              <b>{m.name}</b>{m.location && <span className="muted"> · {m.location}</span>}
+              <span className="meal-acts">
+                <button type="button" className="btn small" onClick={() => setEditing(editing?.id === m.id ? null : { id: m.id, menu: m.menu.join('\n') })}>{m.menu.length ? 'Edit menu' : 'Add menu'}</button>
+                {m.served === 0 && <button type="button" className="btn small danger" onClick={() => act(async () => { await api.del(`/admin/events/${id}/meal-sessions/${m.id}`) })}>Remove</button>}
+              </span>
+            </div>
+            {editing?.id === m.id ? (
+              <div className="meal-edit">
+                <textarea className="input" rows={5} value={editing.menu} onChange={(e) => setEditing({ ...editing, menu: e.target.value })} placeholder={'Idli\nSambar\nCoconut chutney\nTea'} aria-label={`Menu for ${m.name}`} />
+                <div className="row-btns">
+                  <button type="button" className="btn small primary" onClick={() => act(async () => { await api.patch(`/admin/events/${id}/meal-sessions/${m.id}`, { menu: editing.menu }); setEditing(null); return 'Menu saved. It shows in the guide\'s Food section.' })}>Save menu</button>
+                  <button type="button" className="btn small" onClick={() => setEditing(null)}>Cancel</button>
+                </div>
+              </div>
+            ) : m.menu.length > 0 && <div className="meal-menu">{m.menu.join(' · ')}</div>}
+          </div>
         ))}</div>
       </section>
       <form className="card" onSubmit={add}>
@@ -251,6 +270,9 @@ function FoodSection({ id, o, act, startsAt }: { id: number; o: Overview; act: A
           <div className="field"><label htmlFor="ms2">Starts</label><input id="ms2" type="datetime-local" className="input" required value={f.starts_at} onChange={(e) => setF({ ...f, starts_at: e.target.value })} /></div>
           <div className="field"><label htmlFor="mh">Hours</label><select id="mh" className="input" value={f.hours} onChange={(e) => setF({ ...f, hours: e.target.value })}>{['1', '2', '3'].map((h) => <option key={h} value={h}>{h}</option>)}</select></div>
         </div>
+        <div className="field"><label htmlFor="mm">Menu <span className="muted">(optional)</span></label>
+          <textarea id="mm" className="input" rows={5} value={f.menu} onChange={(e) => setF({ ...f, menu: e.target.value })} placeholder={'Idli\nSambar\nCoconut chutney\nTea'} />
+          <small className="muted">One dish per line. Delegates see it day by day in the guide's <b>Food</b> section. You can change it later.</small></div>
         <div><button className="btn primary">Add meal</button></div>
       </form>
     </div>

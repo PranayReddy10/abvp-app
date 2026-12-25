@@ -236,7 +236,7 @@ export function ItemSheet({ item, onClose }: { item: GuideItem; onClose: () => v
             {item.landmark && <div><Icon name="eye" /><span><small>{item.kind === 'emergency' ? 'Note' : item.kind === 'tourist' ? 'Entry and tickets' : 'Look for'}</small><b>{item.color && <i style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 6, background: item.color, marginRight: 6 }} />}{item.landmark}</b></span></div>}
             {item.starts_at && <div><Icon name="clock" /><span><small>{istDayLabel(item.starts_at)}</small><b>{istTime(item.starts_at)}{item.ends_at ? ` – ${istTime(item.ends_at)}` : ''}</b></span></div>}
             {!item.starts_at && item.timings && <div><Icon name="clock" /><span><small>Timings</small><b>{item.timings}</b></span></div>}
-            {(item.meals?.length ?? 0) > 0 && <div><Icon name="clock" /><span><small>Meal times</small><b>{item.meals!.map((m) => <span key={m.starts_at + m.name} style={{ display: 'block' }}>{m.name} · {istDayLabel(m.starts_at)}, {istTime(m.starts_at)} – {istTime(m.ends_at)}</span>)}</b></span></div>}
+            {(item.meals?.length ?? 0) > 0 && <div><Icon name="clock" /><span><small>Meal times</small><b>{item.meals!.map((m) => <span key={m.starts_at + m.name} style={{ display: 'block' }}>{m.name} · {istDayLabel(m.starts_at)}, {istTime(m.starts_at)} – {istTime(m.ends_at)}{m.menu?.length ? <small style={{ display: 'block', fontWeight: 500 }}>{m.menu.join(' · ')}</small> : null}</span>)}</b></span></div>}
             {(item.speakers?.length ?? 0) > 0 && <div><Icon name="mic" /><span><small>Addressing</small><b>{item.speakers!.map((x) => (x.role ? `${x.name} – ${x.role}` : x.name)).join(', ')}</b></span></div>}
             {(item.distance_km !== null || item.travel_time) && <div><Icon name="route" /><span><small>{item.kind === 'arrival' ? 'To the venue' : 'From the venue'}</small><b>{[item.distance_km !== null && `${item.distance_km} km${item.distance_is_road ? '' : ' (straight line)'}`, item.travel_time].filter(Boolean).join(' · ')}</b></span></div>}
           </div>
@@ -444,6 +444,8 @@ export function GuideSection() {
     body = (
       <>
         {kind === 'stay' && <button className="btn sm" onClick={() => setPrant(null)} style={{ marginBottom: 16 }}><Icon name="back" size={16} /> All prants</button>}
+        {kind === 'food' && Array.isArray(meta.menu) && (meta.menu as MenuMeal[]).length > 0 && <FoodMenu meals={meta.menu as MenuMeal[]} />}
+        {kind === 'food' && Array.isArray(meta.menu) && (meta.menu as MenuMeal[]).length > 0 && list.length > 0 && <h2 className="food-where">Where to eat</h2>}
         {kind === 'arrival' && (
           <motion.button className="card" whileHover={{ y: -3 }} style={{ border: 0, width: '100%', display: 'flex', gap: 14, alignItems: 'center', background: 'var(--ink)', color: '#fff', cursor: 'pointer', marginBottom: 18, textAlign: 'left' }}
             onClick={() => navigator.geolocation?.getCurrentPosition((p) => { setHere({ lat: p.coords.latitude, lng: p.coords.longitude }); setLocErr(false) }, () => setLocErr(true))}>
@@ -535,6 +537,55 @@ function PickupCard({ p }: { p: MyPickup }) {
       </div>
       {call && <a className="call" href={telHref(call.phone)} onClick={(ev) => ev.stopPropagation()} aria-label={`Call ${call.name}`}><Icon name="phone" size={18} /></a>}
     </div>
+  )
+}
+
+type MenuMeal = { id: number; name: string; starts_at: string; ends_at: string; place: string | null; menu: string[] }
+
+/** The Food menu, day by day: breakfast, lunch, snacks and dinner with time, place and dishes. */
+function FoodMenu({ meals }: { meals: MenuMeal[] }) {
+  const days = [...new Set(meals.map((m) => istDay(m.starts_at)))].sort()
+  const today = istDay(new Date().toISOString())
+  const [day, setDay] = useState(days.includes(today) ? today : days[0])
+  const look = (name: string) => {
+    const n = name.toLowerCase()
+    if (/break|nashta|tiffin/.test(n)) return { e: '☕', a: '#FFC857', b: '#F08A24' }
+    if (/lunch|bhojan/.test(n)) return { e: '🍛', a: '#FF9F43', b: '#D9480F' }
+    if (/snack|tea|chai/.test(n)) return { e: '🫖', a: '#8BC34A', b: '#2E7D32' }
+    if (/dinner|supper/.test(n)) return { e: '🍽️', a: '#7E57C2', b: '#3949AB' }
+    return { e: '🍴', a: '#FF9F43', b: '#D9480F' }
+  }
+  return (
+    <section className="food-menu">
+      <h2>Menu</h2>
+      {days.length > 1 && (
+        <div className="food-days" role="tablist">
+          {days.map((d, i) => (
+            <button key={d} role="tab" aria-selected={d === day} className={d === day ? 'on' : ''} onClick={() => setDay(d)}>
+              <small>Day {i + 1}</small>
+              <b>{new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(d + 'T12:00:00+05:30'))}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="food-meals">
+        {meals.filter((m) => istDay(m.starts_at) === day).map((m) => {
+          const l = look(m.name)
+          return (
+            <div key={m.id} className="food-meal">
+              <div className="food-meal-head" style={{ background: `linear-gradient(90deg, ${l.a}2e, ${l.b}10)` }}>
+                <span className="food-ic" style={{ background: `linear-gradient(135deg, ${l.a}, ${l.b})` }}>{l.e}</span>
+                <span><b>{m.name}</b><small>{istTime(m.starts_at)} – {istTime(m.ends_at)}{m.place ? ` · ${m.place}` : ''}</small></span>
+              </div>
+              <div className="food-dishes">
+                {m.menu.length === 0 ? <i className="muted">Menu will be shared soon</i>
+                  : m.menu.map((d) => <span key={d} style={{ background: `${l.a}22`, color: l.b }}>{d}</span>)}
+              </div>
+            </div>
+          )
+        })}
+      </div>
+    </section>
   )
 }
 

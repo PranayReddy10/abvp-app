@@ -59,7 +59,7 @@ class GuidePresenter
             'sort' => $i->sort,
             // Food places: the meal times served there, from Logistics → Food.
             'meals' => $i->kind === 'food' ? \App\Models\MealSession::where('guide_item_id', $i->id)->orderBy('starts_at')->get()
-                ->map(fn ($m) => ['name' => $m->name, 'starts_at' => $m->starts_at->toIso8601String(), 'ends_at' => $m->ends_at->toIso8601String()])->values() : [],
+                ->map(fn ($m) => ['name' => $m->name, 'starts_at' => $m->starts_at->toIso8601String(), 'ends_at' => $m->ends_at->toIso8601String(), 'menu' => $m->menu ?? []])->values() : [],
         ];
     }
 

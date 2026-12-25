@@ -63,6 +63,7 @@ class LogisticsController extends Controller
             'meals' => MealSession::where('event_id', $event->id)->withCount('servings')->orderBy('starts_at')->get()->map(fn ($m) => [
                 'id' => $m->id, 'name' => $m->name, 'starts_at' => $m->starts_at->toIso8601String(), 'ends_at' => $m->ends_at->toIso8601String(),
                 'location' => $m->location, 'place_id' => $m->guide_item_id, 'served' => $m->servings_count, 'entitled' => $entitled,
+                'menu' => $m->menu ?? [],
             ]),
             // The guide's Food places and Transport points, to choose from when adding a meal or a vehicle.
             'food_places' => $this->places($event, 'food'),
@@ -211,11 +212,12 @@ class LogisticsController extends Controller
             'ends_at' => ['required', 'date', 'after:starts_at'],
             'place_id' => ['nullable', 'integer'],
             'location' => ['nullable', 'string', 'max:120'],
+            'menu' => ['nullable'],
         ]);
         $this->guard($request, $event);
         $place = $this->guidePlace($event, 'food', $data['place_id'] ?? null, $data['location'] ?? null);
         $m = MealSession::create(['event_id' => $event->id, 'name' => $data['name'], 'location' => $place?->title ?? ($data['location'] ?? null),
-            'guide_item_id' => $place?->id,
+            'guide_item_id' => $place?->id, 'menu' => MealSession::cleanMenu($data['menu'] ?? null),
             'starts_at' => Carbon::parse($data['starts_at'])->utc(), 'ends_at' => Carbon::parse($data['ends_at'])->utc()]);
 
         return $this->ok(['id' => $m->id, 'place_id' => $place?->id], 201);
@@ -244,6 +246,36 @@ class LogisticsController extends Controller
 
         return $found ?? GuideItem::create(['event_id' => $event->id, 'kind' => $kind, 'title' => mb_substr($typed, 0, 120),
             'sort' => (int) GuideItem::where('event_id', $event->id)->where('kind', $kind)->max('sort') + 1]);
+    }
+
+    /** Change a meal's name, time or menu. */
+    public function updateMeal(Request $request, Event $event, MealSession $meal)
+    {
+        $this->guard($request, $event);
+        abort_unless($meal->event_id === $event->id, 404);
+        $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:60'],
+            'starts_at' => ['sometimes', 'date'],
+            'ends_at' => ['sometimes', 'date'],
+            'menu' => ['nullable'],
+        ]);
+        if (array_key_exists('name', $data)) {
+            $meal->name = $data['name'];
+        }
+        foreach (['starts_at', 'ends_at'] as $f) {
+            if (! empty($data[$f])) {
+                $meal->{$f} = Carbon::parse($data[$f])->utc();
+            }
+        }
+        if ($meal->ends_at <= $meal->starts_at) {
+            throw new ApiException('BAD_TIME', 'The meal must end after it starts.', 422);
+        }
+        if ($request->has('menu')) {
+            $meal->menu = MealSession::cleanMenu($data['menu'] ?? null);
+        }
+        $meal->save();
+
+        return $this->ok(['id' => $meal->id, 'menu' => $meal->menu ?? []]);
     }
 
     public function deleteMeal(Request $request, Event $event, MealSession $meal)

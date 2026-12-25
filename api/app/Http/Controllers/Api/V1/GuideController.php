@@ -140,6 +140,8 @@ class GuideController extends Controller
             'kind' => $kind,
             'my_room' => $kind === 'stay' && $user ? self::myRoom($event, $user->id) : null,
             'my_pickup' => $kind === 'arrival' && $user ? self::myPickup($event, $user->id) : null,
+            // Food: every meal of the conference with its menu, for the day-by-day menu.
+            'menu' => $kind === 'food' ? \App\Models\MealSession::where('event_id', $event->id)->with('place')->orderBy('starts_at')->get()->map->forGuide()->values() : null,
             'regions' => $kind === 'stay' ? $out->filter(fn ($i) => $i['region'])->groupBy('region')->map(fn ($g, $r) => ['region' => $r, 'count' => $g->count()])->sortKeys()->values() : null,
         ]);
     }
