@@ -58,7 +58,7 @@ void main() {
     expect(find.text('First'), findsNothing);
     expect(calls, contains('DELETE /api/v1/notifications/1'));
 
-    await tester.tap(find.text('Clear all'));
+    await tester.tap(find.byTooltip('Clear all'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Clear all').last);
     await tester.pumpAndSettle();
