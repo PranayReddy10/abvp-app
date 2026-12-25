@@ -197,7 +197,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(tester.takeException(), isNull);
-    expect(find.text('Share'), findsOneWidget);
+    expect(find.text('New post'), findsOneWidget);
     expect(find.text('Everyone'), findsOneWidget);
     await tester.enterText(
       find.byType(TextField).first,
