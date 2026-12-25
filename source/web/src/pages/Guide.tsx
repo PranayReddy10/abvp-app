@@ -542,48 +542,43 @@ function PickupCard({ p }: { p: MyPickup }) {
 
 type MenuMeal = { id: number; name: string; starts_at: string; ends_at: string; place: string | null; menu: string[] }
 
-/** The Food menu, day by day: breakfast, lunch, snacks and dinner with time, place and dishes. */
+/** The Food menu, day by day, made to look like a printed menu card. */
 function FoodMenu({ meals }: { meals: MenuMeal[] }) {
   const days = [...new Set(meals.map((m) => istDay(m.starts_at)))].sort()
   const today = istDay(new Date().toISOString())
   const [day, setDay] = useState(days.includes(today) ? today : days[0])
-  const look = (name: string) => {
-    const n = name.toLowerCase()
-    if (/break|nashta|tiffin/.test(n)) return { e: '☕', a: '#FFC857', b: '#F08A24' }
-    if (/lunch|bhojan/.test(n)) return { e: '🍛', a: '#FF9F43', b: '#D9480F' }
-    if (/snack|tea|chai/.test(n)) return { e: '🫖', a: '#8BC34A', b: '#2E7D32' }
-    if (/dinner|supper/.test(n)) return { e: '🍽️', a: '#7E57C2', b: '#3949AB' }
-    return { e: '🍴', a: '#FF9F43', b: '#D9480F' }
-  }
+  const fmt = (d: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat('en-IN', { timeZone: IST, ...o }).format(new Date(d + 'T12:00:00+05:30'))
+  const list = meals.filter((m) => istDay(m.starts_at) === day)
   return (
     <section className="food-menu">
-      <h2>Menu</h2>
       {days.length > 1 && (
         <div className="food-days" role="tablist">
           {days.map((d, i) => (
             <button key={d} role="tab" aria-selected={d === day} className={d === day ? 'on' : ''} onClick={() => setDay(d)}>
               <small>Day {i + 1}</small>
-              <b>{new Intl.DateTimeFormat('en-IN', { timeZone: IST, weekday: 'short', day: 'numeric', month: 'short' }).format(new Date(d + 'T12:00:00+05:30'))}</b>
+              <b>{fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })}</b>
             </button>
           ))}
         </div>
       )}
-      <div className="food-meals">
-        {meals.filter((m) => istDay(m.starts_at) === day).map((m) => {
-          const l = look(m.name)
-          return (
-            <div key={m.id} className="food-meal">
-              <div className="food-meal-head" style={{ background: `linear-gradient(90deg, ${l.a}2e, ${l.b}10)` }}>
-                <span className="food-ic" style={{ background: `linear-gradient(135deg, ${l.a}, ${l.b})` }}>{l.e}</span>
-                <span><b>{m.name}</b><small>{istTime(m.starts_at)} – {istTime(m.ends_at)}{m.place ? ` · ${m.place}` : ''}</small></span>
+      <div className="menu-card">
+        <div className="menu-inner">
+          <div className="menu-kicker">MENU</div>
+          <div className="menu-day">Day {days.indexOf(day) + 1}</div>
+          <div className="menu-date">{fmt(day, { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+          <div className="menu-orn"><i /><i className="big" /><i /></div>
+          {list.map((m, n) => (
+            <div key={m.id}>
+              <div className="menu-meal">
+                <h3>{m.name}</h3>
+                <div className="menu-when">{istTime(m.starts_at)} – {istTime(m.ends_at)}{m.place ? `  ·  ${m.place}` : ''}</div>
+                {m.menu.length === 0 ? <p className="menu-soon">Menu will be shared soon</p>
+                  : <ul>{m.menu.map((d) => <li key={d}>{d}</li>)}</ul>}
               </div>
-              <div className="food-dishes">
-                {m.menu.length === 0 ? <i className="muted">Menu will be shared soon</i>
-                  : m.menu.map((d) => <span key={d} style={{ background: `${l.a}22`, color: l.b }}>{d}</span>)}
-              </div>
+              {n < list.length - 1 && <div className="menu-orn small"><i /></div>}
             </div>
-          )
-        })}
+          ))}
+        </div>
       </div>
     </section>
   )
