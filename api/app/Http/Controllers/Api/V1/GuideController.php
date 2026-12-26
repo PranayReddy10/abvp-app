@@ -58,7 +58,9 @@ class GuideController extends Controller
                 // Sanchalan Samiti shows once people are added, and only in apps that know it (build 25+).
                 ->reject(fn ($k) => $k['kind'] === 'samiti' && ($k['count'] === 0 || ! self::appKnowsSamiti($request)))
                 // Chhatra Shakti: once an article is added, and only in apps that know it (build 29+).
-                ->reject(fn ($k) => $k['kind'] === 'magazine' && ($k['count'] === 0 || ! self::appBuildAtLeast($request, 29)))->values(),
+                ->reject(fn ($k) => $k['kind'] === 'magazine' && ($k['count'] === 0 || ! self::appBuildAtLeast($request, 29)))
+                // Sanchalan Samiti leads the list (build 29+ apps find Accommodation by name, older ones open the first tile).
+                ->sortBy(fn ($k) => $k['kind'] === 'samiti' && self::appBuildAtLeast($request, 29) ? 0 : 1)->values(),
             'my_region' => $myRegion,
             'signed_in' => $user !== null,
             // The hostel this person was given a bed in comes first, then the others for their prant.

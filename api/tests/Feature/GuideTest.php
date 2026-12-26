@@ -420,6 +420,9 @@ class GuideTest extends TestCase
         $this->assertNotContains('samiti', collect($old)->pluck('kind'));
         $new = $this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'ios', 'X-App-Build' => '25'])->json('data.sections');
         $this->assertContains('samiti', collect($new)->pluck('kind'));
+        $this->assertSame('samiti', collect($this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'android', 'X-App-Build' => '29'])->json('data.sections'))->pluck('kind')->first());
+        $this->assertSame('samiti', collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.sections'))->pluck('kind')->first());
+        $this->assertSame('stay', collect($this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'android', 'X-App-Build' => '28'])->json('data.sections'))->pluck('kind')->first());
 
         $this->getJson("/api/v1/events/{$event->id}/guide/samiti")->assertOk()
             ->assertJsonPath('data.0.subtitle', 'Program Head')
