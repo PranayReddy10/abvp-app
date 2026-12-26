@@ -45,7 +45,7 @@ class Push
     /** @return array{sent: int, failed: int, removed: int, error: ?string} */
     public static function send(array $userIds, string $title, ?string $body, array $data = []): array
     {
-        $out = ['sent' => 0, 'failed' => 0, 'removed' => 0, 'error' => null];
+        $out = ['sent' => 0, 'failed' => 0, 'removed' => 0, 'error' => null, 'reason' => null];
         $c = self::credentials();
         if (! $c) {
             return ['error' => 'Push is not set up: paste the Firebase service-account key in Settings.'] + $out;
@@ -84,6 +84,11 @@ class Push
                 $out['failed']++;
                 $status = $r instanceof \Illuminate\Http\Client\Response ? $r->status() : 0;
                 $err = $r instanceof \Illuminate\Http\Client\Response ? (string) $r->json('error.status') : '';
+                // Google's own words for the first failure, so admins can see why (Settings → Send test push).
+                $out['reason'] ??= $r instanceof \Illuminate\Http\Client\Response
+                    ? Str::limit(trim($err.' '.(string) $r->json('error.message')) ?: 'HTTP '.$status, 300)
+                    : Str::limit($r instanceof Throwable ? $r->getMessage() : 'No answer from Google', 300);
+                Log::warning('push: send failed', ['status' => $status, 'reason' => $out['reason']]);
                 // The app was uninstalled or the token expired: forget it.
                 if ($status === 404 || $err === 'UNREGISTERED' || ($status === 400 && str_contains((string) $r->body(), 'registration token'))) {
                     $dead[] = $chunk[$i];

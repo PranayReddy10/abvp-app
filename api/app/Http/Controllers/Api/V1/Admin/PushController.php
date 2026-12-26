@@ -64,6 +64,6 @@ class PushController extends Controller
             throw new ApiException('PUSH_FAILED', $r['error'], 422);
         }
 
-        return $this->ok($r);
+        return $this->ok($r + ['phones' => DeviceToken::where('user_id', $request->user()->id)->count()]);
     }
 }

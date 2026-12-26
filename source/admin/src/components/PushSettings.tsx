@@ -23,7 +23,7 @@ export default function PushSettings() {
   }
   async function test() {
     setBusy('test'); setErr(null); setMsg('')
-    try { const r = await api.post<{ sent: number; failed: number }>('/admin/push/test'); setMsg(r.data.sent ? `Sent to ${r.data.sent} phone${r.data.sent === 1 ? '' : 's'} – check your phone.` : 'No phone accepted it. Open the app on your phone, allow notifications and try again.') } catch (x) { setErr(x) } finally { setBusy('') }
+    try { const r = await api.post<{ sent: number; failed: number; removed?: number; reason?: string | null; phones?: number }>('/admin/push/test'); setMsg(r.data.sent ? `Google accepted it for ${r.data.sent} phone${r.data.sent === 1 ? '' : 's'}${r.data.failed ? ` (${r.data.failed} refused: ${r.data.reason ?? 'unknown'})` : ''}. If nothing arrives, the phone is blocking it: check the phone's notification settings for ABVP Connect and battery saver.` : `Google refused all ${r.data.failed} phone${r.data.failed === 1 ? '' : 's'}${r.data.removed ? ` (${r.data.removed} old phone${r.data.removed === 1 ? '' : 's'} removed – open the app again to re-register)` : ''}. Google said: ${r.data.reason ?? 'no reason given'}`) } catch (x) { setErr(x) } finally { setBusy('') }
   }
 
   return (
