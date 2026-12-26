@@ -180,7 +180,7 @@ class GuideController extends Controller
         $this->guard($request, $item->event);
         $request->validate(['photo' => ['required', 'image', 'mimes:jpeg,png,webp', 'max:4096']]);
         $photos = $item->photos ?? [];
-        $max = $item->kind === 'gallery' ? 60 : 8;
+        $max = $item->kind === 'gallery' ? 60 : ($item->kind === 'magazine' ? 12 : 8);
         if (count($photos) >= $max) {
             throw new ApiException('TOO_MANY_PHOTOS', "Up to $max photos here. Remove one first, or start a new album.", 422);
         }

@@ -380,6 +380,25 @@ class GuideTest extends TestCase
             ->assertJsonPath('data.status', 'open')->assertJsonPath('data.replies.2.body', 'Gate 3 is locked');
     }
 
+    public function test_chhatra_shakti_lists_articles_newest_first(): void
+    {
+        $admin = $this->admin();
+        $event = $this->conference($admin);
+        Sanctum::actingAs($admin);
+        $this->putJson("/api/v1/admin/events/{$event->id}/guide/settings", ['guide_enabled' => true])->assertOk();
+        $this->assertNotContains('magazine', collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.sections'))->pluck('kind'));
+
+        $this->postJson("/api/v1/admin/events/{$event->id}/guide/items", ['kind' => 'magazine', 'title' => 'Day 1: Inauguration', 'description' => 'The story', 'starts_at' => '2026-12-24'])->assertCreated();
+        $this->postJson("/api/v1/admin/events/{$event->id}/guide/items", ['kind' => 'magazine', 'title' => 'Day 2: Rally', 'description' => 'More', 'starts_at' => '2026-12-25'])->assertCreated();
+
+        $this->assertContains('magazine', collect($this->getJson("/api/v1/events/{$event->id}/guide")->json('data.sections'))->pluck('kind'));
+        $this->assertNotContains('magazine', collect($this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'ios', 'X-App-Build' => '28'])->json('data.sections'))->pluck('kind'));
+        $this->assertContains('magazine', collect($this->getJson("/api/v1/events/{$event->id}/guide", ['X-Platform' => 'ios', 'X-App-Build' => '29'])->json('data.sections'))->pluck('kind'));
+        $this->getJson("/api/v1/events/{$event->id}/guide/magazine")->assertOk()
+            ->assertJsonPath('data.0.title', 'Day 2: Rally')
+            ->assertJsonPath('data.1.title', 'Day 1: Inauguration');
+    }
+
     public function test_sanchalan_samiti_lists_the_main_team_in_order(): void
     {
         $admin = $this->admin();

@@ -24,7 +24,7 @@ interface Guide {
   campus_map: CampusMap | null
 }
 
-const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', samiti: '👥', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷' }
+const EMOJI: Record<string, string> = { stay: '🛏️', arrival: '🚌', food: '🍛', office: '🏢', session: '🎤', samiti: '👥', exhibit: '🖼️', facility: '🅿️', tourist: '🛕', emergency: '🚑', gallery: '📷', magazine: '📰' }
 const HINT: Record<string, string> = {
   stay: 'Hostels added under Logistics → Stay appear here by themselves. Open each one to add its prant, Pramukh, photos and map.',
   arrival: 'Airport, stations and bus stands: the desk, its lead and how to reach the venue.',
@@ -35,6 +35,7 @@ const HINT: Record<string, string> = {
   exhibit: 'Digital showcase: history, pictures and stories.',
   facility: 'Parking, washrooms, water, cloak room. The campus map above shows every place of the guide.',
   tourist: 'Places to visit nearby.',
+  magazine: 'Chhatra Shakti: add one article each day – headline, date, photos and the story. The newest shows first in the app and website.',
   gallery: 'Event gallery: add an album (title + photos) for each day or programme. Delegates see it in the guide.',
   emergency: 'Emergency numbers (108, 112…: put the number as the contact phone) and each hall with its emergency lead members – write the hall in “Where exactly”.',
 }
@@ -102,7 +103,7 @@ function eventDays(from?: string, to?: string): string[] {
 const blank = (kind: string): Draft => ({
   kind, title: '', subtitle: '', region: '', description: '', location: '', landmark: '', color: null, timings: '', tags: '', steps: '',
   map_url: '', lat: '', lng: '', distance_km: '', travel_time: '', contacts: kind === 'session' || kind === 'samiti' ? [] : [{ name: '', role: 'Lead', phone: '', is_lead: true, member_id: '' }],
-  day: '', start: '', end: '', speakers: kind === 'session' ? [{ name: '', role: '' }] : [],
+  day: kind === 'magazine' ? new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10) : '', start: '', end: '', speakers: kind === 'session' ? [{ name: '', role: '' }] : [],
 })
 
 const toDraft = (i: Item): Draft => ({
@@ -368,7 +369,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
   const [vUrl, setVUrl] = useState('')
   const [progress, setProgress] = useState<string | null>(null)
   const gallery = d.kind === 'gallery'
-  const maxPhotos = gallery ? 60 : d.kind === 'samiti' ? 1 : 8
+  const maxPhotos = gallery ? 60 : d.kind === 'samiti' ? 1 : d.kind === 'magazine' ? 12 : 8
   const kindLabel = kinds.find((k) => k.kind === d.kind)?.title ?? d.kind
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch })
   const setContact = (i: number, patch: Partial<Contact>) => set({ contacts: d.contacts.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
@@ -391,6 +392,7 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
       contacts: d.kind === 'samiti'
         ? (d.contacts[0]?.phone || d.contacts[0]?.member_id ? [{ name: d.title, role: d.subtitle || null, phone: d.contacts[0].phone || null, member_id: d.contacts[0].member_id || null, is_lead: true }] : [])
         : d.contacts.filter((c) => c.name || c.member_id).map((c) => ({ name: c.name || null, role: c.role || null, phone: c.phone || null, member_id: c.member_id || null, is_lead: c.is_lead })),
+      ...(d.kind === 'magazine' ? { starts_at: d.day ? `${d.day}T09:00` : null } : {}),
       ...(d.kind === 'session' ? {
         starts_at: d.day && d.start ? `${d.day}T${d.start}` : null,
         ends_at: d.day && d.end ? `${d.day}T${d.end}` : null,
@@ -470,28 +472,29 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
   // Each section asks only what it needs.
   const k = d.kind
   const samiti = k === 'samiti'
+  const mag = k === 'magazine'
   const show = {
-    where: k !== 'gallery' && !samiti,
-    timings: !['gallery', 'emergency', 'session', 'samiti'].includes(k),
-    landmark: !['gallery', 'exhibit', 'session', 'emergency', 'samiti'].includes(k),
+    where: k !== 'gallery' && !samiti && !mag,
+    timings: !['gallery', 'emergency', 'session', 'samiti', 'magazine'].includes(k),
+    landmark: !['gallery', 'exhibit', 'session', 'emergency', 'samiti', 'magazine'].includes(k),
     color: ['food', 'office', 'facility', 'stay', 'exhibit', 'session'].includes(k),
-    tags: !['gallery', 'exhibit', 'samiti'].includes(k),
-    contacts: k !== 'gallery' && !samiti,
+    tags: !['gallery', 'exhibit', 'samiti', 'magazine'].includes(k),
+    contacts: k !== 'gallery' && !samiti && !mag,
   }
   const samitiContact = d.contacts[0] ?? { name: '', role: '', phone: '', is_lead: true, member_id: '' }
   const setSamitiContact = (patch: Partial<Contact>) => set({ contacts: [{ ...samitiContact, ...patch }] })
   const tourist = k === 'tourist'
   const ev = k === 'exhibit' ? (d.variant || 'showcase') : null
-  const photoFirst = k === 'gallery' || k === 'exhibit' || k === 'tourist'
+  const photoFirst = k === 'gallery' || k === 'exhibit' || k === 'tourist' || mag
   const labels = {
-    title: k === 'gallery' ? 'Album name *' : ev === 'martyr' ? 'Name *' : ev === 'timeline' ? 'What happened *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : tourist ? 'Place name *' : 'Name *',
-    sub: k === 'gallery' ? 'Date or programme' : ev === 'martyr' ? 'One line – where and why they gave their life' : ev === 'timeline' ? 'One line' : k === 'exhibit' ? 'Theme – one line' : tourist ? 'Why visit – one line' : 'Short line',
-    about: k === 'gallery' ? 'About this album' : ev === 'martyr' ? 'Their story' : ev === 'timeline' ? 'What happened – the story' : k === 'exhibit' ? 'What it is – the story visitors read' : tourist ? 'About the place – history, what to see' : 'About',
+    title: mag ? 'Headline *' : k === 'gallery' ? 'Album name *' : ev === 'martyr' ? 'Name *' : ev === 'timeline' ? 'What happened *' : k === 'exhibit' ? 'Exhibit / stall name *' : k === 'session' ? 'Programme *' : tourist ? 'Place name *' : 'Name *',
+    sub: mag ? 'One line summary (optional)' : k === 'gallery' ? 'Date or programme' : ev === 'martyr' ? 'One line – where and why they gave their life' : ev === 'timeline' ? 'One line' : k === 'exhibit' ? 'Theme – one line' : tourist ? 'Why visit – one line' : 'Short line',
+    about: mag ? 'The article *' : k === 'gallery' ? 'About this album' : ev === 'martyr' ? 'Their story' : ev === 'timeline' ? 'What happened – the story' : k === 'exhibit' ? 'What it is – the story visitors read' : tourist ? 'About the place – history, what to see' : 'About',
     where: k === 'exhibit' ? 'Hall and stall number' : k === 'session' ? 'Hall / stage' : tourist ? 'Area / address' : 'Where exactly',
   }
   const photoBlock = (
     <fieldset className="fs">
-      <legend>{k === 'gallery' ? 'Photos' : ev === 'martyr' ? 'Photo – a clear portrait first' : ev === 'timeline' ? 'Photos from that time' : k === 'exhibit' ? 'Pictures of the exhibit' : tourist ? 'Photos – the first one is the cover' : 'Photos'}</legend>
+      <legend>{mag ? 'Photos – the first one is the cover (up to 12)' : k === 'gallery' ? 'Photos' : ev === 'martyr' ? 'Photo – a clear portrait first' : ev === 'timeline' ? 'Photos from that time' : k === 'exhibit' ? 'Pictures of the exhibit' : tourist ? 'Photos – the first one is the cover' : 'Photos'}</legend>
       <div className="ph-grid">
         {photos.map((u, i) => (
           <div key={u} className="ph"><img src={u} alt={`Photo ${i + 1}`} /><button type="button" onClick={() => removePhoto(i)} aria-label={`Remove photo ${i + 1}`}>✕</button></div>
@@ -601,8 +604,13 @@ function Editor({ eventId, kinds, prants, days = [], item: initialItem, initial,
               <button type="button" className="btn small" onClick={() => set({ speakers: [...d.speakers, { name: '', role: '' }] })}>+ Add speaker</button>
             </fieldset>
           )}
+          {mag && (
+            <div className="field"><label htmlFor="gi-mday">Date *</label>
+              <input id="gi-mday" type="date" className="input" required value={d.day} onChange={(e) => set({ day: e.target.value })} style={{ maxWidth: 220 }} />
+            </div>
+          )}
           {photoFirst && photoBlock}
-          {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : 3} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : tourist ? 'Built in 1591 by… Best seen in the evening when…' : ''} /></div>}
+          {photoFirst && <div className="field"><label htmlFor="gi-desc">{labels.about}</label><textarea id="gi-desc" className="input" rows={k === 'exhibit' ? 6 : mag ? 12 : 3} required={mag} value={d.description ?? ''} onChange={(e) => set({ description: e.target.value })} placeholder={k === 'exhibit' ? 'What visitors see here, the history behind it, who made it…' : tourist ? 'Built in 1591 by… Best seen in the evening when…' : ''} /></div>}
           {(show.where || show.timings) && <div className="row2">
             {show.where && <div className="field"><label htmlFor="gi-loc">{labels.where}</label><input id="gi-loc" className="input" value={d.location ?? ''} onChange={(e) => set({ location: e.target.value })} placeholder="Hall B, Stall 7, left of the stage" /></div>}
             {show.timings && <div className="field"><label htmlFor="gi-time">Timings</label>

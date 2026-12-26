@@ -56,7 +56,9 @@ class GuideController extends Controller
         return $this->ok($this->summary($event) + [
             'sections' => collect(GuidePresenter::kinds())->map(fn ($k) => $k + ['count' => (int) ($counts[$k['kind']] ?? 0)])
                 // Sanchalan Samiti shows once people are added, and only in apps that know it (build 25+).
-                ->reject(fn ($k) => $k['kind'] === 'samiti' && ($k['count'] === 0 || ! self::appKnowsSamiti($request)))->values(),
+                ->reject(fn ($k) => $k['kind'] === 'samiti' && ($k['count'] === 0 || ! self::appKnowsSamiti($request)))
+                // Chhatra Shakti: once an article is added, and only in apps that know it (build 29+).
+                ->reject(fn ($k) => $k['kind'] === 'magazine' && ($k['count'] === 0 || ! self::appBuildAtLeast($request, 29)))->values(),
             'my_region' => $myRegion,
             'signed_in' => $user !== null,
             // The hostel this person was given a bed in comes first, then the others for their prant.
@@ -75,6 +77,13 @@ class GuideController extends Controller
     }
 
     /** Phones on an app older than build 25 have no Sanchalan Samiti screen; the website always does. */
+    private static function appBuildAtLeast(Request $request, int $build): bool
+    {
+        $platform = strtolower((string) $request->header('X-Platform', ''));
+
+        return ! in_array($platform, ['android', 'ios'], true) || (int) $request->header('X-App-Build', '0') >= $build;
+    }
+
     private static function appKnowsSamiti(Request $request): bool
     {
         $platform = strtolower((string) $request->header('X-Platform', ''));
@@ -126,6 +135,8 @@ class GuideController extends Controller
             ->with('contacts.user.profile')
             // The programme reads in time order; sessions without a time keep their manual order at the end.
             ->when($kind === 'session', fn ($q) => $q->orderByRaw('starts_at is null')->orderBy('starts_at'))
+            // Newest article first.
+            ->when($kind === 'magazine', fn ($q) => $q->orderByRaw('starts_at is null')->orderByDesc('starts_at')->orderByDesc('id'))
             ->orderBy('sort')->orderBy('id')->get();
 
         $user = $request->user('sanctum');

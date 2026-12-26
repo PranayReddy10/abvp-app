@@ -70,6 +70,7 @@ export const KIND: Record<string, { icon: IconName; a: string; b: string; title:
   emergency: { icon: 'emergency', a: '#FF6363', b: '#C81E1E', title: 'Emergency', hindi: 'आपातकाल' },
   support: { icon: 'support', a: '#3DD68C', b: '#138A4F', title: 'Help', hindi: 'सहायता' },
   gallery: { icon: 'image', a: '#F6A04D', b: '#C2550A', title: 'Gallery', hindi: 'चित्र दीर्घा' },
+  magazine: { icon: 'edit', a: '#E8505B', b: '#9E1B32', title: 'Chhatra Shakti', hindi: 'छात्रशक्ति' },
 }
 export const grad = (k: string) => `linear-gradient(135deg, ${KIND[k]?.a ?? '#F08A3C'}, ${KIND[k]?.b ?? '#E3620C'})`
 

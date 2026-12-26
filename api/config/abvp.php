@@ -142,6 +142,8 @@ return [
         'tourist' => ['title' => 'Tourist places', 'hindi' => 'पर्यटन', 'icon' => 'tourist'],
         'emergency' => ['title' => 'Emergency', 'hindi' => 'आपातकाल', 'icon' => 'emergency'],
         'gallery' => ['title' => 'Gallery', 'hindi' => 'चित्र दीर्घा', 'icon' => 'gallery'],
+        // ABVP's magazine: one article a day – headline, photos, the story; newest first.
+        'magazine' => ['title' => 'Chhatra Shakti', 'hindi' => 'छात्रशक्ति', 'icon' => 'magazine'],
     ],
 
     // ABVP prants (organisational states) offered when adding accommodation. Edit to match the

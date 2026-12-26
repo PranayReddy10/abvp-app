@@ -321,6 +321,7 @@ export function GuideSection() {
   const [here, setHere] = useState<{ lat: number; lng: number } | null>(null)
   const [locErr, setLocErr] = useState(false)
   const [photo, setPhoto] = useState<{ photos: string[]; i: number; title: string } | null>(null)
+  const [article, setArticle] = useState<GuideItem | null>(null)
   const k = KIND[kind] ?? KIND.stay
 
   const items = useMemo(() => data ?? [], [data])
@@ -380,6 +381,32 @@ export function GuideSection() {
             </div>
           </section>
         ))}
+      </div>
+    )
+  } else if (kind === 'magazine') {
+    const day = (i: GuideItem) => i.starts_at ? new Date(i.starts_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' }) : ''
+    const [top, ...rest] = items
+    body = !top ? <p className="muted">Articles from Chhatra Shakti appear here every day.</p> : (
+      <div className="mag">
+        <motion.button className="mag-top" onClick={() => setArticle(top)} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }}>
+          {top.photo_urls[0] && <img src={top.photo_urls[0]} alt="" />}
+          <span className="mag-body">
+            <span className="mag-new">Today's article</span>
+            <small>{day(top)}</small>
+            <b>{top.title}</b>
+            <span className="mag-ex">{top.subtitle || (top.description ?? '').slice(0, 220)}</span>
+            <span className="mag-read">Read article →</span>
+          </span>
+        </motion.button>
+        {rest.length > 0 && <h2 className="mag-h">Earlier articles</h2>}
+        <div className="mag-list">
+          {rest.map((a, n) => (
+            <motion.button key={a.id} className="mag-card" onClick={() => setArticle(a)} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: Math.min(n, 10) * .04 }}>
+              {a.photo_urls[0] ? <img src={a.photo_urls[0]} alt="" loading="lazy" /> : <span className="mag-ph">छा</span>}
+              <span className="mag-body"><small>{day(a)}</small><b>{a.title}</b><span className="mag-ex">{a.subtitle || (a.description ?? '').slice(0, 120)}</span></span>
+            </motion.button>
+          ))}
+        </div>
       </div>
     )
   } else if (kind === 'session') {
@@ -478,7 +505,7 @@ export function GuideSection() {
             <Link to={`/guide/${id}`} className="btn glass sm" style={{ marginBottom: 18 }}><Icon name="back" size={16} /> Guide</Link>
             <div className="hi" style={{ fontSize: 22, opacity: .85, fontWeight: 600 }}>{k.hindi}</div>
             <h1>{kind === 'stay' && prant ? prant : k.title}</h1>
-            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'samiti' ? `Main team · ${items.length}` : kind === 'session' ? `${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size || 1} day${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size === 1 ? '' : 's'} · ${items.length} session${items.length === 1 ? '' : 's'}` : kind === 'exhibit' ? 'Our history · those who gave their lives · our work' : kind === 'stay' && !prant ? `${prants.length} prants · ${new Set(items.map((i) => i.id)).size} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
+            {data && <p style={{ opacity: .85 }}>{kind === 'gallery' ? `${items.length} album${items.length === 1 ? '' : 's'}` : kind === 'samiti' ? `Main team · ${items.length}` : kind === 'magazine' ? `${items.length} article${items.length === 1 ? '' : 's'} · a new one every day` : kind === 'session' ? `${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size || 1} day${new Set(items.filter((i) => i.starts_at).map((i) => istDay(i.starts_at!))).size === 1 ? '' : 's'} · ${items.length} session${items.length === 1 ? '' : 's'}` : kind === 'exhibit' ? 'Our history · those who gave their lives · our work' : kind === 'stay' && !prant ? `${prants.length} prants · ${new Set(items.map((i) => i.id)).size} places` : `${kind === 'stay' ? items.filter((i) => i.region === prant).length : items.length} places`}</p>}
           </div>
           <motion.span initial={{ scale: .6, rotate: -15, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 14 }}
             style={{ width: 88, height: 88, borderRadius: 28, background: 'rgba(255,255,255,.2)', display: 'grid', placeItems: 'center' }}><Icon name={k.icon} size={44} /></motion.span>
@@ -503,6 +530,20 @@ export function GuideSection() {
         {body}
       </div>
       <AnimatePresence>{open && <ItemSheet item={open} onClose={() => setOpen(null)} />}</AnimatePresence>
+      <AnimatePresence>{article && (
+        <motion.div className="mag-read-wrap" onClick={() => setArticle(null)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.article className="mag-article" onClick={(e) => e.stopPropagation()} initial={{ y: 40 }} animate={{ y: 0 }} exit={{ y: 40 }}>
+            <button className="mag-x" onClick={() => setArticle(null)} aria-label="Close"><Icon name="close" /></button>
+            <div className="mag-brand">छात्रशक्ति · Chhatra Shakti</div>
+            {article.starts_at && <small className="muted">{new Date(article.starts_at).toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Kolkata' })}</small>}
+            <h2>{article.title}</h2>
+            {article.subtitle && <p className="mag-sub">{article.subtitle}</p>}
+            {article.photo_urls[0] && <img className="mag-cover" src={article.photo_urls[0]} alt="" onClick={() => setPhoto({ photos: article.photo_urls, i: 0, title: article.title })} />}
+            <div className="mag-text">{article.description}</div>
+            {article.photo_urls.length > 1 && <div className="gal-photos">{article.photo_urls.slice(1).map((u, i) => <button key={u} className="gal-photo" onClick={() => setPhoto({ photos: article.photo_urls, i: i + 1, title: article.title })}><img src={u} alt="" loading="lazy" /></button>)}</div>}
+          </motion.article>
+        </motion.div>
+      )}</AnimatePresence>
       <AnimatePresence>{photo && <Lightbox photos={photo.photos} start={photo.i} title={photo.title} onClose={() => setPhoto(null)} />}</AnimatePresence>
     </div>
   )
