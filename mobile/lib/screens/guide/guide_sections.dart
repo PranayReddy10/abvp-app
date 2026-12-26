@@ -6,6 +6,7 @@ import 'package:gal/gal.dart';
 import 'package:http/http.dart' as http;
 import 'package:geolocator/geolocator.dart';
 import 'package:intl/intl.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../api/api_client.dart';
 import '../../l10n.dart';
@@ -298,6 +299,10 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                             ? 'sec.sessions'
                                             : widget.kind == 'samiti'
                                             ? 'sec.team'
+                                            : widget.kind == 'magazine'
+                                            ? (count == 1
+                                                  ? 'sec.article'
+                                                  : 'sec.articles')
                                             : 'sec.places',
                                         {'n': count},
                                       ),
@@ -397,6 +402,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       'tourist' => [TouristPlaces(items: items, onOpen: _open)],
       'session' => _sessions(items),
       'samiti' => [SamitiList(items: items)],
+      'magazine' => [MagazineList(items: items)],
       'emergency' => _emergency(items),
       'gallery' => _gallery(items),
       _ => _cards(items),
@@ -4226,6 +4232,380 @@ class _MealBlock extends StatelessWidget {
                   ),
                 ),
               ),
+        ],
+      ),
+    );
+  }
+}
+
+const _magRed = Color(0xFF9E1B32);
+
+String _magDate(Json a, {bool long = false}) {
+  final d = DateTime.tryParse(a['starts_at'] as String? ?? '')?.toLocal();
+  if (d == null) return '';
+  return DateFormat(long ? 'EEEE, d MMMM y' : 'd MMM y').format(d);
+}
+
+/// Chhatra Shakti: today's article big on top, earlier ones below. Tap to read.
+class MagazineList extends StatelessWidget {
+  const MagazineList({super.key, required this.items});
+  final List<Json> items;
+
+  void _read(BuildContext context, Json a) => Navigator.push(
+    context,
+    MaterialPageRoute(builder: (_) => ArticleScreen(article: a)),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    if (items.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(
+          t('Articles from Chhatra Shakti appear here every day.'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+      );
+    }
+    final top = items.first;
+    final rest = items.skip(1).toList();
+    final topPhotos = (top['photo_urls'] as List?)?.cast<String>() ?? const [];
+    String excerpt(Json a, int n) {
+      final s = (a['subtitle'] as String?)?.trim();
+      if (s != null && s.isNotEmpty) return s;
+      final d = ((a['description'] as String?) ?? '').trim();
+      return d.length > n ? '${d.substring(0, n)}…' : d;
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Material(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(22),
+          clipBehavior: Clip.antiAlias,
+          elevation: 0,
+          child: InkWell(
+            onTap: () => _read(context, top),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (topPhotos.isNotEmpty)
+                  AspectRatio(
+                    aspectRatio: 16 / 10,
+                    child: Image.network(
+                      topPhotos.first,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          Container(color: const Color(0xFFF3E6E8)),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: _magRed,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              t('Latest'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 11.5,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            _magDate(top),
+                            style: const TextStyle(
+                              color: _magRed,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        top['title'] as String? ?? '',
+                        style: const TextStyle(
+                          fontSize: 21,
+                          height: 1.25,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        excerpt(top, 180),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(
+                            t('Read article'),
+                            style: const TextStyle(
+                              color: _magRed,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                            color: _magRed,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (rest.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text(
+            t('Earlier articles'),
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          ),
+          const SizedBox(height: 10),
+          for (final a in rest)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Material(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => _read(context, a),
+                  child: Padding(
+                    padding: const EdgeInsets.all(10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: SizedBox(
+                            width: 96,
+                            height: 84,
+                            child: ((a['photo_urls'] as List?) ?? []).isEmpty
+                                ? Container(
+                                    decoration: const BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [Color(0xFFE8505B), _magRed],
+                                      ),
+                                    ),
+                                    child: const Icon(
+                                      Icons.auto_stories_rounded,
+                                      color: Colors.white,
+                                      size: 32,
+                                    ),
+                                  )
+                                : Image.network(
+                                    (a['photo_urls'] as List).first as String,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (_, _, _) => Container(
+                                      color: const Color(0xFFF3E6E8),
+                                    ),
+                                  ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                _magDate(a),
+                                style: const TextStyle(
+                                  color: _magRed,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                a['title'] as String? ?? '',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 15.5,
+                                  height: 1.25,
+                                ),
+                              ),
+                              const SizedBox(height: 3),
+                              Text(
+                                excerpt(a, 90),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One Chhatra Shakti article, laid out like a magazine page.
+class ArticleScreen extends StatelessWidget {
+  const ArticleScreen({super.key, required this.article});
+  final Json article;
+
+  @override
+  Widget build(BuildContext context) {
+    final photos = (article['photo_urls'] as List?)?.cast<String>() ?? const [];
+    final sub = (article['subtitle'] as String?)?.trim() ?? '';
+    void view(int i) => Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => _PhotoViewer(photos: photos, start: i),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: const Color(0xFFFFFDF8),
+      appBar: AppBar(
+        backgroundColor: const Color(0xFFFFFDF8),
+        surfaceTintColor: const Color(0xFFFFFDF8),
+        title: Text(
+          tr('kind.magazine'),
+          style: const TextStyle(
+            color: _magRed,
+            fontWeight: FontWeight.w800,
+            fontSize: 17,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: t('Share'),
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => SharePlus.instance.share(
+              ShareParams(
+                text:
+                    '${article['title']}\n\n${(article['description'] as String? ?? '').trim()}\n\n— ${tr('kind.magazine')} · ABVP Connect',
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 40),
+        children: [
+          Container(
+            padding: const EdgeInsets.only(bottom: 8),
+            decoration: const BoxDecoration(
+              border: Border(bottom: BorderSide(color: _magRed, width: 2)),
+            ),
+            child: Text(
+              _magDate(article, long: true).toUpperCase(),
+              style: const TextStyle(
+                color: _magRed,
+                fontWeight: FontWeight.w800,
+                fontSize: 12.5,
+                letterSpacing: 0.6,
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            article['title'] as String? ?? '',
+            style: const TextStyle(
+              fontSize: 26,
+              height: 1.22,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          if (sub.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(
+              sub,
+              style: const TextStyle(
+                fontSize: 17,
+                height: 1.4,
+                color: Color(0xFF555555),
+              ),
+            ),
+          ],
+          if (photos.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            GestureDetector(
+              onTap: () => view(0),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: Image.network(
+                  photos.first,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(height: 200, color: const Color(0xFFF3E6E8)),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 18),
+          SelectableText(
+            (article['description'] as String? ?? '').trim(),
+            style: const TextStyle(
+              fontSize: 17,
+              height: 1.7,
+              color: Color(0xFF222222),
+            ),
+          ),
+          if (photos.length > 1) ...[
+            const SizedBox(height: 20),
+            GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 6,
+              crossAxisSpacing: 6,
+              children: [
+                for (var i = 1; i < photos.length; i++)
+                  GestureDetector(
+                    onTap: () => view(i),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        photos[i],
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            Container(color: const Color(0xFFF3E6E8)),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
         ],
       ),
     );

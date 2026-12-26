@@ -311,6 +311,13 @@ const _t = <String, Map<String, String>>{
   },
   'kind.exhibit': {'en': 'Exhibition', 'hi': 'प्रदर्शनी', 'te': 'ప్రదర్శన'},
   'kind.gallery': {'en': 'Gallery', 'hi': 'चित्र दीर्घा', 'te': 'గ్యాలరీ'},
+  'kind.magazine': {
+    'en': 'Chhatra Shakti',
+    'hi': 'छात्रशक्ति',
+    'te': 'ఛాత్రశక్తి',
+  },
+  'sec.articles': {'en': '{n} articles', 'hi': '{n} लेख', 'te': '{n} వ్యాసాలు'},
+  'sec.article': {'en': '1 article', 'hi': '1 लेख', 'te': '1 వ్యాసం'},
   'sec.albums': {'en': '{n} albums', 'hi': '{n} एल्बम', 'te': '{n} ఆల్బమ్‌లు'},
   'sec.album': {'en': '1 album', 'hi': '1 एल्बम', 'te': '1 ఆల్బమ్'},
   'kind.facility': {'en': 'Campus', 'hi': 'परिसर', 'te': 'ప్రాంగణం'},

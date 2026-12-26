@@ -62,6 +62,11 @@ const guideKinds = <String, GuideKind>{
     Color(0xFFFF9F43),
     Color(0xFFD9480F),
   ),
+  'magazine': GuideKind(
+    Icons.auto_stories_rounded,
+    Color(0xFFE8505B),
+    Color(0xFF9E1B32),
+  ),
   'exhibit': GuideKind(
     Icons.photo_library_rounded,
     Color(0xFFF06AAE),
