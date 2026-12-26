@@ -584,7 +584,12 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                           : null,
                       stays: myStays,
                       region: hub['my_region'] as String?,
-                      onFind: () => _openSection(sections.first),
+                      onFind: () => _openSection(
+                        sections.firstWhere(
+                          (x) => x['kind'] == 'stay',
+                          orElse: () => sections.first,
+                        ),
+                      ),
                       onOpen: (stay) async {
                         if (!await _formFirst() || !mounted) return;
                         await Navigator.push(
