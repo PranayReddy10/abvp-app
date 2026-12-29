@@ -71,6 +71,11 @@ class MediaController extends Controller
         return $this->serve($disk, $path, 120);
     }
 
+    public function postVideoCover(\App\Models\Post $post, int $index)
+    {
+        return $this->stream($post->videos[$index]['cover'] ?? null);
+    }
+
     public function report(ActivityReport $report, int $index)
     {
         return $this->stream($report->photos[$index] ?? null);

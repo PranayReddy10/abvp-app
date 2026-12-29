@@ -23,7 +23,7 @@ class Post extends Model
         });
         // A deleted post takes its photos and video files with it.
         static::deleted(function (Post $post) {
-            $files = [...($post->photos ?? []), ...collect($post->videos ?? [])->pluck('path')->filter()->all()];
+            $files = [...($post->photos ?? []), ...collect($post->videos ?? [])->pluck('path')->filter()->all(), ...collect($post->videos ?? [])->pluck('cover')->filter()->all()];
             foreach ($files as $path) {
                 rescue(fn () => \App\Services\MediaStorage::read($path)?->delete($path), null, false);
             }
@@ -42,7 +42,8 @@ class Post extends Model
                 'kind' => ! empty($v['path']) ? 'file' : ($yt ? 'youtube' : 'link'),
                 'url' => ! empty($v['path']) ? \App\Support\MediaUrl::make('media.postVideo', ['post' => $this->id, 'index' => $i], ($this->videos[$i]['path'] ?? null), 180) : $v['url'],
                 'youtube_id' => $yt,
-                'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg" : null,
+                'thumb_url' => $yt ? "https://img.youtube.com/vi/$yt/hqdefault.jpg"
+                    : (! empty($v['cover']) ? \App\Support\MediaUrl::make('media.postVideoCover', ['post' => $this->id, 'index' => $i], $v['cover'], 180) : null),
             ];
         })->values()->all();
     }

@@ -143,6 +143,31 @@ class FeedTest extends TestCase
         $this->createPost($nameless, ['body' => 'hi'])->assertStatus(422)->assertJsonPath('error.code', 'NAME_REQUIRED');
     }
 
+    public function test_uploaded_videos_get_a_cover_picture_and_old_ones_can_be_filled_in(): void
+    {
+        if (! \App\Support\VideoCover::available()) {
+            $this->markTestSkipped('ffmpeg is not installed');
+        }
+        $mp4 = sys_get_temp_dir().'/cover-test-'.uniqid().'.mp4';
+        exec('ffmpeg -y -loglevel error -f lavfi -i color=c=orange:s=320x240:d=2 -pix_fmt yuv420p '.escapeshellarg($mp4));
+        $this->assertFileExists($mp4);
+
+        $a = $this->member('Anusha');
+        $r = $this->createPost($a, ['body' => 'Rally'], ['video' => new UploadedFile($mp4, 'rally.mp4', 'video/mp4', null, true)])->assertCreated();
+        $post = Post::find($r->json('data.id'));
+        $this->assertNotEmpty($post->videos[0]['cover'] ?? null);
+        Storage::disk('local')->assertExists($post->videos[0]['cover']);
+        $this->assertNotNull($r->json('data.videos.0.thumb_url'));
+        $this->get($r->json('data.videos.0.thumb_url'))->assertOk();
+
+        // An older video without a cover: the command makes one.
+        $old = Post::create(['user_id' => $a->id, 'audience' => 'members', 'videos' => [['path' => 'posts/videos/old.mp4']]]);
+        Storage::disk('local')->put('posts/videos/old.mp4', file_get_contents($mp4));
+        $this->artisan('abvp:video-covers')->assertSuccessful();
+        $this->assertNotEmpty($old->fresh()->videos[0]['cover'] ?? null);
+        @unlink($mp4);
+    }
+
     public function test_my_prant_tab_shows_posts_from_my_state_only(): void
     {
         $bharat = OrgUnit::where('name', 'Bharat')->first();

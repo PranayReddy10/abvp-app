@@ -63,6 +63,8 @@ Route::prefix('v1')->group(function () {
         ->whereNumber('index')->middleware('signed')->name('media.postThumb');
     Route::get('media/ads/{ad}', [\App\Http\Controllers\Api\V1\AdController::class, 'media'])
         ->middleware('signed')->name('media.ad');
+    Route::get('media/posts/{post}/video/{index}/cover', [MediaController::class, 'postVideoCover'])
+        ->whereNumber('index')->middleware('signed')->name('media.postVideoCover');
     Route::get('media/posts/{post}/video/{index}', [MediaController::class, 'postVideo'])
         ->whereNumber('index')->middleware('signed')->name('media.postVideo');
     Route::get('media/events/{event}/cover', [MediaController::class, 'eventCover'])

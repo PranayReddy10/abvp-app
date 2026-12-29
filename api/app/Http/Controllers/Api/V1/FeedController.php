@@ -134,7 +134,10 @@ class FeedController extends Controller
         $photos = collect($request->file('photos', []))->map(fn ($f) => $f->storeAs('posts/'.now()->format('Y/m'), Str::uuid().'.'.$f->extension(), ['disk' => $disk, 'visibility' => 'private']))->all();
         $videos = [];
         if ($v = $request->file('video')) {
-            $videos[] = ['path' => $v->storeAs('posts/videos/'.now()->format('Y/m'), Str::uuid().'.'.($v->extension() ?: 'mp4'), ['disk' => $disk, 'visibility' => 'private'])];
+            $path = $v->storeAs('posts/videos/'.now()->format('Y/m'), Str::uuid().'.'.($v->extension() ?: 'mp4'), ['disk' => $disk, 'visibility' => 'private']);
+            // A cover picture from the upload itself (no download), when ffmpeg is installed.
+            $cover = \App\Support\VideoCover::fromFile($v->getRealPath(), $path);
+            $videos[] = array_filter(['path' => $path, 'cover' => $cover]);
         } elseif (! empty($data['video_url'])) {
             $videos[] = ['url' => $data['video_url']];
         }

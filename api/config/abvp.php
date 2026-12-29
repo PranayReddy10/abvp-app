@@ -41,6 +41,9 @@ return [
     // Disk for member photos and documents. Use "spaces" in production.
     'media_disk' => env('MEDIA_DISK', 'local'),
 
+    // Makes cover pictures for uploaded videos (apt install ffmpeg). Without it videos have no cover.
+    'ffmpeg' => env('FFMPEG_PATH', 'ffmpeg'),
+
     // Secret used to sign member QR tokens. Falls back to APP_KEY.
     'qr_secret' => env('QR_SECRET'),
 
