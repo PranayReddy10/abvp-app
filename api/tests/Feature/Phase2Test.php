@@ -276,6 +276,35 @@ class Phase2Test extends TestCase
         $this->getJson('/api/v1/admin/activity-reports')->assertJsonCount(0, 'data');
     }
 
+    public function test_area_insights_compare_areas_with_trends_blood_groups_and_posting_times(): void
+    {
+        $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
+        $this->member('Anusha', 'Osmania University', [], ['gender' => 'female', 'blood_group' => 'O+']);
+        $ravi = $this->member('Ravi', 'Secunderabad', [], ['gender' => 'male', 'blood_group' => 'B+']);
+        $this->member('Sandeep', 'Kakatiya University');
+        $this->member('Lakshmi', 'Andhra University');
+        \Illuminate\Support\Facades\DB::table('posts')->insert(['user_id' => $ravi->id, 'body' => 'Hi', 'audience' => 'members', 'created_at' => now(), 'updated_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('user_platforms')->insert(['user_id' => $ravi->id, 'platform' => 'android', 'first_seen_at' => now(), 'last_seen_at' => now()]);
+
+        Sanctum::actingAs($state);
+        $res = $this->getJson('/api/v1/admin/insights/areas?days=30')->assertOk()
+            ->assertJsonPath('data.scope.name', 'Telangana')
+            ->assertJsonPath('data.summary.members', 4)
+            ->assertJsonPath('data.summary.posts', 1);
+        $areas = collect($res->json('data.areas'))->keyBy('name');
+        $this->assertSame(3, $areas['Hyderabad']['members']);
+        $this->assertSame(1, $areas['Hyderabad']['posts']);
+        $this->assertSame(1, $areas['Hyderabad']['female']);
+        $this->assertSame(1, $areas['Warangal']['members']);
+        $blood = collect($res->json('data.blood_groups'))->pluck('count', 'label');
+        $this->assertSame(1, $blood['O+']);
+        $this->assertSame(1, collect($res->json('data.platforms'))->firstWhere('label', 'Android')['count']);
+        $this->assertSame(1, array_sum(array_map('array_sum', $res->json('data.heatmap'))));
+        $this->assertCount(31, $res->json('data.series'));
+
+        $this->getJson('/api/v1/admin/insights/areas?unit_id='.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
+    }
+
     public function test_analytics_summarises_the_area_and_rolls_up_units(): void
     {
         $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');

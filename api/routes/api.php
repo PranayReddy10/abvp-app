@@ -332,6 +332,7 @@ Route::prefix('v1')->group(function () {
 
 
             Route::get('analytics', Admin\AnalyticsController::class);
+            Route::get('insights/areas', Admin\PrantInsightsController::class);
             Route::get('analytics/usage', Admin\UsageController::class);
             Route::get('circulars', [Admin\CircularController::class, 'index']);
             Route::post('circulars', [Admin\CircularController::class, 'store']);

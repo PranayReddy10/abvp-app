@@ -80,3 +80,71 @@ export function downloadCsv(filename: string, rows: Record<string, unknown>[]) {
   a.click()
   URL.revokeObjectURL(url)
 }
+
+/** Line chart for up to three series over the same dates, with a hover readout. */
+export function Lines({ dates, series, label }: {
+  dates: { short: string; full: string }[]
+  series: { name: string; color: string; values: number[] }[]
+  label: string
+}) {
+  const [hover, setHover] = useState<number | null>(null)
+  const W = 640, H = 200, P = 6
+  const n = dates.length
+  const max = Math.max(1, ...series.flatMap((s) => s.values))
+  const x = (i: number) => (n <= 1 ? W / 2 : P + (i * (W - 2 * P)) / (n - 1))
+  const y = (v: number) => H - P - (v / max) * (H - 2 * P - 10)
+  const step = Math.max(1, Math.ceil(n / 8))
+  return (
+    <div className="lines">
+      <div style={{ position: 'relative' }}>
+        <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={label} style={{ width: '100%', height: 200, display: 'block' }}
+          onMouseLeave={() => setHover(null)}
+          onMouseMove={(e) => {
+            const r = (e.currentTarget as SVGSVGElement).getBoundingClientRect()
+            setHover(Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))))
+          }}>
+          {[0.25, 0.5, 0.75, 1].map((f) => <line key={f} x1={0} x2={W} y1={y(max * f)} y2={y(max * f)} stroke="var(--line)" strokeWidth={1} vectorEffect="non-scaling-stroke" />)}
+          {series.map((s, si) => (
+            <g key={s.name}>
+              {si === 0 && <path d={`M${x(0)},${H - P} ` + s.values.map((v, i) => `L${x(i)},${y(v)}`).join(' ') + ` L${x(n - 1)},${H - P} Z`} fill={s.color} opacity={0.12} />}
+              <polyline fill="none" stroke={s.color} strokeWidth={2.5} vectorEffect="non-scaling-stroke" strokeLinejoin="round" points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(' ')} />
+            </g>
+          ))}
+          {hover !== null && <line x1={x(hover)} x2={x(hover)} y1={0} y2={H} stroke="var(--muted)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />}
+        </svg>
+        {hover !== null && (
+          <div className="tip" style={{ left: `${(x(hover) / W) * 100}%`, bottom: 'auto', top: 0, transform: `translateX(${hover > n / 2 ? '-105%' : '5%'})`, whiteSpace: 'normal', minWidth: 140 }}>
+            <div>{dates[hover].full}</div>
+            {series.map((s) => <div key={s.name}><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 4, background: s.color, marginRight: 6 }} />{s.name}: {fmtNum(s.values[hover])}</div>)}
+          </div>
+        )}
+      </div>
+      <div className="collabels" aria-hidden style={{ display: 'flex', justifyContent: 'space-between' }}>
+        {dates.map((d, i) => (i % step === 0 || i === n - 1 ? <span key={d.full}>{d.short}</span> : null))}
+      </div>
+      <div className="legend" style={{ marginTop: 8 }}>
+        {series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name} <b>{fmtNum(s.values.reduce((a, b) => a + b, 0))}</b></span>)}
+      </div>
+    </div>
+  )
+}
+
+/** Weekday × time-of-day grid; darker = more. */
+export function Heatmap({ grid, rows, cols, unit }: { grid: number[][]; rows: string[]; cols: string[]; unit: string }) {
+  const max = Math.max(1, ...grid.flat())
+  return (
+    <div className="heat" style={{ display: 'grid', gridTemplateColumns: `44px repeat(${cols.length}, 1fr)`, gap: 4, fontSize: 12 }}>
+      <span />
+      {cols.map((c) => <span key={c} className="muted" style={{ textAlign: 'center' }}>{c}</span>)}
+      {grid.map((r, i) => (
+        <div key={rows[i]} style={{ display: 'contents' }}>
+          <span className="muted" style={{ alignSelf: 'center' }}>{rows[i]}</span>
+          {r.map((v, j) => (
+            <span key={j} title={`${rows[i]} ${cols[j]}: ${fmtNum(v)} ${unit}`}
+              style={{ height: 26, borderRadius: 6, background: v ? `color-mix(in srgb, var(--saffron) ${Math.round(15 + (v / max) * 85)}%, transparent)` : 'var(--line)' }} />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}

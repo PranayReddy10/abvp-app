@@ -5,8 +5,18 @@ import { Avatar, ErrorBox, Skeleton } from '../components/ui'
 import { ACTION_LABEL, fmtNum, fmtTime } from '../format'
 import type { Dashboard as D } from '../types'
 import { useFetch } from '../useFetch'
-import { Columns } from '../components/charts'
+import { Columns, HBars, Lines, Split } from '../components/charts'
 
+interface Areas {
+  area_type: string | null
+  summary: { members: number; new: number; growth: number | null; active_7d: number; posts: number }
+  areas: { id: number; name: string; members: number; new: number; active_7d: number; active_rate: number | null }[]
+  series: { date: string; members: number; posts: number; comments: number }[]
+  platforms: { label: string; count: number }[]
+  blood_groups: { label: string; count: number }[]
+}
+const AREA_KIND: Record<string, string> = { state: 'prant', vibhag: 'vibhag', district: 'jila', unit: 'unit' }
+const SHORT_DAY = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
 interface Week { totals: { active_today: number; active_7d: number; people: number }; series: { day: string; active: number; signups: number; posts: number; comments: number; tickets: number }[] }
 const WEEKDAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short' })
 const LONG_DAY = new Intl.DateTimeFormat('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })
@@ -31,6 +41,8 @@ export default function Dashboard() {
   const { data: d, error, loading } = useFetch<D>('/admin/dashboard')
   // The last 7 days of app use, for admins who can see Analysis.
   const { data: w } = useFetch<Week>(can('analytics.view') ? '/admin/analytics/usage?days=7' : null)
+  const { data: ar } = useFetch<Areas>(can('analytics.view') ? '/admin/insights/areas?days=30' : null)
+  const kind = AREA_KIND[ar?.area_type ?? ''] ?? 'area'
   const today = w?.series[w.series.length - 1]
   const max = Math.max(1, ...(d?.pending_by_unit.map((u) => u.pending) ?? [1]))
   const first = (me?.profile?.full_name || me?.name || '').split(' ')[0]
@@ -111,6 +123,36 @@ export default function Dashboard() {
               </section>
             ) : <section className="card"><div className="card-head"><div><h3>Decided today</h3><p className="sub">Approved, returned or rejected</p></div></div><b style={{ fontSize: 34 }}>{fmtNum(d.decided_today)}</b></section>}
           </div>
+
+          {ar && (
+            <>
+              <section className="card">
+                <div className="card-head">
+                  <div><h3>Last 30 days</h3><p className="sub">+{fmtNum(ar.summary.new)} new members{ar.summary.growth !== null ? ` (${ar.summary.growth > 0 ? '▲' : ar.summary.growth < 0 ? '▼' : ''} ${Math.abs(ar.summary.growth)}% vs the 30 days before)` : ''} · {fmtNum(ar.summary.posts)} posts</p></div>
+                  <Link to="/analytics" className="btn small">Full analysis</Link>
+                </div>
+                <Lines label="New members and posts in the last 30 days"
+                  dates={ar.series.map((p) => ({ short: SHORT_DAY.format(new Date(p.date)), full: LONG_DAY.format(new Date(p.date)) }))}
+                  series={[
+                    { name: 'New members', color: 'var(--series-1)', values: ar.series.map((p) => p.members) },
+                    { name: 'Posts', color: 'var(--series-2)', values: ar.series.map((p) => p.posts) },
+                  ]} />
+              </section>
+              <div className="grid2">
+                <section className="card">
+                  <div className="card-head"><div><h3>Members by {kind}</h3><p className="sub">Top {Math.min(10, ar.areas.length)} · +new in 30 days</p></div></div>
+                  <HBars rows={[...ar.areas].sort((x, y) => y.members - x.members).filter((x) => x.members).slice(0, 10)
+                    .map((x) => ({ label: x.name, value: x.members, hint: `+${x.new} new · ${x.active_rate ?? 0}% active this week` }))} />
+                </section>
+                <section className="card">
+                  <div className="card-head"><div><h3>Where members use the app</h3><p className="sub">{fmtNum(ar.summary.active_7d)} of {fmtNum(ar.summary.members)} active this week</p></div></div>
+                  <Split parts={ar.platforms.map((p, i) => ({ label: p.label, value: p.count, color: ['var(--series-1)', 'var(--series-2)', 'var(--series-3)'][i] }))} />
+                  <h3 style={{ margin: '16px 0 6px' }}>Blood groups</h3>
+                  <Columns unit="members" data={ar.blood_groups.map((b) => ({ label: b.label, full: `Blood group ${b.label}`, value: b.count }))} />
+                </section>
+              </div>
+            </>
+          )}
 
           <div className="grid2">
             <section className="card">
