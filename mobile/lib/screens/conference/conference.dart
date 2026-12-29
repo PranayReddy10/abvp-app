@@ -29,6 +29,14 @@ import '../../analytics.dart';
 import '../notifications_screen.dart';
 import '../../brand.dart';
 import '../my_vehicles.dart' show MyVehiclesCard;
+import '../events_screen.dart' show AllEventsScreen, EventScreen;
+import '../calendar_screen.dart';
+import '../circulars_screen.dart';
+import '../vibhags_screen.dart';
+import '../directory_screen.dart';
+import '../qr_screen.dart' show MyQrScreen;
+import '../help_screen.dart' show MyHelpScreen;
+import '../guide/guide_sections.dart' show ArticleScreen;
 
 typedef Json = Map<String, dynamic>;
 
@@ -60,6 +68,10 @@ class _HomeData {
 
   /// GET /thought-for-today: the admin's thought for today, or null for our own.
   final Json? thought;
+
+  /// Upcoming events (GET /events) and the newest Chhatra Shakti articles (GET /magazine).
+  List<Json> events = const [];
+  List<Json> magazine = const [];
 
   /// The newest community posts, for the strip on Home.
   final List<Json> posts;
@@ -111,7 +123,25 @@ Future<_HomeData> _loadHome(Session session) async {
   } on ApiException {
     thought = null;
   }
-  return _HomeData(conf, seva, tree, delegate, posts, thought);
+  final data = _HomeData(conf, seva, tree, delegate, posts, thought);
+  try {
+    data.events = ((await session.api.get('/events') as List?) ?? [])
+        .cast<Json>()
+        .where((e) => e['status'] == 'published')
+        .take(6)
+        .toList();
+  } on ApiException {
+    data.events = [];
+  }
+  try {
+    data.magazine = ((await session.api.get('/magazine') as List?) ?? [])
+        .cast<Json>()
+        .take(3)
+        .toList();
+  } on ApiException {
+    data.magazine = [];
+  }
+  return data;
 }
 
 /// Home: a saffron header with me in it, the conference with a live countdown, quick actions,
@@ -141,15 +171,11 @@ class ConferenceHome extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
+                  // No conference on: the shortcuts lead. During one, its countdown and tiles do.
                   if (d.conference == null)
-                    Panel(
-                      child: EmptyNote(
-                        t(
-                          'The conference details appear here once it is published.',
-                        ),
-                      ),
-                    )
-                  else ...[
+                    FadeSlideIn(child: _QuickActions(session: session)),
+                  if (d.conference != null) ...[
+                    const SizedBox(height: 18),
                     FadeSlideIn(
                       child: _Countdown(session: session, conf: d.conference!),
                     ),
@@ -163,10 +189,34 @@ class ConferenceHome extends StatelessWidget {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 18),
-                  FadeSlideIn(index: 3, child: _Thought(custom: d.thought)),
+                  if (d.conference != null) ...[
+                    const SizedBox(height: 18),
+                    FadeSlideIn(
+                      index: 3,
+                      child: _QuickActions(session: session),
+                    ),
+                  ],
                   // Only for the karyakarta in charge of a vehicle: its passengers.
                   MyVehiclesCard(session: session),
+                  if (d.events.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 3,
+                      child: _UpcomingEvents(
+                        session: session,
+                        events: d.events,
+                      ),
+                    ),
+                  ],
+                  if (d.magazine.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 4,
+                      child: _MagazineCard(articles: d.magazine),
+                    ),
+                  ],
+                  const SizedBox(height: 22),
+                  FadeSlideIn(index: 4, child: _Thought(custom: d.thought)),
                   if (d.posts.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     FadeSlideIn(
@@ -4387,3 +4437,505 @@ List<Color> _softFade(Color c, double max) => [
   for (final f in const [0.0, 0.0, 0.08, 0.25, 0.5, 0.78, 1.0])
     Color.alphaBlend(c.withValues(alpha: max * f), Colors.white),
 ];
+
+/// Home's shortcut grid: the places members open most, four to a row.
+class _QuickActions extends StatelessWidget {
+  const _QuickActions({required this.session});
+  final Session session;
+
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final items = <(IconData, String, Color, Color, VoidCallback)>[
+      (
+        Icons.event_rounded,
+        t('Events'),
+        const Color(0xFFFF8A3D),
+        const Color(0xFFE8590C),
+        () => go(AllEventsScreen(session: session)),
+      ),
+      (
+        Icons.calendar_month_rounded,
+        t('Calendar'),
+        const Color(0xFF4F8DF5),
+        const Color(0xFF2557C7),
+        () => go(CalendarScreen(session: session)),
+      ),
+      (
+        Icons.campaign_rounded,
+        t('Circulars'),
+        const Color(0xFFE8505B),
+        const Color(0xFF9E1B32),
+        () => go(CircularsScreen(session: session)),
+      ),
+      (
+        Icons.diversity_3_rounded,
+        t('Aayams'),
+        const Color(0xFF2FB67C),
+        const Color(0xFF13804F),
+        () => go(VibhagsScreen(session: session)),
+      ),
+      (
+        Icons.groups_rounded,
+        t('Members'),
+        const Color(0xFF8E6CF0),
+        const Color(0xFF5B3CC4),
+        () => go(DirectoryScreen(session: session)),
+      ),
+      (
+        Icons.qr_code_2_rounded,
+        t('My QR'),
+        const Color(0xFF3A3F55),
+        const Color(0xFF1C1F2E),
+        () => go(MyQrScreen(session: session)),
+      ),
+      (
+        Icons.search_rounded,
+        t('Search'),
+        const Color(0xFF16B3C9),
+        const Color(0xFF0A7F91),
+        () => go(SearchScreen(session: session)),
+      ),
+      (
+        Icons.support_agent_rounded,
+        t('Help desk'),
+        const Color(0xFFF5B83D),
+        const Color(0xFFC98A0B),
+        () => go(MyHelpScreen(session: session)),
+      ),
+    ];
+    return Container(
+      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(22),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 24,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: GridView.count(
+        crossAxisCount: 4,
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        childAspectRatio: 1.0,
+        children: [
+          for (final it in items)
+            Pressable(
+              onTap: it.$5,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 50,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        colors: [it.$3, it.$4],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: it.$4.withValues(alpha: 0.28),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Icon(it.$1, color: Colors.white, size: 24),
+                  ),
+                  const SizedBox(height: 7),
+                  Text(
+                    it.$2,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Upcoming events as picture cards that scroll sideways.
+class _UpcomingEvents extends StatelessWidget {
+  const _UpcomingEvents({required this.session, required this.events});
+  final Session session;
+  final List<Json> events;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          t('Upcoming events'),
+          action: t('See all'),
+          onAction: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => AllEventsScreen(session: session),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        SizedBox(
+          height: 196,
+          child: ListView.separated(
+            padding: EdgeInsets.zero,
+            scrollDirection: Axis.horizontal,
+            itemCount: events.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, i) {
+              final e = events[i];
+              final cover = e['cover_url'] as String?;
+              final starts = e['starts_at'] as String?;
+              return Pressable(
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) =>
+                        EventScreen(session: session, id: e['id'] as int),
+                  ),
+                ),
+                child: Container(
+                  width: 236,
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: const Color(0xFFF0E6DC)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        height: 104,
+                        child: Stack(
+                          fit: StackFit.expand,
+                          children: [
+                            if (cover != null)
+                              Image.network(
+                                cover,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const _EventArt(),
+                              )
+                            else
+                              const _EventArt(),
+                            if (starts != null)
+                              Positioned(
+                                left: 10,
+                                top: 10,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        _ist(starts, 'd'),
+                                        style: const TextStyle(
+                                          fontSize: 16,
+                                          height: 1,
+                                          fontWeight: FontWeight.w900,
+                                          color: AppColors.saffronDeep,
+                                        ),
+                                      ),
+                                      Text(
+                                        _ist(starts, 'MMM').toUpperCase(),
+                                        style: const TextStyle(
+                                          fontSize: 10,
+                                          fontWeight: FontWeight.w800,
+                                          color: AppColors.muted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+                        child: Text(
+                          (e['title'] as String?) ?? '',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 14.5,
+                            height: 1.25,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.place_outlined,
+                              size: 14,
+                              color: AppColors.muted,
+                            ),
+                            const SizedBox(width: 4),
+                            Expanded(
+                              child: Text(
+                                [
+                                  if (starts != null) _ist(starts, 'h:mm a'),
+                                  if ((e['venue'] as String?)?.isNotEmpty ??
+                                      false)
+                                    e['venue'] as String,
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _EventArt extends StatelessWidget {
+  const _EventArt();
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        colors: [Color(0xFFFFB067), Color(0xFFE8590C)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      ),
+    ),
+    child: Align(
+      alignment: const Alignment(0.85, 0.2),
+      child: Icon(
+        Icons.event_available_rounded,
+        size: 64,
+        color: Colors.white.withValues(alpha: 0.3),
+      ),
+    ),
+  );
+}
+
+/// The newest Chhatra Shakti article as a big card, and the next ones as rows.
+class _MagazineCard extends StatelessWidget {
+  const _MagazineCard({required this.articles});
+  final List<Json> articles;
+
+  @override
+  Widget build(BuildContext context) {
+    void open(Json a) => Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ArticleScreen(article: a)),
+    );
+    final top = articles.first;
+    final cover = ((top['photo_urls'] as List?) ?? []).cast<String>();
+    String date(Json a) {
+      final s = a['starts_at'] as String?;
+      return s == null ? '' : _ist(s, 'd MMM yyyy');
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(t('Chhatra Shakti')),
+        const SizedBox(height: 10),
+        Pressable(
+          onTap: () => open(top),
+          child: Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFFBF3),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: const Color(0xFFF1E3CF)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (cover.isNotEmpty)
+                  AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Image.network(
+                      cover.first,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                    ),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFF9E1B32),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              t('Latest').toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: 0.6,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Text(
+                            date(top),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.muted,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        (top['title'] as String?) ?? '',
+                        style: const TextStyle(
+                          fontSize: 18,
+                          height: 1.25,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      if ((top['subtitle'] as String?)?.trim().isNotEmpty ??
+                          false) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          top['subtitle'] as String,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Text(
+                            t('Read article'),
+                            style: const TextStyle(
+                              color: Color(0xFF9E1B32),
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 18,
+                            color: Color(0xFF9E1B32),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final a in articles.skip(1))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Pressable(
+              onTap: () => open(a),
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: const Color(0xFFF0E6DC)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_stories_rounded,
+                      color: Color(0xFFE8505B),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (a['title'] as String?) ?? '',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          Text(
+                            date(a),
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}

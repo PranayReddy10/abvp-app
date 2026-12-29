@@ -461,11 +461,10 @@ void main() {
     expect(find.text('Fresh Person'), findsWidgets);
     expect(find.textContaining('ABVP-IN-000001'), findsWidgets);
     expect(find.text('DAYS'), findsOneWidget);
-    // The round Guide / Gallery / Team / Help buttons and the Calendar tab are gone.
+    // The old round Guide / Gallery / Team / Help buttons are gone (the shortcut grid replaced them).
     for (final b in ['Guide', 'Gallery', 'Team', 'Help']) {
       expect(find.text(b), findsNothing, reason: b);
     }
-    expect(find.byIcon(Icons.calendar_month_rounded), findsNothing);
     expect(find.text('My pass'), findsNothing);
     expect(find.text('THOUGHT FOR TODAY'), findsOneWidget);
   });
