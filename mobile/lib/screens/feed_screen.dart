@@ -2332,6 +2332,28 @@ class _PostPagerState extends State<PostScreen> {
   late final List<int> _ids = [widget.id];
   bool _fetched = false;
   bool _moving = false;
+  AdConfig _ads = AdConfig.off;
+
+  @override
+  void initState() {
+    super.initState();
+    Ads.load(widget.session).then((c) {
+      if (mounted) setState(() => _ads = c);
+    });
+  }
+
+  /// Post ids, with an ad page (a negative slot number) after every N posts (admin → Ads).
+  List<int> get _entries {
+    if (!_ads.enabled) return _ids;
+    final every = _ads.feedEvery < 1 ? 5 : _ads.feedEvery;
+    final out = <int>[];
+    for (var i = 0; i < _ids.length; i++) {
+      out.add(_ids[i]);
+      if ((i + 1) % every == 0 && i < _ids.length - 1)
+        out.add(-1 - ((i + 1) ~/ every - 1));
+    }
+    return out;
+  }
 
   Future<void> _related(Post p) async {
     if (_fetched) return;
@@ -2358,7 +2380,7 @@ class _PostPagerState extends State<PostScreen> {
   Future<void> _go(int by) async {
     if (_moving || !_pages.hasClients) return;
     final at = (_pages.page ?? 0).round() + by;
-    if (at < 0 || at >= _ids.length) return;
+    if (at < 0 || at >= _entries.length) return;
     _moving = true;
     FocusScope.of(context).unfocus();
     await _pages.animateToPage(
@@ -2376,19 +2398,91 @@ class _PostPagerState extends State<PostScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => PageView.builder(
-    controller: _pages,
-    scrollDirection: Axis.vertical,
-    physics: const NeverScrollableScrollPhysics(),
-    itemCount: _ids.length,
-    itemBuilder: (_, i) => _PostPage(
-      key: ValueKey(_ids[i]),
-      session: widget.session,
-      id: _ids[i],
-      hasNext: i < _ids.length - 1,
-      onLoaded: i == 0 ? _related : null,
-      onNext: () => _go(1),
-      onPrev: i > 0 ? () => _go(-1) : null,
+  Widget build(BuildContext context) {
+    final entries = _entries;
+    return PageView.builder(
+      controller: _pages,
+      scrollDirection: Axis.vertical,
+      physics: const NeverScrollableScrollPhysics(),
+      itemCount: entries.length,
+      itemBuilder: (_, i) => entries[i] < 0
+          ? _AdPage(
+              key: ValueKey('ad-${entries[i]}'),
+              session: widget.session,
+              config: _ads,
+              slot: -entries[i] - 1,
+              onNext: () => _go(1),
+              onPrev: () => _go(-1),
+            )
+          : _PostPage(
+              key: ValueKey(entries[i]),
+              session: widget.session,
+              id: entries[i],
+              hasNext: i < entries.length - 1,
+              onLoaded: i == 0 ? _related : null,
+              onNext: () => _go(1),
+              onPrev: i > 0 ? () => _go(-1) : null,
+            ),
+    );
+  }
+}
+
+/// A full page with one ad between posts; swipe or tap to carry on.
+class _AdPage extends StatelessWidget {
+  const _AdPage({
+    super.key,
+    required this.session,
+    required this.config,
+    required this.slot,
+    required this.onNext,
+    required this.onPrev,
+  });
+  final Session session;
+  final AdConfig config;
+  final int slot;
+  final VoidCallback onNext;
+  final VoidCallback onPrev;
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(t('Sponsored'))),
+    body: GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onVerticalDragEnd: (d) {
+        final v = d.primaryVelocity ?? 0;
+        if (v < -150) onNext();
+        if (v > 150) onPrev();
+      },
+      child: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: Center(
+                child: SingleChildScrollView(
+                  physics: const NeverScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(12),
+                  child: FeedAdSlot(
+                    session: session,
+                    config: config,
+                    slot: slot,
+                  ),
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: onNext,
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded),
+                  label: Text(t('Next post')),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     ),
   );
 }

@@ -9,6 +9,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'conference/conference.dart' show showPersonSheet;
+import '../ads.dart';
 import 'feed_screen.dart' show MemberProfileScreen, PostCard;
 import 'guide/guide_sections.dart';
 import 'guide/guide_widgets.dart';
@@ -628,15 +629,38 @@ class ExplorePostsScreen extends StatelessWidget {
     final list = ordered(posts, start);
     return Scaffold(
       appBar: AppBar(title: Text(t('Explore'))),
-      body: ListView.separated(
-        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, i) => PostCard(
-          key: ValueKey(list[i]['id']),
-          session: session,
-          post: list[i],
-        ),
+      body: FutureBuilder<AdConfig>(
+        future: Ads.load(session),
+        builder: (context, snap) {
+          final ads = snap.data ?? AdConfig.off;
+          final every = ads.feedEvery < 1 ? 5 : ads.feedEvery;
+          return ListView.separated(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+            itemCount: list.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (context, i) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PostCard(
+                  key: ValueKey(list[i]['id']),
+                  session: session,
+                  post: list[i],
+                ),
+                // An ad after every N posts, as in the Community feed (admin → Ads).
+                if (ads.enabled && (i + 1) % every == 0)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 12),
+                    child: FeedAdSlot(
+                      key: ValueKey('ad-slot-$i'),
+                      session: session,
+                      config: ads,
+                      slot: (i + 1) ~/ every - 1,
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
       ),
     );
   }
