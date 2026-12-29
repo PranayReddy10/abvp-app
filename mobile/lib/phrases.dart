@@ -1303,6 +1303,8 @@ const _phrases = <String, List<String>>{
   'Wait at': ['यहाँ प्रतीक्षा करें', 'ఇక్కడ వేచి ఉండండి'],
   'Meal times': ['भोजन का समय', 'భోజన సమయాలు'],
   'Menu': ['मेनू', 'మెనూ'],
+  "Search ABVP Connect": ["ABVP Connect में खोजें", "ABVP Connectలో వెతకండి"],
+  "Explore": ["खोजें", "అన్వేషించండి"],
   "My vibhag": ["मेरा विभाग", "నా విభాగ్"],
   "No posts from your vibhag yet.": [
     "आपके विभाग से अभी कोई पोस्ट नहीं।",

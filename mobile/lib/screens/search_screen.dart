@@ -9,7 +9,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'conference/conference.dart' show showPersonSheet;
-import 'feed_screen.dart' show MemberProfileScreen;
+import 'feed_screen.dart' show MemberProfileScreen, PostScreen;
 import 'guide/guide_sections.dart';
 import 'guide/guide_widgets.dart';
 
@@ -35,6 +35,30 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
   bool _busy = false;
   String? _error;
   int _seq = 0;
+
+  /// Recent community posts, shown small (like X's Explore) before you type.
+  List<Json>? _explore;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadExplore();
+  }
+
+  Future<void> _loadExplore() async {
+    try {
+      final rows = (await widget.session.api.get('/feed') as List?) ?? [];
+      if (!mounted) return;
+      setState(
+        () => _explore = rows
+            .cast<Json>()
+            .where((p) => p['hidden'] != true && p['repost_of'] == null)
+            .toList(),
+      );
+    } on ApiException {
+      if (mounted) setState(() => _explore = const []);
+    }
+  }
 
   @override
   void dispose() {
@@ -93,18 +117,33 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 0,
-        title: TextField(
-          controller: _q,
-          autofocus: true,
-          textInputAction: TextInputAction.search,
-          onChanged: _changed,
-          onSubmitted: _run,
-          decoration: InputDecoration(
-            hintText: t('Name, mobile number, place or post…'),
-            border: InputBorder.none,
-            enabledBorder: InputBorder.none,
-            focusedBorder: InputBorder.none,
-            filled: false,
+        title: Padding(
+          padding: const EdgeInsets.only(right: 12),
+          child: TextField(
+            controller: _q,
+            textInputAction: TextInputAction.search,
+            onChanged: _changed,
+            onSubmitted: _run,
+            decoration: InputDecoration(
+              hintText: t('Search ABVP Connect'),
+              prefixIcon: const Icon(Icons.search_rounded, size: 22),
+              isDense: true,
+              contentPadding: const EdgeInsets.symmetric(vertical: 10),
+              filled: true,
+              fillColor: AppColors.saffronSoft,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: BorderSide.none,
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(24),
+                borderSide: const BorderSide(color: AppColors.saffron),
+              ),
+            ),
           ),
         ),
         actions: [
@@ -130,26 +169,7 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
         children: [
           if (_error != null) ErrorBanner(_error!),
           if (_data == null && _error == null)
-            Padding(
-              padding: const EdgeInsets.only(top: 60),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.search_rounded,
-                    size: 56,
-                    color: AppColors.saffron,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    t(
-                      'Find guide places, volunteers, members, events and posts.',
-                    ),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
+            _Explore(session: widget.session, posts: _explore),
           if (_data != null && total == 0)
             Padding(
               padding: const EdgeInsets.only(top: 40),
@@ -363,4 +383,117 @@ class _Row extends StatelessWidget {
       ),
     ),
   );
+}
+
+/// Before typing: recent posts as small tiles, three to a row. Tap one to open it.
+class _Explore extends StatelessWidget {
+  const _Explore({required this.session, required this.posts});
+  final Session session;
+  final List<Json>? posts;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = posts;
+    if (list == null) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 60),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (list.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.only(top: 60),
+        child: Text(
+          t('Find guide places, volunteers, members, events and posts.'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Head(t('Explore')),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: EdgeInsets.zero,
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 3,
+            mainAxisSpacing: 4,
+            crossAxisSpacing: 4,
+          ),
+          itemCount: list.length,
+          itemBuilder: (context, i) {
+            final p = list[i];
+            final photos = ((p['thumb_urls'] ?? p['photo_urls']) as List? ?? [])
+                .cast<String>();
+            final video = ((p['videos'] as List?) ?? []).isNotEmpty;
+            final body = (p['body'] as String?)?.trim() ?? '';
+            return GestureDetector(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      PostScreen(session: session, id: p['id'] as int),
+                ),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (photos.isNotEmpty)
+                      Image.network(
+                        photos.first,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) =>
+                            Container(color: AppColors.saffronSoft),
+                      )
+                    else
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFFFFE3CC), Color(0xFFFFF5EC)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Text(
+                          body,
+                          maxLines: 6,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            height: 1.3,
+                            color: AppColors.ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    if (photos.length > 1 || video)
+                      Positioned(
+                        top: 5,
+                        right: 5,
+                        child: Icon(
+                          video
+                              ? Icons.play_circle_fill_rounded
+                              : Icons.collections_rounded,
+                          size: 18,
+                          color: Colors.white,
+                          shadows: const [
+                            Shadow(color: Colors.black54, blurRadius: 4),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+  }
 }
