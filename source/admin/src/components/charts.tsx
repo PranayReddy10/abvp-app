@@ -148,3 +148,63 @@ export function Heatmap({ grid, rows, cols, unit }: { grid: number[][]; rows: st
     </div>
   )
 }
+
+/** Stacked columns per date (e.g. photos / videos / text posts each day), with hover readout. */
+export function StackedColumns({ dates, series, label }: {
+  dates: { short: string; full: string }[]
+  series: { name: string; color: string; values: number[] }[]
+  label: string
+}) {
+  const [hover, setHover] = useState<number | null>(null)
+  const totals = dates.map((_, i) => series.reduce((a, s) => a + (s.values[i] ?? 0), 0))
+  const max = Math.max(1, ...totals)
+  const step = Math.max(1, Math.ceil(dates.length / 8))
+  return (
+    <div>
+      <div className="stack-cols" role="img" aria-label={label} onMouseLeave={() => setHover(null)}>
+        {dates.map((d, i) => (
+          <div className="c" key={d.full} onMouseEnter={() => setHover(i)} style={{ opacity: hover === null || hover === i ? 1 : 0.55 }}>
+            {series.map((s) => (s.values[i] ? <i key={s.name} style={{ height: `${(s.values[i] / max) * 100}%`, background: s.color }} /> : null))}
+          </div>
+        ))}
+        {hover !== null && (
+          <div className="tip" style={{ left: `${((hover + 0.5) / dates.length) * 100}%`, top: 0, bottom: 'auto', transform: `translateX(${hover > dates.length / 2 ? '-105%' : '5%'})`, whiteSpace: 'normal', minWidth: 140 }}>
+            <div>{dates[hover].full}</div>
+            {series.map((s) => <div key={s.name}><i style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 2, background: s.color, marginRight: 6 }} />{s.name}: {fmtNum(s.values[hover] ?? 0)}</div>)}
+          </div>
+        )}
+      </div>
+      <div className="collabels" aria-hidden style={{ display: 'flex', justifyContent: 'space-between' }}>
+        {dates.map((d, i) => (i % step === 0 || i === dates.length - 1 ? <span key={d.full}>{d.short}</span> : null))}
+      </div>
+      <div className="legend" style={{ marginTop: 8 }}>
+        {series.map((s) => <span key={s.name}><i style={{ background: s.color }} />{s.name} <b>{fmtNum(s.values.reduce((a, b) => a + b, 0))}</b></span>)}
+      </div>
+    </div>
+  )
+}
+
+/** Ring chart for parts of a whole; the total sits in the middle. */
+export function Donut({ parts, center, size = 150 }: { parts: { label: string; value: number; color: string }[]; center: string; size?: number }) {
+  const total = parts.reduce((a, p) => a + p.value, 0)
+  const r = 54, c = 2 * Math.PI * r
+  let off = 0
+  return (
+    <div className="donut-wrap">
+      <svg width={size} height={size} viewBox="0 0 140 140" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(', ')}>
+        <circle cx={70} cy={70} r={r} fill="none" stroke="var(--line)" strokeWidth={18} />
+        {total > 0 && parts.filter((p) => p.value).map((p) => {
+          const len = (p.value / total) * c
+          const el = <circle key={p.label} cx={70} cy={70} r={r} fill="none" stroke={p.color} strokeWidth={18} strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-off} transform="rotate(-90 70 70)"><title>{`${p.label}: ${fmtNum(p.value)}`}</title></circle>
+          off += len
+          return el
+        })}
+        <text x={70} y={68} textAnchor="middle" style={{ font: '700 22px var(--f-display)', fill: 'currentColor' }}>{fmtNum(total)}</text>
+        <text x={70} y={88} textAnchor="middle" style={{ font: '500 11px var(--f-body, sans-serif)', fill: 'var(--muted)' }}>{center}</text>
+      </svg>
+      <div className="donut-legend">
+        {parts.map((p) => <div key={p.label}><i style={{ background: p.color }} />{p.label} <b>{fmtNum(p.value)}</b> <span className="muted">{total ? Math.round((p.value / total) * 100) : 0}%</span></div>)}
+      </div>
+    </div>
+  )
+}

@@ -305,6 +305,46 @@ class Phase2Test extends TestCase
         $this->getJson('/api/v1/admin/insights/areas?unit_id='.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
     }
 
+    public function test_content_insights_count_photos_videos_and_find_top_posts(): void
+    {
+        $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
+        $ravi = $this->member('Ravi', 'Secunderabad');
+        $anu = $this->member('Anusha', 'Osmania University');
+        $far = $this->member('Lakshmi', 'Andhra University');
+        $db = \Illuminate\Support\Facades\DB::table('posts');
+        $p1 = $db->insertGetId(['user_id' => $ravi->id, 'body' => 'Rally #abvp', 'photos' => json_encode(['a.jpg', 'b.jpg']), 'audience' => 'members', 'created_at' => now(), 'updated_at' => now()]);
+        $p2 = $db->insertGetId(['user_id' => $anu->id, 'body' => 'Video #abvp', 'videos' => json_encode([['path' => 'v.mp4']]), 'audience' => 'members', 'created_at' => now()->subDays(2), 'updated_at' => now()]);
+        $db->insert(['user_id' => $anu->id, 'body' => 'Just text', 'audience' => 'members', 'created_at' => now(), 'updated_at' => now()]);
+        $db->insert(['user_id' => $far->id, 'body' => 'Not in Telangana', 'photos' => json_encode(['x.jpg']), 'audience' => 'members', 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([$ravi, $anu, $state] as $u) {
+            \Illuminate\Support\Facades\DB::table('post_likes')->insert(['post_id' => $p2, 'user_id' => $u->id, 'created_at' => now()]);
+        }
+        \Illuminate\Support\Facades\DB::table('post_likes')->insert(['post_id' => $p1, 'user_id' => $anu->id, 'created_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('post_reports')->insert(['post_id' => $p1, 'user_id' => $anu->id, 'reason' => 'spam', 'created_at' => now()]);
+        \Illuminate\Support\Facades\DB::table('post_views')->insert(['post_id' => $p1, 'user_id' => $anu->id, 'created_at' => now()]);
+
+        Sanctum::actingAs($state);
+        $res = $this->getJson('/api/v1/admin/insights/content?days=30')->assertOk()
+            ->assertJsonPath('data.totals.posts', 3)
+            ->assertJsonPath('data.totals.photos', 2)
+            ->assertJsonPath('data.totals.videos', 1)
+            ->assertJsonPath('data.totals.text_only', 1)
+            ->assertJsonPath('data.totals.likes', 4)
+            ->assertJsonPath('data.totals.reports', 1)
+            ->assertJsonPath('data.today.posts', 2)
+            ->assertJsonPath('data.today.photos', 2)
+            ->assertJsonPath('data.top.liked.0.id', $p2)
+            ->assertJsonPath('data.top.liked.0.count', 3)
+            ->assertJsonPath('data.top.reported.0.id', $p1)
+            ->assertJsonPath('data.top.viewed.0.id', $p1)
+            ->assertJsonPath('data.hashtags.0.tag', '#abvp')
+            ->assertJsonPath('data.hashtags.0.posts', 2);
+        $this->assertSame(3, array_sum(array_column($res->json('data.series'), 'posts')));
+        $this->assertSame('Anusha', $res->json('data.creators.0.name'));
+
+        $this->getJson('/api/v1/admin/insights/content?unit_id='.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
+    }
+
     public function test_analytics_summarises_the_area_and_rolls_up_units(): void
     {
         $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
