@@ -201,8 +201,12 @@ class FloatingNavBar extends StatelessWidget {
     required this.index,
     required this.onTap,
     this.dots = const {},
+    this.accent = const {},
   });
   final List<(IconData, String)> items;
+
+  /// Action buttons (e.g. + for a new post): always filled orange and round.
+  final Set<int> accent;
   final int index;
   final ValueChanged<int> onTap;
 
@@ -213,8 +217,10 @@ class FloatingNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     // Five buttons still fit a small phone.
     final many = items.length > 4;
-    final on = many ? 58.0 : 64.0;
-    final off = many ? 48.0 : 54.0;
+    // Six (with Live and +) need a little less room each.
+    final crowded = items.length > 5;
+    final on = crowded ? 52.0 : (many ? 58.0 : 64.0);
+    final off = crowded ? 44.0 : (many ? 48.0 : 54.0);
     return SafeArea(
       top: false,
       minimum: const EdgeInsets.only(bottom: 12),
@@ -253,10 +259,30 @@ class FloatingNavBar extends StatelessWidget {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
-                          width: i == index ? on : off,
+                          width: accent.contains(i)
+                              ? (crowded ? 50 : 54)
+                              : (i == index ? on : off),
                           height: 54,
                           decoration: BoxDecoration(
-                            gradient: i == index
+                            boxShadow: accent.contains(i)
+                                ? const [
+                                    BoxShadow(
+                                      color: Color(0x551B2459),
+                                      blurRadius: 12,
+                                      offset: Offset(0, 4),
+                                    ),
+                                  ]
+                                : null,
+                            gradient: accent.contains(i)
+                                ? const LinearGradient(
+                                    colors: [
+                                      Color(0xFF34418C),
+                                      Color(0xFF1B2459),
+                                    ],
+                                    begin: Alignment.topLeft,
+                                    end: Alignment.bottomRight,
+                                  )
+                                : i == index
                                 ? const LinearGradient(
                                     colors: [
                                       Color(0xFFF59A4C),
@@ -266,7 +292,9 @@ class FloatingNavBar extends StatelessWidget {
                                     end: Alignment.bottomRight,
                                   )
                                 : null,
-                            color: i == index ? null : AppColors.saffronSoft,
+                            color: i == index || accent.contains(i)
+                                ? null
+                                : AppColors.saffronSoft,
                             borderRadius: BorderRadius.circular(30),
                           ),
                           child: Stack(
@@ -274,10 +302,10 @@ class FloatingNavBar extends StatelessWidget {
                             children: [
                               Icon(
                                 items[i].$1,
-                                color: i == index
+                                color: i == index || accent.contains(i)
                                     ? Colors.white
                                     : AppColors.saffronDeep,
-                                size: 24,
+                                size: accent.contains(i) ? 30 : 24,
                               ),
                               if (dots.contains(i))
                                 Positioned(

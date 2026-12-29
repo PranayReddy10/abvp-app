@@ -20,12 +20,10 @@ import '../../widgets/loader.dart';
 import '../../widgets/motion.dart';
 import '../duties_screen.dart';
 import '../edit_profile_screen.dart';
-import '../feed_screen.dart'
-    show MemberProfileScreen, openPhoto, PostCard, ComposeScreen;
+import '../feed_screen.dart' show MemberProfileScreen, openPhoto, PostCard;
 import '../guide/guide_hub.dart';
 import 'delegate_form.dart';
 import '../meeting_screen.dart';
-import '../search_screen.dart';
 import '../../analytics.dart';
 import '../notifications_screen.dart';
 import '../../brand.dart';
@@ -34,7 +32,7 @@ import '../events_screen.dart' show AllEventsScreen, EventScreen;
 import '../calendar_screen.dart';
 import '../circulars_screen.dart';
 import '../vibhags_screen.dart';
-import '../directory_screen.dart';
+import '../../widgets/format.dart' show day;
 import '../qr_screen.dart' show MyQrScreen;
 import '../help_screen.dart' show MyHelpScreen;
 import '../guide/guide_sections.dart' show ArticleScreen;
@@ -73,6 +71,10 @@ class _HomeData {
   /// Upcoming events (GET /events) and the newest Chhatra Shakti articles (GET /magazine).
   List<Json> events = const [];
   List<Json> magazine = const [];
+
+  /// The newest circular (GET /circulars) and the Aayams (GET /spaces).
+  Json? circular;
+  List<Json> aayams = const [];
 
   /// The newest community posts, for the strip on Home.
   final List<Json> posts;
@@ -142,6 +144,23 @@ Future<_HomeData> _loadHome(Session session) async {
   } on ApiException {
     data.magazine = [];
   }
+  try {
+    final c = (await session.api.get('/circulars') as List?) ?? [];
+    data.circular = c.isEmpty ? null : c.first as Json;
+  } on ApiException {
+    data.circular = null;
+  }
+  try {
+    final a = ((await session.api.get('/spaces') as List?) ?? []).cast<Json>();
+    // Mine first, then the rest.
+    a.sort(
+      (x, y) =>
+          (y['is_member'] == true ? 1 : 0) - (x['is_member'] == true ? 1 : 0),
+    );
+    data.aayams = a.take(8).toList();
+  } on ApiException {
+    data.aayams = [];
+  }
   return data;
 }
 
@@ -199,6 +218,13 @@ class ConferenceHome extends StatelessWidget {
                   ],
                   // Only for the karyakarta in charge of a vehicle: its passengers.
                   MyVehiclesCard(session: session),
+                  if (d.circular != null) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 3,
+                      child: _OfficialNotice(session: session, c: d.circular!),
+                    ),
+                  ],
                   if (d.events.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     FadeSlideIn(
@@ -209,6 +235,13 @@ class ConferenceHome extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (d.aayams.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 4,
+                      child: _AayamRow(session: session, aayams: d.aayams),
+                    ),
+                  ],
                   if (d.magazine.isNotEmpty) ...[
                     const SizedBox(height: 22),
                     FadeSlideIn(
@@ -216,17 +249,26 @@ class ConferenceHome extends StatelessWidget {
                       child: _MagazineCard(articles: d.magazine),
                     ),
                   ],
+                  if (_highlights(d.posts).length >= 2) ...[
+                    const SizedBox(height: 22),
+                    FadeSlideIn(
+                      index: 5,
+                      child: _Highlights(
+                        photos: _highlights(d.posts),
+                        onOpen: onOpenCommunity,
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 22),
-                  FadeSlideIn(index: 4, child: _Thought(custom: d.thought)),
-                  const SizedBox(height: 22),
-                  FadeSlideIn(
-                    index: 5,
-                    child: _HomeFeed(
+                  FadeSlideIn(index: 5, child: _Thought(custom: d.thought)),
+                  if (d.posts.isNotEmpty) ...[
+                    const SizedBox(height: 22),
+                    _HomeFeed(
                       session: session,
                       posts: d.posts,
                       onOpen: onOpenCommunity,
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
@@ -606,24 +648,6 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ],
                   ),
                 ),
-                Material(
-                  color: Colors.white.withValues(alpha: 0.18),
-                  shape: const CircleBorder(),
-                  child: IconButton(
-                    tooltip: t('New post'),
-                    icon: const Icon(
-                      Icons.add_box_outlined,
-                      color: Colors.white,
-                    ),
-                    onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ComposeScreen(session: session),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
@@ -4262,7 +4286,7 @@ List<Color> _softFade(Color c, double max) => [
     Color.alphaBlend(c.withValues(alpha: max * f), Colors.white),
 ];
 
-/// Home's shortcut grid: the places members open most, four to a row.
+/// Home's shortcut row: five things not already in the bottom menu.
 class _QuickActions extends StatelessWidget {
   const _QuickActions({required this.session});
   final Session session;
@@ -4273,64 +4297,43 @@ class _QuickActions extends StatelessWidget {
         Navigator.push(context, MaterialPageRoute(builder: (_) => w));
     final items = <(IconData, String, Color, Color, VoidCallback)>[
       (
-        Icons.event_rounded,
-        t('Events'),
+        Icons.campaign_rounded,
+        t('Circulars'),
         const Color(0xFFFF8A3D),
         const Color(0xFFE8590C),
+        () => go(CircularsScreen(session: session)),
+      ),
+      (
+        Icons.event_rounded,
+        t('Events'),
+        const Color(0xFF4F8DF5),
+        const Color(0xFF2557C7),
         () => go(AllEventsScreen(session: session)),
       ),
       (
         Icons.calendar_month_rounded,
         t('Calendar'),
-        const Color(0xFF4F8DF5),
-        const Color(0xFF2557C7),
-        () => go(CalendarScreen(session: session)),
-      ),
-      (
-        Icons.campaign_rounded,
-        t('Circulars'),
-        const Color(0xFFE8505B),
-        const Color(0xFF9E1B32),
-        () => go(CircularsScreen(session: session)),
-      ),
-      (
-        Icons.diversity_3_rounded,
-        t('Aayams'),
-        const Color(0xFF2FB67C),
-        const Color(0xFF13804F),
-        () => go(VibhagsScreen(session: session)),
-      ),
-      (
-        Icons.groups_rounded,
-        t('Members'),
         const Color(0xFF8E6CF0),
         const Color(0xFF5B3CC4),
-        () => go(DirectoryScreen(session: session)),
+        () => go(CalendarScreen(session: session)),
       ),
       (
         Icons.qr_code_2_rounded,
         t('My QR'),
-        const Color(0xFF3A3F55),
-        const Color(0xFF1C1F2E),
+        const Color(0xFF2FB67C),
+        const Color(0xFF13804F),
         () => go(MyQrScreen(session: session)),
-      ),
-      (
-        Icons.search_rounded,
-        t('Search'),
-        const Color(0xFF16B3C9),
-        const Color(0xFF0A7F91),
-        () => go(SearchScreen(session: session)),
       ),
       (
         Icons.support_agent_rounded,
         t('Help desk'),
-        const Color(0xFFF5B83D),
-        const Color(0xFFC98A0B),
+        const Color(0xFF3F6FD8),
+        const Color(0xFF1E3F8F),
         () => go(MyHelpScreen(session: session)),
       ),
     ];
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 16, 8, 8),
+      padding: const EdgeInsets.fromLTRB(6, 16, 6, 14),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
@@ -4342,52 +4345,49 @@ class _QuickActions extends StatelessWidget {
           ),
         ],
       ),
-      child: GridView.count(
-        crossAxisCount: 4,
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        padding: EdgeInsets.zero,
-        childAspectRatio: 1.0,
+      child: Row(
         children: [
           for (final it in items)
-            Pressable(
-              onTap: it.$5,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 50,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(
-                        colors: [it.$3, it.$4],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      boxShadow: [
-                        BoxShadow(
-                          color: it.$4.withValues(alpha: 0.28),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
+            Expanded(
+              child: Pressable(
+                onTap: it.$5,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: [it.$3, it.$4],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
+                        boxShadow: [
+                          BoxShadow(
+                            color: it.$4.withValues(alpha: 0.28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Icon(it.$1, color: Colors.white, size: 26),
                     ),
-                    child: Icon(it.$1, color: Colors.white, size: 24),
-                  ),
-                  const SizedBox(height: 7),
-                  Text(
-                    it.$2,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.ink,
+                    const SizedBox(height: 7),
+                    Text(
+                      it.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
         ],
@@ -4396,7 +4396,289 @@ class _QuickActions extends StatelessWidget {
   }
 }
 
-/// Upcoming events as picture cards that scroll sideways.
+/// A section heading with an icon, like "📣 Official circular   View all".
+class _HomeTitle extends StatelessWidget {
+  const _HomeTitle(this.icon, this.title, {this.onAll});
+  final IconData icon;
+  final String title;
+  final VoidCallback? onAll;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, color: AppColors.saffronDeep, size: 22),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          title,
+          style: const TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w900,
+            color: AppColors.ink,
+          ),
+        ),
+      ),
+      if (onAll != null)
+        TextButton(onPressed: onAll, child: Text(t('View all'))),
+    ],
+  );
+}
+
+/// The newest circular, pinned like an official announcement.
+class _OfficialNotice extends StatelessWidget {
+  const _OfficialNotice({required this.session, required this.c});
+  final Session session;
+  final Json c;
+
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final when = c['published_at'] as String?;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HomeTitle(
+          Icons.campaign_rounded,
+          t('Official circular'),
+          onAll: () => go(CircularsScreen(session: session)),
+        ),
+        const SizedBox(height: 6),
+        Pressable(
+          onTap: () => go(CircularScreen(session: session, id: c['id'] as int)),
+          child: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFF0E6DC)),
+            ),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Color(0xFFFFF1E6),
+                  ),
+                  child: const ClipOval(child: BrandLogo()),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              (c['from'] as String?) ?? 'ABVP',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.verified_rounded,
+                            size: 16,
+                            color: Color(0xFF2557C7),
+                          ),
+                        ],
+                      ),
+                      if (when != null)
+                        Text(
+                          day(when),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      const SizedBox(height: 4),
+                      Text(
+                        (c['title'] as String?) ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14.5,
+                          height: 1.3,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Text(
+                            t('Read'),
+                            style: const TextStyle(
+                              color: AppColors.saffronDeep,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: AppColors.saffronDeep,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(
+                  Icons.push_pin_rounded,
+                  color: AppColors.saffronDeep,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Aayam tiles in soft colours; tap one to open it.
+class _AayamRow extends StatelessWidget {
+  const _AayamRow({required this.session, required this.aayams});
+  final Session session;
+  final List<Json> aayams;
+
+  static const _tints = [
+    (Color(0xFFFFF0E3), Color(0xFFE8590C), Icons.school_rounded),
+    (Color(0xFFFFF6DD), Color(0xFFC98A0B), Icons.menu_book_rounded),
+    (Color(0xFFFFE9EC), Color(0xFFD03A4C), Icons.volunteer_activism_rounded),
+    (Color(0xFFE9EEFF), Color(0xFF2557C7), Icons.computer_rounded),
+    (Color(0xFFE5F7EE), Color(0xFF13804F), Icons.eco_rounded),
+    (Color(0xFFF1EBFF), Color(0xFF5B3CC4), Icons.lightbulb_rounded),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HomeTitle(
+          Icons.diversity_3_rounded,
+          t('Aayams'),
+          onAll: () => go(VibhagsScreen(session: session)),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemCount: aayams.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            itemBuilder: (context, i) {
+              final a = aayams[i];
+              final tint = _tints[i % _tints.length];
+              return Pressable(
+                onTap: () =>
+                    go(VibhagScreen(session: session, id: a['id'] as int)),
+                child: Container(
+                  width: 104,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: tint.$1,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(tint.$3, color: tint.$2, size: 28),
+                      const SizedBox(height: 6),
+                      Text(
+                        (a['name'] as String?) ?? '',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          height: 1.2,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The first photo of each community post that has one.
+List<String> _highlights(List<Json> posts) => [
+  for (final p in posts)
+    if (((p['thumb_urls'] ?? p['photo_urls']) as List? ?? []).isNotEmpty)
+      ((p['thumb_urls'] ?? p['photo_urls']) as List).first as String,
+].take(8).toList();
+
+/// Community photos in a row, like the top of a gallery.
+class _Highlights extends StatelessWidget {
+  const _Highlights({required this.photos, this.onOpen});
+  final List<String> photos;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _HomeTitle(
+          Icons.photo_library_rounded,
+          t('Community highlights'),
+          onAll: onOpen,
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 104,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: EdgeInsets.zero,
+            itemCount: photos.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, i) => Pressable(
+              onTap: onOpen,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: Image.network(
+                  photos[i],
+                  width: 104,
+                  height: 104,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) =>
+                      Container(width: 104, color: AppColors.saffronSoft),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Upcoming events as rows: picture, name, date and place, and a button.
 class _UpcomingEvents extends StatelessWidget {
   const _UpcomingEvents({required this.session, required this.events});
   final Session session;
@@ -4407,150 +4689,114 @@ class _UpcomingEvents extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(
+        _HomeTitle(
+          Icons.event_note_rounded,
           t('Upcoming events'),
-          action: t('See all'),
-          onAction: () => Navigator.push(
+          onAll: () => Navigator.push(
             context,
             MaterialPageRoute(
               builder: (_) => AllEventsScreen(session: session),
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 196,
-          child: ListView.separated(
-            padding: EdgeInsets.zero,
-            scrollDirection: Axis.horizontal,
-            itemCount: events.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final e = events[i];
-              final cover = e['cover_url'] as String?;
-              final starts = e['starts_at'] as String?;
-              return Pressable(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) =>
-                        EventScreen(session: session, id: e['id'] as int),
-                  ),
+        const SizedBox(height: 6),
+        for (final e in events.take(3))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Pressable(
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      EventScreen(session: session, id: e['id'] as int),
                 ),
-                child: Container(
-                  width: 236,
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: const Color(0xFFF0E6DC)),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      SizedBox(
-                        height: 104,
-                        child: Stack(
-                          fit: StackFit.expand,
-                          children: [
-                            if (cover != null)
-                              Image.network(
-                                cover,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: const Color(0xFFF0E6DC)),
+                ),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 84,
+                        height: 64,
+                        child: (e['cover_url'] as String?) != null
+                            ? Image.network(
+                                e['cover_url'] as String,
                                 fit: BoxFit.cover,
                                 errorBuilder: (_, _, _) => const _EventArt(),
                               )
-                            else
-                              const _EventArt(),
-                            if (starts != null)
-                              Positioned(
-                                left: 10,
-                                top: 10,
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: Colors.white,
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  child: Column(
-                                    children: [
-                                      Text(
-                                        _ist(starts, 'd'),
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          height: 1,
-                                          fontWeight: FontWeight.w900,
-                                          color: AppColors.saffronDeep,
-                                        ),
-                                      ),
-                                      Text(
-                                        _ist(starts, 'MMM').toUpperCase(),
-                                        style: const TextStyle(
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.w800,
-                                          color: AppColors.muted,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                          ],
-                        ),
+                            : const _EventArt(),
                       ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-                        child: Text(
-                          (e['title'] as String?) ?? '',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14.5,
-                            height: 1.25,
-                            color: AppColors.ink,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            (e['title'] as String?) ?? '',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14.5,
+                              height: 1.25,
+                              color: AppColors.ink,
+                            ),
                           ),
-                        ),
-                      ),
-                      const Spacer(),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.place_outlined,
-                              size: 14,
+                          const SizedBox(height: 4),
+                          Text(
+                            [
+                              if (e['starts_at'] != null)
+                                _ist(e['starts_at'] as String, 'd MMM yyyy'),
+                              if ((e['venue'] as String?)?.isNotEmpty ?? false)
+                                e['venue'] as String,
+                            ].join(' · '),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12.5,
                               color: AppColors.muted,
                             ),
-                            const SizedBox(width: 4),
-                            Expanded(
-                              child: Text(
-                                [
-                                  if (starts != null) _ist(starts, 'h:mm a'),
-                                  if ((e['venue'] as String?)?.isNotEmpty ??
-                                      false)
-                                    e['venue'] as String,
-                                ].join(' · '),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                            ),
-                          ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFF8A3D), Color(0xFFE8590C)],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        e['registration_open'] == true &&
+                                e['my_registration'] == null
+                            ? t('Register')
+                            : t('View'),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-              );
-            },
+              ),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -4600,7 +4846,7 @@ class _MagazineCard extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(t('Chhatra Shakti')),
+        _HomeTitle(Icons.auto_stories_rounded, t('Chhatra Shakti')),
         const SizedBox(height: 10),
         Pressable(
           onTap: () => open(top),
@@ -4764,8 +5010,7 @@ class _MagazineCard extends StatelessWidget {
   }
 }
 
-/// Home's feed, Instagram and X together: a "what's happening" box to post,
-/// then full posts you can like, comment on and share right here.
+/// Home's feed: full posts you can like, comment on and share right here.
 class _HomeFeed extends StatelessWidget {
   const _HomeFeed({required this.session, required this.posts, this.onOpen});
   final Session session;
@@ -4774,79 +5019,20 @@ class _HomeFeed extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final me = session.me?.profile;
-    void compose({bool photos = false}) => Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => ComposeScreen(session: session, pickPhotos: photos),
-      ),
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionTitle(
+        _HomeTitle(
+          Icons.dynamic_feed_rounded,
           t('From the community'),
-          action: onOpen == null ? null : t('See all'),
-          onAction: onOpen,
-        ),
-        const SizedBox(height: 10),
-        Pressable(
-          onTap: compose,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFF0E6DC)),
-            ),
-            child: Row(
-              children: [
-                Initials(
-                  me?.fullName ?? session.me?.name ?? '',
-                  size: 38,
-                  photoUrl: me?.photoUrl,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    t("What's happening in your unit?"),
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 14.5,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: t('Photo'),
-                  icon: const Icon(
-                    Icons.photo_library_outlined,
-                    color: Color(0xFF2FB67C),
-                  ),
-                  onPressed: () => compose(photos: true),
-                ),
-                Container(
-                  decoration: const BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Color(0xFFFF8A3D), Color(0xFFE8590C)],
-                    ),
-                  ),
-                  child: IconButton(
-                    tooltip: t('New post'),
-                    icon: const Icon(Icons.add_rounded, color: Colors.white),
-                    onPressed: compose,
-                  ),
-                ),
-              ],
-            ),
-          ),
+          onAll: onOpen,
         ),
         for (final p in posts)
           Padding(
-            padding: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.only(top: 10),
             child: PostCard(key: ValueKey(p['id']), session: session, post: p),
           ),
-        if (posts.isNotEmpty && onOpen != null) ...[
+        if (onOpen != null) ...[
           const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: onOpen,

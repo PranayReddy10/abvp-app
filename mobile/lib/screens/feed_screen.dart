@@ -3284,11 +3284,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   Widget build(BuildContext context) {
     final self = widget.session.me?.profile?.memberId == widget.memberId;
     return Scaffold(
-      // My own profile: write a post from the bottom-right corner.
-      floatingActionButton: self
+      // My own profile opened on its own: write a post from the corner.
+      // (As the Me tab, the + in the bottom menu does that.)
+      floatingActionButton: self && !widget.asTab
           ? Padding(
-              // As the Me tab, sit just above the floating bottom menu.
-              padding: EdgeInsets.only(bottom: widget.asTab ? 84 : 0),
+              padding: EdgeInsets.zero,
               child: FloatingActionButton(
                 tooltip: t('New post'),
                 backgroundColor: AppColors.saffron,

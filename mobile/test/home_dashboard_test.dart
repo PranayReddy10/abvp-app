@@ -88,6 +88,27 @@ Session _session() {
         ];
       }
       if (p.endsWith('/feed')) data = [_post()];
+      if (p.endsWith('/circulars')) {
+        data = [
+          {
+            'id': 3,
+            'title': '72nd National Conference: key resolutions and highlights are now available',
+            'from': 'ABVP Telangana',
+            'published_at': '2026-12-28T05:00:00Z',
+          },
+        ];
+      }
+      if (p.endsWith('/spaces')) {
+        data = [
+          for (final n in ['SFD', 'Think India', 'Seva', 'Jignasa'])
+            {
+              'id': n.length,
+              'name': n,
+              'members_count': 10,
+              'is_member': n == 'Seva',
+            },
+        ];
+      }
       if (p.endsWith('/magazine')) {
         data = [
           {
@@ -174,8 +195,11 @@ void main() {
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);
-      expect(find.text("What's happening in your unit?"), findsOneWidget);
-      expect(find.byTooltip('New post'), findsWidgets);
+      expect(find.text('Official circular'), findsOneWidget);
+      expect(find.text('Think India'), findsOneWidget);
+      for (final b in ['Members', 'Search', "What's happening in your unit?"]) {
+        expect(find.text(b), findsNothing, reason: b);
+      }
       expect(find.textContaining('Swachh campus drive'), findsOneWidget);
       expect(
         find.text('The conference details appear here once it is published.'),

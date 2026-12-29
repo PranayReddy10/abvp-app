@@ -144,6 +144,7 @@ class _MemberShellState extends State<MemberShell> {
           final menu = <(String, IconData, String)>[
             ('home', Icons.home_rounded, tr('nav.home')),
             ('community', Icons.forum_rounded, tr('nav.community')),
+            ('post', Icons.add_rounded, t('New post')),
             ('reels', Icons.slow_motion_video_rounded, t('Reels')),
             if (live != null) ('live', Icons.live_tv_rounded, t('Live')),
             ('me', Icons.person_rounded, tr('nav.me')),
@@ -156,12 +157,23 @@ class _MemberShellState extends State<MemberShell> {
               for (var i = 0; i < menu.length; i++)
                 if (menu[i].$1 == 'live') i,
             },
+            accent: {
+              for (var i = 0; i < menu.length; i++)
+                if (menu[i].$1 == 'post') i,
+            },
             onTap: (i) {
               final key = menu[i].$1;
               final tab = tabs[key];
               if (tab != null) {
                 setState(() => _tab = tab);
                 Analytics.screen(const ['Home', 'Community', 'Me'][tab]);
+              } else if (key == 'post') {
+                Analytics.screen('New post');
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => ComposeScreen(session: widget.session),
+                  ),
+                );
               } else if (key == 'reels') {
                 Analytics.screen('Reels');
                 Navigator.of(context).push(
