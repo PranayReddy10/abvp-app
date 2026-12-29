@@ -29,7 +29,6 @@ import '../notifications_screen.dart';
 import '../../brand.dart';
 import '../my_vehicles.dart' show MyVehiclesCard;
 import '../events_screen.dart' show AllEventsScreen, EventScreen;
-import '../calendar_screen.dart';
 import '../circulars_screen.dart';
 import '../../widgets/format.dart' show day;
 import '../qr_screen.dart' show MyQrScreen;
@@ -4289,13 +4288,6 @@ class _QuickActions extends StatelessWidget {
         const Color(0xFF4F8DF5),
         const Color(0xFF2557C7),
         () => go(AllEventsScreen(session: session)),
-      ),
-      (
-        Icons.calendar_month_rounded,
-        t('Calendar'),
-        const Color(0xFF8E6CF0),
-        const Color(0xFF5B3CC4),
-        () => go(CalendarScreen(session: session)),
       ),
       (
         Icons.qr_code_2_rounded,

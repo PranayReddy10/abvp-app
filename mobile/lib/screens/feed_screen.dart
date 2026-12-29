@@ -27,6 +27,7 @@ import '../widgets/net_image.dart';
 import '../ads.dart';
 import '../analytics.dart';
 import '../util/feed_cache.dart';
+import 'search_screen.dart';
 import '../util/video_shrink.dart';
 import 'reels_screen.dart';
 import 'schedule_call_screen.dart';
@@ -233,11 +234,16 @@ class _FeedScreenState extends State<FeedScreen> {
             ),
             const SizedBox(width: 10),
           ],
+          // New posts start from the + in the bottom menu or the box below.
           CircleIconButton(
-            icon: Icons.edit_outlined,
-            tooltip: t('New post'),
-            accent: true,
-            onTap: _compose,
+            icon: Icons.search_rounded,
+            tooltip: t('Search'),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => SearchScreen(session: widget.session),
+              ),
+            ),
           ),
         ],
       ),
@@ -324,6 +330,17 @@ class _FeedScreenState extends State<FeedScreen> {
                   _load();
                 },
               ),
+              const SizedBox(width: 8),
+              PillChip(
+                label: t('My vibhag'),
+                icon: Icons.groups_2_outlined,
+                selected: _tab == 'vibhag',
+                onTap: () {
+                  setState(() => _tab = 'vibhag');
+                  _posts.clear();
+                  _load();
+                },
+              ),
               for (final t in _trending.take(6)) ...[
                 const SizedBox(width: 8),
                 PillChip(
@@ -374,6 +391,8 @@ class _FeedScreenState extends State<FeedScreen> {
                             )
                           : _tab == 'prant'
                           ? t('No posts from your prant yet.')
+                          : _tab == 'vibhag'
+                          ? t('No posts from your vibhag yet.')
                           : t(
                               'No posts yet. Share what your unit did today – a photo and a few lines is enough.',
                             ),
