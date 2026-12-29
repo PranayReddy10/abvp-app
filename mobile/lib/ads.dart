@@ -418,7 +418,7 @@ class _AdMobCardState extends State<AdMobCard> {
       ),
       nativeTemplateStyle: NativeTemplateStyle(
         templateType: TemplateType.medium,
-        mainBackgroundColor: widget.dark ? Colors.black : Colors.white,
+        mainBackgroundColor: widget.dark ? Colors.black : AppColors.surface,
         cornerRadius: 14,
         callToActionTextStyle: NativeTemplateTextStyle(
           textColor: Colors.white,
@@ -441,14 +441,28 @@ class _AdMobCardState extends State<AdMobCard> {
     final ad = _ad;
     if (!_ready || ad == null) return const SizedBox.shrink();
     // Google's medium layout needs about 360 points; 400 left a gap, 320 cut off the button.
+    if (widget.dark) {
+      return Container(
+        height: 366,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: Colors.black,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: AdWidget(ad: ad),
+      );
+    }
+    // In the feed it looks like a post card: white with the same light border. The Google
+    // view itself is not clipped (clipping its corners showed a black edge on phones);
+    // the padding keeps it inside the rounded card instead.
     return Container(
-      height: 366,
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
-        color: widget.dark ? Colors.black : Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
       ),
-      child: AdWidget(ad: ad),
+      child: SizedBox(height: 366, child: AdWidget(ad: ad)),
     );
   }
 }
