@@ -103,4 +103,24 @@ void main() {
     expect(find.text('Explore'), findsNothing);
     expect(find.text('Ravi Kumar'), findsOneWidget);
   });
+
+  test('Explore opens the tapped post, then related ones, then the rest', () {
+    Map<String, dynamic> p(int id, String body, [String who = 'A']) => {
+      'id': id,
+      'body': body,
+      'author': {'member_id': who},
+    };
+    final posts = [
+      p(1, 'Seminar today', 'B'),
+      p(2, 'Rally #abvp #Telangana', 'C'),
+      p(3, 'Tree plantation', 'D'),
+      p(4, 'Another #telangana day', 'E'),
+      p(5, 'Hello', 'C'),
+    ];
+    final ids = ExplorePostsScreen.ordered(
+      posts,
+      1,
+    ).map((x) => x['id']).toList();
+    expect(ids, [2, 4, 5, 1, 3]);
+  });
 }

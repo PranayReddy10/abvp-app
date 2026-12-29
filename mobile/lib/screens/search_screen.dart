@@ -9,7 +9,7 @@ import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
 import 'conference/conference.dart' show showPersonSheet;
-import 'feed_screen.dart' show MemberProfileScreen, PostScreen;
+import 'feed_screen.dart' show MemberProfileScreen, PostCard;
 import 'guide/guide_sections.dart';
 import 'guide/guide_widgets.dart';
 
@@ -477,8 +477,11 @@ class _Explore extends StatelessWidget {
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (_) =>
-                      PostScreen(session: session, id: p['id'] as int),
+                  builder: (_) => ExplorePostsScreen(
+                    session: session,
+                    posts: list,
+                    start: i,
+                  ),
                 ),
               ),
               child: ClipRRect(
@@ -572,6 +575,69 @@ class _Explore extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+/// Tap a tile in Explore: that post first, then related ones (same hashtags or the same
+/// person), then the rest – all full posts you can scroll through, like Instagram.
+class ExplorePostsScreen extends StatelessWidget {
+  const ExplorePostsScreen({
+    super.key,
+    required this.session,
+    required this.posts,
+    required this.start,
+  });
+  final Session session;
+  final List<Json> posts;
+  final int start;
+
+  static Set<String> _tags(Json p) =>
+      RegExp(r'#([\p{L}\p{N}_]+)', unicode: true)
+          .allMatches((p['body'] as String?) ?? '')
+          .map((m) => m.group(1)!.toLowerCase())
+          .toSet();
+
+  static String? _who(Json p) => (p['author'] as Map?)?['member_id'] as String?;
+
+  /// The tapped post, then the others ordered by how related they are (keeping feed order).
+  static List<Json> ordered(List<Json> posts, int start) {
+    if (start < 0 || start >= posts.length) return posts;
+    final first = posts[start];
+    final tags = _tags(first);
+    final who = _who(first);
+    int score(Json p) {
+      var n = _tags(p).intersection(tags).length * 2;
+      if (who != null && _who(p) == who) n += 1;
+      return n;
+    }
+
+    final rest =
+        [
+          for (var i = 0; i < posts.length; i++)
+            if (i != start) (i, posts[i]),
+        ]..sort((a, b) {
+          final d = score(b.$2) - score(a.$2);
+          return d != 0 ? d : a.$1 - b.$1;
+        });
+    return [first, for (final r in rest) r.$2];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final list = ordered(posts, start);
+    return Scaffold(
+      appBar: AppBar(title: Text(t('Explore'))),
+      body: ListView.separated(
+        padding: const EdgeInsets.fromLTRB(12, 8, 12, 40),
+        itemCount: list.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (context, i) => PostCard(
+          key: ValueKey(list[i]['id']),
+          session: session,
+          post: list[i],
+        ),
+      ),
     );
   }
 }
