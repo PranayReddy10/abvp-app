@@ -2413,29 +2413,8 @@ class _PostScreenState extends State<PostScreen> {
     try {
       final p = await widget.session.api.get('/posts/${widget.id}') as Post;
       if (mounted) setState(() => _post = p);
-      _loadMore(p);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
-    }
-  }
-
-  /// "More posts" under the replies: related ones first (same hashtags, same person).
-  List<Post> _more = const [];
-  Future<void> _loadMore(Post p) async {
-    try {
-      final rows = ((await widget.session.api.get('/feed') as List?) ?? [])
-          .cast<Post>()
-          .where(
-            (x) =>
-                x['id'] != p['id'] &&
-                x['hidden'] != true &&
-                x['repost_of'] == null,
-          )
-          .toList();
-      final ordered = ExplorePostsScreen.ordered([p, ...rows], 0).skip(1);
-      if (mounted) setState(() => _more = ordered.take(15).toList());
-    } on ApiException {
-      // Extra only: the post itself is already shown.
     }
   }
 
@@ -2547,26 +2526,6 @@ class _PostScreenState extends State<PostScreen> {
                             onMore: () => _replyMenu(r),
                           ),
                         ),
-                        if (_more.isNotEmpty) ...[
-                          const SizedBox(height: 22),
-                          Text(
-                            t('More posts'),
-                            style: const TextStyle(
-                              fontFamily: 'Anek',
-                              fontSize: 19,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          for (final m in _more) ...[
-                            PostCard(
-                              key: ValueKey('more-${m['id']}'),
-                              session: widget.session,
-                              post: m,
-                            ),
-                            const SizedBox(height: 12),
-                          ],
-                        ],
                       ],
                     ),
             ),
