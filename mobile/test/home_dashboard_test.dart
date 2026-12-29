@@ -190,14 +190,19 @@ void main() {
         await tester.pump(const Duration(milliseconds: 250));
       }
       expect(tester.takeException(), isNull);
-      expect(find.text('Events'), findsOneWidget);
+      expect(find.text('Search'), findsOneWidget);
+      expect(find.text('Events'), findsNothing);
       expect(find.text('Help desk'), findsOneWidget);
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);
       expect(find.text('Official circular'), findsOneWidget);
       expect(find.text('Think India'), findsNothing);
-      for (final b in ['Members', 'Search', "What's happening in your unit?"]) {
+      for (final b in [
+        'Members',
+        'Calendar',
+        "What's happening in your unit?",
+      ]) {
         expect(find.text(b), findsNothing, reason: b);
       }
       expect(find.textContaining('Swachh campus drive'), findsOneWidget);

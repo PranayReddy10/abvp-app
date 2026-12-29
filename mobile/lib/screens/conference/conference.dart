@@ -26,6 +26,7 @@ import 'delegate_form.dart';
 import '../meeting_screen.dart';
 import '../../analytics.dart';
 import '../notifications_screen.dart';
+import '../search_screen.dart';
 import '../../brand.dart';
 import '../my_vehicles.dart' show MyVehiclesCard;
 import '../events_screen.dart' show AllEventsScreen, EventScreen;
@@ -4283,11 +4284,11 @@ class _QuickActions extends StatelessWidget {
         () => go(CircularsScreen(session: session)),
       ),
       (
-        Icons.event_rounded,
-        t('Events'),
+        Icons.search_rounded,
+        t('Search'),
         const Color(0xFF4F8DF5),
         const Color(0xFF2557C7),
-        () => go(AllEventsScreen(session: session)),
+        () => go(SearchScreen(session: session)),
       ),
       (
         Icons.qr_code_2_rounded,

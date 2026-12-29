@@ -42,27 +42,61 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _loadExplore();
   }
 
-  Future<void> _loadExplore() async {
+  int? _exploreNext;
+  bool _exploreBusy = false;
+  final _scroll = ScrollController();
+
+  /// First page, then the next 20 each time you near the bottom (like the feed).
+  Future<void> _loadExplore({bool more = false}) async {
+    if (_exploreBusy || (more && _exploreNext == null)) return;
+    _exploreBusy = true;
     try {
-      final rows = (await widget.session.api.get('/feed') as List?) ?? [];
-      if (!mounted) return;
-      setState(
-        () => _explore = rows
-            .cast<Json>()
-            .where((p) => p['hidden'] != true && p['repost_of'] == null)
-            .toList(),
+      final res = await widget.session.api.getWithMeta(
+        more ? '/feed?before=$_exploreNext' : '/feed',
       );
+      if (!mounted) return;
+      final rows = ((res['data'] as List?) ?? []).cast<Json>().where(
+        (p) => p['hidden'] != true && p['repost_of'] == null,
+      );
+      setState(() {
+        final seen = {for (final p in _explore ?? const <Json>[]) p['id']};
+        _explore = [
+          if (more) ...?_explore,
+          for (final p in rows)
+            if (!seen.contains(p['id']) || !more) p,
+        ];
+        _exploreNext = (res['meta'] as Map?)?['next_before'] as int?;
+      });
+      // Too few tiles to scroll yet: fetch the next page straight away.
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted &&
+            _scroll.hasClients &&
+            _scroll.position.maxScrollExtent < 300) {
+          _loadExplore(more: true);
+        }
+      });
     } on ApiException {
-      if (mounted) setState(() => _explore = const []);
+      if (mounted && !more) setState(() => _explore = const []);
+    } finally {
+      _exploreBusy = false;
+    }
+  }
+
+  void _onScroll() {
+    if (_data == null &&
+        _scroll.position.pixels > _scroll.position.maxScrollExtent - 600) {
+      _loadExplore(more: true);
     }
   }
 
   @override
   void dispose() {
     _debounce?.cancel();
+    _scroll.dispose();
     _q.dispose();
     super.dispose();
   }
@@ -165,6 +199,7 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
             : null,
       ),
       body: ListView(
+        controller: _scroll,
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 40),
         children: [
           if (_error != null) ErrorBanner(_error!),
