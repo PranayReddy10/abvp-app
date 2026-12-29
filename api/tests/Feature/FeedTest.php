@@ -157,6 +157,15 @@ class FeedTest extends TestCase
         $this->getJson('/api/v1/feed?tab=prant')->assertOk()
             ->assertJsonCount(1, 'data')->assertJsonPath('data.0.body', 'Telangana post');
         $this->assertCount(2, $this->getJson('/api/v1/feed')->json('data'));
+
+        // My vibhag: only members under my vibhag (none set yet → empty).
+        $this->getJson('/api/v1/feed?tab=vibhag')->assertOk()->assertJsonCount(0, 'data');
+        $telangana = OrgUnit::where('name', 'Telangana')->first();
+        $vibhag = OrgUnit::create(['name' => 'LB Nagar', 'type' => 'vibhag', 'code' => 'LBN', 'parent_id' => $telangana->id]);
+        $ts->profile->update(['org_unit_id' => $vibhag->id]);
+        $ts->unsetRelation('profile');
+        $this->getJson('/api/v1/feed?tab=vibhag')->assertJsonCount(1, 'data')->assertJsonPath('data.0.body', 'Telangana post');
+        $this->getJson('/api/v1/feed?tab=prant')->assertJsonCount(1, 'data');
     }
 
     public function test_like_comment_repost_and_follow(): void

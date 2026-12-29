@@ -25,7 +25,7 @@ class FeedController extends Controller
     public function feed(Request $request)
     {
         $data = $request->validate([
-            'tab' => ['nullable', 'in:for_you,following,prant'],
+            'tab' => ['nullable', 'in:for_you,following,prant,vibhag'],
             'tag' => ['nullable', 'string', 'max:40'],
             'before' => ['nullable', 'integer'],
             // Reels: only posts with an uploaded video file (not YouTube or plain links).
@@ -40,10 +40,11 @@ class FeedController extends Controller
         if (($data['tab'] ?? 'for_you') === 'following') {
             $q->whereIn('user_id', DB::table('follows')->where('follower_id', $viewer->id)->select('followee_id'));
         }
-        if (($data['tab'] ?? null) === 'prant') {
-            // Posts by members anywhere in my prant (state), however deep their unit.
+        if (in_array($data['tab'] ?? null, ['prant', 'vibhag'], true)) {
+            // Posts by members anywhere in my prant (state) or vibhag, however deep their unit.
+            $level = $data['tab'] === 'prant' ? 'state' : 'vibhag';
             $unit = $viewer->profile?->orgUnit;
-            $prant = $unit?->type === 'state' ? $unit : $unit?->ancestorOfType('state');
+            $prant = $unit?->type === $level ? $unit : $unit?->ancestorOfType($level);
             if ($prant) {
                 $q->whereIn('user_id', DB::table('member_profiles')
                     ->join('org_units', 'org_units.id', '=', 'member_profiles.org_unit_id')
