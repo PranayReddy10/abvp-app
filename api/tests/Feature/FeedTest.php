@@ -143,6 +143,22 @@ class FeedTest extends TestCase
         $this->createPost($nameless, ['body' => 'hi'])->assertStatus(422)->assertJsonPath('error.code', 'NAME_REQUIRED');
     }
 
+    public function test_my_prant_tab_shows_posts_from_my_state_only(): void
+    {
+        $bharat = OrgUnit::where('name', 'Bharat')->first();
+        $karnataka = OrgUnit::create(['name' => 'Karnataka', 'type' => 'state', 'code' => 'KA', 'parent_id' => $bharat->id]);
+        OrgUnit::create(['name' => 'Bengaluru', 'type' => 'district', 'code' => 'BLR', 'parent_id' => $karnataka->id]);
+        $ts = $this->member('Anusha');
+        $ka = $this->member('Kiran', 'Bengaluru');
+        $this->createPost($ts, ['body' => 'Telangana post']);
+        $this->createPost($ka, ['body' => 'Karnataka post']);
+
+        Sanctum::actingAs($ts);
+        $this->getJson('/api/v1/feed?tab=prant')->assertOk()
+            ->assertJsonCount(1, 'data')->assertJsonPath('data.0.body', 'Telangana post');
+        $this->assertCount(2, $this->getJson('/api/v1/feed')->json('data'));
+    }
+
     public function test_like_comment_repost_and_follow(): void
     {
         $a = $this->member('Anusha');

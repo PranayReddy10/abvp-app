@@ -403,7 +403,7 @@ export default function Community() {
   const [ads, setAds] = useState<AdConfig | null>(null)
   useEffect(() => { if (me) loadAds().then(setAds) }, [me])
   const [next, setNext] = useState<number | null>(null)
-  const [tab, setTab] = useState<'for_you' | 'following'>('for_you')
+  const [tab, setTab] = useState<'for_you' | 'following' | 'prant'>('for_you')
   // ?tag=… opens the feed filtered to that #hashtag (links from shared posts and search).
   const [tag, setTag] = useState<string | null>(() => { try { return new URLSearchParams(window.location.search).get('tag')?.toLowerCase() || null } catch { return null } })
   const [err, setErr] = useState<unknown>(null)
@@ -486,10 +486,10 @@ export default function Community() {
             {nameOf(me) ? <Composer onPosted={(p) => setPosts([p, ...(posts ?? [])])} /> : <div className="hint">Add your name in <Link to="/me/edit">your profile</Link> to start posting.</div>}
             <ErrorBox error={err} />
             <div className="chips">
-              {([['for_you', 'For you'], ['following', 'Following']] as const).map(([k, l]) => <button key={k} className={`chip-btn ${tab === k && !tag ? 'on' : ''}`} onClick={() => { setTag(null); setTab(k) }}>{l}</button>)}
+              {([['for_you', 'For you'], ['following', 'Following'], ['prant', 'My prant']] as const).map(([k, l]) => <button key={k} className={`chip-btn ${tab === k && !tag ? 'on' : ''}`} onClick={() => { setTag(null); setTab(k) }}>{l}</button>)}
               {tag && <button className="chip-btn on" onClick={() => setTag(null)}>#{tag} ×</button>}
             </div>
-            {!posts ? <Skeleton h={160} /> : posts.length === 0 ? <div className="card"><p className="muted">{tag ? `No posts with #${tag} yet.` : tab === 'following' ? 'Follow people to see their posts here.' : 'No posts yet. Share the first one!'}</p></div> : (
+            {!posts ? <Skeleton h={160} /> : posts.length === 0 ? <div className="card"><p className="muted">{tag ? `No posts with #${tag} yet.` : tab === 'following' ? 'Follow people to see their posts here.' : tab === 'prant' ? 'No posts from your prant yet.' : 'No posts yet. Share the first one!'}</p></div> : (
               <AnimatePresence initial={false}>{posts.map((p, i) => {
                 const slot = ads?.enabled && (i + 1) % ads.feed_every === 0 ? (i + 1) / ads.feed_every - 1 : -1
                 const ad = slot >= 0 ? adFor(ads, 'feed', slot) : null
