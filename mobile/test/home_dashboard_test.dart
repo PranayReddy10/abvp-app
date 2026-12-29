@@ -196,7 +196,7 @@ void main() {
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);
       expect(find.text('Official circular'), findsOneWidget);
-      expect(find.text('Think India'), findsOneWidget);
+      expect(find.text('Think India'), findsNothing);
       for (final b in ['Members', 'Search', "What's happening in your unit?"]) {
         expect(find.text(b), findsNothing, reason: b);
       }

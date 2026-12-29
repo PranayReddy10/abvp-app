@@ -31,7 +31,6 @@ import '../my_vehicles.dart' show MyVehiclesCard;
 import '../events_screen.dart' show AllEventsScreen, EventScreen;
 import '../calendar_screen.dart';
 import '../circulars_screen.dart';
-import '../vibhags_screen.dart';
 import '../../widgets/format.dart' show day;
 import '../qr_screen.dart' show MyQrScreen;
 import '../help_screen.dart' show MyHelpScreen;
@@ -72,9 +71,8 @@ class _HomeData {
   List<Json> events = const [];
   List<Json> magazine = const [];
 
-  /// The newest circular (GET /circulars) and the Aayams (GET /spaces).
+  /// The newest circular (GET /circulars).
   Json? circular;
-  List<Json> aayams = const [];
 
   /// The newest community posts, for the strip on Home.
   final List<Json> posts;
@@ -150,17 +148,6 @@ Future<_HomeData> _loadHome(Session session) async {
   } on ApiException {
     data.circular = null;
   }
-  try {
-    final a = ((await session.api.get('/spaces') as List?) ?? []).cast<Json>();
-    // Mine first, then the rest.
-    a.sort(
-      (x, y) =>
-          (y['is_member'] == true ? 1 : 0) - (x['is_member'] == true ? 1 : 0),
-    );
-    data.aayams = a.take(8).toList();
-  } on ApiException {
-    data.aayams = [];
-  }
   return data;
 }
 
@@ -233,13 +220,6 @@ class ConferenceHome extends StatelessWidget {
                         session: session,
                         events: d.events,
                       ),
-                    ),
-                  ],
-                  if (d.aayams.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 4,
-                      child: _AayamRow(session: session, aayams: d.aayams),
                     ),
                   ],
                   if (d.magazine.isNotEmpty) ...[
@@ -4539,86 +4519,6 @@ class _OfficialNotice extends StatelessWidget {
                 ),
               ],
             ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// Aayam tiles in soft colours; tap one to open it.
-class _AayamRow extends StatelessWidget {
-  const _AayamRow({required this.session, required this.aayams});
-  final Session session;
-  final List<Json> aayams;
-
-  static const _tints = [
-    (Color(0xFFFFF0E3), Color(0xFFE8590C), Icons.school_rounded),
-    (Color(0xFFFFF6DD), Color(0xFFC98A0B), Icons.menu_book_rounded),
-    (Color(0xFFFFE9EC), Color(0xFFD03A4C), Icons.volunteer_activism_rounded),
-    (Color(0xFFE9EEFF), Color(0xFF2557C7), Icons.computer_rounded),
-    (Color(0xFFE5F7EE), Color(0xFF13804F), Icons.eco_rounded),
-    (Color(0xFFF1EBFF), Color(0xFF5B3CC4), Icons.lightbulb_rounded),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    void go(Widget w) =>
-        Navigator.push(context, MaterialPageRoute(builder: (_) => w));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _HomeTitle(
-          Icons.diversity_3_rounded,
-          t('Aayams'),
-          onAll: () => go(VibhagsScreen(session: session)),
-        ),
-        const SizedBox(height: 6),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            padding: EdgeInsets.zero,
-            itemCount: aayams.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
-            itemBuilder: (context, i) {
-              final a = aayams[i];
-              final tint = _tints[i % _tints.length];
-              return Pressable(
-                onTap: () =>
-                    go(VibhagScreen(session: session, id: a['id'] as int)),
-                child: Container(
-                  width: 104,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 10,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tint.$1,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(tint.$3, color: tint.$2, size: 28),
-                      const SizedBox(height: 6),
-                      Text(
-                        (a['name'] as String?) ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          height: 1.2,
-                          fontWeight: FontWeight.w800,
-                          color: AppColors.ink,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
           ),
         ),
       ],
