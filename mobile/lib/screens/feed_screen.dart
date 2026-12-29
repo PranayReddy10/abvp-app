@@ -2315,16 +2315,122 @@ Future<void> reportPost(
 }
 
 /// A post with its replies, and a reply box pinned to the bottom.
+/// A post on its own screen. Scroll past the end (or pull down at the top) and the whole
+/// screen moves to the next (or previous) post, with its own replies and reply box.
+/// The next posts are related ones first: same hashtags, then the same person.
 class PostScreen extends StatefulWidget {
   const PostScreen({super.key, required this.session, required this.id});
   final Session session;
   final int id;
 
   @override
-  State<PostScreen> createState() => _PostScreenState();
+  State<PostScreen> createState() => _PostPagerState();
 }
 
-class _PostScreenState extends State<PostScreen> {
+class _PostPagerState extends State<PostScreen> {
+  final _pages = PageController();
+  late final List<int> _ids = [widget.id];
+  bool _fetched = false;
+  bool _moving = false;
+
+  Future<void> _related(Post p) async {
+    if (_fetched) return;
+    _fetched = true;
+    try {
+      final rows = ((await widget.session.api.get('/feed') as List?) ?? [])
+          .cast<Post>()
+          .where(
+            (x) =>
+                x['id'] != p['id'] &&
+                x['hidden'] != true &&
+                x['repost_of'] == null,
+          )
+          .toList();
+      final next = ExplorePostsScreen.ordered([p, ...rows], 0).skip(1);
+      if (mounted) {
+        setState(() => _ids.addAll(next.take(30).map((x) => x['id'] as int)));
+      }
+    } on ApiException {
+      // No next posts: this one stays on its own.
+    }
+  }
+
+  Future<void> _go(int by) async {
+    if (_moving || !_pages.hasClients) return;
+    final at = (_pages.page ?? 0).round() + by;
+    if (at < 0 || at >= _ids.length) return;
+    _moving = true;
+    FocusScope.of(context).unfocus();
+    await _pages.animateToPage(
+      at,
+      duration: const Duration(milliseconds: 380),
+      curve: Curves.easeOutCubic,
+    );
+    _moving = false;
+  }
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => PageView.builder(
+    controller: _pages,
+    scrollDirection: Axis.vertical,
+    physics: const NeverScrollableScrollPhysics(),
+    itemCount: _ids.length,
+    itemBuilder: (_, i) => _PostPage(
+      key: ValueKey(_ids[i]),
+      session: widget.session,
+      id: _ids[i],
+      hasNext: i < _ids.length - 1,
+      onLoaded: i == 0 ? _related : null,
+      onNext: () => _go(1),
+      onPrev: i > 0 ? () => _go(-1) : null,
+    ),
+  );
+}
+
+class _PostPage extends StatefulWidget {
+  const _PostPage({
+    super.key,
+    required this.session,
+    required this.id,
+    this.hasNext = false,
+    this.onLoaded,
+    this.onNext,
+    this.onPrev,
+  });
+  final Session session;
+  final int id;
+  final bool hasNext;
+  final void Function(Post)? onLoaded;
+  final VoidCallback? onNext;
+  final VoidCallback? onPrev;
+
+  @override
+  State<_PostPage> createState() => _PostScreenState();
+}
+
+class _PostScreenState extends State<_PostPage> {
+  /// Pulled this far past the end (or the top), the screen moves to the next post.
+  bool _edge(ScrollNotification n) {
+    final m = n.metrics;
+    if (n is OverscrollNotification) {
+      if (n.overscroll > 6 && m.pixels >= m.maxScrollExtent)
+        widget.onNext?.call();
+      if (n.overscroll < -6 && m.pixels <= m.minScrollExtent)
+        widget.onPrev?.call();
+    } else if (n is ScrollUpdateNotification) {
+      // iPhone bounce: no overscroll events, the list goes past its ends instead.
+      if (m.pixels > m.maxScrollExtent + 70) widget.onNext?.call();
+      if (m.pixels < m.minScrollExtent - 70) widget.onPrev?.call();
+    }
+    return false;
+  }
+
   final _reply = TextEditingController();
   Post? _post;
   String? _error;
@@ -2413,6 +2519,7 @@ class _PostScreenState extends State<PostScreen> {
     try {
       final p = await widget.session.api.get('/posts/${widget.id}') as Post;
       if (mounted) setState(() => _post = p);
+      widget.onLoaded?.call(p);
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
@@ -2500,33 +2607,52 @@ class _PostScreenState extends State<PostScreen> {
                       padding: EdgeInsets.all(20),
                       child: SkeletonList(rows: 2),
                     )
-                  : ListView(
-                      padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
-                      children: [
-                        PostCard(
-                          session: widget.session,
-                          post: p,
-                          open: false,
-                          onRemoved: () => Navigator.pop(context),
-                        ),
-                        const SizedBox(height: 18),
-                        Text(
-                          replies.isEmpty ? 'No replies yet' : t('Replies'),
-                          style: const TextStyle(
-                            fontFamily: 'Anek',
-                            fontSize: 19,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        ...replies.map(
-                          (r) => CommentTile(
+                  : NotificationListener<ScrollNotification>(
+                      onNotification: _edge,
+                      child: ListView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
+                        children: [
+                          PostCard(
                             session: widget.session,
-                            reply: r,
-                            onMore: () => _replyMenu(r),
+                            post: p,
+                            open: false,
+                            onRemoved: () => Navigator.pop(context),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 18),
+                          Text(
+                            replies.isEmpty ? 'No replies yet' : t('Replies'),
+                            style: const TextStyle(
+                              fontFamily: 'Anek',
+                              fontSize: 19,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 10),
+                          ...replies.map(
+                            (r) => CommentTile(
+                              session: widget.session,
+                              reply: r,
+                              onMore: () => _replyMenu(r),
+                            ),
+                          ),
+                          if (widget.hasNext)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 28),
+                              child: Center(
+                                child: TextButton.icon(
+                                  onPressed: widget.onNext,
+                                  icon: const Icon(
+                                    Icons.keyboard_arrow_down_rounded,
+                                  ),
+                                  label: Text(t('Next post')),
+                                ),
+                              ),
+                            ),
+                          // Room so even a short post can be scrolled past its end.
+                          const SizedBox(height: 120),
+                        ],
+                      ),
                     ),
             ),
             if (p != null)
