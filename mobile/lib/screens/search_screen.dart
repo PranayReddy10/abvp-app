@@ -428,7 +428,15 @@ class _Explore extends StatelessWidget {
             final p = list[i];
             final photos = ((p['thumb_urls'] ?? p['photo_urls']) as List? ?? [])
                 .cast<String>();
-            final video = ((p['videos'] as List?) ?? []).isNotEmpty;
+            final vids = ((p['videos'] as List?) ?? []).cast<Json>();
+            final video = vids.isNotEmpty;
+            // A cover: the photo, else the video's cover picture (YouTube or made on upload).
+            final cover = photos.isNotEmpty
+                ? photos.first
+                : vids
+                      .map((v) => v['thumb_url'] as String?)
+                      .whereType<String>()
+                      .firstOrNull;
             final body = (p['body'] as String?)?.trim() ?? '';
             return GestureDetector(
               onTap: () => Navigator.push(
@@ -443,9 +451,9 @@ class _Explore extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (photos.isNotEmpty)
+                    if (cover != null)
                       Image.network(
-                        photos.first,
+                        cover,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
                             Container(color: AppColors.saffronSoft),
@@ -507,7 +515,7 @@ class _Explore extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (photos.length > 1 || (video && photos.isNotEmpty))
+                    if (photos.length > 1 || (video && cover != null))
                       Positioned(
                         top: 5,
                         right: 5,
