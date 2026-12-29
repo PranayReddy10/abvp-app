@@ -20,7 +20,8 @@ import '../../widgets/loader.dart';
 import '../../widgets/motion.dart';
 import '../duties_screen.dart';
 import '../edit_profile_screen.dart';
-import '../feed_screen.dart' show MemberProfileScreen, openPhoto;
+import '../feed_screen.dart'
+    show MemberProfileScreen, openPhoto, PostCard, ComposeScreen;
 import '../guide/guide_hub.dart';
 import 'delegate_form.dart';
 import '../meeting_screen.dart';
@@ -112,7 +113,7 @@ Future<_HomeData> _loadHome(Session session) async {
     posts = ((await session.api.get('/feed') as List?) ?? [])
         .cast<Json>()
         .where((p) => p['hidden'] != true)
-        .take(6)
+        .take(10)
         .toList();
   } on ApiException {
     posts = [];
@@ -217,16 +218,15 @@ class ConferenceHome extends StatelessWidget {
                   ],
                   const SizedBox(height: 22),
                   FadeSlideIn(index: 4, child: _Thought(custom: d.thought)),
-                  if (d.posts.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 5,
-                      child: _CommunityStrip(
-                        posts: d.posts,
-                        onOpen: onOpenCommunity,
-                      ),
+                  const SizedBox(height: 22),
+                  FadeSlideIn(
+                    index: 5,
+                    child: _HomeFeed(
+                      session: session,
+                      posts: d.posts,
+                      onOpen: onOpenCommunity,
                     ),
-                  ],
+                  ),
                 ],
               ),
             ),
@@ -610,12 +610,15 @@ class _HomeHeaderState extends State<_HomeHeader>
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),
                   child: IconButton(
-                    tooltip: t('Search'),
-                    icon: const Icon(Icons.search_rounded, color: Colors.white),
+                    tooltip: t('New post'),
+                    icon: const Icon(
+                      Icons.add_box_outlined,
+                      color: Colors.white,
+                    ),
                     onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (_) => SearchScreen(session: session),
+                        builder: (_) => ComposeScreen(session: session),
                       ),
                     ),
                   ),
@@ -1309,185 +1312,6 @@ class _Thought extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The newest community posts as swipeable cards.
-class _CommunityStrip extends StatelessWidget {
-  const _CommunityStrip({required this.posts, this.onOpen});
-  final List<Json> posts;
-  final VoidCallback? onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        SectionTitle(
-          t('From the community'),
-          action: onOpen == null ? null : t('See all'),
-          onAction: onOpen,
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 170,
-          child: ListView.separated(
-            padding: EdgeInsets.zero,
-            scrollDirection: Axis.horizontal,
-            itemCount: posts.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (context, i) {
-              final p = posts[i];
-              final a = (p['author'] as Json?) ?? {};
-              final photos =
-                  ((p['thumb_urls'] ?? p['photo_urls']) as List? ?? [])
-                      .cast<String>();
-              return Pressable(
-                onTap: onOpen,
-                child: Container(
-                  width: 250,
-                  padding: const EdgeInsets.all(14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(22),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.saffron.withValues(alpha: 0.08),
-                        blurRadius: 14,
-                        offset: const Offset(0, 6),
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          Initials(
-                            a['name'] as String? ?? '?',
-                            photoUrl: a['photo_url'] as String?,
-                            size: 32,
-                          ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              a['name'] as String? ?? '',
-                              maxLines: 2,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      Expanded(
-                        child: photos.isNotEmpty
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(14),
-                                child: Image.network(
-                                  photos.first,
-                                  width: double.infinity,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      Container(color: AppColors.saffronSoft),
-                                ),
-                              )
-                            : Text(
-                                p['body'] as String? ?? '',
-                                maxLines: 4,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(height: 1.3),
-                              ),
-                      ),
-                      const SizedBox(height: 6),
-                      Row(
-                        children: [
-                          const Icon(
-                            Icons.favorite_rounded,
-                            size: 15,
-                            color: AppColors.saffron,
-                          ),
-                          const SizedBox(width: 4),
-                          Text('${p['likes'] ?? 0}'),
-                          const SizedBox(width: 12),
-                          const Icon(
-                            Icons.chat_bubble_rounded,
-                            size: 14,
-                            color: AppColors.muted,
-                          ),
-                          const SizedBox(width: 4),
-                          Text('${p['comments'] ?? 0}'),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One team chat row: team colour, name and the last message.
-Widget _chatTile(
-  BuildContext context,
-  Session session,
-  Json c,
-  Future<void> Function() onChanged,
-) {
-  final text = Theme.of(context).textTheme;
-  return Padding(
-    padding: const EdgeInsets.only(bottom: 8),
-    child: Panel(
-      padding: const EdgeInsets.all(14),
-      onTap: () async {
-        await Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (_) =>
-                TeamChatScreen(session: session, teamId: c['team_id'] as int),
-          ),
-        );
-        onChanged();
-      },
-      child: Row(
-        children: [
-          CircleAvatar(
-            backgroundColor: _hex(c['color'] as String?)
-                .withValues(alpha: 0.15),
-            child: Icon(
-              Icons.forum_rounded,
-              color: _hex(c['color'] as String?),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${c['name']}${c['kind'] == 'ghat' ? ' ghat' : ''}',
-                  style: text.titleSmall,
-                ),
-                Text(
-                  c['last'] == null
-                      ? t('No messages yet')
-                      : '${(c['last'] as Json)['by']}: ${(c['last'] as Json)['body']}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(color: AppColors.muted),
-                ),
-              ],
-            ),
-          ),
-          const Icon(Icons.chevron_right_rounded),
-        ],
-      ),
-    ),
-  );
 }
 
 /// All my conference team chats, opened from the message icon on Home and Volunteer.
@@ -4939,3 +4763,159 @@ class _MagazineCard extends StatelessWidget {
     );
   }
 }
+
+/// Home's feed, Instagram and X together: a "what's happening" box to post,
+/// then full posts you can like, comment on and share right here.
+class _HomeFeed extends StatelessWidget {
+  const _HomeFeed({required this.session, required this.posts, this.onOpen});
+  final Session session;
+  final List<Json> posts;
+  final VoidCallback? onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final me = session.me?.profile;
+    void compose({bool photos = false}) => Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ComposeScreen(session: session, pickPhotos: photos),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SectionTitle(
+          t('From the community'),
+          action: onOpen == null ? null : t('See all'),
+          onAction: onOpen,
+        ),
+        const SizedBox(height: 10),
+        Pressable(
+          onTap: compose,
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(12, 10, 6, 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: const Color(0xFFF0E6DC)),
+            ),
+            child: Row(
+              children: [
+                Initials(
+                  me?.fullName ?? session.me?.name ?? '',
+                  size: 38,
+                  photoUrl: me?.photoUrl,
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    t("What's happening in your unit?"),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 14.5,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: t('Photo'),
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    color: Color(0xFF2FB67C),
+                  ),
+                  onPressed: () => compose(photos: true),
+                ),
+                Container(
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFFF8A3D), Color(0xFFE8590C)],
+                    ),
+                  ),
+                  child: IconButton(
+                    tooltip: t('New post'),
+                    icon: const Icon(Icons.add_rounded, color: Colors.white),
+                    onPressed: compose,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        for (final p in posts)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: PostCard(key: ValueKey(p['id']), session: session, post: p),
+          ),
+        if (posts.isNotEmpty && onOpen != null) ...[
+          const SizedBox(height: 12),
+          OutlinedButton.icon(
+            onPressed: onOpen,
+            icon: const Icon(Icons.dynamic_feed_rounded),
+            label: Text(t('See more in Community')),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One team chat row: team colour, name and the last message.
+Widget _chatTile(
+  BuildContext context,
+  Session session,
+  Json c,
+  Future<void> Function() onChanged,
+) {
+  final text = Theme.of(context).textTheme;
+  return Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Panel(
+      padding: const EdgeInsets.all(14),
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) =>
+                TeamChatScreen(session: session, teamId: c['team_id'] as int),
+          ),
+        );
+        onChanged();
+      },
+      child: Row(
+        children: [
+          CircleAvatar(
+            backgroundColor: _hex(c['color'] as String?)
+                .withValues(alpha: 0.15),
+            child: Icon(
+              Icons.forum_rounded,
+              color: _hex(c['color'] as String?),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${c['name']}${c['kind'] == 'ghat' ? ' ghat' : ''}',
+                  style: text.titleSmall,
+                ),
+                Text(
+                  c['last'] == null
+                      ? t('No messages yet')
+                      : '${(c['last'] as Json)['by']}: ${(c['last'] as Json)['body']}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.bodySmall?.copyWith(color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+    ),
+  );
+}
+
+/// All my conference team chats, opened from the message icon on Home and Volunteer.

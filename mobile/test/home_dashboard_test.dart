@@ -20,6 +20,45 @@ Future<void> _font(String family, String file) async {
   await l.load();
 }
 
+Map<String, dynamic> _post() => {
+  'id': 7,
+  'author': {
+    'name': 'Ravi Kumar',
+    'member_id': 'ABVP-IN-000001',
+    'username': 'ravi',
+    'verified': false,
+    'place': 'Hyderabad',
+    'photo_url': null,
+  },
+  'body': 'Swachh campus drive at Osmania today. 120 karyakartas joined!',
+  'audience': 'members',
+  'audience_label': 'All members',
+  'photo_urls': <dynamic>[],
+  'thumb_urls': <dynamic>[],
+  'videos': <dynamic>[],
+  'share_url': 'https://abvpconnect.org/community/post/7',
+  'views': 0,
+  'likes': 0,
+  'comments': 0,
+  'reposts': 0,
+  'liked': false,
+  'reposted': false,
+  'is_mine': false,
+  'following_author': false,
+  'people': [
+    {'member_id': 'ABVP-IN-000002', 'username': 'sita', 'name': 'Sita Devi'},
+    {'member_id': 'ABVP-IN-000003', 'username': 'arjun', 'name': 'Arjun'},
+  ],
+  'my_tag': 'pending',
+  'boosted': true,
+  'hidden': false,
+  'pending': false,
+  'status': 'live',
+  'status_reason': null,
+  'at': DateTime.now().toIso8601String(),
+  'repost_of': null,
+};
+
 Session _session() {
   final api = ApiClient(
     client: MockClient((req) async {
@@ -48,6 +87,7 @@ Session _session() {
           },
         ];
       }
+      if (p.endsWith('/feed')) data = [_post()];
       if (p.endsWith('/magazine')) {
         data = [
           {
@@ -112,7 +152,7 @@ void main() {
           '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
         );
       });
-      tester.view.physicalSize = const Size(390, 1500);
+      tester.view.physicalSize = const Size(390, 2300);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       final key = GlobalKey();
@@ -134,6 +174,9 @@ void main() {
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);
+      expect(find.text("What's happening in your unit?"), findsOneWidget);
+      expect(find.byTooltip('New post'), findsWidgets);
+      expect(find.textContaining('Swachh campus drive'), findsOneWidget);
       expect(
         find.text('The conference details appear here once it is published.'),
         findsNothing,
