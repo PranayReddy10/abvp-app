@@ -8,7 +8,6 @@ import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
-import '../widgets/video_frame.dart';
 import 'conference/conference.dart' show showPersonSheet;
 import 'feed_screen.dart' show MemberProfileScreen, PostScreen;
 import 'guide/guide_sections.dart';
@@ -429,22 +428,7 @@ class _Explore extends StatelessWidget {
             final p = list[i];
             final photos = ((p['thumb_urls'] ?? p['photo_urls']) as List? ?? [])
                 .cast<String>();
-            final vids = ((p['videos'] as List?) ?? []).cast<Json>();
-            final video = vids.isNotEmpty;
-            // A cover picture: the photo, a YouTube thumbnail, or the clip's first frame.
-            final cover = photos.isNotEmpty
-                ? photos.first
-                : vids
-                      .map((v) => v['thumb_url'] as String?)
-                      .whereType<String>()
-                      .firstOrNull;
-            final clip = cover == null
-                ? vids
-                      .where((v) => v['kind'] == 'file')
-                      .map((v) => v['url'] as String?)
-                      .whereType<String>()
-                      .firstOrNull
-                : null;
+            final video = ((p['videos'] as List?) ?? []).isNotEmpty;
             final body = (p['body'] as String?)?.trim() ?? '';
             return GestureDetector(
               onTap: () => Navigator.push(
@@ -459,11 +443,9 @@ class _Explore extends StatelessWidget {
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
-                    if (clip != null)
-                      VideoFirstFrame(url: clip)
-                    else if (cover != null)
+                    if (photos.isNotEmpty)
                       Image.network(
-                        cover,
+                        photos.first,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
                             Container(color: AppColors.saffronSoft),
