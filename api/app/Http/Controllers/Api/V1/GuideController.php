@@ -15,6 +15,18 @@ use Illuminate\Support\Facades\URL;
 class GuideController extends Controller
 {
     /** Events whose guide is switched on and that have not ended (or ended within a day, for the thank-you). Open to everyone. */
+    /** The newest Chhatra Shakti articles from any published guide, for the app's Home. */
+    public function magazine()
+    {
+        $items = \App\Models\GuideItem::where('kind', 'magazine')
+            ->whereHas('event', fn ($q) => $q->where('status', 'published'))
+            ->with('event')
+            ->orderByRaw('starts_at is null')->orderByDesc('starts_at')->orderByDesc('id')
+            ->limit(6)->get();
+
+        return $this->ok($items->map(fn ($i) => GuidePresenter::item($i, $i->event) + ['event_id' => $i->event_id])->values());
+    }
+
     public function myEvents(Request $request)
     {
         $rows = Event::where('guide_enabled', true)->where('status', 'published')

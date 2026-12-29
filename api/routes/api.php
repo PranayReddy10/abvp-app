@@ -233,6 +233,7 @@ Route::prefix('v1')->group(function () {
 
         // Phase 6: community feed
         Route::get('me/guide-events', [GuideController::class, 'myEvents']);
+        Route::get('magazine', [GuideController::class, 'magazine']);
         Route::get('events/{event}/delegate', [DelegateController::class, 'show']);
         Route::put('events/{event}/delegate', [DelegateController::class, 'save']);
         Route::delete('events/{event}/delegate', [DelegateController::class, 'cancel']);

@@ -397,6 +397,11 @@ class GuideTest extends TestCase
         $this->getJson("/api/v1/events/{$event->id}/guide/magazine")->assertOk()
             ->assertJsonPath('data.0.title', 'Day 2: Rally')
             ->assertJsonPath('data.1.title', 'Day 1: Inauguration');
+        // Home shows the newest articles from any published guide.
+        $this->getJson('/api/v1/magazine')->assertOk()
+            ->assertJsonPath('data.0.title', 'Day 2: Rally')
+            ->assertJsonPath('data.0.event_id', $event->id)
+            ->assertJsonCount(2, 'data');
     }
 
     public function test_sanchalan_samiti_lists_the_main_team_in_order(): void
