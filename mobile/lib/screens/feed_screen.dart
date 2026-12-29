@@ -313,6 +313,17 @@ class _FeedScreenState extends State<FeedScreen> {
                   _load();
                 },
               ),
+              const SizedBox(width: 8),
+              PillChip(
+                label: t('My prant'),
+                icon: Icons.location_city_outlined,
+                selected: _tab == 'prant',
+                onTap: () {
+                  setState(() => _tab = 'prant');
+                  _posts.clear();
+                  _load();
+                },
+              ),
               for (final t in _trending.take(6)) ...[
                 const SizedBox(width: 8),
                 PillChip(
@@ -361,6 +372,8 @@ class _FeedScreenState extends State<FeedScreen> {
                           ? t(
                               'Follow members from their profile to see their posts here.',
                             )
+                          : _tab == 'prant'
+                          ? t('No posts from your prant yet.')
                           : t(
                               'No posts yet. Share what your unit did today – a photo and a few lines is enough.',
                             ),
