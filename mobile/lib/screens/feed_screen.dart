@@ -27,6 +27,7 @@ import '../widgets/net_image.dart';
 import '../ads.dart';
 import '../analytics.dart';
 import '../util/feed_cache.dart';
+import '../widgets/video_frame.dart';
 import 'search_screen.dart';
 import '../util/video_shrink.dart';
 import 'reels_screen.dart';
@@ -4520,6 +4521,14 @@ class _GridTile extends StatelessWidget {
               .whereType<String>()
               .firstOrNull;
     final body = (s['body'] as String?) ?? '';
+    // An uploaded clip without a picture: show its first frame.
+    final clip = thumb == null
+        ? videos
+              .where((v) => v['kind'] == 'file')
+              .map((v) => v['url'] as String?)
+              .whereType<String>()
+              .firstOrNull
+        : null;
     Widget badge(IconData i) => Icon(
       i,
       color: Colors.white,
@@ -4531,7 +4540,9 @@ class _GridTile extends StatelessWidget {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (thumb != null)
+          if (clip != null)
+            VideoFirstFrame(url: clip)
+          else if (thumb != null)
             NetImage(
               thumb,
               fit: BoxFit.cover,
