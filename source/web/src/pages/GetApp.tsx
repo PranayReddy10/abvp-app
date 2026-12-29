@@ -16,7 +16,7 @@ const LINK = 'https://abvpconnect.org/app'
  * Laptops and desktops: this page, with both stores and a QR code to scan with the phone.
  */
 export default function GetApp() {
-  useSeo({ title: 'Get the ABVP Connect app', description: 'Download ABVP Connect on Android or iPhone. Members, events, community and the conference guide in one app.', path: '/app' })
+  useSeo({ title: 'Get the ABVP Connect app', description: 'Download ABVP Connect on Android or iPhone: community, reels and live, events, circulars, Chhatra Shakti and the help desk in one smart app.', path: '/app' })
   const links = useAppLinks()
   const p = platform()
   const [tried, setTried] = useState(false)
