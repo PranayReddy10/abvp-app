@@ -48,6 +48,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
   bool _public = true;
   String? _gender;
   DateTime? _dob;
+  String? _blood;
   int? _unitId;
   String? _stateName;
   File? _photo;
@@ -97,6 +98,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     _gender = (p?['gender'] as String?) ?? (_json['gender'] as String?);
     final d = p?['date_of_birth'] as String?;
     _dob = d == null ? null : DateTime.tryParse(d);
+    _blood = p?['blood_group'] as String?;
     _unitId = _unit?['id'] as int?;
   }
 
@@ -202,6 +204,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           'username': _cleanUsername,
         'full_name': _name.text.trim(),
         'gender': _gender,
+        'blood_group': _blood,
         'date_of_birth': _dob == null
             ? null
             : '${_dob!.year}-${_dob!.month.toString().padLeft(2, '0')}-${_dob!.day.toString().padLeft(2, '0')}',
@@ -559,6 +562,35 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   placeholder: t('Choose'),
                   onTap: _pickDob,
                 ),
+                const SizedBox(height: 16),
+                PickerField(
+                  label: t('Blood group'),
+                  icon: Icons.bloodtype_outlined,
+                  value: _blood,
+                  placeholder: t('Not added'),
+                  onTap: () async {
+                    final v = await showSearchPicker<String>(
+                      context: context,
+                      title: t('Blood group'),
+                      searchHint: t('Blood group'),
+                      selected: _blood,
+                      items: [
+                        for (final g in const [
+                          'A+',
+                          'A-',
+                          'B+',
+                          'B-',
+                          'AB+',
+                          'AB-',
+                          'O+',
+                          'O-',
+                        ])
+                          PickItem(g, g),
+                      ],
+                    );
+                    if (v != null) setState(() => _blood = v);
+                  },
+                ),
               ],
             ),
             FormCard(
@@ -633,6 +665,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   api: widget.session.api,
                   requireDistrict: true,
                   initialStateId: _unit?['state_id'] as int?,
+                  initialVibhagId: _unit?['vibhag_id'] as int?,
                   initialDistrictId: _unit?['district_id'] as int?,
                   onChanged: (id, state) {
                     _unitId = id;

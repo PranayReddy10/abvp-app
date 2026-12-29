@@ -311,7 +311,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            _section(t('Vibhags you want to join')),
+            _section(t('Aayams you want to join')),
             Wrap(
               spacing: 8,
               runSpacing: 8,

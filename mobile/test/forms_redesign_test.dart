@@ -83,8 +83,8 @@ Session _session(Map<String, dynamic> me) {
           ? (req.url.queryParameters['parent_id'] == null
                 ? _states
                 : [
-                    {'id': 101, 'name': 'Hyderabad'},
-                    {'id': 102, 'name': 'Warangal'},
+                    {'id': 101, 'name': 'Bhagyanagar', 'type': 'vibhag'},
+                    {'id': 102, 'name': 'Warangal', 'type': 'vibhag'},
                   ])
           : <dynamic>[];
       return http.Response(
@@ -155,11 +155,11 @@ void main() {
       expect(find.text('Male'), findsOneWidget);
       await _shot(tester, key, 'complete');
 
-      await tester.tap(find.text('Choose your state'));
+      await tester.tap(find.text('Choose your prant'));
       for (var i = 0; i < 6; i++) {
         await tester.pump(const Duration(milliseconds: 100));
       }
-      expect(find.text('Search states'), findsOneWidget);
+      expect(find.text('Search prants'), findsOneWidget);
       await tester.enterText(find.byType(TextField).last, 'tel');
       await tester.pump(const Duration(milliseconds: 200));
       expect(find.text('Telangana'), findsOneWidget);
@@ -171,7 +171,7 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       expect(find.text('Telangana'), findsOneWidget);
-      expect(find.text('Choose your district'), findsOneWidget);
+      expect(find.text('Choose your vibhag'), findsOneWidget);
     },
   );
 

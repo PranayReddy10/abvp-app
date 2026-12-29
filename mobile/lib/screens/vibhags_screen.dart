@@ -18,7 +18,7 @@ class VibhagsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text(t('Vibhags')),
+        title: Text(t('Aayams')),
         actions: [
           IconButton(
             tooltip: t('Directory'),
@@ -68,13 +68,13 @@ class VibhagsScreen extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
             children: [
               Text(
-                t('My Vibhags'),
+                t('My Aayams'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               if (mine.isEmpty)
                 EmptyNote(
-                  t('You have not joined a Vibhag yet. Pick one below.'),
+                  t('You have not joined an Aayam yet. Pick one below.'),
                 ),
               ...staggered(
                 mine
@@ -88,7 +88,7 @@ class VibhagsScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                t('All Vibhags'),
+                t('All Aayams'),
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
@@ -173,7 +173,7 @@ class _VibhagScreenState extends State<VibhagScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(t('Vibhag'))),
+      appBar: AppBar(title: Text(t('Aayam'))),
       body: Loader<(Map<String, dynamic>, List, List)>(
         key: _key,
         load: _load,
@@ -237,7 +237,7 @@ class _VibhagScreenState extends State<VibhagScreen> {
                             style: FilledButton.styleFrom(
                               minimumSize: const Size(0, 40),
                             ),
-                            child: Text(t('Join this Vibhag')),
+                            child: Text(t('Join this Aayam')),
                           ),
                         const Spacer(),
                         if (v['can_post'] == true)

@@ -372,7 +372,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
           ],
           note: t(
-            'Your name, photo, area and Vibhags are visible to members. Choose who sees the rest.',
+            'Your name, photo, area and Aayams are visible to members. Choose who sees the rest.',
           ),
         ),
 

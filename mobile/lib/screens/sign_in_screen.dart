@@ -560,6 +560,7 @@ class _SignInScreenState extends State<SignInScreen>
             children: [
               AreaPicker(
                 api: widget.session.api,
+                requireDistrict: true,
                 onChanged: (id, _) => _unitId = id,
               ),
             ],

@@ -155,7 +155,7 @@ class _ReportActivityScreenState extends State<ReportActivityScreen> {
                 child: DropdownButtonFormField<int?>(
                   initialValue: _vibhag,
                   isExpanded: true,
-                  decoration: InputDecoration(labelText: t('Vibhag')),
+                  decoration: InputDecoration(labelText: t('Aayam')),
                   items: [
                     DropdownMenuItem<int?>(value: null, child: Text(t('None'))),
                     ...vibhags.map(
@@ -253,7 +253,7 @@ class _ReportActivityScreenState extends State<ReportActivityScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            t('Visible to your district, state and Vibhag coordinators.'),
+            t('Visible to your district, state and Aayam coordinators.'),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),

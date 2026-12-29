@@ -230,7 +230,7 @@ const _t = <String, Map<String, String>>{
     'te': 'కార్యకర్తలు, కళాశాలలు వెతకండి…',
   },
   'home.forYou': {'en': 'For you', 'hi': 'आपके लिए', 'te': 'మీ కోసం'},
-  'home.vibhags': {'en': 'Vibhags', 'hi': 'विभाग', 'te': 'విభాగాలు'},
+  'home.vibhags': {'en': 'Aayams', 'hi': 'आयाम', 'te': 'ఆయామాలు'},
   'home.circulars': {'en': 'Circulars', 'hi': 'परिपत्र', 'te': 'సర్క్యులర్లు'},
   'home.report': {
     'en': 'Report activity',
