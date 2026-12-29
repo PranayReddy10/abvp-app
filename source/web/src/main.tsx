@@ -22,6 +22,7 @@ import Person from './pages/Person'
 import TeamDelegates from './pages/TeamDelegates'
 import Complete from './pages/Complete'
 import Promote from './pages/Promote'
+import GetApp from './pages/GetApp'
 import { ChildSafety, DeleteAccount, Privacy, Terms } from './pages/Legal'
 import { initSite } from './analytics'
 import { initI18n } from './i18n'
@@ -74,6 +75,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="terms" element={<Terms />} />
             <Route path="delete-account" element={<DeleteAccount />} />
             <Route path="child-safety" element={<ChildSafety />} />
+            <Route path="app" element={<GetApp />} />
             <Route path="login" element={<Login />} />
             <Route path="forgot-password" element={<ForgotPassword />} />
             <Route path="signup" element={<Signup />} />

@@ -117,7 +117,7 @@ return [
     // Look up the city of sign-in IP addresses (ip-api.com) when admins view them.
     'ip_lookup' => env('IP_LOOKUP', true),
 
-    'unit_types' => ['national', 'state', 'district', 'unit'],
+    'unit_types' => ['national', 'state', 'vibhag', 'district', 'unit'],
 
     // Who can see a profile field. Members choose per field.
     'privacy_levels' => ['nobody', 'office_bearers', 'my_unit', 'members'],

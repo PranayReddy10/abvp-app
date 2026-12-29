@@ -21,7 +21,7 @@ export function VibhagPicker({ id, value, onChange, required }: { id: string; va
   const { data } = useFetch<{ id: number; name: string }[]>('/vibhags')
   return (
     <select id={id} className="input" value={value} required={required} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{required ? 'Choose…' : 'All Vibhags'}</option>
+      <option value="">{required ? 'Choose…' : 'All Aayams'}</option>
       {data?.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
     </select>
   )

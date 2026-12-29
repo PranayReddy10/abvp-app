@@ -14,7 +14,10 @@ class MemberProfile extends Model
     public const STATUS_REJECTED = 'rejected';
     public const STATUS_SUSPENDED = 'suspended';
 
+    public const BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+
     protected $fillable = [
+        'blood_group',
         'public_profile',
         'full_name', 'gender', 'date_of_birth', 'org_unit_id', 'institution', 'course',
         'study_year', 'bio', 'languages', 'skills', 'links', 'privacy', 'instagram', 'facebook', 'journey',

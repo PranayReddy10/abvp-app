@@ -27,7 +27,7 @@ export default function SiteGate({ children }: { children: ReactNode }) {
     )
   }
   // abvpconnect.org/login (and the legal pages) stay reachable – not linked on the page – so admins can still get in.
-  if (['/login', '/privacy', '/terms', '/delete-account', '/child-safety'].includes(pathname)) return <>{children}</>
+  if (['/app', '/login', '/privacy', '/terms', '/delete-account', '/child-safety'].includes(pathname)) return <>{children}</>
   return <ClosedPage s={s} />
 }
 

@@ -76,13 +76,13 @@ export default function Meetings() {
         </section>
         <form className="card" onSubmit={schedule}>
           <h3>Schedule a meeting</h3>
-          <p className="muted">Paste a Google Meet, Zoom, Teams or any https link. Everyone in the chosen area (and Vibhag) is invited and reminded a day before and 15 minutes before.</p>
+          <p className="muted">Paste a Google Meet, Zoom, Teams or any https link. Everyone in the chosen area (and Aayam) is invited and reminded a day before and 15 minutes before.</p>
           <ErrorBox error={formError} />
           {done && <div className="notice">{done}</div>}
           <div className="field"><label htmlFor="mt">Title</label><input id="mt" className="input" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="SFD Zilla Baithak – November" /></div>
           <div className="row2">
             <div className="field"><label htmlFor="ma">Area</label><AreaPicker id="ma" value={f.org_unit_id} onChange={(v) => setF({ ...f, org_unit_id: v })} /></div>
-            <div className="field"><label htmlFor="mv">Vibhag</label><VibhagPicker id="mv" value={f.vibhag_id} onChange={(v) => setF({ ...f, vibhag_id: v })} /></div>
+            <div className="field"><label htmlFor="mv">Aayam</label><VibhagPicker id="mv" value={f.vibhag_id} onChange={(v) => setF({ ...f, vibhag_id: v })} /></div>
           </div>
           <div className="chips" role="group" aria-label="Mode">
             {[['online', 'Online'], ['in_person', 'In person'], ['hybrid', 'Both']].map(([k, l]) => (

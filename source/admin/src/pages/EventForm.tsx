@@ -90,7 +90,7 @@ export default function EventForm({ event, onSaved }: { event?: EventDetail; onS
             <option value="">All areas</option>
             {allUnits?.map((u) => <option key={u.id} value={u.id}>{u.name} district</option>)}
           </select></div>
-        <div className="field"><label htmlFor="rv">Vibhag</label><VibhagPicker id="rv" value={f.rule_vibhag} onChange={(v) => setF({ ...f, rule_vibhag: v })} /></div>
+        <div className="field"><label htmlFor="rv">Aayam</label><VibhagPicker id="rv" value={f.rule_vibhag} onChange={(v) => setF({ ...f, rule_vibhag: v })} /></div>
       </div>
       <div className="row2">
         <div className="field"><label htmlFor="ecap">Seats (leave empty for no limit)</label><input id="ecap" type="number" min={1} className="input" value={f.capacity} onChange={set('capacity')} /></div>

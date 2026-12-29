@@ -64,12 +64,12 @@ export default function Circulars() {
         </section>
         <form className="card" onSubmit={issue}>
           <h3>Issue a circular</h3>
-          <p className="muted">Goes to every approved member in the area (and Vibhag, if chosen). You will see who has read it.</p>
+          <p className="muted">Goes to every approved member in the area (and Aayam, if chosen). You will see who has read it.</p>
           <ErrorBox error={formError} />
           <div className="field"><label htmlFor="ct">Title</label><input id="ct" className="input" required value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></div>
           <div className="row2">
             <div className="field"><label htmlFor="ca">To</label><AreaPicker id="ca" value={f.org_unit_id} onChange={(v) => setF({ ...f, org_unit_id: v })} /></div>
-            <div className="field"><label htmlFor="cv">Vibhag</label><VibhagPicker id="cv" value={f.vibhag_id} onChange={(v) => setF({ ...f, vibhag_id: v })} /></div>
+            <div className="field"><label htmlFor="cv">Aayam</label><VibhagPicker id="cv" value={f.vibhag_id} onChange={(v) => setF({ ...f, vibhag_id: v })} /></div>
           </div>
           <div className="field"><label htmlFor="cb">Message</label><textarea id="cb" className="input" required style={{ minHeight: 140 }} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} /></div>
           <div className="field"><label htmlFor="cf">Attachment (PDF or image, up to 5 MB)</label><input id="cf" type="file" accept=".pdf,image/*" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>

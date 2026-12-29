@@ -74,13 +74,13 @@ export default function Layout() {
         {can('circulars.issue') && <Item to="/circulars" icon="circulars" label="Circulars" />}
         {can('settings.manage') && <Item to="/thoughts" icon="quote" label="Thought for today" />}
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
-        {can('vibhag.post') && <Item to="/updates" icon="updates" label="Vibhag updates" />}
+        {can('vibhag.post') && <Item to="/updates" icon="updates" label="Aayam updates" />}
         {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={community} />}
         {can('settings.manage') && <Item to="/ads" icon="trend" label="Ads" />}
         {can('settings.manage') && <Item to="/promotions" icon="trend" label="Promotions" count={dash?.pending_promotions} />}
         <h6>Setup</h6>
         {can('org.manage') && <Item to="/areas" icon="map" label="Areas" />}
-        <Item to="/vibhags" icon="vibhags" label="Vibhags" />
+        <Item to="/vibhags" icon="vibhags" label="Aayams" />
         {can('roles.assign') && <Item to="/roles" icon="roles" label="Admins and roles" />}
         {can('settings.manage') && <Item to="/settings" icon="settings" label="Settings" />}
         <Item to="/account" icon="lock" label="My account" />

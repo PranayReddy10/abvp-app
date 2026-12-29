@@ -1,10 +1,11 @@
 import { motion } from 'framer-motion'
+import AreaSelect, { type AreaPick, type AreaStart } from '../components/AreaSelect'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { nameOf, useAuth } from '../auth'
 import { Avatar, ErrorBox, Icon, Orbs, Skeleton, Tick } from '../components/ui'
-import type { OrgUnit, Vibhag } from '../types'
+import type { Vibhag } from '../types'
 import { useFeatures } from '../analytics'
 import { useSeo } from '../seo'
 import { useFetch } from '../useFetch'
@@ -21,17 +22,14 @@ function Section({ title, sub, children, id }: { title: string; sub?: string; ch
   )
 }
 
-/** Edit your details, area (state → district), Vibhags, photo and password. */
+/** Edit your details, area (prant → vibhag → jila), Aayams, photo and password. */
 export default function Profile() {
   useSeo({ title: 'Edit profile', noindex: true })
   const { me, loading, refresh } = useAuth()
   const feat = useFeatures()
-  const states = useFetch<OrgUnit[]>('/org/units')
   const vibhags = useFetch<Vibhag[]>('/vibhags')
-  const [f, setF] = useState({ username: '', full_name: '', email: '', gender: '', date_of_birth: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true, instagram: '', facebook: '' })
-  const [stateId, setStateId] = useState<number | ''>('')
-  const [districtId, setDistrictId] = useState<number | ''>('')
-  const [districts, setDistricts] = useState<OrgUnit[] | null>(null)
+  const [f, setF] = useState({ username: '', full_name: '', email: '', gender: '', date_of_birth: '', blood_group: '', occupation: 'Student', institution: '', course: '', study_year: '', prant: '', bio: '', public_profile: true, instagram: '', facebook: '' })
+  const [area, setArea] = useState<AreaPick>({ unitId: null, prant: null, complete: false })
   const [vibs, setVibs] = useState<number[]>([])
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<unknown>(null)
@@ -45,28 +43,15 @@ export default function Profile() {
     loaded.current = true
     const p = me.profile
     setF({
-      username: p?.username ?? '', full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '',
+      username: p?.username ?? '', full_name: p?.full_name || me.name || '', email: me.email ?? '', gender: p?.gender ?? me.gender ?? '', date_of_birth: p?.date_of_birth ?? '', blood_group: (p as { blood_group?: string | null } | null)?.blood_group ?? '',
       occupation: me.occupation ?? 'Student', institution: p?.institution ?? me.institution ?? '', course: p?.course ?? '', study_year: p?.study_year ?? '',
       prant: me.prant ?? '', bio: p?.bio ?? '',
       instagram: (p as { socials?: { instagram?: { handle: string } | null } } | null)?.socials?.instagram?.handle ?? '',
       facebook: (p as { socials?: { facebook?: { handle: string } | null } } | null)?.socials?.facebook?.handle ?? '', public_profile: (p as { public_profile?: boolean } | null)?.public_profile ?? true,
     })
     setVibs(p?.vibhags?.map((v) => v.id) ?? [])
-    if (p?.org_unit) {
-      setDistrictId(p.org_unit.id)
-      api.get<OrgUnit[]>(`/org/units?type=district`).then((r) => {
-        const d = r.data.find((x) => x.id === p.org_unit!.id)
-        if (d?.parent_id) setStateId(d.parent_id)
-      }).catch(() => null)
-    }
   }, [me])
 
-  // Districts of the chosen state.
-  useEffect(() => {
-    if (!stateId) { setDistricts(null); return }
-    setDistricts(null)
-    api.get<OrgUnit[]>(`/org/units?parent_id=${stateId}`).then((r) => setDistricts(r.data)).catch(() => setDistricts([]))
-  }, [stateId])
 
   if (!loading && !me) return <Navigate to="/login?next=/me/edit" replace />
   if (!me) return <div className="page wrap"><Skeleton /></div>
@@ -74,7 +59,6 @@ export default function Profile() {
   const set = (p: Partial<typeof f>) => setF({ ...f, ...p })
   const approved = me.is_member
   const areaLocked = approved
-  const chosenState = states.data?.find((s) => s.id === stateId)
 
   async function save(e?: FormEvent) {
     e?.preventDefault()
@@ -82,10 +66,10 @@ export default function Profile() {
     try {
       await api.patch('/me/profile', {
         ...(f.username && f.username !== (me?.profile?.username ?? '') ? { username: f.username } : {}),
-        full_name: f.full_name, email: f.email || null, gender: f.gender || null, date_of_birth: f.date_of_birth || null,
+        full_name: f.full_name, email: f.email || null, gender: f.gender || null, date_of_birth: f.date_of_birth || null, blood_group: f.blood_group || null,
         occupation: f.occupation, institution: f.institution || null, course: f.course || null, study_year: f.study_year || null,
-        prant: f.prant || chosenState?.name || null, bio: f.bio || null, public_profile: f.public_profile, instagram: f.instagram.trim() || null, facebook: f.facebook.trim() || null, vibhag_ids: vibs,
-        ...(districtId && !areaLocked ? { org_unit_id: districtId } : {}),
+        prant: area.prant || f.prant || null, bio: f.bio || null, public_profile: f.public_profile, instagram: f.instagram.trim() || null, facebook: f.facebook.trim() || null, vibhag_ids: vibs,
+        ...(area.unitId && area.complete && !areaLocked && area.unitId !== me?.profile?.org_unit?.id ? { org_unit_id: area.unitId } : {}),
       })
       await refresh()
       setSaved('Your details are saved.')
@@ -146,6 +130,12 @@ export default function Profile() {
                 </VerifyBox>
                 {fieldErr(err, 'email') && <small className="bad-text">{fieldErr(err, 'email')}</small>}</div>
               <div className="field"><label htmlFor="dob">Date of birth</label><input id="dob" className="input" type="date" value={f.date_of_birth} onChange={(e) => set({ date_of_birth: e.target.value })} />{fieldErr(err, 'date_of_birth') && <small className="bad-text">{fieldErr(err, 'date_of_birth')}</small>}</div>
+              <div className="field"><label htmlFor="bg">Blood group</label>
+                <select id="bg" className="input" value={f.blood_group} onChange={(e) => set({ blood_group: e.target.value })}>
+                  <option value="">Not added</option>
+                  {['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'].map((g) => <option key={g} value={g}>{g}</option>)}
+                </select>
+              </div>
               <div className="field"><label>Mobile</label>
                 <VerifyBox type="mobile" on={!!me.verify_contacts} verified={!!me.mobile_verified} canVerify onDone={refresh}>
                   <input className="input" value={me.mobile} disabled />
@@ -175,26 +165,15 @@ export default function Profile() {
             </label>
           </Section>
 
-          <Section id="area" title="Your area" sub={areaLocked ? 'Your area is set. To move to another area, your district office changes it.' : 'Choose your state and district so you see posts and events from your area.'}>
+          <Section id="area" title="Your area" sub={areaLocked ? 'Your area is set. To move to another area, your district office changes it.' : 'Choose your prant and vibhag so you see posts and events from your area.'}>
             <div className="form-grid">
-              <div className="field"><label htmlFor="st">State (prant)</label>
-                <select id="st" className="input" disabled={areaLocked} value={stateId} onChange={(e) => { setStateId(e.target.value ? Number(e.target.value) : ''); setDistrictId('') }}>
-                  <option value="">Choose your state</option>
-                  {states.data?.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
-              </div>
-              <div className="field"><label htmlFor="di">District</label>
-                <select id="di" className="input" disabled={areaLocked || !stateId || !districts} value={districtId} onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : '')}>
-                  <option value="">{!stateId ? 'Choose a state first' : !districts ? 'Loading…' : districts.length ? 'Choose your district' : 'No districts listed yet'}</option>
-                  {districts?.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
-                </select>
-                {fieldErr(err, 'org_unit_id') && <small className="bad-text">{fieldErr(err, 'org_unit_id')}</small>}
-              </div>
+              <AreaSelect idPrefix="ep" disabled={areaLocked} start={me.profile?.org_unit as AreaStart | null} onChange={setArea} />
+              {fieldErr(err, 'org_unit_id') && <small className="bad-text">{fieldErr(err, 'org_unit_id')}</small>}
             </div>
             {me.profile?.org_unit && <p className="muted" style={{ fontSize: 14 }}>Now: <b>{me.profile.org_unit.label}</b></p>}
           </Section>
 
-          <Section title="Vibhags" sub="Areas of work you are part of. Join as many as you like.">
+          <Section title="Aayams" sub="Areas of work you are part of. Join as many as you like.">
             {vibhags.data ? (
               <div className="chips">{vibhags.data.map((v) => {
                 const on = vibs.includes(v.id)

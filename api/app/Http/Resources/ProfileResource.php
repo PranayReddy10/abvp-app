@@ -27,10 +27,12 @@ class ProfileResource extends JsonResource
                 'name' => $this->orgUnit->name,
                 'label' => $this->orgUnit->label(),
                 'type' => $this->orgUnit->type,
-                // For the app's state → district picker.
+                // For the app's prant → vibhag → jila picker.
+                'vibhag_id' => $this->orgUnit->type === 'vibhag' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('vibhag')?->id,
                 'state_id' => $this->orgUnit->type === 'state' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('state')?->id,
                 'district_id' => $this->orgUnit->type === 'district' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('district')?->id,
             ] : null,
+            'blood_group' => $this->blood_group,
             'institution' => $this->institution,
             'course' => $this->course,
             'study_year' => $this->study_year,

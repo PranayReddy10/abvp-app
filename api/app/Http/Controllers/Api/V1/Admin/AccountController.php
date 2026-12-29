@@ -100,6 +100,7 @@ class AccountController extends Controller
             'prant' => $user->prant,
             'occupation' => $user->occupation,
             'gender' => $user->profile?->gender ?? $user->gender,
+            'blood_group' => $user->profile?->blood_group,
             'institution' => $user->profile?->institution ?? $user->institution,
             'status' => $user->status,
             'has_password' => $user->password !== null,

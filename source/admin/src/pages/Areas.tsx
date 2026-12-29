@@ -7,11 +7,12 @@ import { useFetch } from '../useFetch'
 
 interface Area {
   id: number; parent_id: number | null; type: string; name: string; name_local: string | null; code: string | null
-  is_active: boolean; label: string; children: number; can_have_children: boolean; members: number
+  is_active: boolean; label: string; children: number; can_have_children: boolean; child_types?: string[]; members: number
 }
 
-const CHILD: Record<string, string> = { national: 'state', state: 'district', district: 'unit' }
-const TYPE_LABEL: Record<string, string> = { national: 'National', state: 'State (prant)', district: 'District', unit: 'Unit / college' }
+const CHILD: Record<string, string> = { national: 'state', state: 'vibhag', vibhag: 'district', district: 'unit' }
+const TYPE_LABEL: Record<string, string> = { national: 'National', state: 'Prant', vibhag: 'Vibhag', district: 'Jila', unit: 'Unit / college' }
+const WORD: Record<string, string> = { state: 'prant', vibhag: 'vibhag', district: 'jila', unit: 'unit' }
 
 /** States, districts and units. Members pick their district from this list; roles and events are scoped to it. */
 export default function Areas() {
@@ -35,7 +36,7 @@ export default function Areas() {
       <div className="page-head">
         <div>
           <h1>Areas</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>States (prants), districts and units. Members choose their state and district from this list when they sign up or edit their profile; admin roles, approvals and events follow it.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>Prant → Vibhag → Jila → Unit. Members choose their prant and vibhag (and jila, if there is one) when they sign up or edit their profile; admin roles, approvals and events follow it. Use <b>Move</b> to put an existing jila under a new vibhag.</p>
         </div>
         {national && <button className="btn" disabled={busy} onClick={importPrants}>{busy ? 'Adding…' : 'Add all ABVP prants'}</button>}
       </div>
@@ -49,7 +50,7 @@ export default function Areas() {
   )
 }
 
-function Node({ area, depth, startOpen = false, onChanged }: { area: Area; depth: number; startOpen?: boolean; onChanged: () => void }) {
+function Node({ area, depth, startOpen = false, onChanged, prantId }: { area: Area; depth: number; startOpen?: boolean; onChanged: () => void; prantId?: number }) {
   const [open, setOpen] = useState(startOpen)
   const kids = useFetch<Area[]>(open ? `/admin/org-units?parent_id=${area.id}` : null)
   const [adding, setAdding] = useState(false)
@@ -58,15 +59,26 @@ function Node({ area, depth, startOpen = false, onChanged }: { area: Area; depth
   const [local, setLocal] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<unknown>(null)
-  const childType = CHILD[area.type]
+  const childTypes = area.child_types ?? (CHILD[area.type] ? [CHILD[area.type]] : [])
+  const [addType, setAddType] = useState(childTypes[0] ?? '')
+  const childType = WORD[addType] ?? addType
+  const [moving, setMoving] = useState(false)
+  const [target, setTarget] = useState('')
+  const myPrant = area.type === 'state' ? area.id : prantId
+  const places = useFetch<Area[]>(moving && prantId ? `/admin/org-units?parent_id=${prantId}` : null)
+  const vibhags = (places.data ?? []).filter((a) => a.type === 'vibhag' && a.id !== area.parent_id)
 
   async function add(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null)
-    try { await api.post('/admin/org-units', { parent_id: area.id, name: name.trim(), name_local: local.trim() || null }); setName(''); setLocal(''); setAdding(false); setOpen(true); kids.reload(); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
+    try { await api.post('/admin/org-units', { parent_id: area.id, type: addType, name: name.trim(), name_local: local.trim() || null }); setName(''); setLocal(''); setAdding(false); setOpen(true); kids.reload(); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
   }
   async function rename(e: FormEvent) {
     e.preventDefault(); setBusy(true); setErr(null)
     try { await api.patch(`/admin/org-units/${area.id}`, { name: name.trim(), name_local: local.trim() || null }); setRenaming(false); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
+  }
+  async function move(e: FormEvent) {
+    e.preventDefault(); if (!target) return; setBusy(true); setErr(null)
+    try { await api.patch(`/admin/org-units/${area.id}`, { parent_id: Number(target) }); setMoving(false); onChanged() } catch (x) { setErr(x) } finally { setBusy(false) }
   }
   async function toggle() {
     if (area.is_active && !confirm(`Switch off ${area.name}? It will no longer be offered when people choose their area.`)) return
@@ -94,16 +106,30 @@ function Node({ area, depth, startOpen = false, onChanged }: { area: Area; depth
             {!area.is_active && <span className="pill bad">Off</span>}
           </div>
         )}
-        <span className="muted area-counts">{area.children > 0 && `${fmtNum(area.children)} ${CHILD[area.type] ?? 'sub-area'}${area.children === 1 ? '' : 's'} · `}{fmtNum(area.members)} member{area.members === 1 ? '' : 's'}</span>
+        <span className="muted area-counts">{area.children > 0 && `${fmtNum(area.children)} sub-area${area.children === 1 ? '' : 's'} · `}{fmtNum(area.members)} member{area.members === 1 ? '' : 's'}</span>
         {!renaming && (
           <div className="area-actions">
-            {childType && <button className="btn small" onClick={() => { setAdding(!adding); setName(''); setLocal(''); setOpen(true) }}><Icon name="map" size={14} /> Add {childType}</button>}
+            {childTypes.map((ct) => (
+              <button key={ct} className="btn small" onClick={() => { setAdding(!(adding && addType === ct)); setAddType(ct); setName(''); setLocal(''); setOpen(true) }}><Icon name="map" size={14} /> Add {WORD[ct] ?? ct}</button>
+            ))}
+            {area.type === 'district' && prantId && <button className="btn small" onClick={() => { setMoving(!moving); setTarget('') }}>Move</button>}
             {area.type !== 'national' && <button className="btn small" onClick={() => { setRenaming(true); setName(area.name); setLocal(area.name_local ?? '') }}>Rename</button>}
             {area.type !== 'national' && <button className={`btn small ${area.is_active ? '' : 'good'}`} disabled={busy} onClick={toggle}>{area.is_active ? 'Switch off' : 'Switch on'}</button>}
           </div>
         )}
       </div>
       {err != null && <div style={{ marginLeft: 34 }}><ErrorBox error={err} /></div>}
+      {moving && (
+        <form onSubmit={move} className="area-form" style={{ marginLeft: 34 + 22, marginBottom: 8 }}>
+          <select className="input" value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Move under" required>
+            <option value="">{places.data ? (vibhags.length ? 'Move under which vibhag?' : 'No vibhags yet — add one under the prant first') : 'Loading…'}</option>
+            {vibhags.map((v) => <option key={v.id} value={v.id}>{v.name}</option>)}
+            {area.parent_id !== prantId && prantId && <option value={prantId}>Straight under the prant (no vibhag)</option>}
+          </select>
+          <button className="btn small primary" disabled={busy || !target}>{busy ? 'Moving…' : 'Move'}</button>
+          <button type="button" className="btn small" onClick={() => setMoving(false)}>Cancel</button>
+        </form>
+      )}
       {adding && (
         <form onSubmit={add} className="area-form" style={{ marginLeft: 34 + 22, marginBottom: 8 }}>
           <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder={`New ${childType} name`} required autoFocus aria-label={`New ${childType} name`} />
@@ -115,8 +141,8 @@ function Node({ area, depth, startOpen = false, onChanged }: { area: Area; depth
       {open && (
         <div className="area-children">
           {!kids.data ? (area.children > 0 ? <Skeleton rows={2} /> : null) : kids.data.length === 0 ? (
-            <p className="muted" style={{ fontSize: 13, margin: '4px 0 8px 34px' }}>No {childType}s yet.</p>
-          ) : kids.data.map((k) => <Node key={k.id} area={k} depth={depth + 1} onChanged={kids.reload} />)}
+            <p className="muted" style={{ fontSize: 13, margin: '4px 0 8px 34px' }}>Nothing inside yet.</p>
+          ) : kids.data.map((k) => <Node key={k.id} area={k} depth={depth + 1} prantId={myPrant} onChanged={() => { kids.reload(); onChanged() }} />)}
         </div>
       )}
     </div>

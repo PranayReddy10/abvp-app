@@ -101,7 +101,7 @@ function Review({ id, onDecided }: { id: number; onDecided: (message: string) =>
         <div className="dl"><span>Date of birth</span><b>{fmtDate(p?.date_of_birth)}</b></div>
         <div className="dl"><span>Area</span><b>{a.org_unit.label}</b></div>
         <div className="dl"><span>Institution</span><b>{[p?.institution, p?.course, p?.study_year].filter(Boolean).join(' · ') || '–'}</b></div>
-        <div className="dl"><span>Vibhags</span><b>{p?.vibhags.map((v) => v.name).join(', ') || '–'}</b></div>
+        <div className="dl"><span>Aayams</span><b>{p?.vibhags.map((v) => v.name).join(', ') || '–'}</b></div>
         <div className="dl"><span>Gender</span><b style={{ textTransform: 'capitalize' }}>{p?.gender ?? '–'}</b></div>
         <div className="full">
           {p?.photo_url ? <img className="photo" src={p.photo_url} alt={`Photo of ${a.applicant.name}`} /> : <span className="muted">No photo uploaded</span>}

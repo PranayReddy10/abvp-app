@@ -49,7 +49,7 @@ const TABS = [
   { key: 'all', label: 'All posts' },
 ]
 
-const AUDIENCE: Record<string, string> = { members: 'Everyone', area: 'District only', vibhag: 'Vibhag' }
+const AUDIENCE: Record<string, string> = { members: 'Everyone', area: 'District only', vibhag: 'Aayam' }
 
 /** Community posts members reported, from authors inside the admin's area. */
 export default function Moderation() {

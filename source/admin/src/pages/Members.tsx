@@ -91,7 +91,7 @@ function Accounts() {
 
 interface AccountDetail {
   user_id: number; name: string | null; mobile: string; email: string | null; prant: string | null; occupation: string | null
-  gender: string | null; institution: string | null; status: string; has_password: boolean; google_linked: boolean; apple_linked?: boolean; mobile_verified: boolean
+  gender: string | null; blood_group?: string | null; institution: string | null; status: string; has_password: boolean; google_linked: boolean; apple_linked?: boolean; mobile_verified: boolean
   signed_up_at: string | null; last_login_at: string | null; last_seen_at?: string | null; active_now?: boolean; profile: Profile | null
   application: { status: string; submitted_at: string | null; decision_note: string | null; office: string | null } | null
   roles: { label: string; org_unit: string }[]; events: { title: string; starts_at: string | null; kind: string; status: string }[]
@@ -190,8 +190,9 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
       <div className="dl"><span>Email</span><b>{data.email ?? '–'}</b></div>
       <div className="dl"><span>Area</span><b>{p?.org_unit?.label ?? data.prant ?? '–'}</b></div>
       <div className="dl"><span>Date of birth · gender</span><b>{[p?.date_of_birth ? fmtDate(p.date_of_birth) : null, data.gender].filter(Boolean).join(' · ') || '–'}</b></div>
+      <div className="dl"><span>Blood group</span><b>{data.blood_group ?? '–'}</b></div>
       <div className="dl"><span>College / work</span><b>{[data.institution, p?.course, p?.study_year, data.occupation].filter(Boolean).join(' · ') || '–'}</b></div>
-      <div className="dl"><span>Vibhags</span><b>{p?.vibhags?.map((v) => v.name).join(', ') || '–'}</b></div>
+      <div className="dl"><span>Aayams</span><b>{p?.vibhags?.map((v) => v.name).join(', ') || '–'}</b></div>
       {p?.bio && <div className="dl"><span>About</span><b style={{ fontWeight: 500 }}>{p.bio}</b></div>}
       <div className="dl"><span>Sign-in</span><b>{[data.has_password ? 'Password' : null, data.google_linked ? 'Google' : null, data.apple_linked ? 'Apple' : null, 'SMS code'].filter(Boolean).join(' · ')}</b></div>
       <div className="dl"><span>Signed up</span><b>{fmtDate(data.signed_up_at)}</b></div>

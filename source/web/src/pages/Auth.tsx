@@ -1,11 +1,12 @@
 import { AnimatePresence, motion } from 'framer-motion'
+import AreaSelect, { type AreaPick } from '../components/AreaSelect'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { api, ApiError } from '../api'
 import { useAuth } from '../auth'
 import { Brand, GoogleButton } from '../components/Layout'
 import { ErrorBox, Icon, Orbs } from '../components/ui'
-import type { Me, OrgUnit } from '../types'
+import type { Me } from '../types'
 import { useSeo } from '../seo'
 import { track } from '../analytics'
 import { useFetch } from '../useFetch'
@@ -267,10 +268,7 @@ export function Signup() {
   const next = params.get('next') ?? '/me'
   const google = (useLocation().state ?? null) as { link_token: string; email: string; name: string | null } | null
   const [link, setLink] = useState(google)
-  const { data: states } = useFetch<OrgUnit[]>('/org/units')
-  const [stateId, setStateId] = useState<number | null>(null)
-  const { data: districts } = useFetch<OrgUnit[]>(stateId ? `/org/units?parent_id=${stateId}` : null)
-  const [districtId, setDistrictId] = useState<number | null>(null)
+  const [area, setArea] = useState<AreaPick>({ unitId: null, prant: null, complete: false })
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
   // Came from sign-in with a number or email that has no account yet: start with it filled in.
@@ -289,7 +287,7 @@ export function Signup() {
   const [codeErr, setCodeErr] = useState<unknown>(null)
   const details = () => ({
     mobile, name: f.name, email: f.email || null, gender: f.gender || null,
-    prant: states?.find((x) => x.id === stateId)?.name ?? null, org_unit_id: districtId ?? stateId,
+    prant: area.prant, org_unit_id: area.unitId,
     institution: f.institution || null, occupation: f.occupation, device_name: 'web', google_link_token: link?.link_token,
   })
   async function create(extra: Record<string, string>) {
@@ -348,18 +346,7 @@ export function Signup() {
                 <div className="seg" role="radiogroup">{[['male', 'Male'], ['female', 'Female'], ['other', 'Other']].map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.gender === k} className={f.gender === k ? 'on' : ''} onClick={() => set({ gender: k })}>{l}</button>)}</div>
               </div>
               <div className="row2">
-                <div className="field"><label htmlFor="state">State / Prant *</label>
-                  <select id="state" className="input" required value={stateId ?? ''} onChange={(e) => { setStateId(e.target.value ? Number(e.target.value) : null); setDistrictId(null) }}>
-                    <option value="">{states ? 'Choose your state' : 'Loading…'}</option>
-                    {states?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                  </select>
-                </div>
-                <div className="field"><label htmlFor="district">District {districts?.length ? '*' : ''}</label>
-                  <select id="district" className="input" required={!!districts?.length} disabled={!districts?.length} value={districtId ?? ''} onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}>
-                    <option value="">{stateId ? (districts ? (districts.length ? 'Choose your district' : 'No districts') : 'Loading…') : 'Choose a state first'}</option>
-                    {districts?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                  </select>
-                </div>
+                <AreaSelect idPrefix="su" onChange={setArea} />
               </div>
               <div className="field"><label>You are a</label>
                 <div className="seg">{OCCUPATIONS.map((o) => <button key={o} type="button" className={f.occupation === o ? 'on' : ''} onClick={() => set({ occupation: o })}>{o}</button>)}</div>

@@ -112,6 +112,7 @@ class ProfileController extends Controller
             'email' => ['nullable', 'email', 'max:190'],
             'prant' => ['nullable', 'string', 'max:80'],
             'occupation' => ['nullable', 'string', 'max:80'],
+            'blood_group' => ['sometimes', 'nullable', 'in:'.implode(',', MemberProfile::BLOOD_GROUPS)],
         ]);
         foreach (['instagram', 'facebook'] as $net) {
             if (array_key_exists($net, $data)) {
@@ -146,10 +147,10 @@ class ProfileController extends Controller
             } elseif ($unit->type === 'state') {
                 // A state is fine when it has no active districts; districts come and go.
                 if (OrgUnit::where('parent_id', $unit->id)->where('is_active', true)->exists()) {
-                    throw new ApiException('UNIT_TOO_BROAD', 'Choose your district or unit, not a state.');
+                    throw new ApiException('UNIT_TOO_BROAD', 'Choose your vibhag, not only the prant.');
                 }
-            } elseif (! in_array($unit->type, ['district', 'unit'], true)) {
-                throw new ApiException('UNIT_TOO_BROAD', 'Choose your state or district.');
+            } elseif (! in_array($unit->type, ['vibhag', 'district', 'unit'], true)) {
+                throw new ApiException('UNIT_TOO_BROAD', 'Choose your prant and vibhag.');
             }
             // The first choice is always allowed; after that approved members move through their office,
             // unless their old area was switched off.

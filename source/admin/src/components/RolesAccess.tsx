@@ -81,7 +81,7 @@ export default function RolesAccess() {
             <div className="grid2" style={{ gap: 10 }}>
               <div className="field"><label htmlFor="rl">Name</label><input id="rl" className="input" required minLength={2} maxLength={60} disabled={!manage} value={draft.label} onChange={(e) => setDraft({ ...draft, label: e.target.value })} placeholder="e.g. Media team" /></div>
               <div className="field"><label htmlFor="rr">Rank (1–99)</label><input id="rr" className="input" type="number" min={1} max={99} disabled={!manage || locked} value={locked ? 100 : draft.rank} onChange={(e) => setDraft({ ...draft, rank: Number(e.target.value) })} />
-                <small className="muted">Super 100 · National 90 · State 70 · District 50 · Vibhag 40 · Verification 30</small></div>
+                <small className="muted">Super 100 · National 90 · State 70 · District 50 · Aayam 40 · Verification 30</small></div>
             </div>
             <div className="field"><label htmlFor="rd">What this role is for (optional)</label><input id="rd" className="input" maxLength={200} disabled={!manage} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></div>
             {groups.map((g) => (

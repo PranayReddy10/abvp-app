@@ -30,7 +30,7 @@ class AppLinksController extends Controller
     public const PACKAGE = 'com.abvp.connect';
 
     /** Paths on abvpconnect.org that open in the app when it is installed (else the website). */
-    public const APP_PATHS = ['/@*', '/people/*', '/community/post/*', '/events/*'];
+    public const APP_PATHS = ['/@*', '/people/*', '/community/post/*', '/events/*', '/app'];
 
     public function show()
     {

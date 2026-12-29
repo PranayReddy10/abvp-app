@@ -84,7 +84,7 @@ export default function PersonPopup({ person, onClose }: { person: PersonBasics;
           {(p?.org_unit || person.place) && <div><span>Area</span><b>{p?.org_unit ?? person.place}</b></div>}
           {roles.length > 0 && <div><span>Responsibility</span><b>{roles.join(', ')}</b></div>}
           {p?.institution && <div><span>College</span><b>{[p.institution, p.course].filter(Boolean).join(' · ')}</b></div>}
-          {p?.vibhags.length ? <div><span>Vibhags</span><b>{p.vibhags.join(', ')}</b></div> : null}
+          {p?.vibhags.length ? <div><span>Aayams</span><b>{p.vibhags.join(', ')}</b></div> : null}
           {mobile && <div><span>Mobile</span><b>{mobile}</b></div>}
           {p?.email && <div><span>Email</span><b>{p.email}</b></div>}
         </div>

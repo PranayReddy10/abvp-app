@@ -142,7 +142,7 @@ export default function Login() {
       <section className="brand-panel" aria-hidden="true">
         <img src="/abvp-logo.png?v=3" alt="" className="brand-panel-logo" />
         <h2>ABVP Connect</h2>
-        <p>Membership, Vibhags, meetings, events and event-day operations for every office, in one place.</p>
+        <p>Membership, Aayams, meetings, events and event-day operations for every office, in one place.</p>
         <p style={{ fontSize: 14 }}>एक सदस्य · एक पहचान · हर कार्यक्रम</p>
       </section>
       <div className="form-side">

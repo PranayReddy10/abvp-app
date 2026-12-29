@@ -25,6 +25,8 @@ class ConferenceTeamsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        // The sheet carries the 2026 conference dates; run as if before it.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-10 10:00:00', 'Asia/Kolkata'));
         $this->seed(DatabaseSeeder::class);
         $super = $this->admin('super_admin', 'Bharat');
         $this->event = Event::create([

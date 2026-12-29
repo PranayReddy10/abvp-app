@@ -159,7 +159,7 @@ export default function Analytics() {
               )}
             </section>
             <section className="card">
-              <h3>Members by Vibhag</h3>
+              <h3>Members by Aayam</h3>
               <HBars rows={a.vibhags.filter((v) => v.members || v.reports).map((v) => ({
                 label: v.name, value: v.members,
                 hint: `${fmtNum(v.members)} members · ${v.meetings} meetings · ${v.reports} reports`,

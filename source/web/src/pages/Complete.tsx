@@ -1,11 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import AreaSelect, { type AreaPick } from '../components/AreaSelect'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
 import { nameOf, useAuth } from '../auth'
 import { ErrorBox, Icon, Orbs } from '../components/ui'
 import { useSeo } from '../seo'
-import type { OrgUnit } from '../types'
-import { useFetch } from '../useFetch'
 
 /** After signing up with Google (or any account missing them): name, gender and area, once. */
 export default function Complete() {
@@ -17,10 +16,7 @@ export default function Complete() {
   const [name, setName] = useState(() => (me ? nameOf(me) : ''))
   const [gender, setGender] = useState(me?.profile?.gender ?? me?.gender ?? '')
   const [email, setEmail] = useState(me?.email ?? '')
-  const { data: states } = useFetch<OrgUnit[]>('/org/units')
-  const [stateId, setStateId] = useState<number | null>(null)
-  const { data: districts } = useFetch<OrgUnit[]>(stateId ? `/org/units?parent_id=${stateId}` : null)
-  const [districtId, setDistrictId] = useState<number | null>(null)
+  const [area, setArea] = useState<AreaPick>({ unitId: null, prant: null, complete: false })
   useEffect(() => {
     if (!me) return
     setName((v) => v || nameOf(me)); setGender((v) => v || me.profile?.gender || me.gender || ''); setEmail((v) => v || me.email || '')
@@ -39,7 +35,7 @@ export default function Complete() {
     try {
       await api.patch('/me/profile', {
         full_name: name.trim(), gender, email: email.trim() || null,
-        ...(needArea ? { org_unit_id: districtId ?? stateId, prant: states?.find((s) => s.id === stateId)?.name ?? null } : {}),
+        ...(needArea ? { org_unit_id: area.unitId, prant: area.prant } : {}),
       })
       await refresh()
       nav(next, { replace: true })
@@ -65,21 +61,10 @@ export default function Complete() {
         <div className="field"><label htmlFor="ce">Email (optional)</label><input id="ce" className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} /></div>
         {needArea && (
           <div className="row2">
-            <div className="field"><label htmlFor="cs">State / Prant *</label>
-              <select id="cs" className="input" required value={stateId ?? ''} onChange={(e) => { setStateId(e.target.value ? Number(e.target.value) : null); setDistrictId(null) }}>
-                <option value="">{states ? 'Choose your state' : 'Loading…'}</option>
-                {states?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-            </div>
-            <div className="field"><label htmlFor="cd">District {districts?.length ? '*' : ''}</label>
-              <select id="cd" className="input" required={!!districts?.length} disabled={!districts?.length} value={districtId ?? ''} onChange={(e) => setDistrictId(e.target.value ? Number(e.target.value) : null)}>
-                <option value="">{stateId ? (districts ? (districts.length ? 'Choose your district' : 'No districts') : 'Loading…') : 'Choose a state first'}</option>
-                {districts?.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-            </div>
+            <AreaSelect idPrefix="cp" onChange={setArea} />
           </div>
         )}
-        <button className="btn primary block" disabled={busy || !gender || (needArea && !stateId)}>{busy ? 'Saving…' : <>Continue <Icon name="arrow" size={18} /></>}</button>
+        <button className="btn primary block" disabled={busy || !gender || (needArea && !area.complete)}>{busy ? 'Saving…' : <>Continue <Icon name="arrow" size={18} /></>}</button>
         <p className="muted" style={{ fontSize: 13, textAlign: 'center' }}>Signed in as {me.mobile}</p>
       </form>
     </div>

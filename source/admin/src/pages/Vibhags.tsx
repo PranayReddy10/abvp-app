@@ -31,13 +31,13 @@ export default function Vibhags() {
 
   return (
     <main className="content">
-      <div className="page-head"><h1>Vibhags</h1><span className="muted">{data ? `${data.filter((v) => v.is_active).length} active` : ''}</span></div>
+      <div className="page-head"><h1>Aayams</h1><span className="muted">{data ? `${data.filter((v) => v.is_active).length} active` : ''}</span></div>
       <ErrorBox error={error} />
       <div className="grid2" style={{ gridTemplateColumns: manage ? 'minmax(0,1.6fr) minmax(0,1fr)' : '1fr' }}>
         <section className="card">
           <div className="table-wrap">
             <table>
-              <thead><tr><th>Vibhag</th><th>Code</th><th>Members</th><th>Status</th>{manage && <th />}</tr></thead>
+              <thead><tr><th>Aayam</th><th>Code</th><th>Members</th><th>Status</th>{manage && <th />}</tr></thead>
               <tbody>
                 {data?.map((v) => (
                   <tr key={v.id}>
@@ -54,12 +54,12 @@ export default function Vibhags() {
         </section>
         {manage && (
           <form className="card" onSubmit={add}>
-            <h3>Add a Vibhag</h3>
+            <h3>Add an Aayam</h3>
             <ErrorBox error={formError} />
             <div className="field"><label htmlFor="vn">Name</label><input id="vn" className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
             <div className="field"><label htmlFor="vc">Short code</label><input id="vc" className="input mono" required placeholder="SFD" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })} /></div>
             <div className="field"><label htmlFor="vd">Description</label><textarea id="vd" className="input" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} /></div>
-            <button className="btn primary" disabled={busy}>Add Vibhag</button>
+            <button className="btn primary" disabled={busy}>Add Aayam</button>
           </form>
         )}
       </div>
