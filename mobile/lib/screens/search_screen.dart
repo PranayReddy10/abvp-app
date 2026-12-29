@@ -450,6 +450,41 @@ class _Explore extends StatelessWidget {
                         errorBuilder: (_, _, _) =>
                             Container(color: AppColors.saffronSoft),
                       )
+                    else if (video)
+                      // An uploaded clip: a dark tile with a play button (no player here,
+                      // so phones keep their video decoders for Reels).
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            colors: [Color(0xFF2A2D3A), Color(0xFF14161F)],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          ),
+                        ),
+                        child: Stack(
+                          children: [
+                            Text(
+                              body,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11,
+                                height: 1.3,
+                                color: Colors.white70,
+                              ),
+                            ),
+                            const Align(
+                              alignment: Alignment(0, 0.6),
+                              child: Icon(
+                                Icons.play_circle_fill_rounded,
+                                size: 40,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      )
                     else
                       Container(
                         padding: const EdgeInsets.all(8),
@@ -472,7 +507,7 @@ class _Explore extends StatelessWidget {
                           ),
                         ),
                       ),
-                    if (photos.length > 1 || video)
+                    if (photos.length > 1 || (video && photos.isNotEmpty))
                       Positioned(
                         top: 5,
                         right: 5,
