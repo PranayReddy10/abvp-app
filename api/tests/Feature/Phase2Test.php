@@ -396,8 +396,11 @@ class Phase2Test extends TestCase
         }
         $this->assertArrayNotHasKey('id', $res->json('data.people.0'));
         $this->getJson('/api/v1/sangathan/units/'.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
-        // No badge: the dayitva does not appear on the profile.
-        $this->assertStringNotContainsString('Prant Mantri', $this->getJson('/api/v1/members/M2')->getContent());
+        // Everyone who opens the profile sees the dayitva, without contact details.
+        Sanctum::actingAs($plain);
+        $this->getJson('/api/v1/members/M2')->assertOk()->assertJsonPath('data.dayitva.0.title', 'Prant Mantri')->assertJsonPath('data.dayitva.0.area', 'Telangana');
+        $this->getJson('/api/v1/public/members/M3')->assertOk()->assertJsonPath('data.dayitva.0.title', 'Social Media team head');
+        Sanctum::actingAs($ravi);
 
         // Removing the dayitva removes access.
         Sanctum::actingAs($admin);

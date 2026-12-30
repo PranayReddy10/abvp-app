@@ -56,6 +56,8 @@ class ProfileResource extends JsonResource
             'approved_at' => $this->approved_at?->toIso8601String(),
             'vibhags' => $user->vibhags->map(fn ($v) => ['id' => $v->id, 'name' => $v->name, 'code' => $v->code])->values(),
             'responsibilities' => ResponsibilityResource::collection($user->responsibilities),
+            // Sangathan dayitva, shown to everyone who can open this profile.
+            'dayitva' => \App\Services\Sangathan::badges($this->user_id),
         ];
     }
 }

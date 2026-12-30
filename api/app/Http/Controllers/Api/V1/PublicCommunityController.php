@@ -61,6 +61,8 @@ class PublicCommunityController extends Controller
             'promo_tag' => \App\Services\Promotions::activeTag($profile->user_id),
             'socials' => \App\Support\SocialHandle::present($profile->instagram, $profile->facebook),
             'journey_summary' => \App\Support\Journey::summary($profile->journey),
+            // Sangathan dayitva, shown to everyone who can open this profile.
+            'dayitva' => \App\Services\Sangathan::badges($profile->user_id),
             'roles' => $u->responsibilities()->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))->with('orgUnit')->get()
                 ->map(fn ($r) => trim($r->title.($r->orgUnit ? ', '.$r->orgUnit->name : '')))->values(),
             'social' => [

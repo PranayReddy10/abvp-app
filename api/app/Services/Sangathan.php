@@ -99,6 +99,29 @@ class Sangathan
         return $units->filter()->unique('id')->values();
     }
 
+    /**
+     * The dayitva shown on a profile to everyone: "Prant Mantri · Telangana", "Social Media team head · Bharat".
+     * Post and area only – never contact details.
+     */
+    public static function badges(int $userId): array
+    {
+        return SangathanMember::with(['post', 'team', 'orgUnit'])->where('user_id', $userId)->where('term', self::term())->get()
+            ->sortBy(fn ($r) => [$r->orgUnit?->depth ?? 9, $r->post?->rank ?? 500, $r->id])
+            ->map(function ($r) {
+                $area = $r->orgUnit ? ($r->orgUnit->parent_id === null ? 'Bharat' : $r->orgUnit->name) : null;
+                if ($r->post) {
+                    return ['title' => $r->post->name, 'title_hi' => $r->post->name_hi, 'area' => $area];
+                }
+                $role = $r->team_role === 'head' ? 'head' : 'member';
+
+                return [
+                    'title' => ($r->team?->name ?? 'Team').' team '.$role,
+                    'title_hi' => $r->team?->name_hi ? $r->team->name_hi.' टीम '.($role === 'head' ? 'प्रमुख' : 'सदस्य') : null,
+                    'area' => $area,
+                ];
+            })->values()->all();
+    }
+
     public function node(OrgUnit $unit, bool $admin = false): array
     {
         $rows = SangathanMember::with(['user.profile', 'post', 'team'])->where('org_unit_id', $unit->id)->where('term', self::term())->get()
