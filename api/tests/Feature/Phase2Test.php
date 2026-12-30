@@ -351,6 +351,70 @@ class Phase2Test extends TestCase
         $this->getJson('/api/v1/admin/insights/content?days=30')->assertOk()->assertJsonPath('data.all_time.live', 4);
     }
 
+    public function test_sangathan_is_only_for_karyakartas_and_never_shows_phone_numbers(): void
+    {
+        $admin = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
+        $ravi = $this->member('Ravi', 'Secunderabad');
+        $anu = $this->member('Anusha', 'Osmania University');
+        $sandeep = $this->member('Sandeep', 'Kakatiya University');
+        $plain = $this->member('Lakshmi', 'Osmania University');
+        $ap = $this->member('Kiran', 'Andhra University');
+        $post = fn ($level, $name) => \App\Models\SangathanPost::where('level', $level)->where('name', $name)->value('id');
+        $team = \App\Models\SangathanTeam::where('name', 'Social Media')->value('id');
+        $tg = $this->unit('Telangana');
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/admin/sangathan/members', ['member' => 'M2', 'org_unit_id' => $tg->id, 'post_id' => $post('state', 'Prant Mantri')])->assertCreated();
+        $this->postJson('/api/v1/admin/sangathan/members', ['member' => 'M3', 'org_unit_id' => $tg->id, 'team_id' => $team, 'team_role' => 'head'])->assertCreated();
+        $this->postJson('/api/v1/admin/sangathan/members', ['member' => 'M4', 'org_unit_id' => $this->unit('Hyderabad')->id, 'post_id' => $post('district', 'Jila Sanyojak')])->assertCreated();
+        // A prant post cannot be given at a district, and another prant is outside this admin's area.
+        $this->postJson('/api/v1/admin/sangathan/members', ['member' => 'M4', 'org_unit_id' => $this->unit('Hyderabad')->id, 'post_id' => $post('state', 'Prant Adhyaksh')])->assertStatus(422);
+        $this->postJson('/api/v1/admin/sangathan/members', ['member' => 'M6', 'org_unit_id' => $this->unit('Andhra Pradesh')->id, 'post_id' => $post('state', 'Prant Mantri')])->assertStatus(403);
+        $node = $this->getJson('/api/v1/admin/sangathan/'.$tg->id)->assertOk()->assertJsonPath('data.people.0.post', 'Prant Mantri');
+        $this->assertSame('Anusha', $node->json('data.teams.0.people.0.name'));
+        $this->getJson('/api/v1/admin/sangathan/settings')->assertStatus(403);
+
+        // An ordinary member sees no team at all.
+        Sanctum::actingAs($plain);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.sangathan', false);
+        $this->getJson('/api/v1/sangathan')->assertStatus(403);
+        $this->getJson('/api/v1/sangathan/units/'.$tg->id)->assertStatus(403);
+
+        // A karyakarta sees the Kendriya team and their own prant only, with no phone numbers.
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.sangathan', true);
+        $home = $this->getJson('/api/v1/sangathan')->assertOk()->assertJsonPath('data.home.0.name', 'Telangana');
+        $this->assertSame(['Telangana'], collect($home->json('data.kendriya.children'))->pluck('name')->all());
+        $res = $this->getJson('/api/v1/sangathan/units/'.$tg->id)->assertOk()
+            ->assertJsonPath('data.people.0.name', 'Ravi')
+            ->assertJsonPath('data.teams.0.name', 'Social Media')
+            ->assertJsonPath('data.teams.0.people.0.role', 'head');
+        $this->assertSame(1, collect($res->json('data.children'))->firstWhere('name', 'Hyderabad')['people']);
+        $json = $res->getContent();
+        foreach (['+9198', 'mobile', 'email', 'blood'] as $secret) {
+            $this->assertStringNotContainsString($secret, $json);
+        }
+        $this->assertArrayNotHasKey('id', $res->json('data.people.0'));
+        $this->getJson('/api/v1/sangathan/units/'.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
+        // No badge: the dayitva does not appear on the profile.
+        $this->assertStringNotContainsString('Prant Mantri', $this->getJson('/api/v1/members/M2')->getContent());
+
+        // Removing the dayitva removes access.
+        Sanctum::actingAs($admin);
+        $id = \App\Models\SangathanMember::where('user_id', $ravi->id)->value('id');
+        $this->deleteJson('/api/v1/admin/sangathan/members/'.$id)->assertOk();
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/sangathan')->assertStatus(403);
+
+        // National admins set the term and the post list.
+        $nat = $this->role($this->member('Nation'), 'super_admin', 'Bharat');
+        Sanctum::actingAs($nat);
+        $this->putJson('/api/v1/admin/sangathan/settings', ['term' => '2027-28', 'teams' => [['name' => 'Legal cell']]])->assertOk()
+            ->assertJsonPath('data.term', '2027-28');
+        $this->assertTrue(\App\Models\SangathanTeam::where('name', 'Legal cell')->exists());
+        unset($sandeep, $ap);
+    }
+
     public function test_analytics_summarises_the_area_and_rolls_up_units(): void
     {
         $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');

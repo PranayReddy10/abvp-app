@@ -167,6 +167,8 @@ Route::prefix('v1')->group(function () {
         Route::post('membership/application', [MembershipController::class, 'submit']);
 
         Route::get('directory', [DirectoryController::class, 'search'])->middleware('throttle:30,1');
+        Route::get('sangathan', [\App\Http\Controllers\Api\V1\SangathanController::class, 'index']);
+        Route::get('sangathan/units/{unit}', [\App\Http\Controllers\Api\V1\SangathanController::class, 'show']);
         Route::get('members/{memberId}', [DirectoryController::class, 'show']);
 
         // Phase 2: Vibhag spaces
@@ -334,6 +336,11 @@ Route::prefix('v1')->group(function () {
             Route::get('analytics', Admin\AnalyticsController::class);
             Route::get('insights/areas', Admin\PrantInsightsController::class);
             Route::get('insights/content', Admin\ContentInsightsController::class);
+            Route::get('sangathan/{unit?}', [Admin\SangathanController::class, 'show'])->whereNumber('unit');
+            Route::post('sangathan/members', [Admin\SangathanController::class, 'store']);
+            Route::delete('sangathan/members/{member}', [Admin\SangathanController::class, 'destroy']);
+            Route::get('sangathan/settings', [Admin\SangathanController::class, 'settings']);
+            Route::put('sangathan/settings', [Admin\SangathanController::class, 'settings']);
             Route::get('analytics/usage', Admin\UsageController::class);
             Route::get('circulars', [Admin\CircularController::class, 'index']);
             Route::post('circulars', [Admin\CircularController::class, 'store']);

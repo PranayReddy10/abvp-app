@@ -68,6 +68,8 @@ class MeResource extends JsonResource
             'can_check_in' => \App\Models\EventStaff::where('user_id', $this->id)
                 ->whereHas('event', fn ($q) => $q->where('status', 'published')->where('ends_at', '>=', now()->subDay()))->exists()
                 || $access->can($this->resource, 'events.manage'),
+            // Karyakartas (a dayitva this term) and admins see the Sangathan team; everyone else does not.
+            'sangathan' => app(\App\Services\Sangathan::class)->canSee($this->resource),
             'permissions' => collect(config('abvp.permissions'))->keys()
                 ->filter(fn ($p) => $access->can($this->resource, $p))->values(),
         ];
