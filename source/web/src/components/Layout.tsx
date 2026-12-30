@@ -63,11 +63,12 @@ function Nav() {
           {me && <NavLink to="/me">Home</NavLink>}
           {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
+          {!me && <div className="only-sm menu-lang"><span>Language · भाषा · భాష</span><LangPicker light={false} /></div>}
           {me && <button type="button" className="only-sm nav-signout" onClick={signOut}>Sign out</button>}
         </nav>
         <div className="grow" />
         {/* Signed in: the top bar stays light – language and sign out live on Home and in the menu. */}
-        {!me && <LangPicker light={dark && !solid && !form} />}
+        {!me && <span className="top-lang"><LangPicker light={dark && !solid && !form} /></span>}
         <Link to="/search" className="icon-btn" aria-label="Search" title="Search" style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="search" size={18} /></Link>
         {me ? (
           <>

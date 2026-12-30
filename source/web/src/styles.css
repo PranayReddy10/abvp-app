@@ -1219,3 +1219,17 @@ a.theme-line:hover { text-decoration: underline; }
 .get-app-qr { display: grid; gap: 6px; justify-items: center; padding: 12px; border-radius: 16px; background: #fff; border: 1px solid rgba(0,0,0,.08); }
 .get-app-stores { display: grid; gap: 10px; width: 100%; }
 @media (max-width: 560px) { .get-app-grid { grid-template-columns: 1fr; justify-items: center; } }
+/* Narrow phones: language moves into the ☰ menu so logo, search, Sign up and menu fit on one line */
+.top-lang { display: contents }
+.nav-links .menu-lang { padding: 6px 14px; align-items: center; justify-content: space-between; gap: 12px; font-weight: 600; font-size: 15px }
+@media (max-width: 560px) { .nav-links.open .only-sm.menu-lang { display: flex } }
+@media (max-width: 440px) {
+  .top-lang { display: none }
+  .nav .wrap { gap: 6px; width: calc(100% - 20px) }
+  .nav .brand { font-size: 16px; gap: 8px }
+  .nav .brand .mark { width: 34px; height: 34px }
+  .nav .icon-btn { width: 36px; height: 36px }
+  .nav .btn.sm { height: 36px; padding-left: 12px; padding-right: 12px; font-size: 13.5px }
+}
+@media (max-width: 440px) { html:not([data-lang="en"]) .nav .brand { font-size: 0; gap: 0 } }
+@media (max-width: 380px) { .nav .brand { font-size: 0; gap: 0 } }
