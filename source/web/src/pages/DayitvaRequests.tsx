@@ -22,7 +22,7 @@ export default function DayitvaRequests() {
   const [open, setOpen] = useState(false)
   const [sent, setSent] = useState(false)
 
-  if (!me) return <div className="page wrap" style={{ maxWidth: 720 }}><p>Please <Link to="/login?next=/sangathan/requests">sign in</Link> to ask for a dayitva change.</p></div>
+  if (!me) return <div className="page wrap" style={{ maxWidth: 720 }}><p><Link to="/login?next=/sangathan/requests">Please sign in to ask for a dayitva change.</Link></p></div>
 
   return (
     <div className="page wrap" style={{ maxWidth: 720 }}>
