@@ -221,4 +221,57 @@ void main() {
       }
     },
   );
+
+  testWidgets(
+    'home: Photos sits next to Search and six shortcuts fit a small phone',
+    (tester) async {
+      final shot = Platform.environment['SHOT'];
+      await tester.runAsync(() async {
+        for (final f in ['Mukta-Bold', 'Mukta-SemiBold', 'Mukta-Regular']) {
+          await _font('Mukta', 'assets/fonts/$f.ttf');
+        }
+        await _font(
+          'MaterialIcons',
+          '/opt/flutter/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+        );
+      });
+      tester.view.physicalSize = const Size(340, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final s = _session()
+        ..photos = {
+          'url': 'https://kwikpic-in.app.link/Wy1zSgRXh9b?groupCode=BQWA0B',
+        };
+      s.me!.json['sangathan'] = true;
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: MaterialApp(
+            theme: buildTheme(),
+            home: Scaffold(body: ConferenceHome(session: s)),
+          ),
+        ),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(tester.takeException(), isNull);
+      expect(find.text('Photos'), findsOneWidget);
+      expect(find.text('Sangathan'), findsOneWidget);
+      final search = tester.getCenter(find.text('Search'));
+      final photos = tester.getCenter(find.text('Photos'));
+      expect(photos.dx > search.dx, isTrue);
+      expect((photos.dy - search.dy).abs() < 2, isTrue);
+      if (shot != null) {
+        await tester.runAsync(() async {
+          final b =
+              key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final img = await b.toImage(pixelRatio: 2);
+          final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+          File(shot).writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+    },
+  );
 }

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../../l10n.dart';
 import '../../models.dart' show Profile;
+import '../../util/open_link.dart';
 import '../../widgets/theme_banner.dart' show HomeThemeArt;
 
 import 'dart:math' as math;
@@ -4291,6 +4292,15 @@ class _QuickActions extends StatelessWidget {
         const Color(0xFF2557C7),
         () => go(SearchScreen(session: session)),
       ),
+      // Kwikpic: selfie → your photos. Opens inside the app (not the Kwikpic app).
+      if (session.photos != null)
+        (
+          Icons.photo_library_rounded,
+          t('Photos'),
+          const Color(0xFFF5679B),
+          const Color(0xFFC2185B),
+          () => openInAppBrowser('${session.photos!['url']}'),
+        ),
       (
         Icons.qr_code_2_rounded,
         t('My QR'),

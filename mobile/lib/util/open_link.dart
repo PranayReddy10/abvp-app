@@ -21,3 +21,14 @@ Future<bool> openLink(String url) async {
   } catch (_) {}
   return launchUrl(uri, mode: LaunchMode.externalApplication);
 }
+
+/// Opens a page in the browser view inside ABVP Connect (Chrome tab on Android, Safari view on
+/// iPhone), never in another app: used for Kwikpic, so the selfie and photos stay in our app.
+Future<bool> openInAppBrowser(String url) async {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null || uri.scheme != 'https') return false;
+  try {
+    if (await launchUrl(uri, mode: LaunchMode.inAppBrowserView)) return true;
+  } catch (_) {}
+  return launchUrl(uri, mode: LaunchMode.externalApplication);
+}
