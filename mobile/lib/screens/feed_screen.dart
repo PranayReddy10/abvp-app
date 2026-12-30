@@ -4062,18 +4062,32 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size.fromHeight(42),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
                                   ),
                                   onPressed: () =>
                                       launchUrl(Uri.parse('tel:$mobile')),
                                   icon: const Icon(Icons.call, size: 18),
-                                  label: Text(t('Call')),
+                                  label: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(t('Call'), maxLines: 1),
+                                  ),
                                 ),
                               ),
                               const SizedBox(width: 8),
                               Expanded(
-                                child: OutlinedButton(
+                                child: OutlinedButton.icon(
                                   style: OutlinedButton.styleFrom(
                                     minimumSize: const Size.fromHeight(42),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                  ),
+                                  icon: const Icon(
+                                    Icons.chat_rounded,
+                                    size: 18,
+                                    color: Color(0xFF25D366),
                                   ),
                                   onPressed: () => launchUrl(
                                     Uri.parse(
@@ -4081,7 +4095,10 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                     ),
                                     mode: LaunchMode.externalApplication,
                                   ),
-                                  child: const Text('WhatsApp'),
+                                  label: const FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text('WhatsApp', maxLines: 1),
+                                  ),
                                 ),
                               ),
                             ],
