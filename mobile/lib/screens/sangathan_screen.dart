@@ -289,7 +289,7 @@ class _PersonCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final handle = (p['username'] ?? p['member_id']) as String?;
+    final handle = (p['member_id'] ?? p['username']) as String?;
     return Pressable(
       onTap: handle == null
           ? null
