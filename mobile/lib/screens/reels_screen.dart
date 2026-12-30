@@ -25,8 +25,12 @@ Future<void> openReels(BuildContext context, Session session, Post post) =>
       ),
     );
 
-/// The uploaded video of a post, as the feed shows it: its first frame, playing without sound
-/// while it is on screen (like Instagram). Tap to open the full-screen reels with sound.
+/// Sound for videos in the feed and post pages, shared by all of them like Instagram: muted at
+/// first; tap the speaker on any video to unmute, and the next video you scroll to keeps sound.
+final feedMuted = ValueNotifier<bool>(true);
+
+/// The uploaded video of a post, as the feed shows it: its first frame, playing while it is on
+/// screen (muted until the speaker is tapped). Tap the video to open the full-screen reels.
 class FeedVideo extends StatefulWidget {
   const FeedVideo({
     super.key,
@@ -59,7 +63,7 @@ class _FeedVideoState extends State<FeedVideo> {
     _c = c;
     try {
       await c.initialize();
-      await c.setVolume(0);
+      await c.setVolume(feedMuted.value ? 0 : 1);
       await c.setLooping(true);
       if (!mounted) return;
       setState(() {});
@@ -67,6 +71,17 @@ class _FeedVideoState extends State<FeedVideo> {
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    feedMuted.addListener(_volume);
+  }
+
+  void _volume() {
+    _c?.setVolume(feedMuted.value ? 0 : 1);
+    if (mounted) setState(() {});
   }
 
   void _seen(VisibilityInfo info) {
@@ -107,6 +122,7 @@ class _FeedVideoState extends State<FeedVideo> {
 
   @override
   void dispose() {
+    feedMuted.removeListener(_volume);
     _c?.dispose();
     super.dispose();
   }
@@ -185,11 +201,27 @@ class _FeedVideoState extends State<FeedVideo> {
                         text: t('Video'),
                       ),
                     ),
+                    // A real button: mutes or unmutes every feed video, never opens the reel.
                     if (ready)
-                      const Positioned(
-                        right: 10,
-                        bottom: 10,
-                        child: _Badge(icon: Icons.volume_off_rounded),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: Semantics(
+                          button: true,
+                          label: feedMuted.value ? t('Unmute') : t('Mute'),
+                          child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () => feedMuted.value = !feedMuted.value,
+                            child: Padding(
+                              padding: const EdgeInsets.all(10),
+                              child: _Badge(
+                                icon: feedMuted.value
+                                    ? Icons.volume_off_rounded
+                                    : Icons.volume_up_rounded,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                   ],
                 ),
