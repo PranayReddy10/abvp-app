@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
+import '../widgets/form_kit.dart';
 import '../widgets/loader.dart';
 
 typedef _J = Map<String, dynamic>;
@@ -389,13 +390,115 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
     }
   }
 
-  Widget _label(String s) => Padding(
-    padding: const EdgeInsets.only(top: 18, bottom: 8),
-    child: Text(
-      s,
-      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
-    ),
-  );
+  Future<void> _pickLevel(int i) async {
+    final v = await showSearchPicker<int>(
+      context: context,
+      title: i == 0 ? t('Choose prant') : t('Below (optional)'),
+      selected: _picked[i],
+      items: [
+        for (final u in _levels[i])
+          PickItem(u['id'] as int, u['name'] as String),
+      ],
+    );
+    if (v != null) await _pick(i, v);
+  }
+
+  Future<void> _pickWhat(String Function(_J) nameOf) async {
+    final v = await showSearchPicker<String>(
+      context: context,
+      title: t('Choose dayitva'),
+      selected: _what,
+      items: [
+        for (final p in _posts) PickItem('post:${p['id']}', nameOf(p)),
+        for (final tm in _teams)
+          PickItem(
+            'team:${tm['id']}',
+            '${nameOf(tm)} ${t('team')}',
+            subtitle: t('Team'),
+          ),
+      ],
+    );
+    if (v != null) setState(() => _what = v);
+  }
+
+  String? _whatLabel(String Function(_J) nameOf) {
+    final w = _what;
+    if (w == null) return null;
+    final id = int.parse(w.split(':')[1]);
+    if (w.startsWith('post:')) {
+      final p = _posts.where((x) => x['id'] == id).firstOrNull;
+      return p == null ? null : nameOf(p);
+    }
+    final tm = _teams.where((x) => x['id'] == id).firstOrNull;
+    return tm == null ? null : '${nameOf(tm)} ${t('team')}';
+  }
+
+  Widget _kindTile(
+    String value,
+    IconData icon,
+    String title,
+    String sub,
+    Color c,
+  ) {
+    final on = _kind == value;
+    return Expanded(
+      child: Material(
+        color: on ? c.withValues(alpha: 0.10) : AppColors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(18),
+          side: BorderSide(
+            color: on ? c : AppColors.line,
+            width: on ? 1.8 : 1.2,
+          ),
+        ),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(18),
+          onTap: () => setState(() {
+            _kind = value;
+            _error = null;
+          }),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(10, 14, 10, 12),
+            child: Column(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: on ? c : c.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                  child: Icon(icon, color: on ? Colors.white : c, size: 22),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: on ? c : AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  sub,
+                  maxLines: 2,
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 11.5,
+                    color: AppColors.muted,
+                    height: 1.2,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -403,187 +506,257 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
     String nameOf(_J x) => ((hi ? x['name_hi'] : null) ?? x['name']) as String;
     return Scaffold(
       appBar: AppBar(title: Text(t('New request'))),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
-        children: [
-          _label(t('What do you want?')),
-          SegmentedButton<String>(
-            segments: [
-              ButtonSegment(value: 'add', label: Text(t('Add'))),
-              ButtonSegment(value: 'remove', label: Text(t('Remove'))),
-              ButtonSegment(value: 'correction', label: Text(t('Correction'))),
-            ],
-            selected: {_kind},
-            onSelectionChanged: (s) => setState(() {
-              _kind = s.first;
-              _error = null;
-            }),
-          ),
-          _label(t('For whom?')),
-          SegmentedButton<bool>(
-            segments: [
-              ButtonSegment(value: true, label: Text(t('Me'))),
-              ButtonSegment(value: false, label: Text(t('Someone else'))),
-            ],
-            selected: {_self},
-            onSelectionChanged: (s) => setState(() {
-              _self = s.first;
-              _dayitvas = [];
-              _personName = null;
-            }),
-          ),
-          if (!_self) ...[
-            const SizedBox(height: 10),
-            TextField(
-              controller: _member,
-              decoration: InputDecoration(
-                labelText: t('Member number or @username'),
-                helperText: t('They need to be on ABVP Connect.'),
-              ),
-              onChanged: (_) => setState(() {}),
-            ),
-          ],
-          if (_kind == 'add') ...[
-            _label(t('Where?')),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(t('Kendriya (national) dayitva')),
-              value: _kendriya,
-              onChanged: (v) async {
-                setState(() {
-                  _kendriya = v;
-                  _what = null;
-                });
-                await _loadOptions();
-              },
-            ),
-            if (!_kendriya)
-              for (var i = 0; i < _levels.length; i++) ...[
-                DropdownButtonFormField<int?>(
-                  key: ValueKey(
-                    'lvl$i-${_levels[i].length}-${i == 0 ? 0 : _picked[i - 1]}',
-                  ),
-                  initialValue: _picked[i],
-                  isExpanded: true,
-                  decoration: InputDecoration(
-                    labelText: i == 0 ? t('Prant') : t('Below (optional)'),
-                  ),
-                  items: [
-                    DropdownMenuItem<int?>(
-                      value: null,
-                      child: Text(
-                        i == 0 ? t('Choose prant') : t('— stop here —'),
-                      ),
-                    ),
-                    for (final u in _levels[i])
-                      DropdownMenuItem<int?>(
-                        value: u['id'] as int,
-                        child: Text(u['name'] as String),
-                      ),
-                  ],
-                  onChanged: (v) => _pick(i, v),
+      bottomNavigationBar: SafeArea(
+        minimum: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (_error != null)
+              Container(
+                width: double.infinity,
+                margin: const EdgeInsets.only(bottom: 8),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDE8E8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                const SizedBox(height: 10),
-              ],
-            if (_unitId != null) ...[
-              _label(t('Dayitva')),
-              DropdownButtonFormField<String>(
-                key: ValueKey('what-$_unitId-${_posts.length}'),
-                initialValue: _what,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: t('Choose dayitva')),
-                items: [
-                  for (final p in _posts)
-                    DropdownMenuItem(
-                      value: 'post:${p['id']}',
-                      child: Text(nameOf(p)),
-                    ),
-                  for (final tm in _teams)
-                    DropdownMenuItem(
-                      value: 'team:${tm['id']}',
-                      child: Text('${nameOf(tm)} ${t('team')}'),
-                    ),
-                ],
-                onChanged: (v) => setState(() => _what = v),
-              ),
-              if (_what?.startsWith('team:') == true) ...[
-                const SizedBox(height: 10),
-                SegmentedButton<String>(
-                  segments: [
-                    ButtonSegment(value: 'head', label: Text(t('Team head'))),
-                    ButtonSegment(
-                      value: 'member',
-                      label: Text(t('Team member')),
-                    ),
-                  ],
-                  selected: {_role},
-                  onSelectionChanged: (s) => setState(() => _role = s.first),
-                ),
-              ],
-            ],
-          ],
-          if (_kind == 'remove') ...[
-            _label(t('Which dayitva?')),
-            OutlinedButton.icon(
-              onPressed: _findDayitvas,
-              icon: const Icon(Icons.search_rounded),
-              label: Text(t('Show current dayitvas')),
-            ),
-            if (_personName != null && _dayitvas.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 10),
                 child: Text(
-                  t('{name} has no dayitva this term.', {'name': _personName!}),
-                  style: const TextStyle(color: AppColors.muted),
+                  _error!,
+                  style: const TextStyle(
+                    color: AppColors.bad,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            RadioGroup<int>(
-              groupValue: _dayitva,
-              onChanged: (v) => setState(() => _dayitva = v),
-              child: Column(
-                children: [
-                  for (final d in _dayitvas)
-                    RadioListTile<int>(
-                      contentPadding: EdgeInsets.zero,
-                      value: d['id'] as int,
-                      title: Text(d['label'] as String),
-                    ),
-                ],
+            SizedBox(
+              width: double.infinity,
+              height: 54,
+              child: FilledButton.icon(
+                onPressed: _ready && !_busy ? _send : null,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: Text(_busy ? t('Sending…') : t('Send request')),
               ),
             ),
           ],
-          _label(
-            _kind == 'correction'
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(left: 4, bottom: 10),
+            child: Text(
+              t('What do you want?'),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 16.5,
+                color: AppColors.ink,
+              ),
+            ),
+          ),
+          Row(
+            children: [
+              _kindTile(
+                'add',
+                Icons.person_add_alt_1_rounded,
+                t('Add'),
+                t('Missing dayitva'),
+                const Color(0xFFE8590C),
+              ),
+              const SizedBox(width: 8),
+              _kindTile(
+                'remove',
+                Icons.person_remove_alt_1_rounded,
+                t('Remove'),
+                t('No longer holds it'),
+                const Color(0xFFB42318),
+              ),
+              const SizedBox(width: 8),
+              _kindTile(
+                'correction',
+                Icons.edit_note_rounded,
+                t('Correction'),
+                t('Something is wrong'),
+                const Color(0xFF2557C7),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          FormCard(
+            title: t('For whom?'),
+            icon: Icons.person_rounded,
+            children: [
+              ChoicePills<bool>(
+                expand: true,
+                value: _self,
+                options: [
+                  Choice(true, t('Me')),
+                  Choice(false, t('Someone else')),
+                ],
+                onChanged: (v) => setState(() {
+                  _self = v;
+                  _dayitvas = [];
+                  _personName = null;
+                }),
+              ),
+              if (!_self) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _member,
+                  decoration: InputDecoration(
+                    labelText: t('Member number or @username'),
+                    helperText: t('They need to be on ABVP Connect.'),
+                    prefixIcon: const Icon(Icons.badge_outlined),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+            ],
+          ),
+          if (_kind == 'add') ...[
+            FormCard(
+              title: t('Where?'),
+              subtitle: t('Choose the prant, then go deeper only if needed.'),
+              icon: Icons.place_rounded,
+              color: const Color(0xFF13804F),
+              children: [
+                ChoicePills<bool>(
+                  expand: true,
+                  value: _kendriya,
+                  options: [
+                    Choice(false, t('Prant & below')),
+                    Choice(true, t('Kendriya')),
+                  ],
+                  onChanged: (v) async {
+                    setState(() {
+                      _kendriya = v;
+                      _what = null;
+                    });
+                    await _loadOptions();
+                  },
+                ),
+                if (!_kendriya)
+                  for (var i = 0; i < _levels.length; i++) ...[
+                    const SizedBox(height: 12),
+                    PickerField(
+                      label: i == 0 ? t('Prant') : t('Below (optional)'),
+                      icon: i == 0
+                          ? Icons.map_outlined
+                          : Icons.subdirectory_arrow_right_rounded,
+                      placeholder: i == 0
+                          ? t('Choose prant')
+                          : t('— stop here —'),
+                      value:
+                          _levels[i]
+                                  .where((u) => u['id'] == _picked[i])
+                                  .firstOrNull?['name']
+                              as String?,
+                      onTap: () => _pickLevel(i),
+                    ),
+                    if (i > 0 && _picked[i] != null)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: () => _pick(i, null),
+                          child: Text(t('— stop here —')),
+                        ),
+                      ),
+                  ],
+              ],
+            ),
+            if (_unitId != null)
+              FormCard(
+                title: t('Dayitva'),
+                icon: Icons.workspace_premium_rounded,
+                color: const Color(0xFF6C3FC9),
+                children: [
+                  PickerField(
+                    label: t('Choose dayitva'),
+                    icon: Icons.account_tree_outlined,
+                    placeholder: t('Choose dayitva'),
+                    value: _whatLabel(nameOf),
+                    onTap: () => _pickWhat(nameOf),
+                  ),
+                  if (_what?.startsWith('team:') == true) ...[
+                    const SizedBox(height: 12),
+                    ChoicePills<String>(
+                      expand: true,
+                      value: _role,
+                      options: [
+                        Choice('head', t('Team head')),
+                        Choice('member', t('Team member')),
+                      ],
+                      onChanged: (v) => setState(() => _role = v),
+                    ),
+                  ],
+                ],
+              ),
+          ],
+          if (_kind == 'remove')
+            FormCard(
+              title: t('Which dayitva?'),
+              icon: Icons.person_remove_alt_1_rounded,
+              color: AppColors.bad,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: _findDayitvas,
+                  icon: const Icon(Icons.search_rounded),
+                  label: Text(t('Show current dayitvas')),
+                ),
+                if (_personName != null && _dayitvas.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 10),
+                    child: Text(
+                      t('{name} has no dayitva this term.', {
+                        'name': _personName!,
+                      }),
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                  ),
+                if (_dayitvas.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  ChoicePills<int>(
+                    value: _dayitva,
+                    options: [
+                      for (final d in _dayitvas)
+                        Choice(d['id'] as int, d['label'] as String),
+                    ],
+                    onChanged: (v) => setState(() => _dayitva = v),
+                  ),
+                ],
+              ],
+            ),
+          FormCard(
+            title: _kind == 'correction'
                 ? t('What is wrong?')
                 : t('Note for the admin (optional)'),
-          ),
-          TextField(
-            controller: _note,
-            maxLines: 3,
-            maxLength: 500,
-            decoration: InputDecoration(
-              hintText: _kind == 'correction'
-                  ? t(
-                      'e.g. My post should be Prant Sah Mantri, not Prant Mantri',
-                    )
-                  : t('e.g. Missed in the list'),
-            ),
-            onChanged: (_) => setState(() {}),
-          ),
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 10),
-              child: Text(
-                _error!,
-                style: const TextStyle(
-                  color: Color(0xFFB42318),
-                  fontWeight: FontWeight.w600,
+            icon: Icons.chat_bubble_outline_rounded,
+            color: const Color(0xFF2557C7),
+            children: [
+              TextField(
+                controller: _note,
+                maxLines: 4,
+                minLines: 3,
+                maxLength: 500,
+                decoration: InputDecoration(
+                  hintText: _kind == 'correction'
+                      ? t(
+                          'e.g. My post should be Prant Sah Mantri, not Prant Mantri',
+                        )
+                      : t('e.g. Missed in the list'),
                 ),
+                onChanged: (_) => setState(() {}),
               ),
-            ),
-          FilledButton(
-            onPressed: _ready && !_busy ? _send : null,
-            child: Text(_busy ? t('Sending…') : t('Send request')),
+            ],
           ),
         ],
       ),

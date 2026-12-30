@@ -1303,6 +1303,14 @@ const _phrases = <String, List<String>>{
   'Wait at': ['यहाँ प्रतीक्षा करें', 'ఇక్కడ వేచి ఉండండి'],
   'Meal times': ['भोजन का समय', 'భోజన సమయాలు'],
   'Menu': ['मेनू', 'మెనూ'],
+  'Missing dayitva': ['छूटा हुआ दायित्व', 'లేని బాధ్యత'],
+  'No longer holds it': ['अब यह दायित्व नहीं', 'ఇక ఈ బాధ్యత లేదు'],
+  'Something is wrong': ['कुछ गलत है', 'ఏదో తప్పు ఉంది'],
+  'Choose the prant, then go deeper only if needed.': [
+    'प्रांत चुनें, ज़रूरत हो तभी आगे जाएँ।',
+    'ప్రాంతం ఎంచుకోండి, అవసరమైతేనే లోపలికి వెళ్ళండి.',
+  ],
+  'Prant & below': ['प्रांत और नीचे', 'ప్రాంతం & కింద'],
   'Dayitva requests': ['दायित्व अनुरोध', 'బాధ్యత అభ్యర్థనలు'],
   'New request': ['नया अनुरोध', 'కొత్త అభ్యర్థన'],
   'Request sent. An admin will look at it.': [
