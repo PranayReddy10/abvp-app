@@ -36,7 +36,7 @@ function Card({ p, sub, onRemove }: { p: Person; sub: string; onRemove: () => vo
 export default function Sangathan() {
   const { can } = useAuth()
   const [unitId, setUnitId] = useState<number | null>(null)
-  const [tab, setTab] = useState<'tree' | 'lists'>('tree')
+  const [tab, setTab] = useState<'tree' | 'requests' | 'lists'>('tree')
   const { data: n, error, loading, reload } = useFetch<Node>(`/admin/sangathan${unitId ? `/${unitId}` : ''}`)
   const [form, setForm] = useState<{ member: string; what: string; role: 'head' | 'member' }>({ member: '', what: '', role: 'member' })
   const [busy, setBusy] = useState(false)
@@ -61,14 +61,13 @@ export default function Sangathan() {
     <main className="content">
       <div className="page-head">
         <div><h1>Sangathan</h1><p className="muted">Dayitva at every level{n ? ` · term ${n.term}` : ''}. Only karyakartas and admins see this team, and never phone numbers.</p></div>
-        {can('vibhags.manage') && (
-          <div className="chips" role="tablist">
-            <button className={`chip ${tab === 'tree' ? 'on' : ''}`} onClick={() => setTab('tree')}>Team tree</button>
-            <button className={`chip ${tab === 'lists' ? 'on' : ''}`} onClick={() => setTab('lists')}>Posts, teams &amp; term</button>
-          </div>
-        )}
+        <div className="chips" role="tablist">
+          <button className={`chip ${tab === 'tree' ? 'on' : ''}`} onClick={() => setTab('tree')}>Team tree</button>
+          <button className={`chip ${tab === 'requests' ? 'on' : ''}`} onClick={() => setTab('requests')}>Requests</button>
+          {can('vibhags.manage') && <button className={`chip ${tab === 'lists' ? 'on' : ''}`} onClick={() => setTab('lists')}>Posts, teams &amp; term</button>}
+        </div>
       </div>
-      {tab === 'lists' ? <ListsEditor /> : (
+      {tab === 'lists' ? <ListsEditor /> : tab === 'requests' ? <Requests onChanged={reload} /> : (
         <>
           <ErrorBox error={error ?? err} />
           {loading && !n && <Skeleton />}
@@ -186,6 +185,69 @@ function ListsEditor() {
         <button className="btn small" style={{ justifySelf: 'start' }} onClick={() => set({ ...d, teams: [...d.teams, { name: '', name_hi: '', rank: 100 }] })}>+ Add team</button>
       </section>
       <div className="toolbar"><button className="btn primary" disabled={!draft} onClick={save}>Save</button>{msg && <span className="muted">{msg}</span>}</div>
+    </div>
+  )
+}
+
+interface Req {
+  id: number; kind: 'add' | 'remove' | 'correction'; status: 'pending' | 'approved' | 'rejected'
+  summary?: string; area?: string; note?: string; admin_note?: string; created_at?: string; reviewed_at?: string; for_self?: boolean
+  person?: { name: string; member_id: string; username?: string }
+  requested_by?: { name: string; member_id: string; username?: string }
+}
+const KIND: Record<string, string> = { add: 'Add dayitva', remove: 'Remove dayitva', correction: 'Correction' }
+
+/** Requests from members: approve adds or removes the dayitva straight away; a correction is marked done after you fix it. */
+function Requests({ onChanged }: { onChanged: () => void }) {
+  const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending')
+  const { data, error, loading, reload } = useFetch<Req[]>(`/admin/sangathan/requests?status=${status}`)
+  const [notes, setNotes] = useState<Record<number, string>>({})
+  const [busy, setBusy] = useState<number | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+
+  async function review(r: Req, decision: 'approve' | 'reject') {
+    setBusy(r.id); setErr(null)
+    try {
+      await api.post(`/admin/sangathan/requests/${r.id}/review`, { decision, admin_note: notes[r.id] || null })
+      reload(); onChanged()
+    } catch (e) { setErr(e) } finally { setBusy(null) }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 12 }}>
+      <div className="chips">
+        {(['pending', 'approved', 'rejected'] as const).map((s) => (
+          <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{s === 'pending' ? 'Waiting' : s === 'approved' ? 'Approved' : 'Rejected'}</button>
+        ))}
+      </div>
+      <ErrorBox error={error ?? err} />
+      {loading && !data && <Skeleton />}
+      {data && data.length === 0 && <section className="card"><p className="muted">{status === 'pending' ? 'No requests waiting.' : 'Nothing here yet.'}</p></section>}
+      {data?.map((r) => (
+        <section key={r.id} className="card" style={{ display: 'grid', gap: 8 }}>
+          <div className="card-head">
+            <div>
+              <span className="pill">{KIND[r.kind]}</span>{' '}
+              <b>{r.summary ?? (r.kind === 'correction' ? 'Correction' : '')}</b>
+              <div className="muted" style={{ fontSize: 13.5, marginTop: 4 }}>
+                For <b>{r.person?.name ?? '–'}</b>{r.person ? ` (${r.person.username ? '@' + r.person.username : r.person.member_id})` : ''}
+                {r.for_self ? ' · asked by themselves' : r.requested_by ? ` · asked by ${r.requested_by.name} (${r.requested_by.member_id})` : ''}
+                {r.area ? ` · ${r.area}` : ''}
+                {r.created_at ? ` · ${new Date(r.created_at).toLocaleDateString()}` : ''}
+              </div>
+            </div>
+          </div>
+          {r.note && <p style={{ margin: 0 }}>“{r.note}”</p>}
+          {r.kind === 'correction' && status === 'pending' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Fix it in the Team tree (or in the member’s profile), then press Done.</p>}
+          {status === 'pending' ? (
+            <div className="toolbar">
+              <input className="input" style={{ maxWidth: 380 }} placeholder="Reply to the member (optional)" value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
+              <button className="btn primary" disabled={busy === r.id} onClick={() => review(r, 'approve')}>{r.kind === 'add' ? 'Approve & add' : r.kind === 'remove' ? 'Approve & remove' : 'Done'}</button>
+              <button className="btn" disabled={busy === r.id} onClick={() => review(r, 'reject')}>Reject</button>
+            </div>
+          ) : r.admin_note ? <p className="muted" style={{ margin: 0 }}>Reply: {r.admin_note}</p> : null}
+        </section>
+      ))}
     </div>
   )
 }

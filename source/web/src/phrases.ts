@@ -1,6 +1,20 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Dayitva requests": ["दायित्व अनुरोध", "బాధ్యత అభ్యర్థనలు"],
+  "Request a change": ["बदलाव का अनुरोध", "మార్పు అభ్యర్థన"],
+  "+ New request": ["+ नया अनुरोध", "+ కొత్త అభ్యర్థన"],
+  "Send request": ["अनुरोध भेजें", "అభ్యర్థన పంపండి"],
+  "Waiting": ["प्रतीक्षा में", "వేచి ఉంది"],
+  "Approved": ["स्वीकृत", "ఆమోదించబడింది"],
+  "Not approved": ["स्वीकृत नहीं", "ఆమోదించలేదు"],
+  "What do you want?": ["आप क्या चाहते हैं?", "మీకు ఏమి కావాలి?"],
+  "For whom?": ["किसके लिए?", "ఎవరి కోసం?"],
+  "Someone else": ["कोई और", "వేరొకరు"],
+  "Which dayitva?": ["कौन सा दायित्व?", "ఏ బాధ్యత?"],
+  "What is wrong?": ["क्या गलत है?", "ఏమి తప్పు?"],
+  "No requests yet.": ["अभी कोई अनुरोध नहीं।", "ఇంకా అభ్యర్థనలు లేవు."],
+  "Missed in the Sangathan list, or something is wrong? Ask here. An admin checks every request and you can see its status below.": ["संगठन सूची में छूट गए या कुछ गलत है? यहाँ अनुरोध करें। एडमिन हर अनुरोध देखते हैं और आप नीचे उसकी स्थिति देख सकते हैं।", "సంఘటన జాబితాలో లేరా లేదా ఏదైనా తప్పు ఉందా? ఇక్కడ అడగండి. అడ్మిన్ ప్రతి అభ్యర్థనను చూస్తారు, దాని స్థితి కింద కనిపిస్తుంది."],
   "Sangathan": ["संगठन", "సంఘటన"],
   "Areas below": ["नीचे के क्षेत्र", "కింది ప్రాంతాలు"],
   "Team head": ["टीम प्रमुख", "బృంద ప్రముఖ్"],

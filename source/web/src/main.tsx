@@ -13,6 +13,7 @@ import Home from './pages/Home'
 import Me from './pages/Me'
 import Blocked from './pages/Blocked'
 import Sangathan from './pages/Sangathan'
+import DayitvaRequests from './pages/DayitvaRequests'
 import Profile from './pages/Profile'
 import Journey from './pages/Journey'
 import { EventPage, Events } from './pages/Events'
@@ -67,6 +68,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="me/edit" element={<Profile />} />
             <Route path="me/journey" element={<Journey />} />
             <Route path="me/blocked" element={<Blocked />} />
+            <Route path="sangathan/requests" element={<DayitvaRequests />} />
             <Route path="sangathan" element={<Sangathan />} />
             <Route path="sangathan/:unitId" element={<Sangathan />} />
             <Route path="search" element={<Search />} />

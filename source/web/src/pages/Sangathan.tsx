@@ -72,7 +72,8 @@ export default function Sangathan() {
     <div className="page wrap" style={{ maxWidth: 860 }}>
       <div className="sg-banner">
         <Icon name="users" size={34} />
-        <div><h1>Sangathan</h1><span>Dayitva team{(home.data ?? n) ? ` · ${(home.data ?? n)!.term}` : ''}</span></div>
+        <div style={{ flex: 1 }}><h1>Sangathan</h1><span>Dayitva team{(home.data ?? n) ? ` · ${(home.data ?? n)!.term}` : ''}</span></div>
+        <Link to="/sangathan/requests" className="btn sm" style={{ background: 'rgba(255,255,255,.2)', color: '#fff', boxShadow: 'none' }}>Request a change</Link>
       </div>
       <ErrorBox error={err} />
       {unitId ? (
