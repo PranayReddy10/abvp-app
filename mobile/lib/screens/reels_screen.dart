@@ -57,8 +57,7 @@ class _FeedVideoState extends State<FeedVideo> {
     if (_c != null || _failed) return;
     final c = VideoPlayerController.networkUrl(
       Uri.parse(widget.url),
-      // Not mixWithOthers: on Android that choice is app-wide, and Reels (and unmuted feed
-      // videos) must take the phone's audio focus to be heard.
+      videoPlayerOptions: VideoPlayerOptions(mixWithOthers: true),
     );
     _c = c;
     try {
@@ -644,10 +643,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
       _failed = true;
       return;
     }
-    final c = VideoPlayerController.networkUrl(
-      Uri.parse(url),
-      videoPlayerOptions: VideoPlayerOptions(),
-    );
+    final c = VideoPlayerController.networkUrl(Uri.parse(url));
     _c = c;
     c.addListener(_tick);
     c
