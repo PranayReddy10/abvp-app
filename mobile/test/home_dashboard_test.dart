@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:abvp_connect/api/api_client.dart';
 import 'package:abvp_connect/models.dart';
+import 'package:abvp_connect/screens/search_screen.dart';
 import 'package:abvp_connect/screens/conference/conference.dart';
 import 'package:abvp_connect/state/session.dart';
 import 'package:abvp_connect/theme.dart';
@@ -274,4 +275,29 @@ void main() {
       }
     },
   );
+
+  for (final what in ['label', 'icon']) {
+    testWidgets('home: tapping the Search $what opens search', (tester) async {
+      tester.view.physicalSize = const Size(390, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: buildTheme(),
+          home: Scaffold(body: ConferenceHome(session: _session())),
+        ),
+      );
+      for (var i = 0; i < 12; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      final target = what == 'label'
+          ? find.text('Search')
+          : find.byIcon(Icons.search_rounded).first;
+      await tester.tap(target, warnIfMissed: true);
+      for (var i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.byType(SearchScreen), findsOneWidget);
+    });
+  }
 }

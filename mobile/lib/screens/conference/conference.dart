@@ -172,88 +172,102 @@ class ConferenceHome extends StatelessWidget {
       builder: (context, d, reload) => ListView(
         padding: const EdgeInsets.only(bottom: 120),
         children: [
-          _HomeHeader(session: session, data: d),
-          Transform.translate(
-            offset: const Offset(0, -46),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  // No conference on: the shortcuts lead. During one, its countdown and tiles do.
-                  if (d.conference == null)
-                    FadeSlideIn(child: _QuickActions(session: session)),
-                  if (d.conference != null) ...[
-                    const SizedBox(height: 18),
-                    FadeSlideIn(
-                      child: _Countdown(session: session, conf: d.conference!),
-                    ),
-                    const SizedBox(height: 18),
-                    FadeSlideIn(
-                      index: 2,
-                      child: _SideTiles(
-                        session: session,
-                        data: d,
-                        onChanged: reload,
-                      ),
-                    ),
-                  ],
-                  if (d.conference != null) ...[
-                    const SizedBox(height: 18),
-                    FadeSlideIn(
-                      index: 3,
-                      child: _QuickActions(session: session),
-                    ),
-                  ],
-                  // Only for the karyakarta in charge of a vehicle: its passengers.
-                  MyVehiclesCard(session: session),
-                  if (d.circular != null) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 3,
-                      child: _OfficialNotice(session: session, c: d.circular!),
-                    ),
-                  ],
-                  if (d.events.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 3,
-                      child: _UpcomingEvents(
-                        session: session,
-                        events: d.events,
-                      ),
-                    ),
-                  ],
-                  if (d.magazine.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 4,
-                      child: _MagazineCard(articles: d.magazine),
-                    ),
-                  ],
-                  if (_highlights(d.posts).length >= 2) ...[
-                    const SizedBox(height: 22),
-                    FadeSlideIn(
-                      index: 5,
-                      child: _Highlights(
-                        photos: _highlights(d.posts),
-                        onOpen: onOpenCommunity,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 22),
-                  FadeSlideIn(index: 5, child: _Thought(custom: d.thought)),
-                  if (d.posts.isNotEmpty) ...[
-                    const SizedBox(height: 22),
-                    _HomeFeed(
-                      session: session,
-                      posts: d.posts,
-                      onOpen: onOpenCommunity,
-                    ),
-                  ],
-                ],
+          // One list item for both: a list only hands a tap to the item whose own area holds it,
+          // so the shortcut card (shifted up over the header) must share the header's item, or
+          // taps on its icons land on the header behind it.
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _HomeHeader(session: session, data: d),
+              Transform.translate(
+                offset: const Offset(0, -46),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // No conference on: the shortcuts lead. During one, its countdown and tiles do.
+                      if (d.conference == null)
+                        FadeSlideIn(child: _QuickActions(session: session)),
+                      if (d.conference != null) ...[
+                        const SizedBox(height: 18),
+                        FadeSlideIn(
+                          child: _Countdown(
+                            session: session,
+                            conf: d.conference!,
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        FadeSlideIn(
+                          index: 2,
+                          child: _SideTiles(
+                            session: session,
+                            data: d,
+                            onChanged: reload,
+                          ),
+                        ),
+                      ],
+                      if (d.conference != null) ...[
+                        const SizedBox(height: 18),
+                        FadeSlideIn(
+                          index: 3,
+                          child: _QuickActions(session: session),
+                        ),
+                      ],
+                      // Only for the karyakarta in charge of a vehicle: its passengers.
+                      MyVehiclesCard(session: session),
+                      if (d.circular != null) ...[
+                        const SizedBox(height: 22),
+                        FadeSlideIn(
+                          index: 3,
+                          child: _OfficialNotice(
+                            session: session,
+                            c: d.circular!,
+                          ),
+                        ),
+                      ],
+                      if (d.events.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        FadeSlideIn(
+                          index: 3,
+                          child: _UpcomingEvents(
+                            session: session,
+                            events: d.events,
+                          ),
+                        ),
+                      ],
+                      if (d.magazine.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        FadeSlideIn(
+                          index: 4,
+                          child: _MagazineCard(articles: d.magazine),
+                        ),
+                      ],
+                      if (_highlights(d.posts).length >= 2) ...[
+                        const SizedBox(height: 22),
+                        FadeSlideIn(
+                          index: 5,
+                          child: _Highlights(
+                            photos: _highlights(d.posts),
+                            onOpen: onOpenCommunity,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 22),
+                      FadeSlideIn(index: 5, child: _Thought(custom: d.thought)),
+                      if (d.posts.isNotEmpty) ...[
+                        const SizedBox(height: 22),
+                        _HomeFeed(
+                          session: session,
+                          posts: d.posts,
+                          onOpen: onOpenCommunity,
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
