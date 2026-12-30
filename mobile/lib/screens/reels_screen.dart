@@ -51,7 +51,6 @@ class FeedVideo extends StatefulWidget {
 class _FeedVideoState extends State<FeedVideo> {
   VideoPlayerController? _c;
   bool _failed = false;
-  bool _visible = false;
   bool _away = false;
 
   Future<void> _start() async {
@@ -67,7 +66,7 @@ class _FeedVideoState extends State<FeedVideo> {
       await c.setLooping(true);
       if (!mounted) return;
       setState(() {});
-      if (_visible && !_away) c.play();
+      _pick();
     } catch (_) {
       if (mounted) setState(() => _failed = true);
     }
@@ -84,20 +83,36 @@ class _FeedVideoState extends State<FeedVideo> {
     if (mounted) setState(() {});
   }
 
+  /// How much of each feed video is on screen. Only the one most on screen plays (like
+  /// Instagram), so two half-visible videos never play, or sound, at the same time.
+  static final Map<_FeedVideoState, double> _shown = {};
+
+  static void _pick() {
+    _FeedVideoState? best;
+    var most = 0.5;
+    _shown.forEach((v, f) {
+      if (!v._away && f > most) {
+        most = f;
+        best = v;
+      }
+    });
+    for (final v in _shown.keys) {
+      final c = v._c;
+      if (c == null || !c.value.isInitialized) continue;
+      if (identical(v, best)) {
+        if (!c.value.isPlaying) c.play();
+      } else if (c.value.isPlaying) {
+        c.pause();
+      }
+    }
+  }
+
   void _seen(VisibilityInfo info) {
     if (!mounted) return;
     final f = info.visibleFraction;
-    if (f > 0.6) {
-      _visible = true;
-      if (_c == null) {
-        _start();
-      } else if (_c!.value.isInitialized && !_away) {
-        _c!.play();
-      }
-    } else if (f < 0.3) {
-      _visible = false;
-      _c?.pause();
-    }
+    _shown[this] = f;
+    if (f > 0.6 && _c == null) _start();
+    _pick();
   }
 
   Future<void> _open() async {
@@ -117,12 +132,13 @@ class _FeedVideoState extends State<FeedVideo> {
       );
     }
     _away = false;
-    if (mounted && _visible) _c?.play();
+    if (mounted) _pick();
   }
 
   @override
   void dispose() {
     feedMuted.removeListener(_volume);
+    _shown.remove(this);
     _c?.dispose();
     super.dispose();
   }
