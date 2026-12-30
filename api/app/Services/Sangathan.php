@@ -31,6 +31,16 @@ class Sangathan
         return $start.'-'.substr((string) ($start + 1), -2);
     }
 
+    /** Which post list an area uses. */
+    public static function levelOf(?OrgUnit $unit): string
+    {
+        if (! $unit || $unit->parent_id === null || $unit->type === 'national') {
+            return 'national';
+        }
+
+        return in_array($unit->type, self::LEVELS, true) ? $unit->type : 'unit';
+    }
+
     public static function national(): ?OrgUnit
     {
         return OrgUnit::where('type', 'national')->orderBy('id')->first() ?? OrgUnit::whereNull('parent_id')->orderBy('id')->first();

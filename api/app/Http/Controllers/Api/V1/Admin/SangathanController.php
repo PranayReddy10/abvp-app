@@ -117,6 +117,66 @@ class SangathanController extends Controller
 
     private function level(OrgUnit $unit): string
     {
-        return $unit->parent_id === null ? 'national' : (in_array($unit->type, Sangathan::LEVELS, true) ? $unit->type : 'unit');
+        return Sangathan::levelOf($unit);
+    }
+
+    /** Requests from members, for areas this admin looks after. */
+    public function requests(Request $request)
+    {
+        $this->authorizeIn('responsibilities.manage');
+        $status = $request->input('status', 'pending');
+        abort_unless(in_array($status, ['pending', 'approved', 'rejected'], true), 422);
+        $access = app(\App\Services\AccessControl::class);
+        $user = $request->user();
+        $rows = \App\Models\SangathanRequest::with(['subject.profile', 'requester.profile', 'orgUnit'])->where('status', $status)
+            ->latest('id')->limit(300)->get()
+            ->filter(fn ($r) => $r->orgUnit ? $access->canIn($user, 'responsibilities.manage', $r->orgUnit) : $access->can($user, 'vibhags.manage'))
+            ->take(100);
+
+        return $this->ok($rows->map(fn ($r) => $r->present(true) + ['post_id' => $r->post_id, 'team_id' => $r->team_id, 'org_unit_id' => $r->org_unit_id])->values());
+    }
+
+    public static function pendingRequests(\App\Models\User $user): int
+    {
+        $access = app(\App\Services\AccessControl::class);
+        if (! $access->can($user, 'responsibilities.manage')) {
+            return 0;
+        }
+
+        return \App\Models\SangathanRequest::with('orgUnit')->where('status', 'pending')->limit(300)->get()
+            ->filter(fn ($r) => $r->orgUnit ? $access->canIn($user, 'responsibilities.manage', $r->orgUnit) : $access->can($user, 'vibhags.manage'))->count();
+    }
+
+    /** Approve: an add or remove is applied straight away; a correction is marked done (the admin edits by hand). */
+    public function review(Request $request, \App\Models\SangathanRequest $sangathanRequest)
+    {
+        $data = $request->validate(['decision' => ['required', Rule::in(['approve', 'reject'])], 'admin_note' => ['nullable', 'string', 'max:500']]);
+        $r = $sangathanRequest;
+        $r->orgUnit ? $this->authorizeIn('responsibilities.manage', $r->orgUnit) : $this->authorizeIn('vibhags.manage');
+        if ($r->status !== 'pending') {
+            throw new ApiException('ALREADY_REVIEWED', 'This request was already '.$r->status.'.', 422);
+        }
+        if ($data['decision'] === 'approve') {
+            if ($r->kind === 'add' && $r->subject_user_id && $r->orgUnit && ($r->post_id || $r->team_id)) {
+                SangathanMember::firstOrCreate([
+                    'user_id' => $r->subject_user_id, 'org_unit_id' => $r->org_unit_id,
+                    'post_id' => $r->post_id, 'team_id' => $r->team_id, 'term' => Sangathan::term(),
+                ], ['team_role' => $r->team_id ? ($r->team_role ?? 'member') : null, 'added_by' => $request->user()->id]);
+            } elseif ($r->kind === 'remove' && $r->sangathan_member_id) {
+                SangathanMember::where('id', $r->sangathan_member_id)->delete();
+            }
+        }
+        $r->update([
+            'status' => $data['decision'] === 'approve' ? 'approved' : 'rejected',
+            'admin_note' => $data['admin_note'] ?? null,
+            'reviewed_by' => $request->user()->id,
+            'reviewed_at' => now(),
+        ]);
+        $what = $r->summary ?: 'your Sangathan request';
+        \App\Models\AppNotification::sendMany([$r->user_id], 'sangathan_request',
+            $r->status === 'approved' ? 'Dayitva request approved' : 'Dayitva request not approved',
+            \Illuminate\Support\Str::limit($what.($r->admin_note ? ' – '.$r->admin_note : ''), 140), ['request_id' => $r->id]);
+
+        return $this->ok($r->fresh(['subject.profile', 'requester.profile', 'orgUnit'])->present(true));
     }
 }

@@ -418,6 +418,63 @@ class Phase2Test extends TestCase
         unset($sandeep, $ap);
     }
 
+    public function test_members_request_a_dayitva_and_an_admin_approves_it(): void
+    {
+        $admin = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
+        $ravi = $this->member('Ravi', 'Secunderabad');
+        $anu = $this->member('Anusha', 'Osmania University');
+        $tg = $this->unit('Telangana');
+        $post = \App\Models\SangathanPost::where('level', 'state')->where('name', 'Prant Mantri')->value('id');
+
+        // Ravi asks for Anusha (missed), and for himself with a wrong-level post.
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/sangathan/request-options?unit_id='.$tg->id)->assertOk()->assertJsonPath('data.level', 'state');
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'add', 'member' => 'M3', 'org_unit_id' => $tg->id, 'post_id' => $post, 'note' => 'Missed in the list'])
+            ->assertCreated()->assertJsonPath('data.status', 'pending')->assertJsonPath('data.summary', 'Prant Mantri · Telangana');
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'add', 'member' => 'M3', 'org_unit_id' => $tg->id, 'post_id' => $post])->assertStatus(422);
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'add', 'org_unit_id' => $this->unit('Hyderabad')->id, 'post_id' => $post])->assertStatus(422);
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'correction'])->assertStatus(422);
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'correction', 'note' => 'My name is spelt wrong'])->assertCreated();
+        $this->getJson('/api/v1/sangathan/requests')->assertOk()->assertJsonCount(2, 'data');
+        // Asking does not change anything yet.
+        $this->assertSame(0, \App\Models\SangathanMember::count());
+
+        // The admin sees and approves it; the dayitva is added and Ravi is told.
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/dashboard')->assertJsonPath('data.pending_sangathan', 2);
+        $list = $this->getJson('/api/v1/admin/sangathan/requests')->assertOk();
+        $id = collect($list->json('data'))->firstWhere('kind', 'add')['id'];
+        $this->assertSame('Ravi', collect($list->json('data'))->firstWhere('kind', 'add')['requested_by']['name']);
+        $this->postJson("/api/v1/admin/sangathan/requests/$id/review", ['decision' => 'approve', 'admin_note' => 'Added'])->assertOk()->assertJsonPath('data.status', 'approved');
+        $this->postJson("/api/v1/admin/sangathan/requests/$id/review", ['decision' => 'approve'])->assertStatus(422);
+        $this->assertTrue(\App\Models\SangathanMember::where('user_id', $anu->id)->where('post_id', $post)->exists());
+        $this->assertTrue(\App\Models\AppNotification::where('user_id', $ravi->id)->where('type', 'sangathan_request')->exists());
+
+        // Remove: someone asks to take a dayitva off; approving removes it.
+        Sanctum::actingAs($anu);
+        $opts = $this->getJson('/api/v1/sangathan/request-options?member=M3')->assertOk();
+        $dayitva = $opts->json('data.dayitvas.0.id');
+        $rid = $this->postJson('/api/v1/sangathan/requests', ['kind' => 'remove', 'sangathan_member_id' => $dayitva, 'note' => 'Term over'])->assertCreated()->json('data.id');
+        Sanctum::actingAs($admin);
+        $this->postJson("/api/v1/admin/sangathan/requests/$rid/review", ['decision' => 'approve'])->assertOk();
+        $this->assertFalse(\App\Models\SangathanMember::where('id', $dayitva)->exists());
+
+        // Reject keeps the note for the requester to read.
+        $cid = \App\Models\SangathanRequest::where('kind', 'correction')->value('id');
+        $this->postJson("/api/v1/admin/sangathan/requests/$cid/review", ['decision' => 'reject', 'admin_note' => 'Please edit your name in your profile'])->assertOk();
+        Sanctum::actingAs($ravi);
+        $mine = collect($this->getJson('/api/v1/sangathan/requests')->json('data'))->firstWhere('kind', 'correction');
+        $this->assertSame('rejected', $mine['status']);
+        $this->assertSame('Please edit your name in your profile', $mine['admin_note']);
+
+        // An admin of another prant does not see Telangana requests.
+        $apAdmin = $this->role($this->member('Kiran', 'Andhra University'), 'state_admin', 'Andhra Pradesh');
+        Sanctum::actingAs($ravi);
+        $this->postJson('/api/v1/sangathan/requests', ['kind' => 'add', 'org_unit_id' => $tg->id, 'post_id' => $post])->assertCreated();
+        Sanctum::actingAs($apAdmin);
+        $this->getJson('/api/v1/admin/sangathan/requests')->assertOk()->assertJsonCount(0, 'data');
+    }
+
     public function test_analytics_summarises_the_area_and_rolls_up_units(): void
     {
         $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');

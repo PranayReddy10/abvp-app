@@ -167,6 +167,9 @@ Route::prefix('v1')->group(function () {
         Route::post('membership/application', [MembershipController::class, 'submit']);
 
         Route::get('directory', [DirectoryController::class, 'search'])->middleware('throttle:30,1');
+        Route::get('sangathan/requests', [\App\Http\Controllers\Api\V1\SangathanRequestController::class, 'index']);
+        Route::get('sangathan/request-options', [\App\Http\Controllers\Api\V1\SangathanRequestController::class, 'options'])->middleware('throttle:60,1');
+        Route::post('sangathan/requests', [\App\Http\Controllers\Api\V1\SangathanRequestController::class, 'store'])->middleware('throttle:20,1');
         Route::get('sangathan', [\App\Http\Controllers\Api\V1\SangathanController::class, 'index']);
         Route::get('sangathan/units/{unit}', [\App\Http\Controllers\Api\V1\SangathanController::class, 'show']);
         Route::get('members/{memberId}', [DirectoryController::class, 'show']);
@@ -339,6 +342,8 @@ Route::prefix('v1')->group(function () {
             Route::get('sangathan/{unit?}', [Admin\SangathanController::class, 'show'])->whereNumber('unit');
             Route::post('sangathan/members', [Admin\SangathanController::class, 'store']);
             Route::delete('sangathan/members/{member}', [Admin\SangathanController::class, 'destroy']);
+            Route::get('sangathan/requests', [Admin\SangathanController::class, 'requests']);
+            Route::post('sangathan/requests/{sangathanRequest}/review', [Admin\SangathanController::class, 'review']);
             Route::get('sangathan/settings', [Admin\SangathanController::class, 'settings']);
             Route::put('sangathan/settings', [Admin\SangathanController::class, 'settings']);
             Route::get('analytics/usage', Admin\UsageController::class);
