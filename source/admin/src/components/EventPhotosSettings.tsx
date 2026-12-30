@@ -49,7 +49,7 @@ export default function EventPhotosSettings() {
             <div className="field">
               <label htmlFor="kp-url">Kwikpic group link</label>
               <input id="kp-url" className="input" inputMode="url" placeholder="https://kwikpic-in.app.link/…" value={f.url} onChange={(e) => setF({ ...f, url: e.target.value })} />
-              <small className="muted">In Kwikpic, open your group → Share / Invite → copy the link. Use the guest link that asks for a selfie.</small>
+              <small className="muted">In Kwikpic, open your group → Share → copy the link and paste it here. A share link (kwikpic-in.app.link) is changed to the group's Kwikpic website page, so it opens inside our app instead of sending people to the Play Store or App Store.</small>
             </div>
             <div className="field">
               <label htmlFor="kp-title">Title <span className="muted">(optional)</span></label>

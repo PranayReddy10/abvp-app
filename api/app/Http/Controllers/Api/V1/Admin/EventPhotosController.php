@@ -36,6 +36,25 @@ class EventPhotosController extends Controller
             && ((bool) preg_match('/(^|\.)kwikpic\.(in|com)$/', $host) || (bool) preg_match('/^kwikpic[a-z0-9-]*\.app\.link$/', $host));
     }
 
+    /**
+     * Kwikpic share links (kwikpic-in.app.link/…?groupCode=X) open the Kwikpic app or the Play
+     * Store / App Store on phones. The same group on Kwikpic's website opens in any browser, so
+     * the in-app browser can show it: turn share links into that web address.
+     */
+    public static function webLink(string $url): string
+    {
+        $u = parse_url(trim($url));
+        if (! preg_match('/\.app\.link$/', strtolower($u['host'] ?? ''))) {
+            return trim($url);
+        }
+        parse_str($u['query'] ?? '', $q);
+        $code = is_string($q['groupCode'] ?? null) ? $q['groupCode'] : '';
+
+        return preg_match('/^[A-Za-z0-9]{4,20}$/', $code)
+            ? 'https://www.kwikpic.in/auth/login?uCode='.$code.'&groupCode='.$code
+            : trim($url);
+    }
+
     public function show()
     {
         $this->authorizeIn('settings.manage');
@@ -59,6 +78,9 @@ class EventPhotosController extends Controller
         $url = trim((string) ($data['url'] ?? '')) ?: null;
         if ($url && ! self::isKwikpic($url)) {
             throw new ApiException('NOT_KWIKPIC', 'Paste the Kwikpic group link (https://kwikpic-in.app.link/… or kwikpic.in).', 422);
+        }
+        if ($url) {
+            $url = self::webLink($url);
         }
         if ($data['enabled'] && ! $url) {
             throw new ApiException('PHOTOS_URL_REQUIRED', 'Paste the Kwikpic group link before switching it on.', 422);

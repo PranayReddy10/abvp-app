@@ -45,7 +45,8 @@ class EventPhotosTest extends TestCase
             ->assertJsonPath('data.photos.title', 'Adhiveshan photos');
 
         $this->putJson('/api/v1/admin/event-photos', ['enabled' => true, 'url' => 'https://kwikpic-in.app.link/Wy1zSgRXh9b?groupCode=BQWA0B'])->assertOk();
-        $this->getJson('/api/v1/site')->assertJsonPath('data.photos.url', 'https://kwikpic-in.app.link/Wy1zSgRXh9b?groupCode=BQWA0B');
+        // Share links open the Kwikpic app or a store on phones; we keep the website group page instead.
+        $this->getJson('/api/v1/site')->assertJsonPath('data.photos.url', 'https://www.kwikpic.in/auth/login?uCode=BQWA0B&groupCode=BQWA0B');
 
         $this->putJson('/api/v1/admin/event-photos', ['enabled' => false, 'url' => 'https://www.kwikpic.in/g/abc?code=1'])->assertOk();
         $this->getJson('/api/v1/site')->assertJsonPath('data.photos', null);
