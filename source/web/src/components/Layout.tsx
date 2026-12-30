@@ -8,7 +8,7 @@ import AppBadges, { AppBanner } from './AppBadges'
 import type { GuideSummary, Me } from '../types'
 import { useFetch } from '../useFetch'
 import { Avatar, Icon } from './ui'
-import { getLive, onLive, pageView, track, type Live } from '../analytics'
+import { getLive, getPhotos, onLive, onPhotos, pageView, track, type Live, type Photos } from '../analytics'
 import { LANGS, setLang, useLang, type Lang } from '../i18n'
 import Logo from './Logo'
 import { profilePath } from '../paths'
@@ -39,6 +39,8 @@ function Nav() {
   const [open, setOpen] = useState(false)
   const [live, setLive] = useState<Live | null>(getLive())
   useEffect(() => onLive(setLive), [])
+  const [photos, setPhotos] = useState<Photos | null>(getPhotos())
+  useEffect(() => onPhotos(setPhotos), [])
   const dark = pathname === '/' || pathname.startsWith('/guide')
   const form = pathname === '/login' || pathname === '/signup'
   useEffect(() => {
@@ -71,6 +73,7 @@ function Nav() {
         {/* Signed in: the top bar stays light – language and sign out live on Home and in the menu. */}
         {!me && <span className="top-lang"><LangPicker light={dark && !solid && !form} /></span>}
         <Link to="/search" className="icon-btn" aria-label="Search" title="Search" style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="search" size={18} /></Link>
+        {photos && <a href={photos.url} target="_blank" rel="noopener noreferrer" className="icon-btn" aria-label="Photos" title={photos.title ?? 'Find my photos'} onClick={() => track('photos_open')} style={dark && !solid && !form ? { background: 'rgba(255,255,255,.16)', color: '#fff' } : undefined}><Icon name="image" size={18} /></a>}
         {me ? (
           <>
             {/* Like Instagram: my photo opens my profile and posts. */}

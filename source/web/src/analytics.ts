@@ -45,6 +45,12 @@ export function onTheme(f: (t: Theme | null) => void) { themeListeners.add(f); r
 /** YouTube live stream from Admin → Settings → Website; null when off. */
 export interface Live { title: string | null; url: string; video_id: string | null }
 let live: Live | null = null
+/** Kwikpic "Find my photos" group link from Admin → Settings → Website; null when off. */
+export interface Photos { title: string | null; url: string }
+let photos: Photos | null = null
+const photosListeners = new Set<(p: Photos | null) => void>()
+export const getPhotos = () => photos
+export function onPhotos(f: (p: Photos | null) => void) { photosListeners.add(f); return () => { photosListeners.delete(f) } }
 const liveListeners = new Set<(l: Live | null) => void>()
 export const getLive = () => live
 export function onLive(f: (l: Live | null) => void) { liveListeners.add(f); return () => { liveListeners.delete(f) } }
@@ -65,7 +71,7 @@ const safe = (u: unknown, host: RegExp) => (typeof u === 'string' && host.test(u
 
 export async function initSite() {
   try {
-    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null; theme?: Theme | null; features?: { journey?: boolean } }>('/site')
+    const r = await api.get<{ ga_id: string | null; google_verification: string | null; bing_verification: string | null; status?: SiteStatus; apps?: AppLinks; announcement?: Announcement | null; brand?: { logo_url: string | null }; live?: Live | null; photos?: Photos | null; theme?: Theme | null; features?: { journey?: boolean } }>('/site')
     const s = r.data
     announcement = s.announcement && s.announcement.web ? s.announcement : null
     annListeners.forEach((f) => f(announcement))
@@ -75,6 +81,8 @@ export async function initSite() {
     themeListeners.forEach((f) => f(theme))
     live = s.live && typeof s.live.url === 'string' && /^https:\/\/([a-z]+\.)?(youtube\.com|youtu\.be)\//.test(s.live.url) ? s.live : null
     liveListeners.forEach((f) => f(live))
+    photos = s.photos && typeof s.photos.url === 'string' && /^https:\/\/([a-z0-9-]+\.)*(kwikpic\.(in|com)|kwikpic[a-z0-9-]*\.app\.link)\//.test(s.photos.url) ? s.photos : null
+    photosListeners.forEach((f) => f(photos))
     features = { journey: s.features?.journey !== false }
     featureListeners.forEach((f) => f(features))
     status = s.status ?? null

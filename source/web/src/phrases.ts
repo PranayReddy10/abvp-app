@@ -1,6 +1,7 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Find my photos": ["मेरी फ़ोटो खोजें", "నా ఫోటోలు కనుగొనండి"],
   "Missing dayitva": ["छूटा हुआ दायित्व", "లేని బాధ్యత"],
   "No longer holds it": ["अब यह दायित्व नहीं", "ఇక ఈ బాధ్యత లేదు"],
   "Something is wrong": ["कुछ गलत है", "ఏదో తప్పు ఉంది"],
