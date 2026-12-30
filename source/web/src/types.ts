@@ -11,6 +11,8 @@ export interface Me {
   occupation: string | null
   gender: string | null
   is_member: boolean
+  /** Holds a dayitva this term (or is an admin): may open Sangathan. */
+  sangathan?: boolean
   has_password?: boolean
   mobile_verified?: boolean
   email_verified?: boolean

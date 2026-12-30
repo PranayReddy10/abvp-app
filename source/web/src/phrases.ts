@@ -1,6 +1,12 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Sangathan": ["संगठन", "సంఘటన"],
+  "Areas below": ["नीचे के क्षेत्र", "కింది ప్రాంతాలు"],
+  "Team head": ["टीम प्रमुख", "బృంద ప్రముఖ్"],
+  "Team member": ["टीम सदस्य", "బృంద సభ్యుడు"],
+  "No dayitva added here yet.": ["यहाँ अभी कोई दायित्व नहीं जोड़ा गया।", "ఇక్కడ ఇంకా బాధ్యత జోడించలేదు."],
+  "Kendriya": ["केंद्रीय", "కేంద్రీయ"],
   "Username": ["यूज़रनेम", "యూజర్‌నేమ్"],
   "post": ["पोस्ट", "పోస్ట్"],
   "One app for": ["हर कार्यकर्ता के लिए", "ప్రతి కార్యకర్తకు"],

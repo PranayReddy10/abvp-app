@@ -30,6 +30,7 @@ import Security from './pages/Security'
 import Account from './pages/Account'
 import Areas from './pages/Areas'
 import ConferenceTeam from './pages/ConferenceTeam'
+import Sangathan from './pages/Sangathan'
 import Vibhags from './pages/Vibhags'
 import './styles.css'
 
@@ -68,6 +69,7 @@ function App() {
         <Route path="account" element={<Account />} />
         <Route path="areas" element={<Areas />} />
         <Route path="conference-team" element={<ConferenceTeam />} />
+        <Route path="sangathan" element={<Sangathan />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

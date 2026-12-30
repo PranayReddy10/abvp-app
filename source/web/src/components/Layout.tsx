@@ -61,6 +61,7 @@ function Nav() {
           {live && <a href={live.url} target="_blank" rel="noopener noreferrer" className="nav-live" title={live.title ?? 'Watch live on YouTube'}><i aria-hidden="true" />Live</a>}
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
           {me && <NavLink to="/me">Home</NavLink>}
+          {me?.sangathan && <NavLink to="/sangathan">Sangathan</NavLink>}
           {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
           {!me && <div className="only-sm menu-lang"><span>Language · भाषा · భాష</span><LangPicker light={false} /></div>}

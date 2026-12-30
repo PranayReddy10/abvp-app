@@ -1,0 +1,191 @@
+import { useState } from 'react'
+import { api } from '../api'
+import { useAuth } from '../auth'
+import { useFetch } from '../useFetch'
+import { Avatar, ErrorBox, Skeleton } from '../components/ui'
+
+interface Person { id: number; name: string; username?: string; member_id?: string; photo_url?: string; post?: string; post_hi?: string; role?: 'head' | 'member' }
+interface Node {
+  term: string
+  unit: { id: number; name: string; type: string }
+  trail: { id: number; name: string; type: string }[]
+  people: Person[]
+  teams: { id: number; name: string; name_hi?: string; people: Person[] }[]
+  children: { id: number; name: string; type: string; people: number; has_children: boolean }[]
+  posts: { id: number; name: string; name_hi?: string }[]
+  all_teams: { id: number; name: string; name_hi?: string }[]
+}
+interface Lists { term: string; posts: { id?: number; level: string; name: string; name_hi?: string | null; rank: number; delete?: boolean }[]; teams: { id?: number; name: string; name_hi?: string | null; rank: number; delete?: boolean }[] }
+
+const LEVEL: Record<string, string> = { national: 'Kendriya', state: 'Prant', vibhag: 'Vibhag', district: 'Jila', unit: 'Unit' }
+
+function Card({ p, sub, onRemove }: { p: Person; sub: string; onRemove: () => void }) {
+  return (
+    <div className="samiti-card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, border: '1px solid var(--line)', borderRadius: 14 }}>
+      <Avatar name={p.name} src={p.photo_url} size={44} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <b style={{ display: 'block' }}>{p.name}</b>
+        <span className="muted" style={{ fontSize: 13 }}>{sub}{p.username ? ` · @${p.username}` : p.member_id ? ` · ${p.member_id}` : ''}</span>
+      </div>
+      <button className="btn small ghost" onClick={onRemove} aria-label={`Remove ${p.name}`}>Remove</button>
+    </div>
+  )
+}
+
+/** Sangathan: office bearers (dayitva) at every level. Only karyakartas and admins see this team; no phone numbers. */
+export default function Sangathan() {
+  const { can } = useAuth()
+  const [unitId, setUnitId] = useState<number | null>(null)
+  const [tab, setTab] = useState<'tree' | 'lists'>('tree')
+  const { data: n, error, loading, reload } = useFetch<Node>(`/admin/sangathan${unitId ? `/${unitId}` : ''}`)
+  const [form, setForm] = useState<{ member: string; what: string; role: 'head' | 'member' }>({ member: '', what: '', role: 'member' })
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<unknown>(null)
+
+  async function add() {
+    if (!n || !form.member.trim() || !form.what) return
+    setBusy(true); setErr(null)
+    try {
+      const [kind, id] = form.what.split(':')
+      await api.post('/admin/sangathan/members', { member: form.member.trim(), org_unit_id: n.unit.id, ...(kind === 'post' ? { post_id: +id } : { team_id: +id, team_role: form.role }) })
+      setForm({ ...form, member: '' })
+      reload()
+    } catch (e) { setErr(e) } finally { setBusy(false) }
+  }
+  async function remove(id: number, name: string) {
+    if (!confirm(`Remove ${name} from this dayitva?`)) return
+    try { await api.del(`/admin/sangathan/members/${id}`); reload() } catch (e) { setErr(e) }
+  }
+
+  return (
+    <main className="content">
+      <div className="page-head">
+        <div><h1>Sangathan</h1><p className="muted">Dayitva at every level{n ? ` · term ${n.term}` : ''}. Only karyakartas and admins see this team, and never phone numbers.</p></div>
+        {can('vibhags.manage') && (
+          <div className="chips" role="tablist">
+            <button className={`chip ${tab === 'tree' ? 'on' : ''}`} onClick={() => setTab('tree')}>Team tree</button>
+            <button className={`chip ${tab === 'lists' ? 'on' : ''}`} onClick={() => setTab('lists')}>Posts, teams &amp; term</button>
+          </div>
+        )}
+      </div>
+      {tab === 'lists' ? <ListsEditor /> : (
+        <>
+          <ErrorBox error={error ?? err} />
+          {loading && !n && <Skeleton />}
+          {n && (
+            <>
+              <div className="crumbs" style={{ marginBottom: 12 }}>
+                {n.trail.map((t, i) => i < n.trail.length - 1
+                  ? <span key={t.id}><button onClick={() => setUnitId(t.id)}>{t.name}</button> › </span>
+                  : <b key={t.id}>{t.name} <span className="pill">{LEVEL[t.type] ?? t.type}</span></b>)}
+              </div>
+
+              <section className="card">
+                <h3>Add a dayitva in {n.unit.name}</h3>
+                <div className="toolbar" style={{ flexWrap: 'wrap', gap: 8 }}>
+                  <input className="input" placeholder="Member number or @username" value={form.member} onChange={(e) => setForm({ ...form, member: e.target.value })} style={{ maxWidth: 260 }} />
+                  <select className="input" style={{ maxWidth: 320 }} value={form.what} onChange={(e) => setForm({ ...form, what: e.target.value })}>
+                    <option value="">Choose dayitva…</option>
+                    <optgroup label={`${LEVEL[n.unit.type] ?? ''} posts`}>{n.posts.map((p) => <option key={p.id} value={`post:${p.id}`}>{p.name}{p.name_hi ? ` · ${p.name_hi}` : ''}</option>)}</optgroup>
+                    <optgroup label="Teams">{n.all_teams.map((t) => <option key={t.id} value={`team:${t.id}`}>{t.name} team</option>)}</optgroup>
+                  </select>
+                  {form.what.startsWith('team:') && (
+                    <select className="input" style={{ maxWidth: 180 }} value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value as 'head' | 'member' })}>
+                      <option value="head">Team head</option><option value="member">Team member</option>
+                    </select>
+                  )}
+                  <button className="btn primary" disabled={busy || !form.member.trim() || !form.what} onClick={add}>{busy ? 'Adding…' : 'Add'}</button>
+                </div>
+              </section>
+
+              <div className="grid2" style={{ gridTemplateColumns: 'minmax(0,1.2fr) minmax(0,1fr)', alignItems: 'start' }}>
+                <section className="card">
+                  <h3>{LEVEL[n.unit.type] ?? ''} team · {n.unit.name}</h3>
+                  {n.people.length === 0 ? <p className="muted">No dayitva added here yet.</p> : (
+                    <div style={{ display: 'grid', gap: 8 }}>{n.people.map((p) => <Card key={p.id} p={p} sub={p.post ?? ''} onRemove={() => remove(p.id, p.name)} />)}</div>
+                  )}
+                  {n.teams.map((t) => (
+                    <div key={t.id} style={{ display: 'grid', gap: 8, marginTop: 10 }}>
+                      <h4 style={{ margin: 0 }}>{t.name} team</h4>
+                      {t.people.map((p) => <Card key={p.id} p={p} sub={p.role === 'head' ? 'Team head' : 'Team member'} onRemove={() => remove(p.id, p.name)} />)}
+                    </div>
+                  ))}
+                </section>
+                <section className="card">
+                  <h3>Below {n.unit.name}</h3>
+                  {n.children.length === 0 ? <p className="muted">Nothing below this level.</p> : (
+                    <div className="table-wrap"><table>
+                      <thead><tr><th>Area</th><th>Level</th><th>Dayitva</th><th /></tr></thead>
+                      <tbody>{n.children.map((c) => (
+                        <tr key={c.id}><td><b>{c.name}</b></td><td>{LEVEL[c.type] ?? c.type}</td><td>{c.people || '–'}</td>
+                          <td><button className="btn small" onClick={() => setUnitId(c.id)}>Open</button></td></tr>
+                      ))}</tbody>
+                    </table></div>
+                  )}
+                </section>
+              </div>
+            </>
+          )}
+        </>
+      )}
+    </main>
+  )
+}
+
+/** National admins: the posts for each level, the teams, and the current term. */
+function ListsEditor() {
+  const { data, error, reload } = useFetch<Lists>('/admin/sangathan/settings')
+  const [draft, setDraft] = useState<Lists | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [err, setErr] = useState<unknown>(null)
+  const d = draft ?? data
+  if (!d) return <><ErrorBox error={error} /><Skeleton /></>
+  const set = (x: Lists) => { setDraft(x); setMsg(null) }
+
+  async function save() {
+    if (!d) return
+    setErr(null)
+    try { await api.put('/admin/sangathan/settings', d); setDraft(null); setMsg('Saved.'); reload() } catch (e) { setErr(e) }
+  }
+
+  return (
+    <div style={{ display: 'grid', gap: 16 }}>
+      <ErrorBox error={err} />
+      <section className="card">
+        <h3>Current term</h3>
+        <p className="muted">Dayitvas are kept per term. Changing the term starts an empty team; the old term stays saved.</p>
+        <input className="input" value={d.term} onChange={(e) => set({ ...d, term: e.target.value })} placeholder="2026-27" style={{ maxWidth: 160 }} />
+      </section>
+      <section className="card">
+        <h3>Posts for each level</h3>
+        {Object.keys(LEVEL).map((lv) => (
+          <div key={lv} style={{ display: 'grid', gap: 6, marginBottom: 12 }}>
+            <h4 style={{ margin: 0 }}>{LEVEL[lv]}</h4>
+            {d.posts.map((p, i) => p.level !== lv || p.delete ? null : (
+              <div key={i} className="toolbar" style={{ gap: 6 }}>
+                <input className="input" type="number" value={p.rank} style={{ width: 70 }} title="Order" onChange={(e) => set({ ...d, posts: d.posts.map((x, j) => j === i ? { ...x, rank: +e.target.value } : x) })} />
+                <input className="input" value={p.name} onChange={(e) => set({ ...d, posts: d.posts.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
+                <input className="input" value={p.name_hi ?? ''} placeholder="हिंदी नाम" onChange={(e) => set({ ...d, posts: d.posts.map((x, j) => j === i ? { ...x, name_hi: e.target.value } : x) })} />
+                <button className="btn small ghost" onClick={() => set({ ...d, posts: d.posts.map((x, j) => j === i ? { ...x, delete: true } : x) })}>Delete</button>
+              </div>
+            ))}
+            <button className="btn small" style={{ justifySelf: 'start' }} onClick={() => set({ ...d, posts: [...d.posts, { level: lv, name: '', name_hi: '', rank: 100 }] })}>+ Add post</button>
+          </div>
+        ))}
+      </section>
+      <section className="card">
+        <h3>Teams</h3>
+        {d.teams.map((t, i) => t.delete ? null : (
+          <div key={i} className="toolbar" style={{ gap: 6 }}>
+            <input className="input" type="number" value={t.rank} style={{ width: 70 }} title="Order" onChange={(e) => set({ ...d, teams: d.teams.map((x, j) => j === i ? { ...x, rank: +e.target.value } : x) })} />
+            <input className="input" value={t.name} onChange={(e) => set({ ...d, teams: d.teams.map((x, j) => j === i ? { ...x, name: e.target.value } : x) })} />
+            <input className="input" value={t.name_hi ?? ''} placeholder="हिंदी नाम" onChange={(e) => set({ ...d, teams: d.teams.map((x, j) => j === i ? { ...x, name_hi: e.target.value } : x) })} />
+            <button className="btn small ghost" onClick={() => set({ ...d, teams: d.teams.map((x, j) => j === i ? { ...x, delete: true } : x) })}>Delete</button>
+          </div>
+        ))}
+        <button className="btn small" style={{ justifySelf: 'start' }} onClick={() => set({ ...d, teams: [...d.teams, { name: '', name_hi: '', rank: 100 }] })}>+ Add team</button>
+      </section>
+      <div className="toolbar"><button className="btn primary" disabled={!draft} onClick={save}>Save</button>{msg && <span className="muted">{msg}</span>}</div>
+    </div>
+  )
+}
