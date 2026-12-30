@@ -19,6 +19,7 @@ import '../../widgets/kit.dart';
 import '../../widgets/loader.dart';
 import '../../widgets/motion.dart';
 import '../duties_screen.dart';
+import '../sangathan_screen.dart';
 import '../edit_profile_screen.dart';
 import '../feed_screen.dart' show MemberProfileScreen, openPhoto, PostCard;
 import '../guide/guide_hub.dart';
@@ -4304,6 +4305,15 @@ class _QuickActions extends StatelessWidget {
         const Color(0xFF1E3F8F),
         () => go(MyHelpScreen(session: session)),
       ),
+      // Karyakartas only: ordinary members never see the team.
+      if (session.me?.sangathan == true)
+        (
+          Icons.account_tree_rounded,
+          t('Sangathan'),
+          const Color(0xFFB07CF5),
+          const Color(0xFF6C3FC9),
+          () => go(SangathanScreen(session: session)),
+        ),
     ];
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 16, 6, 14),

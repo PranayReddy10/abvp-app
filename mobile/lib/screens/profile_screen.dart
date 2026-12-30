@@ -15,6 +15,7 @@ import '../widgets/profile_strength.dart';
 import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
 import 'journey_screen.dart';
+import 'sangathan_screen.dart';
 import 'feed_screen.dart' show MemberProfileScreen;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
@@ -288,6 +289,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: t('Scan'),
             onTap: () => go(ScanQrScreen(session: widget.session)),
           ),
+          // Only karyakartas with a dayitva (and admins) see the Sangathan team.
+          if (me.sangathan)
+            _SettingsRow(
+              icon: Icons.account_tree_rounded,
+              color: AppColors.saffron,
+              title: t('Sangathan'),
+              onTap: () => go(SangathanScreen(session: widget.session)),
+            ),
         ]),
 
         _SettingsGroup(t('Activity'), [

@@ -160,6 +160,9 @@ class Me {
   String? get email => json['email'] as String?;
   bool get emailUpdates => json['email_updates'] == true;
   bool get canCheckIn => json['can_check_in'] == true;
+
+  /// Holds a dayitva this term (or is an admin): may open Sangathan.
+  bool get sangathan => json['sangathan'] == true;
   bool get isAdmin =>
       ((json['permissions'] as List?) ?? const []).contains('admin.access');
 }
