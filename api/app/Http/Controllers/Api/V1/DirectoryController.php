@@ -154,7 +154,8 @@ class DirectoryController extends Controller
             'email' => $canSee('email') ? $p->user->email : null,
             // Phone: their own privacy choice, or because you work together at a current event.
             'mobile' => $canSee('mobile') || $workContact || $onTeam ? $p->user->mobile : null,
-            'works_with_you' => $workContact,
+            // Only for real event teammates, not for admins who may see every number in their area.
+            'works_with_you' => $workContact && app(\App\Services\ContactPolicy::class)->workTogether($viewer, $p->user),
             'social' => FeedController::counts($p->user, $viewer),
             'date_of_birth' => $canSee('date_of_birth') ? $p->date_of_birth?->toDateString() : null,
             // Video call button: only for people who turned calls on in their settings.
