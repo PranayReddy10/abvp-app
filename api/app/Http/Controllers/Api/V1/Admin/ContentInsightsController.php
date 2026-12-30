@@ -35,9 +35,11 @@ class ContentInsightsController extends Controller
 
         $days = $request->integer('days', 30);
         $from = $days ? now()->subDays($days - 1)->startOfDay() : null;
-        $userIds = MemberProfile::whereIn('org_unit_id', OrgUnit::within($scope)->select('id'))->pluck('user_id');
+        // Bharat (the whole country) counts every post, like admin → Community does; an area counts its members' posts.
+        $national = $scope->type === 'national' || $scope->parent_id === null;
+        $userIds = $national ? null : MemberProfile::whereIn('org_unit_id', OrgUnit::within($scope)->select('id'))->pluck('user_id');
 
-        $all = Post::whereIn('user_id', $userIds)->get(['id', 'user_id', 'body', 'photos', 'videos', 'repost_of_id', 'hidden_at', 'created_at']);
+        $all = Post::when($userIds !== null, fn ($q) => $q->whereIn('user_id', $userIds))->get(['id', 'user_id', 'body', 'photos', 'videos', 'repost_of_id', 'hidden_at', 'created_at']);
         $posts = $from ? $all->filter(fn ($p) => $p->created_at && $p->created_at->gte($from)) : $all;
         $ids = $posts->pluck('id');
 
@@ -153,9 +155,12 @@ class ContentInsightsController extends Controller
                 'reports' => (int) $reports->sum(),
                 'reported_posts' => $reports->count(),
                 'hidden' => $posts->whereNotNull('hidden_at')->count(),
+                'live' => $posts->whereNull('hidden_at')->count(),
                 'posters' => $original->pluck('user_id')->unique()->count(),
             ],
             'all_time' => [
+                // Same rule as "Approved" in admin → Community: everything live now, reposts included.
+                'live' => $all->whereNull('hidden_at')->count(),
                 'posts' => $all->whereNull('repost_of_id')->count(),
                 'photos' => $all->whereNull('repost_of_id')->sum($photoCount),
                 'videos' => $all->whereNull('repost_of_id')->sum(fn ($p) => $videoFiles($p) + $videoLinks($p)),

@@ -11,8 +11,8 @@ interface Content {
   scope: { label: string }
   days: number
   by_week: boolean
-  totals: { posts: number; reposts: number; photos: number; videos: number; youtube: number; text_only: number; likes: number; views: number; comments: number; reports: number; reported_posts: number; hidden: number; posters: number }
-  all_time: { posts: number; photos: number; videos: number }
+  totals: { posts: number; reposts: number; photos: number; videos: number; youtube: number; text_only: number; likes: number; views: number; comments: number; reports: number; reported_posts: number; hidden: number; posters: number; live: number }
+  all_time: { posts: number; photos: number; videos: number; live: number }
   today: { posts: number; photos: number; videos: number }
   busiest: Day | null
   series: Day[]
@@ -70,13 +70,14 @@ export default function ContentInsights({ unitId }: { unitId: number | null }) {
               <div><b>{fmtNum(c.today.posts)}</b><span>posts</span></div>
               <div><b>{fmtNum(c.today.photos)}</b><span>photos</span></div>
               <div><b>{fmtNum(c.today.videos)}</b><span>videos</span></div>
-              <div><b>{fmtNum(c.all_time.posts)}</b><span>posts ever</span></div>
+              <div><b>{fmtNum(c.all_time.live)}</b><span>live in Community now</span></div>
+              <div><b>{fmtNum(c.all_time.posts)}</b><span>posts ever (no reposts)</span></div>
               <div><b>{fmtNum(c.all_time.photos)} · {fmtNum(c.all_time.videos)}</b><span>photos · videos ever</span></div>
             </div>
           </div>
 
           <div className="kpis seven">
-            <Tile tone="saffron" icon="📝" label="Posts" value={t.posts} sub={perDay ? `${perDay} a day · ${fmtNum(t.posters)} people posted` : `${fmtNum(t.posters)} people posted`} />
+            <Tile tone="saffron" icon="📝" label="New posts" value={t.posts} sub={`${perDay ? `${perDay} a day · ` : ''}not counting ${fmtNum(t.reposts)} reposts`} />
             <Tile tone="pink" icon="🖼️" label="Photos" value={t.photos} sub={t.posts ? `${(t.photos / t.posts).toFixed(1)} per post` : undefined} />
             <Tile tone="purple" icon="🎬" label="Videos" value={t.videos} sub={t.youtube ? `+ ${fmtNum(t.youtube)} YouTube links` : undefined} />
             <Tile tone="red" icon="❤️" label="Likes" value={t.likes} sub={t.posts ? `${(t.likes / t.posts).toFixed(1)} per post` : undefined} />

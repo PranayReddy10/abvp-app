@@ -338,11 +338,17 @@ class Phase2Test extends TestCase
             ->assertJsonPath('data.top.reported.0.id', $p1)
             ->assertJsonPath('data.top.viewed.0.id', $p1)
             ->assertJsonPath('data.hashtags.0.tag', '#abvp')
-            ->assertJsonPath('data.hashtags.0.posts', 2);
+            ->assertJsonPath('data.hashtags.0.posts', 2)
+            ->assertJsonPath('data.all_time.live', 3);
         $this->assertSame(3, array_sum(array_column($res->json('data.series'), 'posts')));
         $this->assertSame('Anusha', $res->json('data.creators.0.name'));
 
         $this->getJson('/api/v1/admin/insights/content?unit_id='.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
+
+        // Bharat counts every post, as admin → Community does (here 4, one of them outside Telangana).
+        $nat = $this->role($this->member('Nation Admin'), 'super_admin', 'Bharat');
+        Sanctum::actingAs($nat);
+        $this->getJson('/api/v1/admin/insights/content?days=30')->assertOk()->assertJsonPath('data.all_time.live', 4);
     }
 
     public function test_analytics_summarises_the_area_and_rolls_up_units(): void
