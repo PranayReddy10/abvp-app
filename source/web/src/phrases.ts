@@ -1,6 +1,12 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Missing dayitva": ["छूटा हुआ दायित्व", "లేని బాధ్యత"],
+  "No longer holds it": ["अब यह दायित्व नहीं", "ఇక ఈ బాధ్యత లేదు"],
+  "Something is wrong": ["कुछ गलत है", "ఏదో తప్పు ఉంది"],
+  "Choose the prant, then go deeper only if needed.": ["प्रांत चुनें, ज़रूरत हो तभी आगे जाएँ।", "ప్రాంతం ఎంచుకోండి, అవసరమైతేనే లోపలికి వెళ్ళండి."],
+  "Prant & below": ["प्रांत और नीचे", "ప్రాంతం & కింద"],
+  "Where?": ["कहाँ?", "ఎక్కడ?"],
   "For": ["के लिए:", "కోసం:"],
   "Admin:": ["एडमिन:", "అడ్మిన్:"],
   "Request sent. An admin will look at it.": ["अनुरोध भेजा गया। एडमिन इसे देखेंगे।", "అభ్యర్థన పంపబడింది. అడ్మిన్ దీన్ని చూస్తారు."],

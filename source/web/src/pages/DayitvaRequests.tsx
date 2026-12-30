@@ -108,51 +108,72 @@ function NewRequest({ onDone, onCancel }: { onDone: () => void; onCancel: () => 
     } catch (e) { setErr(e) } finally { setBusy(false) }
   }
 
+  const pills = <T,>(opts: [T, string][], val: T, set: (v: T) => void) => (
+    <div className="fk-pills">{opts.map(([v, l]) => <button key={String(v)} type="button" className={`fk-pill ${val === v ? 'on' : ''}`} onClick={() => set(v)}>{val === v && <Icon name="check" size={15} />}{l}</button>)}</div>
+  )
+
   return (
-    <div className="card" style={{ display: 'grid', gap: 14, marginBottom: 18 }}>
-      <div className="field"><label>What do you want?</label>
-        <div className="seg-row">{(['add', 'remove', 'correction'] as const).map((k) => <button key={k} type="button" className={`seg-btn ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k === 'add' ? 'Add' : k === 'remove' ? 'Remove' : 'Correction'}</button>)}</div>
+    <div className="dr-form">
+      <h3 className="fk-q">What do you want?</h3>
+      <div className="dr-kinds">
+        {([['add', 'users', 'Add', 'Missing dayitva', '#E8590C'], ['remove', 'close', 'Remove', 'No longer holds it', '#B42318'], ['correction', 'edit', 'Correction', 'Something is wrong', '#2557C7']] as const).map(([k, ic, l, sub, c]) => (
+          <button key={k} type="button" className={`dr-kind ${kind === k ? 'on' : ''}`} style={{ '--k': c } as React.CSSProperties} onClick={() => setKind(k)}>
+            <span className="dr-kind-ic"><Icon name={ic} size={22} /></span><b>{l}</b><small>{sub}</small>
+          </button>
+        ))}
       </div>
-      <div className="field"><label>For whom?</label>
-        <div className="seg-row"><button type="button" className={`seg-btn ${self ? 'on' : ''}`} onClick={() => { setSelf(true); setDayitvas(null) }}>Me</button><button type="button" className={`seg-btn ${!self ? 'on' : ''}`} onClick={() => { setSelf(false); setDayitvas(null) }}>Someone else</button></div>
-        {!self && <><input className="input" placeholder="Member number or @username" value={member} onChange={(e) => setMember(e.target.value)} /><small>They need to be on ABVP Connect.</small></>}
-      </div>
+
+      <section className="fk-card">
+        <header><span className="fk-ic"><Icon name="user" size={19} /></span><h4>For whom?</h4></header>
+        {pills<boolean>([[true, 'Me'], [false, 'Someone else']], self, (v) => { setSelf(v); setDayitvas(null) })}
+        {!self && <div className="field" style={{ marginTop: 12 }}><input className="input" placeholder="Member number or @username" value={member} onChange={(e) => setMember(e.target.value)} /><small>They need to be on ABVP Connect.</small></div>}
+      </section>
+
       {kind === 'add' && (
-        <>
-          <label className="dr-check"><input type="checkbox" checked={kendriya} onChange={(e) => { setKendriya(e.target.checked); setWhat('') }} /> Kendriya (national) dayitva</label>
+        <section className="fk-card" style={{ '--c': '#13804F' } as React.CSSProperties}>
+          <header><span className="fk-ic"><Icon name="pin" size={19} /></span><div><h4>Where?</h4><p>Choose the prant, then go deeper only if needed.</p></div></header>
+          {pills<boolean>([[false, 'Prant & below'], [true, 'Kendriya']], kendriya, (v) => { setKendriya(v); setWhat('') })}
           {!kendriya && levels.map((lv, i) => (
-            <div key={i} className="field"><label>{i === 0 ? 'Prant' : 'Below (optional)'}</label>
+            <div key={i} className="field" style={{ marginTop: 12 }}><label>{i === 0 ? 'Prant' : 'Below (optional)'}</label>
               <select className="input" value={picked[i] ?? ''} onChange={(e) => pick(i, e.target.value ? +e.target.value : null)}>
                 <option value="">{i === 0 ? 'Choose prant' : '— stop here —'}</option>
                 {lv.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
               </select>
             </div>
           ))}
-          {unitId && opts && (
-            <div className="field"><label>Dayitva</label>
-              <select className="input" value={what} onChange={(e) => setWhat(e.target.value)}>
-                <option value="">Choose dayitva</option>
-                {opts.posts.map((p) => <option key={p.id} value={`post:${p.id}`}>{p.name}</option>)}
-                {opts.teams.map((t) => <option key={t.id} value={`team:${t.id}`}>{t.name} team</option>)}
-              </select>
-              {what.startsWith('team:') && <div className="seg-row"><button type="button" className={`seg-btn ${role === 'head' ? 'on' : ''}`} onClick={() => setRole('head')}>Team head</button><button type="button" className={`seg-btn ${role === 'member' ? 'on' : ''}`} onClick={() => setRole('member')}>Team member</button></div>}
-            </div>
-          )}
-        </>
+        </section>
       )}
+
+      {kind === 'add' && unitId && opts && (
+        <section className="fk-card" style={{ '--c': '#6C3FC9' } as React.CSSProperties}>
+          <header><span className="fk-ic"><Icon name="sparkle" size={19} /></span><h4>Dayitva</h4></header>
+          <select className="input" value={what} onChange={(e) => setWhat(e.target.value)}>
+            <option value="">Choose dayitva</option>
+            {opts.posts.map((p) => <option key={p.id} value={`post:${p.id}`}>{p.name}</option>)}
+            {opts.teams.map((t) => <option key={t.id} value={`team:${t.id}`}>{t.name} team</option>)}
+          </select>
+          {what.startsWith('team:') && <div style={{ marginTop: 12 }}>{pills<'head' | 'member'>([['head', 'Team head'], ['member', 'Team member']], role, setRole)}</div>}
+        </section>
+      )}
+
       {kind === 'remove' && (
-        <div className="field"><label>Which dayitva?</label>
-          <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={findDayitvas}>Show current dayitvas</button>
-          {dayitvas && dayitvas.length === 0 && <small>No dayitva this term.</small>}
-          {dayitvas?.map((d) => <label key={d.id} className="dr-check"><input type="radio" name="dv" checked={dayitva === d.id} onChange={() => setDayitva(d.id)} /> {d.label}</label>)}
-        </div>
+        <section className="fk-card" style={{ '--c': '#B42318' } as React.CSSProperties}>
+          <header><span className="fk-ic"><Icon name="close" size={19} /></span><h4>Which dayitva?</h4></header>
+          <button type="button" className="btn sm" style={{ justifySelf: 'start' }} onClick={findDayitvas}><Icon name="search" size={16} /> Show current dayitvas</button>
+          {dayitvas && dayitvas.length === 0 && <p className="muted" style={{ marginTop: 10 }}>No dayitva this term.</p>}
+          {dayitvas && dayitvas.length > 0 && <div style={{ marginTop: 12 }}>{pills<number | null>(dayitvas.map((d) => [d.id, d.label]), dayitva, setDayitva)}</div>}
+        </section>
       )}
-      <div className="field"><label>{kind === 'correction' ? 'What is wrong?' : 'Note for the admin (optional)'}</label>
-        <textarea className="input" style={{ height: 96, paddingTop: 12 }} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'correction' ? 'e.g. My post should be Prant Sah Mantri, not Prant Mantri' : 'e.g. Missed in the list'} />
-      </div>
+
+      <section className="fk-card" style={{ '--c': '#2557C7' } as React.CSSProperties}>
+        <header><span className="fk-ic"><Icon name="chat" size={19} /></span><h4>{kind === 'correction' ? 'What is wrong?' : 'Note for the admin (optional)'}</h4></header>
+        <textarea className="input" style={{ height: 104, paddingTop: 12, resize: 'vertical' }} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder={kind === 'correction' ? 'e.g. My post should be Prant Sah Mantri, not Prant Mantri' : 'e.g. Missed in the list'} />
+        <small className="muted" style={{ justifySelf: 'end' }}>{note.length}/500</small>
+      </section>
+
       <ErrorBox error={err} />
-      <div style={{ display: 'flex', gap: 10 }}>
-        <button className="btn primary" disabled={!ready || busy} onClick={send}>{busy ? 'Sending…' : 'Send request'}</button>
+      <div className="dr-actions">
+        <button className="btn primary dr-send" disabled={!ready || busy} onClick={send}><Icon name="send" size={18} /> {busy ? 'Sending…' : 'Send request'}</button>
         <button className="btn" onClick={onCancel}>Cancel</button>
       </div>
     </div>
