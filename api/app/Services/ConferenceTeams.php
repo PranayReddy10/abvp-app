@@ -23,6 +23,15 @@ class ConferenceTeams
     public function __construct(private AccessControl $access) {}
 
     /** The national conference people see in the app: the next published conference that has not ended. */
+    /**
+     * Team phone numbers are shared with signed-in members only while the event runs, plus one
+     * day after it ends (people travel home). After that only admins see them.
+     */
+    public static function phonesOpen(?Event $event): bool
+    {
+        return $event !== null && ($event->ends_at === null || $event->ends_at->gte(now()->subDay()));
+    }
+
     public static function current(): ?Event
     {
         $q = Event::where('status', 'published')->where('category', 'conference')->where('ends_at', '>=', now()->subDay());

@@ -41,7 +41,7 @@ class ConferenceTeamController extends Controller
         return $this->ok($this->eventCard($e));
     }
 
-    /** The whole tree. Phones only when the viewer is signed in. */
+    /** The whole tree. Phones only for signed-in viewers, and after the event only for admins. */
     public function tree(Request $request, Event $event)
     {
         if ($event->status !== 'published') {
@@ -52,7 +52,9 @@ class ConferenceTeamController extends Controller
 
         return $this->ok([
             'event' => $this->eventCard($event),
-            'ghats' => self::present($event, $viewer !== null),
+            // Phones for signed-in members while the event runs (+1 day); afterwards admins only.
+            'ghats' => self::present($event, $viewer !== null && (ConferenceTeams::phonesOpen($event)
+                || app(\App\Services\AccessControl::class)->can($viewer, 'members.view'))),
             'signed_in' => $viewer !== null,
         ]);
     }

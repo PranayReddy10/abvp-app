@@ -115,8 +115,10 @@ class DirectoryController extends Controller
         $viewerProfile = $viewer->profile;
         $isOfficeBearer = $isAdmin || $viewer->responsibilities()->whereNull('ends_on')->exists();
         $workContact = $viewer->id !== $p->user_id && app(\App\Services\ContactPolicy::class)->canSeePhone($viewer, $p->user);
-        // Conference team numbers are already public in the team tree for everyone signed in.
-        $onTeam = rescue(fn () => \App\Models\EventTeamMember::where('user_id', $p->user_id)->whereNotNull('mobile')->exists(), false, false);
+        // Conference team numbers are shared in the team tree while that event runs (+1 day after).
+        $onTeam = rescue(fn () => \App\Models\EventTeamMember::where('user_id', $p->user_id)->whereNotNull('mobile')
+            ->whereHas('team.event', fn ($q) => $q->where(fn ($w) => $w->whereNull('ends_at')->orWhere('ends_at', '>=', now()->subDay())))
+            ->exists(), false, false);
 
         $canSee = function (string $field) use ($p, $viewer, $viewerProfile, $isOfficeBearer) {
             if ($viewer->id === $p->user_id) {
