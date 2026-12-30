@@ -5513,7 +5513,7 @@ class DayitvaChips extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(top: 6, bottom: 2),
     child: Wrap(
-      alignment: WrapAlignment.center,
+      alignment: WrapAlignment.start,
       spacing: 6,
       runSpacing: 6,
       children: [
