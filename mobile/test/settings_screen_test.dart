@@ -114,10 +114,12 @@ void main() {
       await tester.pump(const Duration(milliseconds: 250));
     }
     expect(tester.takeException(), isNull);
+    expect(find.text('@fresh.person'), findsOneWidget);
     for (final x in ['ACCOUNT', 'ACTIVITY', 'PRIVACY', 'APP', 'Sign out']) {
+      await tester.scrollUntilVisible(find.text(x), 200);
       expect(find.text(x), findsOneWidget, reason: x);
     }
-    expect(find.text('@fresh.person'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('ACCOUNT'), -200);
     if (shot != null) {
       await tester.runAsync(() async {
         final b =

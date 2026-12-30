@@ -7,6 +7,7 @@ import '../widgets/common.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import 'feed_screen.dart' show MemberProfileScreen;
+import 'dayitva_requests_screen.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -28,7 +29,21 @@ class SangathanScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(t('Sangathan'))),
+    appBar: AppBar(
+      title: Text(t('Sangathan')),
+      actions: [
+        TextButton.icon(
+          onPressed: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => DayitvaRequestsScreen(session: session),
+            ),
+          ),
+          icon: const Icon(Icons.edit_note_rounded),
+          label: Text(t('Request a change')),
+        ),
+      ],
+    ),
     body: Loader<Json>(
       load: () async =>
           (await session.api.get('/sangathan') as Map).cast<String, dynamic>(),

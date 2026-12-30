@@ -16,6 +16,7 @@ import 'duties_screen.dart';
 import 'edit_profile_screen.dart';
 import 'journey_screen.dart';
 import 'sangathan_screen.dart';
+import 'dayitva_requests_screen.dart';
 import 'feed_screen.dart' show MemberProfileScreen;
 import 'events_screen.dart';
 import '../widgets/account_legal.dart';
@@ -288,6 +289,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: AppColors.verified,
             title: t('Scan'),
             onTap: () => go(ScanQrScreen(session: widget.session)),
+          ),
+          // Anyone can ask for a missing or wrong dayitva; an admin decides.
+          _SettingsRow(
+            icon: Icons.assignment_ind_outlined,
+            color: AppColors.saffronInk,
+            title: t('Dayitva requests'),
+            onTap: () => go(DayitvaRequestsScreen(session: widget.session)),
           ),
           // Only karyakartas with a dayitva (and admins) see the Sangathan team.
           if (me.sangathan)
