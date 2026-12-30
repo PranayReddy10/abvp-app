@@ -3831,6 +3831,9 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         ),
                         if ((p['promo_tag'] as String?)?.isNotEmpty == true)
                           PromoTagChip(p['promo_tag'] as String),
+                        // Sangathan dayitva: shown to everyone who opens the profile.
+                        if ((p['dayitva'] as List?)?.isNotEmpty == true)
+                          DayitvaChips(p['dayitva'] as List),
                         // The ABVP member number, right under the name.
                         Padding(
                           padding: const EdgeInsets.only(top: 1),
@@ -5499,4 +5502,58 @@ class _EditPostSheetState extends State<_EditPostSheet> {
       ),
     );
   }
+}
+
+/// "Prant Mantri · Telangana" chips under the name on a profile.
+class DayitvaChips extends StatelessWidget {
+  const DayitvaChips(this.items, {super.key});
+  final List items;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 6, bottom: 2),
+    child: Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 6,
+      runSpacing: 6,
+      children: [
+        for (final d in items.cast<Map>())
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(999),
+              gradient: const LinearGradient(
+                colors: [Color(0xFFFF8A3D), Color(0xFFE8590C)],
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.account_tree_rounded,
+                  size: 13,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    [
+                      (appLang.value == 'hi' ? d['title_hi'] : null) ??
+                          d['title'],
+                      if (d['area'] != null) d['area'],
+                    ].join(' · '),
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
 }
