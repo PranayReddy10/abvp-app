@@ -25,12 +25,12 @@ Future<void> openReels(BuildContext context, Session session, Post post) =>
       ),
     );
 
-/// Sound for videos in the feed and post pages, shared by all of them like Instagram: muted at
-/// first; tap the speaker on any video to unmute, and the next video you scroll to keeps sound.
-final feedMuted = ValueNotifier<bool>(true);
+/// Sound for videos in the feed and post pages, shared by all of them like Instagram: on at
+/// first; tap the speaker on any video to mute, and the next video you scroll to stays muted.
+final feedMuted = ValueNotifier<bool>(false);
 
 /// The uploaded video of a post, as the feed shows it: its first frame, playing while it is on
-/// screen (muted until the speaker is tapped). Tap the video to open the full-screen reels.
+/// screen, with sound unless the speaker was tapped to mute. Tap the video to open the reels.
 class FeedVideo extends StatefulWidget {
   const FeedVideo({
     super.key,
@@ -65,6 +65,7 @@ class _FeedVideoState extends State<FeedVideo> {
       await c.setVolume(feedMuted.value ? 0 : 1);
       await c.setLooping(true);
       if (!mounted) return;
+      c.addListener(_tick);
       setState(() {});
       _pick();
     } catch (_) {
@@ -76,6 +77,16 @@ class _FeedVideoState extends State<FeedVideo> {
   void initState() {
     super.initState();
     feedMuted.addListener(_volume);
+  }
+
+  /// Redraw when the video starts or stops, so the play button hides while it plays.
+  bool _wasPlaying = false;
+  void _tick() {
+    final playing = _c?.value.isPlaying ?? false;
+    if (playing != _wasPlaying && mounted) {
+      _wasPlaying = playing;
+      setState(() {});
+    }
   }
 
   void _volume() {
@@ -139,6 +150,7 @@ class _FeedVideoState extends State<FeedVideo> {
   void dispose() {
     feedMuted.removeListener(_volume);
     _shown.remove(this);
+    _c?.removeListener(_tick);
     _c?.dispose();
     super.dispose();
   }

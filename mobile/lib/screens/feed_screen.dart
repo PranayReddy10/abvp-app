@@ -531,6 +531,28 @@ class _PostCardState extends State<PostCard> {
     }
   }
 
+  /// Save to my private Saved list (shown on my profile).
+  Future<void> _save() async {
+    final m = _main;
+    final was = m['saved'] == true;
+    setState(() => m['saved'] = !was);
+    try {
+      final r =
+          await api.post('/posts/${m['id']}/save') as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() => m['saved'] = r['saved'] == true);
+      _snack(
+        r['saved'] == true
+            ? t('Saved to your profile.')
+            : t('Removed from saved.'),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => m['saved'] = was);
+      _snack(e.message);
+    }
+  }
+
   Future<void> _repost() async {
     final m = _main;
     final choice = await showModalBottomSheet<String>(
@@ -1013,6 +1035,19 @@ class _PostCardState extends State<PostCard> {
                   tooltip: t('Share'),
                   onTap: () => sharePost(context, m),
                 ),
+              if (m['hidden'] != true) ...[
+                const Spacer(),
+                _Act(
+                  icon: m['saved'] == true
+                      ? Icons.bookmark_rounded
+                      : Icons.bookmark_border_rounded,
+                  count: 0,
+                  active: m['saved'] == true,
+                  color: AppColors.saffronDeep,
+                  tooltip: m['saved'] == true ? t('Unsave') : t('Save'),
+                  onTap: _save,
+                ),
+              ],
             ],
           ),
         ],
@@ -3450,8 +3485,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
   int? _followers;
   bool _busy = false;
 
-  /// grid | list | tagged – the tabs under the profile, like Instagram.
+  /// grid | list | tagged | saved – the tabs under the profile, like Instagram.
   String _view = 'grid';
+
+  /// My saved posts: loaded when the Saved tab opens (own profile only; nobody else sees them).
+  List<Post>? _saved;
+  Future<void> _loadSaved() async {
+    try {
+      final r = await widget.session.api.get('/me/saved');
+      if (mounted) setState(() => _saved = (r as List).cast<Post>());
+    } catch (_) {
+      if (mounted) setState(() => _saved = <Post>[]);
+    }
+  }
 
   bool get _self => widget.session.me?.profile?.memberId == widget.memberId;
 
@@ -3555,7 +3601,11 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
         builder: (context, data, reload) {
           _reload = reload;
           final (p, myPosts, tagged, requests) = data;
-          final posts = _view == 'tagged' ? tagged : myPosts;
+          final posts = switch (_view) {
+            'tagged' => tagged,
+            'saved' => _saved ?? <Post>[],
+            _ => myPosts,
+          };
           final social = Map<String, dynamic>.from(p['social'] as Map? ?? {});
           final following = _following ?? social['is_following'] == true;
           final blocked = _blocked ?? social['is_blocked'] == true;
@@ -4117,10 +4167,18 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     ),
                     child: Row(
                       children: [
-                        for (final g in ['grid', 'list', 'tagged'])
+                        for (final g in [
+                          'grid',
+                          'list',
+                          'tagged',
+                          if (self) 'saved',
+                        ])
                           Expanded(
                             child: InkWell(
-                              onTap: () => setState(() => _view = g),
+                              onTap: () {
+                                setState(() => _view = g);
+                                if (g == 'saved') _loadSaved();
+                              },
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 12,
@@ -4139,11 +4197,13 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   switch (g) {
                                     'grid' => Icons.grid_on_rounded,
                                     'list' => Icons.view_agenda_outlined,
+                                    'saved' => Icons.bookmark_border_rounded,
                                     _ => Icons.assignment_ind_outlined,
                                   },
                                   semanticLabel: switch (g) {
                                     'grid' => t('Posts'),
                                     'list' => t('List'),
+                                    'saved' => t('Saved'),
                                     _ => t('Tagged'),
                                   },
                                   color: _view == g
@@ -4191,7 +4251,28 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       },
                     ),
                   ),
-                if (posts.isEmpty)
+                if (_view == 'saved')
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: Text(
+                        t("Only you can see what you've saved."),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                  ),
+                if (_view == 'saved' && _saved == null)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.all(40),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+                  )
+                else if (posts.isEmpty)
                   SliverToBoxAdapter(
                     child: Padding(
                       padding: const EdgeInsets.all(40),
@@ -4199,12 +4280,19 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         child: Column(
                           children: [
                             Text(
-                              _view == 'tagged'
-                                  ? t('No tagged posts yet')
-                                  : t('No posts yet'),
+                              switch (_view) {
+                                'tagged' => t('No tagged posts yet'),
+                                'saved' => t(
+                                  'No saved posts yet. Tap the bookmark on any post to save it here.',
+                                ),
+                                _ => t('No posts yet'),
+                              },
+                              textAlign: TextAlign.center,
                               style: const TextStyle(color: AppColors.muted),
                             ),
-                            if (self && _view != 'tagged') ...[
+                            if (self &&
+                                _view != 'tagged' &&
+                                _view != 'saved') ...[
                               const SizedBox(height: 12),
                               FilledButton.icon(
                                 onPressed: () => _newPost(reload),
