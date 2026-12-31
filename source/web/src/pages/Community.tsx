@@ -178,7 +178,7 @@ function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto
 }
 
 const MAX_PHOTOS = 10
-const MAX_VIDEO_MB = 50
+const MAX_VIDEO_MB = 65
 
 function Composer({ onPosted }: { onPosted: (p: Post) => void }) {
   const { me } = useAuth()

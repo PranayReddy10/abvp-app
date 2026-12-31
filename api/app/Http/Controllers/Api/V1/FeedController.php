@@ -100,11 +100,11 @@ class FeedController extends Controller
             'repost_of_id' => ['nullable', 'integer', 'exists:posts,id'],
             'photos' => ['nullable', 'array', 'max:10'],
             'photos.*' => ['image', 'mimes:jpeg,png,webp', 'max:5120'],
-            // One video: a clip from the phone (up to 50 MB) or a YouTube / web link.
-            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm,video/3gpp,video/x-matroska', 'max:51200'],
+            // One video: a clip from the phone (up to 65 MB) or a YouTube / web link.
+            'video' => ['nullable', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm,video/3gpp,video/x-matroska', 'max:66560'],
             'video_url' => ['nullable', 'url:https', 'max:300'],
         ], [
-            'video.max' => 'Videos can be up to 50 MB. For longer videos, put them on YouTube and paste the link.',
+            'video.max' => 'Videos can be up to 65 MB. For longer videos, put them on YouTube and paste the link.',
             'video.mimetypes' => 'Use an MP4, MOV or WebM video.',
             'photos.max' => 'Up to 10 photos in one post.',
             'people.max' => 'Tag up to '.\App\Support\PostPeople::MAX.' people in one post.',

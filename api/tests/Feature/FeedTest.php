@@ -109,7 +109,9 @@ class FeedTest extends TestCase
         $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'])->assertCreated()
             ->assertJsonPath('data.videos.0.kind', 'youtube')->assertJsonPath('data.videos.0.youtube_id', 'dQw4w9WgXcQ');
         $this->createPost($a, ['video_url' => 'https://youtu.be/dQw4w9WgXcQ'], ['video' => UploadedFile::fake()->create('x.mp4', 10, 'video/mp4')])->assertStatus(422);
-        $this->createPost($a, ['body' => 'too big'], ['video' => UploadedFile::fake()->create('big.mp4', 60000, 'video/mp4')])->assertStatus(422);
+        // Up to 65 MB is fine; more is refused.
+        $this->createPost($a, ['body' => '60 MB clip'], ['video' => UploadedFile::fake()->create('ok.mp4', 61440, 'video/mp4')])->assertCreated();
+        $this->createPost($a, ['body' => 'too big'], ['video' => UploadedFile::fake()->create('big.mp4', 66600, 'video/mp4')])->assertStatus(422);
 
         // Admins see the video and the share link in Community (admin panel), and can post one too.
         $admin = $this->member('Admin');
