@@ -56,14 +56,16 @@ function Nav() {
       <div className="wrap">
         <Brand />
         <nav className={`nav-links ${open ? 'open' : ''}`} aria-label="Main">
-          {conf && <NavLink to={`/guide/${conf.event.id}`}>Guide</NavLink>}
-          <NavLink to="/conference/team">Volunteer</NavLink>
-          <NavLink to="/events">Events</NavLink>
+          {me && <NavLink to="/me">Home</NavLink>}
           <NavLink to="/community">Community</NavLink>
+          <NavLink to="/search">Explore</NavLink>
+          <NavLink to="/events">Events</NavLink>
+          {conf && <NavLink to={`/guide/${conf.event.id}`}>Guide</NavLink>}
+          {conf && <NavLink to="/conference/team">Volunteer</NavLink>}
           {live && <a href={live.url} target="_blank" rel="noopener noreferrer" className="nav-live" title={live.title ?? 'Watch live on YouTube'}><i aria-hidden="true" />Live</a>}
           {conf && <NavLink to={`/support/${conf.event.id}`}>Help</NavLink>}
-          {me && <NavLink to="/me">Home</NavLink>}
           {me?.sangathan && <NavLink to="/sangathan">Sangathan</NavLink>}
+          {!me && <NavLink to="/app">Get the app</NavLink>}
           {me?.profile?.member_id && <NavLink to={profilePath(me.profile)} className="only-sm">My profile</NavLink>}
           {!me && <NavLink to="/login" className="only-sm">Sign in</NavLink>}
           {!me && <div className="only-sm menu-lang"><span>Language · भाषा · భాష</span><LangPicker light={false} /></div>}
