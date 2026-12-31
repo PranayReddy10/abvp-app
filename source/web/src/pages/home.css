@@ -1,0 +1,164 @@
+/* Website home page (signed out). */
+.nh { overflow-x: clip }
+.nh-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--deep) }
+.nh-eyebrow::before { content: ""; width: 26px; height: 3px; border-radius: 3px; background: var(--saffron) }
+.nh-eyebrow.light { color: #FFE2CC } .nh-eyebrow.light::before { background: #FFE2CC }
+.nh-eyebrow .live-dot { width: 9px; height: 9px }
+.nh-head { max-width: 720px; margin-bottom: 40px }
+.nh-head.center { margin-inline: auto; text-align: center }
+.nh-head.center .nh-eyebrow { justify-content: center }
+.nh-head.row { max-width: none; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; flex-wrap: wrap }
+.nh-tight { padding-top: 30px !important; padding-bottom: 30px !important }
+.btn.nh-white { background: #fff; color: var(--deep); box-shadow: 0 14px 30px -14px rgba(0,0,0,.45) }
+.btn.nh-white:hover { transform: translateY(-1px) }
+.nh-actions { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 28px }
+
+/* Hero */
+.nh-hero { position: relative; color: #fff; overflow: hidden; padding: 120px 0 70px; min-height: min(100vh, 900px); display: grid; align-items: center;
+  background: radial-gradient(1200px 600px at 85% 10%, #FF9A4D 0%, transparent 60%), linear-gradient(150deg, #F27A22 0%, #D9590A 45%, #9E3A02 100%) }
+.nh-hero::after { content: ""; position: absolute; inset: 0; background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px); background-size: 22px 22px; mask-image: linear-gradient(180deg, rgba(0,0,0,.7), transparent 80%); pointer-events: none }
+.nh-glow { position: absolute; border-radius: 50%; filter: blur(10px); pointer-events: none }
+.nh-glow.a { width: 520px; height: 520px; right: -140px; top: -160px; background: radial-gradient(circle, rgba(255,255,255,.22), transparent 65%) }
+.nh-glow.b { width: 420px; height: 420px; left: -160px; bottom: -180px; background: radial-gradient(circle, rgba(255,214,170,.25), transparent 65%) }
+.nh-hero-in { display: grid; grid-template-columns: 1.05fr .95fr; gap: 30px; align-items: center; position: relative; z-index: 2 }
+.nh-tag { display: inline-flex; gap: 8px; align-items: center; padding: 7px 14px 7px 9px; border-radius: 999px; background: rgba(255,255,255,.16); font-weight: 700; font-size: 14px; backdrop-filter: blur(6px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25) }
+.nh-hero h1 { font-size: clamp(40px, 5.8vw, 74px); font-weight: 800; letter-spacing: -.045em; line-height: 1.02; margin-top: 22px }
+.nh-hero h1 .hl { display: block; overflow: hidden; padding-bottom: .08em }
+.nh-hero h1 em { font-style: normal; background: linear-gradient(90deg, #FFE7C2, #FFFFFF); -webkit-background-clip: text; background-clip: text; color: transparent }
+.nh-lead { font-size: clamp(17px, 1.5vw, 20px); opacity: .93; margin-top: 18px; max-width: 540px }
+.nh-motto { font-family: Anek, Mukta, sans-serif; font-size: 20px; font-weight: 600; opacity: .9; margin-top: 10px; letter-spacing: .02em }
+.nh-stats { display: flex; gap: 12px; margin-top: 28px; flex-wrap: wrap }
+.nh-stats div { padding: 12px 18px; border-radius: 18px; background: rgba(255,255,255,.13); box-shadow: inset 0 0 0 1px rgba(255,255,255,.22); backdrop-filter: blur(6px); min-width: 110px }
+.nh-stats b { display: block; font-size: 26px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums }
+.nh-stats span { font-size: 13px; opacity: .85; font-weight: 600 }
+
+.nh-phones { position: relative; height: 620px }
+.nh-phones .phone { position: absolute; width: 236px }
+.nh-phones .p-mid { width: 262px; left: 50%; top: 20px; margin-left: -131px; z-index: 3 }
+.nh-phones .p-left { left: 2%; top: 92px; z-index: 1; opacity: .96 }
+.nh-phones .p-right { right: 2%; top: 92px; z-index: 2; opacity: .96 }
+.nh-float { position: absolute; z-index: 4; display: flex; align-items: center; gap: 10px; padding: 10px 16px 10px 10px; border-radius: 16px; background: #fff; color: var(--ink); font-weight: 600; font-size: 14px; box-shadow: 0 20px 40px -18px rgba(60,20,0,.55) }
+.nh-float b { font-weight: 800 }
+.nh-float .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center }
+.nh-float.f1 { left: 0; top: 40px } .nh-float.f2 { right: -6px; top: 300px } .nh-float.f3 { left: 6%; bottom: 40px }
+
+/* Ribbon */
+.nh-ribbon { background: #fff; border-bottom: 1px solid var(--line) }
+.nh-ribbon .wrap { display: flex; justify-content: space-between; gap: 14px 28px; flex-wrap: wrap; padding: 20px 0; font-weight: 700; color: var(--ink-2) }
+.nh-ribbon span { display: inline-flex; gap: 8px; align-items: center }
+.nh-ribbon svg { color: var(--saffron) }
+
+/* Conference */
+.nh-conf { display: grid; grid-template-columns: 1.2fr auto; gap: 30px; align-items: center; padding: 38px; border-radius: 30px; color: #fff;
+  background: linear-gradient(135deg, #1E2130, #14161F); box-shadow: 0 30px 60px -30px rgba(20,22,31,.7) }
+.nh-conf h2 { font-size: clamp(26px, 3.4vw, 40px); font-weight: 800; margin: 10px 0 12px }
+.nh-conf p { display: flex; gap: 8px; align-items: center; opacity: .85; margin-top: 4px }
+
+/* Features */
+.nh-features { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+.nh-feature { height: 100%; padding: 24px; border-radius: 24px; background: #fff; border: 1px solid var(--line); transition: transform .25s, box-shadow .25s }
+.nh-feature:hover { transform: translateY(-4px); box-shadow: 0 24px 40px -26px rgba(184,76,4,.45) }
+.nh-feature .ic { width: 50px; height: 50px; border-radius: 16px; display: grid; place-items: center; color: #fff; box-shadow: 0 12px 22px -12px rgba(0,0,0,.4) }
+.nh-feature h3 { font-size: 19px; font-weight: 800; margin-top: 18px }
+.nh-feature p { color: var(--muted); margin-top: 6px; font-size: 15px; line-height: 1.5 }
+
+/* Live posts */
+.nh-live { background: #fff }
+.nh-posts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px }
+.nh-post { display: flex; flex-direction: column; height: 100%; border-radius: 22px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); color: inherit; text-decoration: none; transition: transform .25s, box-shadow .25s }
+.nh-post:hover { transform: translateY(-4px); box-shadow: 0 24px 40px -26px rgba(0,0,0,.35) }
+.nh-post .ph { aspect-ratio: 1 / 1; overflow: hidden; background: var(--soft) }
+.nh-post .ph img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s }
+.nh-post:hover .ph img { transform: scale(1.05) }
+.nh-post .meta { display: flex; gap: 10px; align-items: center; padding: 14px 14px 0 }
+.nh-post .meta b { display: flex; gap: 5px; align-items: center; font-size: 14.5px; font-weight: 800 }
+.nh-post .meta small { display: block; color: var(--muted); font-size: 12.5px }
+.nh-post .av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none; background: var(--soft); color: var(--deep); font-weight: 800; font-size: 12px }
+.nh-post .av img { width: 100%; height: 100%; object-fit: cover }
+.nh-post .tick { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: #1D9BF0; color: #fff; font-size: 9px }
+.nh-post .body { padding: 8px 14px 0; font-size: 14px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.nh-post .counts { display: flex; gap: 14px; padding: 10px 14px 14px; margin-top: auto; color: var(--muted); font-size: 13px; font-weight: 700 }
+.nh-post .counts span { display: inline-flex; gap: 5px; align-items: center }
+
+/* Showcase */
+.nh-show-in { display: grid; grid-template-columns: .9fr 1.1fr; gap: 70px; align-items: center }
+.nh-show.flip .nh-show-in > :first-child { order: 2 }
+.nh-show:nth-of-type(odd) { background: #fff }
+.nh-show-phone { position: relative; display: grid; place-items: center; padding: 40px 0 }
+.nh-show-phone::before { content: ""; position: absolute; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, #FFD9BC, transparent 70%) }
+.nh-show-phone .phone { position: relative; width: 270px; transform: rotate(-3deg) }
+.nh-show.flip .nh-show-phone .phone { transform: rotate(3deg) }
+.nh-points { list-style: none; padding: 0; margin: 24px 0 0; display: grid; gap: 12px }
+.nh-points li { display: flex; gap: 12px; align-items: center; font-weight: 600; color: var(--ink-2) }
+.nh-points li > span { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--saffron); flex: none }
+
+/* Duo cards */
+.nh-duo { display: grid; grid-template-columns: 1fr 1fr; gap: 18px }
+.nh-duo-card { position: relative; overflow: hidden; height: 100%; display: grid; grid-template-columns: 1fr 170px; gap: 16px; align-items: end; padding: 32px 28px 0 32px; border-radius: 28px; color: #fff; min-height: 340px }
+.nh-duo-card.mag { background: linear-gradient(140deg, #E35D72, #A3243A) }
+.nh-duo-card.lang { background: linear-gradient(140deg, #4F6BF2, #2A3BA8) }
+.nh-duo-card > div:first-child { align-self: center; padding-bottom: 32px }
+.nh-duo-card h3 { font-size: 30px; font-weight: 800; margin: 10px 0 8px; font-family: Anek, Mukta, sans-serif }
+.nh-duo-card p { opacity: .9 }
+.nh-duo-card .phone.mini { width: 170px; border-radius: 30px 30px 0 0; padding: 8px 8px 0; margin-bottom: -2px }
+.nh-duo-card .phone.mini img { border-radius: 24px 24px 0 0; aspect-ratio: 560 / 900; object-fit: cover; object-position: top }
+.nh-langs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px }
+.nh-langs span { padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,.18); font-weight: 700 }
+
+/* Steps */
+.nh-steps-wrap { background: #fff }
+.nh-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; counter-reset: s }
+.nh-step { position: relative; height: 100%; padding: 30px 26px; border-radius: 24px; background: var(--bg); border: 1px solid var(--line) }
+.nh-step .n { position: absolute; right: 22px; top: 14px; font-size: 64px; font-weight: 800; color: rgba(227,98,12,.12); line-height: 1 }
+.nh-step .ic { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: linear-gradient(135deg, var(--saffron-2), var(--saffron)); color: #fff }
+.nh-step h3 { font-size: 20px; font-weight: 800; margin-top: 18px }
+.nh-step p { color: var(--muted); margin-top: 6px }
+
+/* FAQ */
+.nh-faq-wrap { display: grid; grid-template-columns: .8fr 1.2fr; gap: 50px; align-items: start }
+.nh-faq { display: grid; gap: 12px }
+.nh-faq .qa { border-radius: 20px; background: #fff; border: 1px solid var(--line); transition: box-shadow .2s }
+.nh-faq .qa.on { box-shadow: 0 20px 36px -26px rgba(184,76,4,.5) }
+.nh-faq button { width: 100%; display: flex; justify-content: space-between; gap: 16px; align-items: center; padding: 20px 22px; background: none; border: 0; font: inherit; font-weight: 800; font-size: 17px; text-align: left; color: var(--ink); cursor: pointer }
+.nh-faq .pm { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--soft); color: var(--deep); font-size: 20px; transition: transform .25s; flex: none }
+.nh-faq .qa.on .pm { transform: rotate(45deg) }
+.nh-faq p { padding: 0 22px 20px; color: var(--muted) }
+
+/* Download */
+.nh-cta { position: relative; overflow: hidden; display: grid; grid-template-columns: 1fr auto; gap: 30px; align-items: center; padding: 44px; border-radius: 32px; color: #fff;
+  background: linear-gradient(135deg, #F27A22, #B84C04) }
+.nh-cta .txt { position: relative; z-index: 1 }
+.nh-cta h2 { font-size: clamp(30px, 4vw, 46px); font-weight: 800 }
+.nh-cta p { opacity: .92; margin: 8px 0 18px; max-width: 520px }
+.nh-cta .qr { position: relative; z-index: 1; display: grid; justify-items: center; gap: 8px; padding: 16px; border-radius: 22px; background: #fff; color: var(--ink) }
+.nh-cta .qr small { font-weight: 700; font-size: 12.5px; color: var(--muted) }
+
+@media (max-width: 1000px) {
+  .nh-features, .nh-posts { grid-template-columns: repeat(2, 1fr) }
+  .nh-hero-in, .nh-show-in, .nh-faq-wrap { grid-template-columns: 1fr }
+  .nh-show.flip .nh-show-in > :first-child { order: 0 }
+  .nh-phones { height: 520px; max-width: 520px; width: 100%; margin: 10px auto 0 }
+  .nh-phones .phone { width: 196px } .nh-phones .p-mid { width: 220px; margin-left: -110px }
+  .nh-duo { grid-template-columns: 1fr }
+  .nh-conf { grid-template-columns: 1fr }
+}
+@media (max-width: 640px) {
+  .nh-hero { padding: 100px 0 40px; min-height: 0 }
+  .nh-phones { height: 430px }
+  .nh-phones .phone { width: 150px; top: 70px } .nh-phones .p-mid { width: 186px; margin-left: -93px; top: 10px }
+  .nh-phones .p-left { left: -2% } .nh-phones .p-right { right: -2% }
+  .nh-float { font-size: 12.5px; padding: 8px 12px 8px 8px } .nh-float .ic { width: 26px; height: 26px }
+  .nh-float.f2 { right: 0; top: 250px } .nh-float.f3 { bottom: 10px }
+  .nh-features, .nh-posts { grid-template-columns: 1fr 1fr; gap: 12px }
+  .nh-stats { flex-wrap: nowrap; gap: 8px } .nh-stats div { flex: 1; min-width: 0; padding: 10px 12px } .nh-stats b { font-size: 22px }
+  .nh-feature { padding: 18px } .nh-feature h3 { font-size: 17px } .nh-feature p { font-size: 14px }
+  .nh-post .body { display: none }
+  .nh-steps { grid-template-columns: 1fr }
+  .nh-duo-card { grid-template-columns: 1fr 120px; padding: 24px 20px 0 22px; min-height: 280px }
+  .nh-duo-card .phone.mini { width: 120px } .nh-duo-card h3 { font-size: 24px }
+  .nh-cta { grid-template-columns: 1fr; padding: 30px 24px }
+  .nh-cta .qr { justify-self: start }
+  .nh-ribbon .wrap { justify-content: flex-start; font-size: 14px }
+  .nh-show-phone .phone { width: 230px }
+  .nh-conf { padding: 26px }
+}

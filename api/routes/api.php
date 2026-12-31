@@ -125,6 +125,7 @@ Route::prefix('v1')->group(function () {
         Route::get('public/help/{help}', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'show']);
         Route::post('public/help/{help}/reply', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'reply'])->middleware('throttle:guest-help-reply');
         Route::post('public/help/{help}/reopen', [\App\Http\Controllers\Api\V1\GuestHelpController::class, 'reopen'])->middleware('throttle:guest-help-reply');
+        Route::get('public/highlights', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'highlights']);
         Route::get('public/sitemap', [\App\Http\Controllers\Api\V1\PublicCommunityController::class, 'sitemap']);
     });
 

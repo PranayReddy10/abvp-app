@@ -85,6 +85,31 @@ class PublicCommunityController extends Controller
         return $this->ok($posts->map(fn (Post $p) => $this->present($p))->values(), meta: ['next_before' => $posts->count() === 24 ? $posts->last()->cursor() : null]);
     }
 
+    /**
+     * For the website's home page: the latest public posts with photos, and real totals.
+     * Only posts already public (all-members audience, live, active author). Cached 10 minutes.
+     */
+    public function highlights()
+    {
+        $data = \Illuminate\Support\Facades\Cache::remember('public.highlights', 600, function () {
+            $posts = self::publicPosts()->whereNull('repost_of_id')
+                ->whereNotNull('photos')->where('photos', '!=', '[]')
+                ->newestFirst()->with('author.profile.orgUnit')->limit(8)->get();
+
+            return [
+                'posts' => $posts->map(fn (Post $p) => $this->present($p))->values()->all(),
+                'stats' => [
+                    'members' => MemberProfile::where('membership_status', MemberProfile::STATUS_APPROVED)
+                        ->whereHas('user', fn ($u) => $u->where('status', 'active'))->count(),
+                    'posts' => self::publicPosts()->count(),
+                    'prants' => \App\Models\OrgUnit::where('type', 'state')->where('is_active', true)->count(),
+                ],
+            ];
+        });
+
+        return $this->ok($data);
+    }
+
     /** Public post and profile addresses for the website's sitemap. */
     /** Public pages, events, profiles and posts for the website's live sitemap. */
     public function sitemap()

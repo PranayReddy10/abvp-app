@@ -118,4 +118,20 @@ class PublicCommunityTest extends TestCase
             ->assertJsonPath('data.sitemap_url', 'https://abvpconnect.org/sitemap.xml');
         $this->postJson('/api/v1/admin/seo/submit')->assertOk()->assertJsonPath('data.submitted', 8 + 1 + 2);
     }
+
+    public function test_home_page_highlights_show_only_public_photo_posts_and_totals(): void
+    {
+        $u = $this->member('Anusha', '+919811100011');
+        Post::create(['user_id' => $u->id, 'body' => 'Rally photos', 'audience' => 'members', 'photos' => ['posts/a.jpg']]);
+        Post::create(['user_id' => $u->id, 'body' => 'Text only', 'audience' => 'members']);
+        Post::create(['user_id' => $u->id, 'body' => 'District only', 'audience' => 'area', 'photos' => ['posts/b.jpg']]);
+        Post::create(['user_id' => $u->id, 'body' => 'Waiting', 'audience' => 'members', 'photos' => ['posts/c.jpg']])->forceFill(['hidden_at' => now()])->save();
+
+        $r = $this->getJson('/api/v1/public/highlights')->assertOk();
+        $this->assertSame(['Rally photos'], array_column($r->json('data.posts'), 'body'));
+        $this->assertSame(1, $r->json('data.stats.members'));
+        $this->assertSame(2, $r->json('data.stats.posts'));
+        $this->assertGreaterThan(0, $r->json('data.stats.prants'));
+        $this->assertStringNotContainsString('+919811100011', $r->getContent());
+    }
 }

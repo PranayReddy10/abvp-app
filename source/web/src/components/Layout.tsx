@@ -102,12 +102,15 @@ function Footer() {
         <div style={{ display: 'grid', gap: 10, maxWidth: 360 }}>
           <div className="brand" style={{ color: '#fff' }}><span className="mark"><Logo size={38} /></span>ABVP Connect</div>
           <p className="hi" style={{ fontSize: 17 }}>एक सदस्य · एक पहचान · हर कार्यक्रम</p>
-          <p style={{ fontSize: 14 }}>The conference guide, delegate registration, volunteers and help desk – and the online home of ABVP members.</p>
+          <p style={{ fontSize: 14 }}>The community app for ABVP karyakartas – posts, reels, Chhatra Shakti, Sangathan and events, in English, Hindi and Telugu.</p>
           <AppBadges where="footer" />
         </div>
         <div style={{ display: 'grid', gap: 8, fontSize: 15 }}>
-          <b style={{ color: '#fff' }}>Conference</b>
-          {conf && <Link to={`/guide/${conf.event.id}`}>Guide</Link>}
+          <b style={{ color: '#fff' }}>Explore</b>
+          <Link to="/community">Community</Link>
+          <Link to="/events">Events</Link>
+          <Link to="/app">Get the app</Link>
+          {conf && <Link to={`/guide/${conf.event.id}`}>Conference guide</Link>}
           {conf?.forms?.delegate && <Link to={`/conference/${conf.event.id}/register`}>Delegate form</Link>}
           {conf?.forms?.return && <Link to={`/guide/${conf.event.id}/return`}>Return travel form</Link>}
           <Link to="/conference/team">Volunteer</Link>
