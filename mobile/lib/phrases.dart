@@ -1228,10 +1228,10 @@ const _phrases = <String, List<String>>{
     'कुछ लिखें या फ़ोटो या वीडियो जोड़ें।',
     'ఏదైనా రాయండి లేదా ఫోటో లేదా వీడియో జోడించండి.',
   ],
-  'Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.':
+  'Videos can be up to 65 MB. For longer videos, put them on YouTube and add the link.':
       [
-        'वीडियो 50 MB तक हो सकता है। लंबे वीडियो YouTube पर डालें और लिंक जोड़ें।',
-        'వీడియో 50 MB వరకు ఉండవచ్చు. పెద్ద వీడియోలను YouTube లో పెట్టి లింక్ జోడించండి.',
+        'वीडियो 65 MB तक हो सकता है। लंबे वीडियो YouTube पर डालें और लिंक जोड़ें।',
+        'వీడియో 65 MB వరకు ఉండవచ్చు. పెద్ద వీడియోలను YouTube లో పెట్టి లింక్ జోడించండి.',
       ],
   'Name, mobile number, place or post…': [
     'नाम, मोबाइल नंबर, जगह या पोस्ट…',
@@ -1305,7 +1305,7 @@ const _phrases = <String, List<String>>{
   'Menu': ['मेनू', 'మెనూ'],
   'Add to your post': ['अपनी पोस्ट में जोड़ें', 'మీ పోస్టుకు జోడించండి'],
   'Up to {n} photos': ['अधिकतम {n} फ़ोटो', 'గరిష్టంగా {n} ఫోటోలు'],
-  'Up to 50 MB': ['अधिकतम 50 MB', 'గరిష్టంగా 50 MB'],
+  'Up to 65 MB': ['अधिकतम 65 MB', 'గరిష్టంగా 65 MB'],
   'Drag to change the order': [
     'क्रम बदलने के लिए खींचें',
     'క్రమం మార్చడానికి లాగండి',
@@ -1327,9 +1327,9 @@ const _phrases = <String, List<String>>{
     'फ़ोटो या वीडियो जोड़ें',
     'ఫోటోలు లేదా వీడియో జోడించండి',
   ],
-  'Up to {n} photos, or one video up to 50 MB': [
-    'अधिकतम {n} फ़ोटो, या 50 MB तक का एक वीडियो',
-    'గరిష్టంగా {n} ఫోటోలు, లేదా 50 MB వరకు ఒక వీడియో',
+  'Up to {n} photos, or one video up to 65 MB': [
+    'अधिकतम {n} फ़ोटो, या 65 MB तक का एक वीडियो',
+    'గరిష్టంగా {n} ఫోటోలు, లేదా 65 MB వరకు ఒక వీడియో',
   ],
   'Add more': ['और जोड़ें', 'మరిన్ని జోడించండి'],
   'Reorder': ['क्रम बदलें', 'క్రమం మార్చండి'],

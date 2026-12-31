@@ -46,9 +46,18 @@ final deletedNow = ValueNotifier<Set<int>>({});
 
 /// Community feed: short posts with photos from members, like a town square for the Parishad.
 class FeedScreen extends StatefulWidget {
-  const FeedScreen({super.key, required this.session, this.tag});
+  const FeedScreen({
+    super.key,
+    required this.session,
+    this.tag,
+    this.standalone = false,
+  });
   final Session session;
   final String? tag;
+
+  /// Opened on its own (from a link or notification) rather than as the Community tab: draws
+  /// its own page and a back button, like the hashtag page.
+  final bool standalone;
 
   @override
   State<FeedScreen> createState() => _FeedScreenState();
@@ -166,11 +175,12 @@ class _FeedScreenState extends State<FeedScreen> {
     final me = widget.session.me!;
     final p = me.profile;
     final isTagPage = widget.tag != null;
+    final ownPage = isTagPage || widget.standalone;
 
     final header = <Widget>[
       Row(
         children: [
-          if (isTagPage) ...[
+          if (ownPage) ...[
             CircleIconButton(
               icon: Icons.arrow_back,
               tooltip: t('Back'),
@@ -445,7 +455,7 @@ class _FeedScreenState extends State<FeedScreen> {
     }
 
     final content = RefreshIndicator(onRefresh: _load, child: body);
-    return isTagPage
+    return ownPage
         ? Scaffold(body: SafeArea(child: content))
         : SafeArea(child: content);
   }
@@ -2915,7 +2925,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
     setState(() => _photos.addAll(picked.take(_maxPhotos - _photos.length)));
   }
 
-  /// One video from the gallery or camera, up to 50 MB (longer videos: YouTube link).
+  /// One video from the gallery or camera, up to 65 MB (longer videos: YouTube link).
   Future<void> _pickVideo(ImageSource source) async {
     final v = await ImagePicker().pickVideo(
       source: source,
@@ -2936,11 +2946,11 @@ class _ComposeScreenState extends State<ComposeScreen> {
     if (!mounted) return;
     setState(() => _shrinking = null);
     if (_shrinkCancelled) return;
-    if (await small.length() > 50 * 1024 * 1024) {
+    if (await small.length() > 65 * 1024 * 1024) {
       if (!mounted) return;
       setState(
         () => _error = t(
-          'Videos can be up to 50 MB. For longer videos, put them on YouTube and add the link.',
+          'Videos can be up to 65 MB. For longer videos, put them on YouTube and add the link.',
         ),
       );
       return;
@@ -3085,7 +3095,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
               icon: Icons.video_library_outlined,
               color: const Color(0xFF2557C7),
               title: t('Choose a video'),
-              sub: t('Up to 50 MB'),
+              sub: t('Up to 65 MB'),
               enabled: _video == null && _shrinking == null,
               onTap: () {
                 Navigator.pop(ctx);
@@ -3311,7 +3321,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
               ),
               const SizedBox(height: 4),
               Text(
-                tr('Up to {n} photos, or one video up to 50 MB', {
+                tr('Up to {n} photos, or one video up to 65 MB', {
                   'n': '$_maxPhotos',
                 }),
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),

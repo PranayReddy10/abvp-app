@@ -74,7 +74,7 @@ class AbvpLinks {
     final signedIn = session.stage == SessionStage.member;
     switch (path) {
       case 'community':
-        return FeedScreen(session: session);
+        return FeedScreen(session: session, standalone: true);
       case 'community/new':
         return signedIn ? ComposeScreen(session: session) : null;
       case 'reels':

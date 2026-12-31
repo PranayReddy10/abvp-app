@@ -7,7 +7,7 @@ import 'mp4_faststart.dart';
 
 /// Videos are made smaller on the phone before upload, the way WhatsApp does it: 720p at a fixed
 /// 1.5 Mbps with 96 kbps sound – about 11 MB a minute. A phone video of 40–100 MB a minute becomes
-/// 4–9 times smaller, so it uploads and plays faster and fits the 50 MB limit (a 50 MB limit
+/// 4–9 times smaller, so it uploads and plays faster and fits the 65 MB limit (a 65 MB limit
 /// after shrinking, so the video picked can be much bigger).
 /// The index is moved to the front so it starts playing before it has fully downloaded.
 /// Tiny MP4 videos (3 MB or less) go up as they are. Anything else – above all iPhone .mov
