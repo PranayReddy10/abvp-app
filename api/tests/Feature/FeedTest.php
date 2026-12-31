@@ -66,6 +66,36 @@ class FeedTest extends TestCase
         $this->getJson('/api/v1/feed/trending')->assertJsonPath('data.0.posts', 1);
     }
 
+    public function test_members_save_posts_privately_and_see_them_newest_saved_first(): void
+    {
+        $a = $this->member('Anusha');
+        $b = $this->member('Ravi', 'Kakatiya University');
+        $one = $this->createPost($a, ['body' => 'First post'])->json('data.id');
+        $two = $this->createPost($a, ['body' => 'Second post'])->json('data.id');
+
+        Sanctum::actingAs($b);
+        $this->postJson("/api/v1/posts/{$one}/save")->assertOk()->assertJsonPath('data.saved', true);
+        $this->travel(1)->minutes();
+        $this->postJson("/api/v1/posts/{$two}/save")->assertJsonPath('data.saved', true);
+        $this->getJson("/api/v1/me/saved")->assertJsonCount(2, "data")
+            ->assertJsonPath('data.0.id', $two)->assertJsonPath('data.0.saved', true);
+        $this->getJson("/api/v1/posts/{$one}")->assertJsonPath('data.saved', true);
+
+        // Tapping again unsaves.
+        $this->postJson("/api/v1/posts/{$two}/save")->assertJsonPath('data.saved', false);
+        $this->getJson('/api/v1/me/saved')->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $one);
+
+        // Saves are private: the author doesn't see Ravi's save, and has none of their own.
+        Sanctum::actingAs($a);
+        $this->getJson('/api/v1/me/saved')->assertJsonCount(0, 'data');
+        $this->getJson("/api/v1/posts/{$one}")->assertJsonPath('data.saved', false);
+
+        // A deleted post drops out of the list.
+        $this->deleteJson("/api/v1/posts/{$one}")->assertOk();
+        Sanctum::actingAs($b);
+        $this->getJson('/api/v1/me/saved')->assertJsonCount(0, 'data');
+    }
+
     public function test_posts_carry_a_video_or_a_link_and_a_share_link_and_files_go_with_the_post(): void
     {
         $a = $this->member('Anusha');

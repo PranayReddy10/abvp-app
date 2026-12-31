@@ -7,6 +7,7 @@ import { useFetch } from '../useFetch'
 import UsagePanel from '../components/UsagePanel'
 import AreaInsights from '../components/AreaInsights'
 import ContentInsights from '../components/ContentInsights'
+import Leaderboard from '../components/Leaderboard'
 
 interface Month { month: string; label: string; new_members: number; applications: number; meetings: number; reports: number; participants: number }
 interface UnitRow { id: number; name: string; type: string; has_children: boolean; members: number; new_members: number; pending: number; meetings: number; reports: number; participants: number; last_report_on: string | null; attention: string[] }
@@ -37,7 +38,7 @@ export default function Analytics() {
   const [unitId, setUnitId] = useState<number | null>(null)
   const [trail, setTrail] = useState<{ id: number | null; name: string }[]>([])
   const [table, setTable] = useState(false)
-  const [tab, setTab] = useState<'org' | 'app' | 'areas' | 'content'>('areas')
+  const [tab, setTab] = useState<'org' | 'app' | 'areas' | 'content' | 'board'>('areas')
   const { data: a, error, loading } = useFetch<Analytics>(`/admin/analytics${qs({ months, unit_id: unitId })}`)
 
   function drill(u: UnitRow) {
@@ -67,6 +68,7 @@ export default function Analytics() {
         <div className="toolbar">
           <div className="chips" role="tablist" aria-label="View">
             <button role="tab" aria-selected={tab === 'areas'} className={`chip ${tab === 'areas' ? 'on' : ''}`} onClick={() => setTab('areas')}>🗺 Prants &amp; areas</button>
+            <button role="tab" aria-selected={tab === 'board'} className={`chip ${tab === 'board' ? 'on' : ''}`} onClick={() => setTab('board')}>🏆 Leaderboard</button>
             <button role="tab" aria-selected={tab === 'content'} className={`chip ${tab === 'content' ? 'on' : ''}`} onClick={() => setTab('content')}>📸 Posts &amp; media</button>
             <button role="tab" aria-selected={tab === 'app'} className={`chip ${tab === 'app' ? 'on' : ''}`} onClick={() => setTab('app')}>📱 App usage</button>
             <button role="tab" aria-selected={tab === 'org'} className={`chip ${tab === 'org' ? 'on' : ''}`} onClick={() => setTab('org')}>🏛 Organisation</button>
@@ -78,6 +80,7 @@ export default function Analytics() {
       </div>
       {tab === 'areas' && <AreaInsights />}
       {tab === 'content' && <ContentInsights unitId={unitId} />}
+      {tab === 'board' && <Leaderboard />}
       {tab === 'app' && <UsagePanel unitId={unitId} />}
       {tab === 'org' && <ErrorBox error={error} />}
       {tab === 'org' && loading && !a && <Skeleton />}

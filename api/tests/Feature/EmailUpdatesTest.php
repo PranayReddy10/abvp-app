@@ -93,6 +93,56 @@ class EmailUpdatesTest extends TestCase
         $this->assertFalse($u->fresh()->email_updates);
     }
 
+    public function test_the_sunday_digest_sends_top_posts_and_circulars_from_the_members_prant_once_a_week(): void
+    {
+        $unit = OrgUnit::where('type', '!=', 'national')->where('type', '!=', 'state')->firstOrFail();
+        $prant = $unit->ancestorOfType('state');
+        $this->assertNotNull($prant);
+        $mk = function (string $mobile, ?string $email, bool $updates) use ($unit) {
+            $u = $this->member($mobile, $email, $updates);
+            $u->profile->update(['org_unit_id' => $unit->id]);
+
+            return $u->fresh();
+        };
+        $a = $mk('+919800000101', 'a@example.com', true);
+        $off = $mk('+919800000102', 'off@example.com', false);
+        $author = $mk('+919800000103', null, false);
+
+        $post = \App\Models\Post::forceCreate(['user_id' => $author->id, 'body' => 'Seva camp at the hostel', 'audience' => 'members', 'likes_count' => 9]);
+        $private = \App\Models\Post::forceCreate(['user_id' => $author->id, 'body' => 'District only', 'audience' => 'area']);
+
+        // Saturday: not yet.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-09 12:00', 'Asia/Kolkata'));
+        $post->forceFill(['created_at' => now()->subDays(2)])->save();
+        $private->forceFill(['created_at' => now()->subDays(2)])->save();
+        \App\Models\Circular::create(['title' => 'Membership drive 2027', 'body' => 'Every unit to enrol.', 'org_unit_id' => $prant->id, 'issued_by' => $author->id, 'published_at' => now()->subDay()]);
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->assertCount(0, $this->sent());
+
+        // Sunday 10 AM India time: once, only to members with updates on.
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-10 10:00', 'Asia/Kolkata'));
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $sent = $this->sent();
+        $this->assertCount(1, $sent);
+        $m = $sent[0]->getOriginalMessage();
+        $this->assertSame('a@example.com', $m->getTo()[0]->getAddress());
+        $this->assertStringContainsString($prant->name, $m->getSubject());
+        $html = $m->getHtmlBody();
+        $this->assertStringContainsString('Seva camp at the hostel', $html);
+        $this->assertStringContainsString('Membership drive 2027', $html);
+        $this->assertStringNotContainsString('District only', $html);
+        $this->assertStringContainsString('/community/post/'.$post->id, $html);
+        $this->assertNotNull($m->getHeaders()->get('List-Unsubscribe'));
+        $this->assertSame(\App\Services\WeeklyDigest::week(), $a->fresh()->digest_week);
+
+        // Switched off in admin: nothing the next Sunday.
+        Setting::putMany(['email.digest' => '0']);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-17 10:00', 'Asia/Kolkata'));
+        $this->artisan('abvp:send-member-emails')->assertSuccessful();
+        $this->assertCount(1, $this->sent());
+    }
+
     public function test_newly_approved_members_get_one_welcome_email(): void
     {
         $old = $this->member('+919800000004', 'old@example.com'); // marked as already welcomed

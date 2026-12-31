@@ -1,6 +1,13 @@
 // Hindi and Telugu for the website's own text (English → [Hindi, Telugu]).
 // Generated from the app's phrases plus website-only phrases. Keep keys exactly as they appear on screen.
 export const PHRASES: Record<string, [string, string]> = {
+  "Saved": ["सेव किए गए", "సేవ్ చేసినవి"],
+  "Save": ["सेव करें", "సేవ్ చేయండి"],
+  "Unsave": ["सेव हटाएँ", "సేవ్ తీసివేయండి"],
+  "Saved to your profile.": ["आपकी प्रोफ़ाइल में सेव किया गया।", "మీ ప్రొఫైల్‌లో సేవ్ అయింది."],
+  "Removed from saved.": ["सेव से हटाया गया।", "సేవ్ నుండి తీసివేయబడింది."],
+  "Only you can see what you've saved.": ["आपने जो सेव किया है, उसे केवल आप देख सकते हैं।", "మీరు సేవ్ చేసినవి మీకు మాత్రమే కనిపిస్తాయి."],
+  "No saved posts yet. Tap the bookmark on any post to save it here.": ["अभी कोई सेव की गई पोस्ट नहीं। किसी भी पोस्ट पर बुकमार्क दबाकर उसे यहाँ सेव करें।", "ఇంకా సేవ్ చేసిన పోస్టులు లేవు. ఏ పోస్టుపైనైనా బుక్‌మార్క్ నొక్కి ఇక్కడ సేవ్ చేయండి."],
   "Bharat's student": ["भारत का छात्र", "భారత విద్యార్థి"],
   "community,": ["समुदाय,", "సమాజం,"],
   "in one app.": ["एक ऐप में।", "ఒకే యాప్‌లో."],

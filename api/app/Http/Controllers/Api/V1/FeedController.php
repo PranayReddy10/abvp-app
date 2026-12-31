@@ -377,6 +377,36 @@ class FeedController extends Controller
         return $this->ok(['liked' => $liked, 'likes_count' => Post::whereKey($post->id)->value('likes_count')]);
     }
 
+    /** Save or unsave a post (a private bookmark; nobody else sees it). */
+    public function save(Request $request, int $id)
+    {
+        $viewer = $this->member($request);
+        $post = Post::visibleTo($viewer)->findOrFail($id);
+        $deleted = DB::table('post_saves')->where('post_id', $post->id)->where('user_id', $viewer->id)->delete();
+        if (! $deleted) {
+            DB::table('post_saves')->insertOrIgnore(['post_id' => $post->id, 'user_id' => $viewer->id, 'created_at' => now()]);
+        }
+
+        return $this->ok(['saved' => ! $deleted]);
+    }
+
+    /** My saved posts, newest saved first. Posts that were removed or hidden drop out. */
+    public function saved(Request $request)
+    {
+        $viewer = $this->member($request);
+        $before = $request->integer('before') ?: null; // a save time in unix seconds
+        $rows = DB::table('post_saves')->where('user_id', $viewer->id)
+            ->when($before, fn ($q) => $q->where('created_at', '<', date('Y-m-d H:i:s', $before)))
+            ->orderByDesc('created_at')->limit(20)->get(['post_id', 'created_at']);
+        $posts = Post::visibleTo($viewer)->whereIn('id', $rows->pluck('post_id'))->get()->keyBy('id');
+        $ordered = new \Illuminate\Database\Eloquent\Collection($rows->map(fn ($r) => $posts->get($r->post_id))->filter()->values()->all());
+        $last = $rows->last();
+
+        return $this->ok($this->present($ordered, $viewer), meta: [
+            'next_before' => $rows->count() === 20 && $last ? strtotime($last->created_at) : null,
+        ]);
+    }
+
     public function comment(Request $request, int $id)
     {
         $data = $request->validate(['body' => ['required', 'string', 'min:1', 'max:500']]);
@@ -628,11 +658,12 @@ class FeedController extends Controller
         $ids = $posts->pluck('id')->merge($posts->pluck('repost_of_id')->filter());
         $liked = DB::table('post_likes')->where('user_id', $viewer->id)->whereIn('post_id', $ids)->pluck('post_id')->flip();
         $reposted = Post::where('user_id', $viewer->id)->whereIn('repost_of_id', $ids)->pluck('repost_of_id')->flip();
+        $saved = DB::table('post_saves')->where('user_id', $viewer->id)->whereIn('post_id', $ids)->pluck('post_id')->flip();
         $authors = $posts->pluck('user_id')->merge($posts->pluck('original.user_id')->filter())->unique();
         $iFollow = DB::table('follows')->where('follower_id', $viewer->id)->whereIn('followee_id', $authors)->pluck('followee_id')->flip();
         [$people, $myTags] = \App\Support\PostPeople::forPosts($ids->all(), $viewer);
 
-        $one = function (Post $p) use ($viewer, $liked, $reposted, $iFollow, $people, $myTags) {
+        $one = function (Post $p) use ($viewer, $liked, $reposted, $saved, $iFollow, $people, $myTags) {
             return [
                 'id' => $p->id,
                 'author' => $this->person($p->author),
@@ -650,6 +681,7 @@ class FeedController extends Controller
                 'reposts' => $p->reposts_count,
                 'liked' => $liked->has($p->id),
                 'reposted' => $reposted->has($p->id),
+                'saved' => $saved->has($p->id),
                 'is_mine' => $p->user_id === $viewer->id,
                 // For the Follow button on reels.
                 'following_author' => $iFollow->has($p->user_id),

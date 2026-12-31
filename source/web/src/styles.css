@@ -322,6 +322,10 @@ select.input { appearance: none; background-image: linear-gradient(45deg, transp
 .post.clickable { cursor: pointer; transition: box-shadow .2s var(--ease) }
 .post.clickable:hover { box-shadow: 0 1px 2px rgba(20,22,31,.05), 0 24px 46px -24px rgba(20,22,31,.45) }
 .post .acts button.on-green { color: var(--ok) }
+.post .acts .save-btn { margin-left: auto }
+.save-btn { background: none; border: 0; display: inline-flex; align-items: center; cursor: pointer; color: var(--muted); padding: 6px; border-radius: 10px }
+.save-btn:hover { background: var(--bg) }
+.save-btn.on-save { color: var(--saffron, #E8650C) }
 .post .acts button:hover { background: var(--bg) }
 .photo-btn { border: 0; padding: 0; background: none; cursor: zoom-in; display: block }
 .tagged { background: none; border: 0; padding: 0; font: inherit; cursor: pointer }

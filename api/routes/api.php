@@ -268,6 +268,8 @@ Route::prefix('v1')->group(function () {
         Route::delete('posts/{post}', [FeedController::class, 'destroy']);
         Route::patch('posts/{post}', [FeedController::class, 'update'])->middleware('throttle:posts');
         Route::post('posts/{id}/like', [FeedController::class, 'like'])->whereNumber('id');
+        Route::post('posts/{id}/save', [FeedController::class, 'save'])->whereNumber('id');
+        Route::get('me/saved', [FeedController::class, 'saved']);
         Route::delete('posts/{id}/repost', [FeedController::class, 'undoRepost'])->whereNumber('id');
         Route::post('posts/{id}/tag', [FeedController::class, 'approveTag'])->whereNumber('id');
         Route::delete('posts/{id}/tag', [FeedController::class, 'removeTag'])->whereNumber('id');
@@ -339,6 +341,7 @@ Route::prefix('v1')->group(function () {
 
             Route::get('analytics', Admin\AnalyticsController::class);
             Route::get('insights/areas', Admin\PrantInsightsController::class);
+            Route::get('insights/leaderboard', Admin\LeaderboardController::class);
             Route::get('insights/content', Admin\ContentInsightsController::class);
             Route::get('sangathan/{unit?}', [Admin\SangathanController::class, 'show'])->whereNumber('unit');
             Route::post('sangathan/members', [Admin\SangathanController::class, 'store']);
@@ -473,6 +476,7 @@ Route::prefix('v1')->group(function () {
             Route::post('email-campaigns', [Admin\EmailCampaignController::class, 'store'])->middleware('throttle:10,60');
             Route::post('email-campaigns/{campaign}/cancel', [Admin\EmailCampaignController::class, 'cancel']);
             Route::put('email-campaigns/welcome', [Admin\EmailCampaignController::class, 'welcome']);
+            Route::put('email-campaigns/digest', [Admin\EmailCampaignController::class, 'digest']);
             Route::get('whatsapp-campaigns', [Admin\WhatsAppCampaignController::class, 'index']);
             Route::get('whatsapp-campaigns/templates', [Admin\WhatsAppCampaignController::class, 'templates'])->middleware('throttle:30,1');
             Route::post('whatsapp-campaigns/preview', [Admin\WhatsAppCampaignController::class, 'preview']);

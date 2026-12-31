@@ -276,6 +276,35 @@ class Phase2Test extends TestCase
         $this->getJson('/api/v1/admin/activity-reports')->assertJsonCount(0, 'data');
     }
 
+    public function test_leaderboard_ranks_jilas_by_posts_and_members_joined(): void
+    {
+        $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
+        $a = $this->member('Anusha', 'Osmania University');
+        $this->member('Ravi', 'Secunderabad');
+        $k = $this->member('Sandeep', 'Kakatiya University');
+        $this->member('Lakshmi', 'Andhra University');
+        $post = fn ($u) => \Illuminate\Support\Facades\DB::table('posts')->insert(['user_id' => $u->id, 'body' => 'Hi', 'audience' => 'members', 'likes_count' => 2, 'created_at' => now(), 'updated_at' => now()]);
+        $post($k);
+        $post($k);
+        $post($k);
+        $post($a);
+
+        Sanctum::actingAs($state);
+        $rows = collect($this->getJson('/api/v1/admin/insights/leaderboard?level=district&days=30')->assertOk()
+            ->assertJsonPath('data.scope.name', 'Telangana')->json('data.rows'))->keyBy('name');
+        $this->assertArrayNotHasKey('Visakhapatnam', $rows->all()); // outside Telangana
+        // Hyderabad: Prashanth, Anusha, Ravi joined (3×3) + 1 post = 10. Warangal: 1 joined (3) + 3 posts = 6.
+        $this->assertSame(10, $rows['Hyderabad']['score']);
+        $this->assertSame(1, $rows['Hyderabad']['rank']);
+        $this->assertSame(3, $rows['Warangal']['posts']);
+        $this->assertSame(6, $rows['Warangal']['likes']);
+        $this->assertSame(2, $rows['Warangal']['rank']);
+
+        $this->getJson('/api/v1/admin/insights/leaderboard?unit_id='.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
+        Sanctum::actingAs($a);
+        $this->getJson('/api/v1/admin/insights/leaderboard')->assertStatus(403);
+    }
+
     public function test_area_insights_compare_areas_with_trends_blood_groups_and_posting_times(): void
     {
         $state = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');

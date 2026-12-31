@@ -15,12 +15,13 @@ import { useFetch } from '../useFetch'
 import { profilePath } from '../paths'
 import { adFor, loadAds, type AdConfig } from '../ads'
 import { AdCard } from '../components/AdCard'
+import { SaveButton } from '../components/SavePost'
 import { TaggedLine, TagPicker, TagRequest, type TaggedPerson, type TagSuggestion } from '../components/PostPeople'
 
 interface Author { name: string; member_id: string | null; verified: boolean; place: string | null; photo_url: string | null }
 interface Post {
   id: number; author: Author; body: string | null; audience: string; audience_label: string; photo_urls: string[]; thumb_urls?: string[]
-  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string; edited_at?: string | null
+  likes: number; comments: number; reposts: number; liked: boolean; reposted: boolean; saved?: boolean; is_mine: boolean; hidden: boolean; pending?: boolean; status?: 'live' | 'pending' | 'rejected' | 'hidden' | 'review'; status_reason?: string | null; at: string; edited_at?: string | null
   repost_of: Post | null
   videos?: Video[]
   share_url?: string
@@ -170,6 +171,7 @@ function PostCard({ p, i, onLike, onRepost, onUndoRepost, onOpen, onTag, onPhoto
           <svg width="19" height="19" viewBox="0 0 24 24" fill={s.liked ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 00-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 000-7.8z" /></svg> {s.likes || ''}
         </motion.button>
         {!p.hidden && <button onClick={onShare} aria-label="Share"><Icon name="send" size={18} /> Share</button>}
+        {!s.hidden && <SaveButton id={s.id} saved={s.saved} />}
       </div>
     </motion.article>
   )
@@ -336,7 +338,7 @@ function Thread({ id, onClose, onChanged, onTag, onPhoto, onToast, onReportComme
           <Photos urls={d.data.photo_urls} thumbs={d.data.thumb_urls} onOpen={onPhoto} />
           <Videos videos={d.data.videos} />
           <PostTags s={d.data} />
-          <div><button className="btn sm" onClick={() => sharePost(d.data!, onToast)}><Icon name="send" size={16} /> Share</button></div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}><button className="btn sm" onClick={() => sharePost(d.data!, onToast)}><Icon name="send" size={16} /> Share</button><SaveButton id={d.data.id} saved={d.data.saved} onToast={onToast} /></div>
           <h3 style={{ fontSize: 17, fontWeight: 800, marginTop: 6 }}>Replies</h3>
           {replies?.length === 0 && <p className="muted">No replies yet. Be the first.</p>}
           <AnimatePresence>{replies?.map((c) => (

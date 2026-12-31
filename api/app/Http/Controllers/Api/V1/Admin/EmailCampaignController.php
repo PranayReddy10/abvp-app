@@ -39,6 +39,7 @@ class EmailCampaignController extends BroadcastController
             'opted_in' => User::where('status', 'active')->where('email_updates', true)->whereNotNull('email')->count(),
             'with_email' => User::where('status', 'active')->whereNotNull('email')->count(),
             'welcome' => EmailUpdates::welcomeEnabled(),
+            'digest' => \App\Services\WeeklyDigest::enabled(),
             'history' => $history->map(fn (EmailCampaign $c) => $this->row($c)),
         ]);
     }
@@ -111,6 +112,16 @@ class EmailCampaignController extends BroadcastController
         Setting::putMany(['email.welcome' => $on ? '1' : '0']);
 
         return $this->ok(['welcome' => (bool) $on]);
+    }
+
+    /** The Sunday weekly digest: on or off. */
+    public function digest(Request $request)
+    {
+        $this->authorizeIn('settings.manage');
+        $on = $request->validate(['on' => ['required', 'boolean']])['on'];
+        Setting::putMany(['email.digest' => $on ? '1' : '0']);
+
+        return $this->ok(['digest' => (bool) $on]);
     }
 
     private function validated(Request $request): array

@@ -12,6 +12,7 @@ import { useSeo } from '../seo'
 import { blockMember, unblockMember } from '../blocking'
 import { profilePath } from '../paths'
 import { TagRequest } from '../components/PostPeople'
+import { BookmarkIcon } from '../components/SavePost'
 
 /** Same shape from the signed-in and the public API; contact details only come signed in. */
 interface Profile {
@@ -52,8 +53,10 @@ export default function Person() {
   const [blocked, setBlocked] = useState<boolean | null>(null)
   const [more, setMore] = useState(false)
   const [next, setNext] = useState<number | null>(null)
-  const [view, setView] = useState<'grid' | 'list' | 'tagged'>('grid')
+  const [view, setView] = useState<'grid' | 'list' | 'tagged' | 'saved'>('grid')
   const [tagged, setTagged] = useState<Post[] | null>(null)
+  const [saved, setSaved] = useState<Post[] | null>(null)
+  const [savedNext, setSavedNext] = useState<number | null>(null)
   const [requests, setRequests] = useState<Post[]>([])
   const [qr, setQr] = useState(false)
   const [follow, setFollow] = useState<{ following: boolean; followers: number } | null>(null)
@@ -82,7 +85,7 @@ export default function Person() {
   useEffect(() => {
     if (loading) return
     let live = true
-    setP(null); setErr(null); setPosts(null); setFollow(null); setList(null); setTagged(null); setRequests([])
+    setP(null); setErr(null); setPosts(null); setFollow(null); setList(null); setTagged(null); setSaved(null); setRequests([])
     api.get<Profile>(base).then((r) => { if (live) setP(r.data) }).catch((x) => { if (live) setErr(x) })
     loadPosts().catch(() => { if (live) setPosts([]) })
     return () => { live = false }
@@ -95,6 +98,17 @@ export default function Person() {
     api.get<Post[]>(`${base}/tagged`).then((r) => setTagged(r.data)).catch(() => setTagged([]))
     if (isMine) api.get<Post[]>('/me/tag-requests').then((r) => setRequests(r.data)).catch(() => { /* ignore */ })
   }, [view, tagged, signedIn, base, isMine])
+
+  // Saved posts: only on my own profile, and only I see them.
+  const loadSaved = useCallback(async (before?: number) => {
+    const r = await api.get<Post[]>(`/me/saved${before ? `?before=${before}` : ''}`)
+    setSaved((cur) => (before && cur ? [...cur, ...r.data] : r.data))
+    setSavedNext((r.meta.next_before as number | null) ?? null)
+  }, [])
+  useEffect(() => {
+    if (view !== 'saved' || saved || !isMine) return
+    loadSaved().catch(() => setSaved([]))
+  }, [view, saved, isMine, loadSaved])
 
   // One address per profile: /people/ABVP-… moves to /@username once we know it.
   useEffect(() => {
@@ -218,6 +232,7 @@ export default function Person() {
         <button role="tab" aria-selected={view === 'grid'} className={view === 'grid' ? 'on' : ''} onClick={() => setView('grid')}><Icon name="image" size={16} /> Posts</button>
         <button role="tab" aria-selected={view === 'list'} className={view === 'list' ? 'on' : ''} onClick={() => setView('list')}><Icon name="menu" size={16} /> List</button>
         {signedIn && <button role="tab" aria-selected={view === 'tagged'} className={view === 'tagged' ? 'on' : ''} onClick={() => setView('tagged')}><Icon name="user" size={16} /> Tagged</button>}
+        {isMe && <button role="tab" aria-selected={view === 'saved'} className={view === 'saved' ? 'on' : ''} onClick={() => setView('saved')}><BookmarkIcon size={16} /> Saved</button>}
       </div>
 
       {view === 'tagged' && requests.length > 0 && (
@@ -243,8 +258,18 @@ export default function Person() {
         </div>
       )}
 
-      {view !== 'tagged' && !posts && <div className="ig-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
-      {view !== 'tagged' && posts?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No posts yet.</p>}
+      {view === 'saved' && <p className="muted" style={{ textAlign: 'center', fontSize: 13, margin: '0 0 12px' }}>Only you can see what you've saved.</p>}
+      {view === 'saved' && !saved && <div className="ig-grid">{Array.from({ length: 3 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
+      {view === 'saved' && saved?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No saved posts yet. Tap the bookmark on any post to save it here.</p>}
+      {view === 'saved' && saved && saved.length > 0 && (
+        <div className="ig-grid">
+          {saved.map((x, i) => <Tile key={x.id} x={x} i={i} onOpen={() => nav(`/community/post/${x.id}`)} />)}
+        </div>
+      )}
+      {view === 'saved' && savedNext && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadSaved(savedNext)}>Show more</button></div>}
+
+      {(view === 'grid' || view === 'list') && !posts && <div className="ig-grid">{Array.from({ length: 6 }, (_, i) => <div key={i} className="ig-tile skeleton" />)}</div>}
+      {(view === 'grid' || view === 'list') && posts?.length === 0 && <p className="muted" style={{ textAlign: 'center', padding: 40 }}>No posts yet.</p>}
 
       {posts && view === 'grid' && (
         <div className="ig-grid">
@@ -267,7 +292,7 @@ export default function Person() {
           })}
         </div>
       )}
-      {next && view !== 'tagged' && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
+      {next && (view === 'grid' || view === 'list') && <div style={{ textAlign: 'center', marginTop: 18 }}><button className="btn" onClick={() => loadPosts(next)}>Show more</button></div>}
 
       {createPortal(<AnimatePresence>{qr && <ProfileQr key="qr" url={`https://abvpconnect.org${profilePath(p)}`} name={p.full_name} handle={p.username ?? null} photo={p.photo_url} verified={p.verified} onClose={() => setQr(false)} />}</AnimatePresence>, document.body)}
       {createPortal(

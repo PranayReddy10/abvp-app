@@ -8,9 +8,10 @@ use App\Models\MemberProfile;
 use App\Models\User;
 use App\Services\EmailUpdates;
 use App\Services\SignInSettings;
+use App\Services\WeeklyDigest;
 use Illuminate\Console\Command;
 
-/** Runs every minute: welcome emails for newly approved members, then a batch of announcement emails. */
+/** Runs every minute: welcome emails for newly approved members, the Sunday digest, then a batch of announcement emails. */
 class SendMemberEmails extends Command
 {
     protected $signature = 'abvp:send-member-emails {--batch=100}';
@@ -40,6 +41,25 @@ class SendMemberEmails extends Command
                     report($e);
                 }
                 $budget--;
+            }
+        }
+
+        // Sunday: the weekly digest, in batches.
+        if ($budget > 0 && WeeklyDigest::enabled() && WeeklyDigest::due()) {
+            $week = WeeklyDigest::week();
+            $digest = app(WeeklyDigest::class);
+            foreach (WeeklyDigest::pending()->with('profile.orgUnit')->limit(min(50, $budget))->get() as $u) {
+                if (microtime(true) - $started >= 40) {
+                    break;
+                }
+                $u->forceFill(['digest_week' => $week])->save();
+                try {
+                    if ($digest->send($u)) {
+                        $budget--;
+                    }
+                } catch (\Throwable $e) {
+                    report($e);
+                }
             }
         }
 

@@ -20,6 +20,7 @@ interface Info {
   opted_in: number
   with_email: number
   welcome: boolean
+  digest: boolean
   history: Campaign[]
 }
 interface Preview { people: number; opted_in: number }
@@ -36,7 +37,7 @@ export default function EmailUpdates() {
   const [f, setF] = useState({ group: 'everyone', area: me?.roles[0]?.org_unit ? String(me.roles[0].org_unit.id) : '', ...empty })
   const [count, setCount] = useState<Preview | null>(null)
   const [counting, setCounting] = useState(false)
-  const [busy, setBusy] = useState<'send' | 'test' | 'welcome' | number | null>(null)
+  const [busy, setBusy] = useState<'send' | 'test' | 'welcome' | 'digest' | number | null>(null)
   const [testTo, setTestTo] = useState('')
   const [err, setErr] = useState<unknown>(null)
   const [msg, setMsg] = useState('')
@@ -90,6 +91,11 @@ export default function EmailUpdates() {
     setBusy(c.id); setErr(null)
     try { await api.post(`/admin/email-campaigns/${c.id}/cancel`); reload() } catch (x) { setErr(x) } finally { setBusy(null) }
   }
+  async function digest(on: boolean) {
+    setBusy('digest'); setErr(null)
+    try { await api.put('/admin/email-campaigns/digest', { on }); reload() } catch (x) { setErr(x) } finally { setBusy(null) }
+  }
+
   async function welcome(on: boolean) {
     setBusy('welcome'); setErr(null)
     try { await api.put('/admin/email-campaigns/welcome', { on }); reload() } catch (x) { setErr(x) } finally { setBusy(null) }
@@ -126,6 +132,13 @@ export default function EmailUpdates() {
           <label className="toolbar" style={{ marginTop: 6, gap: 10, cursor: 'pointer' }}>
             <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#E8650C' }} checked={data.welcome} disabled={busy === 'welcome'} onChange={(e) => welcome(e.target.checked)} />
             <span style={{ fontSize: 14 }}>Send once when a membership is approved</span>
+          </label>
+        </div>}
+        {can('settings.manage') && <div className="card">
+          <span className="muted" style={{ fontSize: 13 }}>Weekly digest</span>
+          <label className="toolbar" style={{ marginTop: 6, gap: 10, cursor: 'pointer' }}>
+            <input type="checkbox" style={{ width: 18, height: 18, accentColor: '#E8650C' }} checked={data.digest} disabled={busy === 'digest'} onChange={(e) => digest(e.target.checked)} />
+            <span style={{ fontSize: 14 }}>Every Sunday 9 AM: top posts and new circulars from each member's prant</span>
           </label>
         </div>}
       </div>
