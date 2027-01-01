@@ -28,8 +28,11 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
     duration: const Duration(milliseconds: 2400),
   )..repeat();
 
-  static const _navy = Color(0xFF13235B);
   static const _saffron = Color(0xFFF26B0F);
+
+  /// "ABVP" in maroon (Bharat look); light on the dark background.
+  static Color get _letters =>
+      AppColors.dark ? const Color(0xFFFFE3C7) : AppColors.maroon;
 
   @override
   void dispose() {
@@ -47,7 +50,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final emblem = math.min(size.width * 0.58, 280.0);
     return Scaffold(
-      backgroundColor: AppColors.surface,
+      backgroundColor: AppColors.ground,
       body: AnimatedBuilder(
         animation: Listenable.merge([_intro, _loop]),
         builder: (context, _) {
@@ -61,6 +64,13 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
           final words = _step(0.72, 0.95);
           return Stack(
             children: [
+              // Faint rangoli pattern fading in (the ivory ground used across the app).
+              Positioned.fill(
+                child: Opacity(
+                  opacity: glowIn,
+                  child: const RangoliGround(child: SizedBox.expand()),
+                ),
+              ),
               // Soft saffron sunrise behind everything, with slowly turning rays.
               Positioned.fill(
                 child: CustomPaint(
@@ -124,12 +134,12 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
                                   offset: Offset(0, 36 * (1 - p)),
                                   child: Text(
                                     'ABVP'[i],
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'Anek',
                                       fontSize: 64,
                                       height: 1,
                                       fontWeight: FontWeight.w800,
-                                      color: _navy,
+                                      color: _letters,
                                       letterSpacing: 2,
                                     ),
                                   ),
@@ -246,9 +256,11 @@ class _RaysPainter extends CustomPainter {
       Paint()
         ..shader = RadialGradient(
           colors: [
-            const Color(0xFFFFE3C7).withValues(alpha: 0.9 * progress),
-            const Color(0xFFFFF6EC).withValues(alpha: 0.6 * progress),
-            Colors.white.withValues(alpha: 0),
+            (AppColors.dark ? const Color(0xFF5A2A18) : const Color(0xFFFFE3C7))
+                .withValues(alpha: 0.9 * progress),
+            (AppColors.dark ? const Color(0xFF2A1612) : const Color(0xFFFFF1E0))
+                .withValues(alpha: 0.6 * progress),
+            AppColors.ground.withValues(alpha: 0),
           ],
           stops: const [0, 0.35, 0.7],
         ).createShader(Rect.fromCircle(center: centre, radius: r * 0.7)),
@@ -298,7 +310,7 @@ class _ArcPainter extends CustomPainter {
         ..strokeCap = StrokeCap.round
         ..strokeWidth = 5
         ..shader = const LinearGradient(
-          colors: [Color(0xFFF26B0F), Color(0xFFFFA23C)],
+          colors: [AppColors.maroon, Color(0xFFF26B0F), Color(0xFFFFA23C)],
         ).createShader(Offset.zero & size),
     );
   }
