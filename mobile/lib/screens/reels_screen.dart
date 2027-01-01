@@ -6,6 +6,7 @@ import 'package:google_mobile_ads/google_mobile_ads.dart' show NativeAd;
 import 'package:video_player/video_player.dart';
 import 'package:visibility_detector/visibility_detector.dart';
 
+import '../util/haptics.dart';
 import '../ads.dart';
 import '../api/api_client.dart';
 import '../l10n.dart';
@@ -745,8 +746,10 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
     final was = p['liked'] == true;
     if (onlyOn) {
       _heart.forward(from: 0);
-      HapticFeedback.lightImpact();
+      Haptic.tap();
       if (was) return;
+    } else if (!was) {
+      Haptic.tap();
     }
     setState(() {
       p['liked'] = !was;
@@ -780,6 +783,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
       final r = await widget.session.api.post(
         '/members/$id/follow',
       ) as Map<String, dynamic>;
+      if (r['following'] == true) Haptic.confirm();
       widget.onFollowed(id, r['following'] == true);
     } on ApiException catch (e) {
       _snack(e.message);

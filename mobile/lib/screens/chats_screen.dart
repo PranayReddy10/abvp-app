@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
+import '../util/haptics.dart';
 import 'feed_screen.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -784,6 +785,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
   Future<void> _send() async {
     final text = _text.text.trim();
     if (text.isEmpty || _sending) return;
+    Haptic.tap();
     setState(() => _sending = true);
     try {
       final m = await api.post('/chats/${widget.chatId}/messages', {

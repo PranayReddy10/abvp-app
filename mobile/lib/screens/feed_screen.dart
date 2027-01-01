@@ -26,6 +26,8 @@ import '../widgets/kit.dart';
 import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import '../widgets/net_image.dart';
+import '../widgets/heart_pop.dart';
+import '../util/haptics.dart';
 import '../ads.dart';
 import '../analytics.dart';
 import '../util/feed_cache.dart';
@@ -531,9 +533,12 @@ class _PostCardState extends State<PostCard> {
   void _snack(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  Future<void> _like() async {
+  Future<void> _like({bool onlyOn = false}) async {
     final m = _main;
     final was = m['liked'] == true;
+    // Double-tap only ever likes.
+    if (onlyOn && was) return;
+    if (!was && !onlyOn) Haptic.tap();
     setState(() {
       m['liked'] = !was;
       m['likes'] = (m['likes'] as int) + (was ? -1 : 1);
@@ -558,6 +563,7 @@ class _PostCardState extends State<PostCard> {
   Future<void> _save() async {
     final m = _main;
     final was = m['saved'] == true;
+    if (!was) Haptic.confirm();
     setState(() => m['saved'] = !was);
     try {
       final r =
@@ -978,17 +984,23 @@ class _PostCardState extends State<PostCard> {
                 ],
                 if ((m['photo_urls'] as List).isNotEmpty) ...[
                   SizedBox(height: 10),
-                  PhotoGrid(
-                    (m['photo_urls'] as List).cast<String>(),
-                    thumbs: (m['thumb_urls'] as List?)?.cast<String>(),
+                  HeartPop(
+                    onLike: () => _like(onlyOn: true),
+                    child: PhotoGrid(
+                      (m['photo_urls'] as List).cast<String>(),
+                      thumbs: (m['thumb_urls'] as List?)?.cast<String>(),
+                    ),
                   ),
                 ],
                 if (((m['videos'] as List?) ?? []).isNotEmpty) ...[
                   SizedBox(height: 10),
-                  PostVideo(
-                    (m['videos'] as List).first as Map<String, dynamic>,
-                    post: m,
-                    session: widget.session,
+                  HeartPop(
+                    onLike: () => _like(onlyOn: true),
+                    child: PostVideo(
+                      (m['videos'] as List).first as Map<String, dynamic>,
+                      post: m,
+                      session: widget.session,
+                    ),
                   ),
                 ],
                 if (quote != null) ...[
@@ -2691,6 +2703,7 @@ class _PostScreenState extends State<_PostPage> {
   Future<void> _send() async {
     final text = _reply.text.trim();
     if (text.isEmpty) return;
+    Haptic.tap();
     setState(() => _sending = true);
     try {
       final c = await widget.session.api.post('/posts/${widget.id}/comments', {
@@ -4123,6 +4136,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
       final r = await widget.session.api.post(
         '/members/${widget.memberId}/follow',
       ) as Map<String, dynamic>;
+      if (r['following'] == true) Haptic.confirm();
       setState(() {
         _following = r['following'] as bool;
         _followers = r['followers'] as int;

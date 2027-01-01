@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../util/haptics.dart';
 import '../api/api_client.dart';
 import '../l10n.dart';
 import '../state/session.dart';
@@ -104,6 +105,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
   Future<void> _send() async {
     final text = _text.text.trim();
     if (text.isEmpty || _sending) return;
+    Haptic.tap();
     setState(() => _sending = true);
     try {
       final c = await widget.session.api.post(
