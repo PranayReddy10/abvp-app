@@ -380,7 +380,7 @@ class Phase2Test extends TestCase
         $this->getJson('/api/v1/admin/insights/content?days=30')->assertOk()->assertJsonPath('data.all_time.live', 4);
     }
 
-    public function test_sangathan_is_only_for_karyakartas_and_never_shows_phone_numbers(): void
+    public function test_sangathan_is_open_to_approved_members_and_never_shows_phone_numbers(): void
     {
         $admin = $this->role($this->member('Prashanth'), 'state_admin', 'Telangana');
         $ravi = $this->member('Ravi', 'Secunderabad');
@@ -403,17 +403,26 @@ class Phase2Test extends TestCase
         $this->assertSame('Anusha', $node->json('data.teams.0.people.0.name'));
         $this->getJson('/api/v1/admin/sangathan/settings')->assertStatus(403);
 
-        // An ordinary member sees no team at all.
+        // An ordinary approved member sees the whole tree too (it is only names and dayitva).
         Sanctum::actingAs($plain);
+        $this->getJson('/api/v1/auth/me')->assertJsonPath('data.sangathan', true);
+        $this->getJson('/api/v1/sangathan')->assertOk();
+        $this->getJson('/api/v1/sangathan/units/'.$tg->id)->assertOk()->assertJsonPath('data.people.0.name', 'Ravi');
+        $this->getJson('/api/v1/sangathan/units/'.$this->unit('Andhra Pradesh')->id)->assertOk();
+
+        // Someone whose membership is not approved yet sees nothing.
+        $pending = $this->member('Pending');
+        $pending->profile->forceFill(['membership_status' => 'submitted'])->save();
+        Sanctum::actingAs($pending->fresh());
         $this->getJson('/api/v1/auth/me')->assertJsonPath('data.sangathan', false);
         $this->getJson('/api/v1/sangathan')->assertStatus(403);
         $this->getJson('/api/v1/sangathan/units/'.$tg->id)->assertStatus(403);
 
-        // A karyakarta sees the Kendriya team and their own prant only, with no phone numbers.
+        // A karyakarta starts from their own prant, with no phone numbers anywhere.
         Sanctum::actingAs($ravi);
         $this->getJson('/api/v1/auth/me')->assertJsonPath('data.sangathan', true);
         $home = $this->getJson('/api/v1/sangathan')->assertOk()->assertJsonPath('data.home.0.name', 'Telangana');
-        $this->assertSame(['Telangana'], collect($home->json('data.kendriya.children'))->pluck('name')->all());
+        $this->assertContains('Telangana', collect($home->json('data.kendriya.children'))->pluck('name')->all());
         $res = $this->getJson('/api/v1/sangathan/units/'.$tg->id)->assertOk()
             ->assertJsonPath('data.people.0.name', 'Ravi')
             ->assertJsonPath('data.teams.0.name', 'Social Media')
@@ -424,19 +433,18 @@ class Phase2Test extends TestCase
             $this->assertStringNotContainsString($secret, $json);
         }
         $this->assertArrayNotHasKey('id', $res->json('data.people.0'));
-        $this->getJson('/api/v1/sangathan/units/'.$this->unit('Andhra Pradesh')->id)->assertStatus(403);
         // Everyone who opens the profile sees the dayitva, without contact details.
         Sanctum::actingAs($plain);
         $this->getJson('/api/v1/members/M2')->assertOk()->assertJsonPath('data.dayitva.0.title', 'Prant Mantri')->assertJsonPath('data.dayitva.0.area', 'Telangana');
         $this->getJson('/api/v1/public/members/M3')->assertOk()->assertJsonPath('data.dayitva.0.title', 'Social Media team head');
         Sanctum::actingAs($ravi);
 
-        // Removing the dayitva removes access.
+        // Removing the dayitva keeps the tree open to them as a member.
         Sanctum::actingAs($admin);
         $id = \App\Models\SangathanMember::where('user_id', $ravi->id)->value('id');
         $this->deleteJson('/api/v1/admin/sangathan/members/'.$id)->assertOk();
         Sanctum::actingAs($ravi);
-        $this->getJson('/api/v1/sangathan')->assertStatus(403);
+        $this->getJson('/api/v1/sangathan')->assertOk();
 
         // National admins set the term and the post list.
         $nat = $this->role($this->member('Nation'), 'super_admin', 'Bharat');

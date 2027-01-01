@@ -8,7 +8,7 @@ use App\Services\Sangathan;
 use App\Support\ApiException;
 use Illuminate\Http\Request;
 
-/** The organisation tree for karyakartas: names, photos and dayitva only (no phone numbers). */
+/** The organisation tree for every approved member: names, photos and dayitva only (no phone numbers). */
 class SangathanController extends Controller
 {
     public function __construct(private Sangathan $sangathan) {}
@@ -17,7 +17,7 @@ class SangathanController extends Controller
     {
         $user = $request->user();
         if (! $this->sangathan->canSee($user)) {
-            throw new ApiException('NOT_KARYAKARTA', 'The Sangathan team is only for karyakartas with a dayitva.', 403);
+            throw new ApiException('NOT_MEMBER', 'The Sangathan team opens once your membership is approved.', 403);
         }
         $national = Sangathan::national();
 
@@ -38,7 +38,7 @@ class SangathanController extends Controller
         return $this->ok($this->visible($user, $this->sangathan->node($unit)));
     }
 
-    /** Only list the parts below this unit that the person may open (a karyakarta sees their own prant). */
+    /** Only list the parts below this unit that the person may open. */
     private function visible($user, array $node): array
     {
         $ids = collect($node['children'])->pluck('id');

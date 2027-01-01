@@ -62,19 +62,20 @@ class Sangathan
         return $this->access->can($user, 'responsibilities.manage');
     }
 
+    /** Every approved member (and karyakartas and admins) may see the tree: names, photos and dayitva only. */
     public function canSee(User $user): bool
     {
-        return $this->isAdmin($user) || $this->isKaryakarta($user);
+        return $user->isApprovedMember() || $this->isAdmin($user) || $this->isKaryakarta($user);
     }
 
-    /**
-     * May this person open this unit? Everyone allowed sees the Kendriya (national) team.
-     * A karyakarta sees their own prant's tree; an admin sees their admin area.
-     */
+    /** The whole tree is open to everyone who may see it (no contact details are ever in it). */
     public function canOpen(User $user, OrgUnit $unit): bool
     {
+        if ($this->canSee($user)) {
+            return true;
+        }
         if ($unit->type === 'national' || $unit->parent_id === null) {
-            return $this->canSee($user);
+            return false;
         }
         if ($this->access->canIn($user, 'responsibilities.manage', $unit)) {
             return true;
@@ -98,6 +99,11 @@ class Sangathan
         $units = collect();
         foreach ($this->dayitvaUnits($user) as $own) {
             $units->push($own->type === 'national' || $own->parent_id === null ? null : ($own->type === 'state' ? $own : $own->ancestorOfType('state')));
+        }
+        // Ordinary members start from their own prant.
+        $mine = $user->profile?->orgUnit;
+        if ($mine && $mine->type !== 'national' && $mine->parent_id !== null) {
+            $units->push($mine->type === 'state' ? $mine : $mine->ancestorOfType('state'));
         }
         if ($this->isAdmin($user)) {
             $scope = $this->access->primaryScope($user);
