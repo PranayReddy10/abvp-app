@@ -490,13 +490,10 @@ class _ChatsScreenState extends State<ChatsScreen> {
   }
 }
 
-const _chatGradient = LinearGradient(
-  colors: [Color(0xFFF58A2E), AppColors.saffron, AppColors.saffronDeep],
-  begin: Alignment.topLeft,
-  end: Alignment.bottomRight,
-);
+/// Maroon to saffron, like the Home greeting card (Bharat look).
+const _chatGradient = AppColors.heroGradient;
 
-/// Saffron header background with soft circles.
+/// Maroon-to-saffron header with rangoli-like rings.
 class _HeaderArt extends StatelessWidget {
   const _HeaderArt();
 
@@ -507,7 +504,10 @@ class _HeaderArt extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withValues(alpha: a),
+        border: Border.all(
+          color: Colors.white.withValues(alpha: a),
+          width: size / 9,
+        ),
       ),
     );
     return DecoratedBox(
@@ -691,12 +691,12 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? AppColors.saffron : AppColors.surface,
+    color: selected ? AppColors.inkFill : AppColors.surface,
     elevation: selected ? 2 : 0,
-    shadowColor: AppColors.saffron.withValues(alpha: 0.4),
+    shadowColor: AppColors.maroon.withValues(alpha: 0.4),
     shape: StadiumBorder(
       side: BorderSide(
-        color: selected ? AppColors.saffron : AppColors.cardLine,
+        color: selected ? AppColors.inkFill : AppColors.cardLine,
       ),
     ),
     child: InkWell(
@@ -725,13 +725,13 @@ class _Tab extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
                 decoration: BoxDecoration(
-                  color: selected ? Colors.white : AppColors.saffron,
+                  color: selected ? Colors.white : AppColors.maroon,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$count',
                   style: TextStyle(
-                    color: selected ? AppColors.saffron : Colors.white,
+                    color: selected ? AppColors.maroon : Colors.white,
                     fontSize: AppText.xs,
                     fontWeight: FontWeight.w800,
                   ),
@@ -1360,7 +1360,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
       backgroundColor: _ChatBackground.color,
       appBar: AppBar(
         systemOverlayStyle: SystemUiOverlayStyle.light,
-        backgroundColor: AppColors.saffron,
+        backgroundColor: AppColors.maroon,
         surfaceTintColor: Colors.transparent,
         foregroundColor: Colors.white,
         iconTheme: const IconThemeData(color: Colors.white),
@@ -1865,8 +1865,7 @@ class _ChatBackground extends StatelessWidget {
   const _ChatBackground({required this.child});
   final Widget child;
 
-  static Color get color =>
-      AppColors.dark ? const Color(0xFF171312) : const Color(0xFFFBF2E8);
+  static Color get color => AppColors.ground;
 
   @override
   Widget build(BuildContext context) => DecoratedBox(
@@ -1879,7 +1878,7 @@ class _ChatBackground extends StatelessWidget {
               painter: _DoodlePainter(
                 AppColors.dark
                     ? Colors.white.withValues(alpha: 0.035)
-                    : AppColors.saffron.withValues(alpha: 0.075),
+                    : AppColors.maroon.withValues(alpha: 0.06),
               ),
             ),
           ),
