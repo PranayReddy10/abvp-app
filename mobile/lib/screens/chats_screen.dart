@@ -2455,7 +2455,7 @@ class _RequestBar extends StatelessWidget {
   );
 }
 
-class _Composer extends StatelessWidget {
+class _Composer extends StatefulWidget {
   const _Composer({
     required this.controller,
     required this.sending,
@@ -2472,10 +2472,78 @@ class _Composer extends StatelessWidget {
   final VoidCallback onSend;
 
   @override
-  Widget build(BuildContext context) => Padding(
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  final _focus = FocusNode();
+  bool _emoji = false;
+
+  TextEditingController get controller => widget.controller;
+  bool get sending => widget.sending;
+  Json? get replyTo => widget.replyTo;
+  String? get replyName => widget.replyName;
+  VoidCallback get onCancelReply => widget.onCancelReply;
+  VoidCallback get onSend => widget.onSend;
+
+  @override
+  void dispose() {
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Emoji panel in place of the keyboard, and back.
+  void _toggleEmoji() {
+    if (_emoji) {
+      setState(() => _emoji = false);
+      _focus.requestFocus();
+    } else {
+      _focus.unfocus();
+      setState(() => _emoji = true);
+    }
+  }
+
+  /// Puts the emoji where the cursor is (or at the end).
+  void _insert(String e) {
+    final v = controller.value;
+    final sel = v.selection.isValid
+        ? v.selection
+        : TextSelection.collapsed(offset: v.text.length);
+    final text = v.text.replaceRange(sel.start, sel.end, e);
+    if (text.length > 2000) return;
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: sel.start + e.length),
+    );
+  }
+
+  void _backspace() {
+    final v = controller.value;
+    final end = v.selection.isValid ? v.selection.end : v.text.length;
+    if (end <= 0) return;
+    // Remove one whole character, even an emoji made of several code units.
+    final before = v.text.substring(0, end).characters;
+    final cut = before.skipLast(1).toString();
+    controller.value = TextEditingValue(
+      text: cut + v.text.substring(end),
+      selection: TextSelection.collapsed(offset: cut.length),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      _field(context),
+      if (_emoji) _EmojiPanel(onPick: _insert, onBackspace: _backspace),
+    ],
+  );
+
+  Widget _field(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(10, 6, 10, 8),
     child: SafeArea(
       top: false,
+      bottom: !_emoji,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
@@ -2541,22 +2609,50 @@ class _Composer extends StatelessWidget {
                         ],
                       ),
                     ),
-                  TextField(
-                    controller: controller,
-                    minLines: 1,
-                    maxLines: 5,
-                    maxLength: 2000,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      hintText: t('Message…'),
-                      counterText: '',
-                      filled: false,
-                      isDense: true,
-                      contentPadding: const EdgeInsets.fromLTRB(18, 13, 18, 13),
-                      border: InputBorder.none,
-                      enabledBorder: InputBorder.none,
-                      focusedBorder: InputBorder.none,
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      IconButton(
+                        tooltip: _emoji ? t('Keyboard') : t('Emoji'),
+                        icon: Icon(
+                          _emoji
+                              ? Icons.keyboard_rounded
+                              : Icons.emoji_emotions_outlined,
+                          color: _emoji
+                              ? AppColors.saffronInk
+                              : AppColors.muted,
+                        ),
+                        onPressed: _toggleEmoji,
+                      ),
+                      Expanded(
+                        child: TextField(
+                          controller: controller,
+                          focusNode: _focus,
+                          minLines: 1,
+                          maxLines: 5,
+                          maxLength: 2000,
+                          textCapitalization: TextCapitalization.sentences,
+                          onTap: () {
+                            if (_emoji) setState(() => _emoji = false);
+                          },
+                          decoration: InputDecoration(
+                            hintText: t('Message…'),
+                            counterText: '',
+                            filled: false,
+                            isDense: true,
+                            contentPadding: const EdgeInsets.fromLTRB(
+                              0,
+                              13,
+                              18,
+                              13,
+                            ),
+                            border: InputBorder.none,
+                            enabledBorder: InputBorder.none,
+                            focusedBorder: InputBorder.none,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -2945,6 +3041,106 @@ class _SendSheetState extends State<_SendSheet> {
                   ),
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A built-in emoji keyboard: a few groups, tap to add, ⌫ to remove.
+class _EmojiPanel extends StatefulWidget {
+  const _EmojiPanel({required this.onPick, required this.onBackspace});
+  final ValueChanged<String> onPick;
+  final VoidCallback onBackspace;
+
+  static const groups = <(IconData, String)>[
+    (
+      Icons.emoji_emotions_outlined,
+      '😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😎 🤩 🥳 🤗 🤔 🤨 😐 🙄 😏 😴 😌 😛 😜 🤪 😔 😢 😭 😤 😡 🤯 😳 🥺 😱 😬 🤫 🤭 🙃 😮',
+    ),
+    (
+      Icons.back_hand_outlined,
+      '🙏 👍 👎 👏 🙌 🤝 👋 ✋ ✌️ 🤞 🤟 👌 🤌 👈 👉 👆 👇 ☝️ ✊ 👊 💪 🫡 🫶 🙋 🙆 🙇',
+    ),
+    (
+      Icons.favorite_border_rounded,
+      '❤️ 🧡 💛 💚 💙 💜 🤍 🤎 🖤 💯 💕 💞 💓 💗 💖 💘 💝 ✨ ⭐ 🌟 🔥 💥',
+    ),
+    (
+      Icons.celebration_outlined,
+      '🎉 🎊 🎈 🎂 🎁 🏆 🥇 🎯 📣 📢 🎤 🎶 📸 🎥 📚 📖 ✏️ 📝 📅 ⏰ ✅ ❌ ⚡',
+    ),
+    (
+      Icons.temple_hindu_outlined,
+      '🇮🇳 🚩 🪔 🕉️ 🛕 🌸 🌺 🌼 🪷 🐯 🦚 🌞 🌅 🏔️ 🌊 🍛 🍚 ☕ 🥭 🏏 🚂 🚌',
+    ),
+  ];
+
+  @override
+  State<_EmojiPanel> createState() => _EmojiPanelState();
+}
+
+class _EmojiPanelState extends State<_EmojiPanel> {
+  int _group = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = _EmojiPanel.groups[_group].$2.split(' ');
+    return Container(
+      height: 270,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        border: Border(top: BorderSide(color: AppColors.cardLine)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+              child: Row(
+                children: [
+                  for (var i = 0; i < _EmojiPanel.groups.length; i++)
+                    Expanded(
+                      child: IconButton(
+                        isSelected: i == _group,
+                        icon: Icon(
+                          _EmojiPanel.groups[i].$1,
+                          color: i == _group
+                              ? AppColors.maroonInk
+                              : AppColors.muted,
+                        ),
+                        onPressed: () => setState(() => _group = i),
+                      ),
+                    ),
+                  IconButton(
+                    tooltip: t('Delete'),
+                    icon: Icon(
+                      Icons.backspace_outlined,
+                      color: AppColors.muted,
+                    ),
+                    onPressed: widget.onBackspace,
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: GridView.builder(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 8,
+                ),
+                itemCount: list.length,
+                itemBuilder: (_, i) => InkWell(
+                  borderRadius: BorderRadius.circular(10),
+                  onTap: () => widget.onPick(list[i]),
+                  child: Center(
+                    child: Text(list[i], style: const TextStyle(fontSize: 26)),
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),

@@ -213,6 +213,36 @@ void main() {
     await tester.pumpWidget(const SizedBox());
   });
 
+  testWidgets('the emoji button adds and removes emoji in the message', (
+    tester,
+  ) async {
+    final fake = _Fake();
+    await tester.pumpWidget(
+      _app(DirectChatScreen(session: fake.session(), chatId: 7)),
+    );
+    await _settle(tester);
+
+    await tester.enterText(find.byType(TextField), 'Jai Hind ');
+    await tester.tap(find.byIcon(Icons.emoji_emotions_outlined));
+    await tester.pump();
+    await tester.tap(find.byIcon(Icons.back_hand_outlined)); // hands group
+    await tester.pump();
+    await tester.tap(find.text('🙏'));
+    await tester.pump();
+    final field = tester.widget<TextField>(find.byType(TextField));
+    expect(field.controller!.text, 'Jai Hind 🙏');
+
+    // Backspace removes the whole emoji, then the keyboard button closes the panel.
+    await tester.tap(find.byIcon(Icons.backspace_outlined));
+    await tester.pump();
+    expect(field.controller!.text, 'Jai Hind ');
+    await tester.tap(find.byIcon(Icons.keyboard_rounded));
+    await tester.pump();
+    expect(find.byIcon(Icons.backspace_outlined), findsNothing);
+
+    await tester.pumpWidget(const SizedBox());
+  });
+
   testWidgets('a message request must be accepted before replying', (
     tester,
   ) async {

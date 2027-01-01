@@ -4276,13 +4276,15 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       fontFamily: 'Anek',
                       fontSize: AppText.section,
                       fontWeight: FontWeight.w800,
+                      color: Colors.white,
                     ),
                   ),
                   Text(
                     label,
-                    style: TextStyle(
-                      color: AppColors.muted,
+                    style: const TextStyle(
+                      color: Colors.white70,
                       fontSize: AppText.small,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ],
@@ -4452,101 +4454,185 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: [
-                            // Instagram-style ring around the photo.
-                            GestureDetector(
-                              onTap: p['photo_url'] == null
-                                  ? null
-                                  : () => openPhoto(
-                                      context,
-                                      p['photo_url'] as String,
-                                    ),
-                              child: Container(
-                                padding: const EdgeInsets.all(3),
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: SweepGradient(
-                                    colors: [
-                                      Color(0xFFF7B23B),
-                                      AppColors.saffronDeep,
-                                      Color(0xFFC2185B),
-                                      Color(0xFFF7B23B),
-                                    ],
-                                  ),
-                                ),
+                        // Bharat look: photo, name and numbers on a maroon-to-saffron card.
+                        Container(
+                          clipBehavior: Clip.antiAlias,
+                          decoration: BoxDecoration(
+                            gradient: AppColors.heroGradient,
+                            borderRadius: BorderRadius.circular(24),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x408C1C2C),
+                                blurRadius: 22,
+                                offset: Offset(0, 10),
+                                spreadRadius: -6,
+                              ),
+                            ],
+                          ),
+                          child: Stack(
+                            children: [
+                              Positioned(
+                                right: -60,
+                                top: -60,
                                 child: Container(
-                                  padding: const EdgeInsets.all(3),
+                                  width: 200,
+                                  height: 200,
                                   decoration: BoxDecoration(
-                                    color: AppColors.ground,
                                     shape: BoxShape.circle,
-                                  ),
-                                  child: Initials(
-                                    name,
-                                    photoUrl: p['photo_url'] as String?,
-                                    size: 84,
+                                    border: Border.all(
+                                      color: Colors.white.withValues(
+                                        alpha: 0.08,
+                                      ),
+                                      width: 18,
+                                    ),
                                   ),
                                 ),
                               ),
-                            ),
-                            const SizedBox(width: 12),
-                            stat(social['posts'] ?? posts.length, t('Posts')),
-                            stat(followers, t('Followers'), 'followers'),
-                            stat(
-                              social['following'] ?? 0,
-                              t('Following'),
-                              'following',
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        NameWithBadge(
-                          name,
-                          verified: p['verified'] == true,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: AppText.title,
-                            color: AppColors.ink,
+                              Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      children: [
+                                        GestureDetector(
+                                          onTap: p['photo_url'] == null
+                                              ? null
+                                              : () => openPhoto(
+                                                  context,
+                                                  p['photo_url'] as String,
+                                                ),
+                                          child: Container(
+                                            padding: const EdgeInsets.all(3),
+                                            decoration: BoxDecoration(
+                                              shape: BoxShape.circle,
+                                              color: Colors.white.withValues(
+                                                alpha: 0.92,
+                                              ),
+                                            ),
+                                            child: Initials(
+                                              name,
+                                              photoUrl:
+                                                  p['photo_url'] as String?,
+                                              size: 76,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 14),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              NameWithBadge(
+                                                name,
+                                                verified: p['verified'] == true,
+                                                style: TextStyle(
+                                                  fontFamily: 'Anek',
+                                                  fontWeight: FontWeight.w800,
+                                                  fontSize: name.length > 22
+                                                      ? AppText.title
+                                                      : AppText.large,
+                                                  color: Colors.white,
+                                                  height: 1.1,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 3),
+                                              // The ABVP member number, right under the name.
+                                              Text(
+                                                (p['member_id'] as String?) ??
+                                                    widget.memberId,
+                                                style: const TextStyle(
+                                                  color: Colors.white70,
+                                                  fontSize: AppText.small,
+                                                  fontWeight: FontWeight.w700,
+                                                  letterSpacing: .4,
+                                                ),
+                                              ),
+                                              if (place != null)
+                                                Padding(
+                                                  padding:
+                                                      const EdgeInsets.only(
+                                                        top: 2,
+                                                      ),
+                                                  child: Row(
+                                                    children: [
+                                                      const Icon(
+                                                        Icons.place_outlined,
+                                                        size: 14,
+                                                        color: Colors.white70,
+                                                      ),
+                                                      const SizedBox(width: 3),
+                                                      Flexible(
+                                                        child: Text(
+                                                          place,
+                                                          maxLines: 2,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style:
+                                                              const TextStyle(
+                                                                color: Colors
+                                                                    .white,
+                                                                fontSize:
+                                                                    AppText
+                                                                        .small,
+                                                                fontWeight:
+                                                                    FontWeight
+                                                                        .w600,
+                                                              ),
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 14),
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: 0.14,
+                                        ),
+                                        borderRadius: BorderRadius.circular(16),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          stat(
+                                            social['posts'] ?? posts.length,
+                                            t('Posts'),
+                                          ),
+                                          _StatDivider(),
+                                          stat(
+                                            followers,
+                                            t('Followers'),
+                                            'followers',
+                                          ),
+                                          _StatDivider(),
+                                          stat(
+                                            social['following'] ?? 0,
+                                            t('Following'),
+                                            'following',
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
+                        const SizedBox(height: 10),
                         if ((p['promo_tag'] as String?)?.isNotEmpty == true)
                           PromoTagChip(p['promo_tag'] as String),
                         // Sangathan dayitva: shown to everyone who opens the profile.
                         if ((p['dayitva'] as List?)?.isNotEmpty == true)
                           DayitvaChips(p['dayitva'] as List),
-                        // The ABVP member number, right under the name.
-                        Padding(
-                          padding: const EdgeInsets.only(top: 1),
-                          child: Text(
-                            (p['member_id'] as String?) ?? widget.memberId,
-                            style: TextStyle(
-                              color: AppColors.muted,
-                              fontSize: AppText.small,
-                              fontWeight: FontWeight.w600,
-                              letterSpacing: .4,
-                            ),
-                          ),
-                        ),
-                        if (place != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.place_outlined,
-                                  size: 14,
-                                  color: AppColors.muted,
-                                ),
-                                const SizedBox(width: 3),
-                                Flexible(
-                                  child: Text(
-                                    place,
-                                    style: TextStyle(color: AppColors.muted),
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
                         if (activeLabel(p) != null)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
@@ -4654,7 +4740,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   style: FilledButton.styleFrom(
                                     backgroundColor: following
                                         ? AppColors.surface
-                                        : AppColors.saffron,
+                                        : AppColors.inkFill,
                                     foregroundColor: following
                                         ? AppColors.ink
                                         : Colors.white,
@@ -6339,5 +6425,15 @@ class DayitvaChips extends StatelessWidget {
           ),
       ],
     ),
+  );
+}
+
+/// Thin line between the numbers on the profile card.
+class _StatDivider extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 1,
+    height: 30,
+    color: Colors.white.withValues(alpha: 0.25),
   );
 }
