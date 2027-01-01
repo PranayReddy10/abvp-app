@@ -177,7 +177,7 @@ void main() {
     await tester.pumpWidget(_app(ChatsScreen(session: fake.session())));
     await _settle(tester);
 
-    expect(find.text('Messages'), findsOneWidget);
+    expect(find.text('Chats'), findsOneWidget);
     expect(find.textContaining('Sita Devi'), findsOneWidget);
     expect(find.text('Shared a post'), findsOneWidget);
     expect(find.text('2'), findsOneWidget); // waiting requests on the tab
@@ -199,7 +199,7 @@ void main() {
 
     expect(find.text('Namaste! Meeting at 5?'), findsOneWidget);
     expect(find.text('Yes, I will come'), findsOneWidget);
-    expect(find.textContaining('Seen'), findsOneWidget);
+    expect(find.byIcon(Icons.done_all_rounded), findsWidgets); // seen ticks
     expect(find.text('Rally today at Tank Bund'), findsOneWidget);
     expect(fake.posted['/chats/7/read'], {'message_id': 3});
 
