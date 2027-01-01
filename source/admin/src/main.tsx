@@ -9,6 +9,7 @@ import Notify from './pages/Notify'
 import EmailUpdates from './pages/EmailUpdates'
 import WhatsAppMessages from './pages/WhatsAppMessages'
 import WhatsAppInbox from './pages/WhatsAppInbox'
+import ChatReports from './pages/ChatReports'
 import Circulars from './pages/Circulars'
 import Thoughts from './pages/Thoughts'
 import EventDetail from './pages/EventDetail'
@@ -45,6 +46,7 @@ function App() {
         <Route index element={<Dashboard />} />
         <Route path="approvals" element={<Approvals />} />
         <Route path="members" element={<Members />} />
+        <Route path="member-chat" element={<ChatReports />} />
         <Route path="people/:id" element={<Person />} />
         <Route path="vibhags" element={<Vibhags />} />
         <Route path="roles" element={<Roles />} />

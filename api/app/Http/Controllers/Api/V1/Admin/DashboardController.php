@@ -68,6 +68,7 @@ class DashboardController extends Controller
                 : 0,
             // Paid promotions waiting for an admin's check (Promotions page).
             'pending_sangathan' => \App\Http\Controllers\Api\V1\Admin\SangathanController::pendingRequests($user),
+            'pending_chat_reports' => $access->can($user, 'chat.reports') ? \Illuminate\Support\Facades\DB::table('chat_reports')->whereNull('reviewed_at')->count() : 0,
             'pending_promotions' => $access->can($user, 'settings.manage') ? \App\Models\Ad::where('review_status', 'in_review')->count() : 0,
             // Newest approved members in this admin's area.
             'new_members' => $members()->where('membership_status', MemberProfile::STATUS_APPROVED)->with('orgUnit')

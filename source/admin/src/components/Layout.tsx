@@ -42,7 +42,7 @@ export default function Layout() {
   }
   // Community: posts waiting for approval plus reported posts not yet reviewed.
   const community = dash?.pending_posts ?? 0 // only posts waiting for approval; reports are on the Reported tab
-  const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0) + (dash?.pending_promotions ?? 0)
+  const waiting = (dash?.pending_applications ?? 0) + community + (dash?.open_help ?? 0) + (dash?.pending_promotions ?? 0) + (dash?.pending_chat_reports ?? 0)
 
   // Keep the Approvals badge current after a decision.
   useEffect(() => {
@@ -77,6 +77,7 @@ export default function Layout() {
         {can('reports.view') && <Item to="/reports" icon="reports" label="Activity reports" />}
         {can('vibhag.post') && <Item to="/updates" icon="updates" label="Aayam updates" />}
         {can('feed.moderate') && <Item to="/moderation" icon="flag" label="Community" count={community} />}
+        {can('chat.reports') && <Item to="/member-chat" icon="chat" label="Member chat" count={dash?.pending_chat_reports} />}
         {can('settings.manage') && <Item to="/ads" icon="trend" label="Ads" />}
         {can('settings.manage') && <Item to="/promotions" icon="trend" label="Promotions" count={dash?.pending_promotions} />}
         <h6>Setup</h6>

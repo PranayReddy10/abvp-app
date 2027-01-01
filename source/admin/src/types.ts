@@ -48,6 +48,7 @@ export interface Dashboard {
   reported_posts?: number
   pending_posts?: number
   pending_promotions?: number
+  pending_chat_reports?: number
   pending_sangathan?: number
   open_help?: number
   whatsapp_unread?: number | null
