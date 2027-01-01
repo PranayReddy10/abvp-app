@@ -46,6 +46,10 @@ Future<void> main() async {
   } catch (_) {
     // First run or storage unavailable: the phone's language is used.
   }
+  try {
+    final mode = await api.readCache('theme');
+    if (mode == 'light' || mode == 'dark') appThemeMode.value = mode!;
+  } catch (_) {}
   // Dates (weekdays, months) follow the chosen language.
   try {
     await initializeDateFormatting();
@@ -71,7 +75,8 @@ class AbvpConnectApp extends StatefulWidget {
   State<AbvpConnectApp> createState() => _AbvpConnectAppState();
 }
 
-/// Follows the phone's light/dark setting and redraws every screen when it changes.
+/// Light or dark: the person's choice in Settings, or the phone's setting ("System").
+/// Redraws every screen when either changes.
 class _AbvpConnectAppState extends State<AbvpConnectApp>
     with WidgetsBindingObserver {
   Session get session => widget.session;
@@ -81,23 +86,33 @@ class _AbvpConnectAppState extends State<AbvpConnectApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    AppColors.dark = _phoneIsDark;
+    AppColors.dark = _wantDark;
+    appThemeMode.addListener(_apply);
   }
 
   @override
   void dispose() {
+    appThemeMode.removeListener(_apply);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
+
+  bool get _wantDark => switch (appThemeMode.value) {
+    'dark' => true,
+    'light' => false,
+    _ => _phoneIsDark,
+  };
 
   bool get _phoneIsDark =>
       WidgetsBinding.instance.platformDispatcher.platformBrightness ==
       Brightness.dark;
 
   @override
-  void didChangePlatformBrightness() {
-    if (_phoneIsDark == AppColors.dark) return;
-    setState(() => AppColors.dark = _phoneIsDark);
+  void didChangePlatformBrightness() => _apply();
+
+  void _apply() {
+    if (!mounted || _wantDark == AppColors.dark) return;
+    setState(() => AppColors.dark = _wantDark);
     // Colours are read directly by many widgets, so redraw them all.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final root = appRootKey.currentContext;

@@ -128,6 +128,89 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
+  String _themeLabel(String mode) => switch (mode) {
+    'light' => t('Light'),
+    'dark' => t('Dark'),
+    _ => t('Same as phone'),
+  };
+
+  /// Light, dark or the phone's setting; saved on this phone.
+  Future<void> _pickTheme() async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                t('Theme'),
+                style: const TextStyle(
+                  fontFamily: 'Anek',
+                  fontSize: AppText.large,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 14),
+              for (final (mode, icon) in const [
+                ('system', Icons.brightness_auto_rounded),
+                ('light', Icons.light_mode_rounded),
+                ('dark', Icons.dark_mode_rounded),
+              ])
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Material(
+                    color: appThemeMode.value == mode
+                        ? AppColors.maroonSoft
+                        : AppColors.soft(0xFFF1F2F5),
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => Navigator.pop(ctx, mode),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        child: Row(
+                          children: [
+                            Icon(icon, color: AppColors.maroonInk),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Text(
+                                _themeLabel(mode),
+                                style: TextStyle(
+                                  fontSize: AppText.body,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.ink,
+                                ),
+                              ),
+                            ),
+                            if (appThemeMode.value == mode)
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: AppColors.maroonInk,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (picked == null || picked == appThemeMode.value) return;
+    appThemeMode.value = picked;
+    widget.session.api.writeCache('theme', picked);
+    if (mounted) setState(() {});
+  }
+
   Future<void> _setEmailUpdates(bool on) async {
     try {
       await widget.session.api.put('/me/email-updates', {'on': on});
@@ -451,6 +534,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
               context,
               save: (c) => widget.session.api.writeCache('lang', c),
             ),
+          ),
+          _SettingsRow(
+            icon: AppColors.dark
+                ? Icons.dark_mode_rounded
+                : Icons.light_mode_rounded,
+            color: AppColors.maroonInk,
+            title: t('Theme'),
+            subtitle: _themeLabel(appThemeMode.value),
+            onTap: _pickTheme,
           ),
           _SettingsRow(
             icon: Icons.star_rounded,

@@ -130,4 +130,42 @@ void main() {
       });
     }
   });
+
+  testWidgets('settings: Theme lets you choose light, dark or the phone', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 2400);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    addTearDown(() {
+      appThemeMode.value = 'system';
+      AppColors.dark = false;
+    });
+    final api = ApiClient(
+      client: MockClient(
+        (req) async => http.Response(
+          jsonEncode({'success': true, 'data': <dynamic>[], 'meta': {}}),
+          200,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    final s = Session(api)..me = Me(_me(member: true));
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: buildTheme(),
+        home: SettingsScreen(session: s),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.scrollUntilVisible(find.text('Theme'), 200);
+    expect(find.text('Same as phone'), findsOneWidget);
+    await tester.tap(find.text('Theme'));
+    await tester.pumpAndSettle();
+    expect(find.text('Light'), findsOneWidget);
+    await tester.tap(find.text('Dark'));
+    await tester.pumpAndSettle();
+    expect(appThemeMode.value, 'dark');
+    expect(find.text('Dark'), findsOneWidget);
+  });
 }

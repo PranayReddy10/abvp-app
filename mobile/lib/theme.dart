@@ -18,6 +18,9 @@ class AppText {
 
 /// App colours. Neutrals and soft tints switch with the phone's light/dark setting
 /// ([dark]); saffron and the status colours stay the same so the brand looks the same.
+/// The person's choice in Settings: 'system' (follow the phone), 'light' or 'dark'.
+final appThemeMode = ValueNotifier<String>('system');
+
 class AppColors {
   /// Set from the phone's setting at the app root; the whole app rebuilds when it changes.
   static bool dark = false;
