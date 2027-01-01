@@ -137,12 +137,17 @@ Future<void> _openEveryTab(WidgetTester tester, {required bool member}) async {
 
   await settle();
   expect(tester.takeException(), isNull);
-  final tabs = [Icons.forum_rounded, Icons.person_rounded, Icons.home_rounded];
+  // Tabs that aren't open show their outline icon in the menu.
+  final tabs = [
+    Icons.forum_outlined,
+    Icons.person_outline_rounded,
+    Icons.home_outlined,
+  ];
   for (final icon in tabs) {
     await tester.tap(find.byIcon(icon).last);
     await settle();
     expect(tester.takeException(), isNull, reason: 'tab $icon');
-    if (icon == Icons.person_rounded) {
+    if (icon == Icons.person_outline_rounded) {
       // No passes anywhere.
       expect(
         find.byWidgetPredicate(

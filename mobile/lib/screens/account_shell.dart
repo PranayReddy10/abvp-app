@@ -50,7 +50,7 @@ class _AccountShellState extends State<AccountShell> {
     ];
     return Scaffold(
       extendBody: true,
-      body: IndexedStack(index: _tab, children: pages),
+      body: FadeIndexedStack(index: _tab, children: pages),
       bottomNavigationBar: FloatingNavBar(
         index: _tab,
         onTap: (i) {

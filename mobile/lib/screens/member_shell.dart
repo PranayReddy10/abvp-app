@@ -131,7 +131,7 @@ class _MemberShellState extends State<MemberShell> {
                 removeTop: shown,
                 child: child!,
               ),
-              child: IndexedStack(index: _tab, children: pages),
+              child: FadeIndexedStack(index: _tab, children: pages),
             ),
           ),
         ],
