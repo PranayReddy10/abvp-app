@@ -1236,7 +1236,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                       tooltip: t('Share'),
                       onTap: () async {
                         _c?.pause();
-                        await sharePost(context, p);
+                        await sharePost(context, p, widget.session);
                         _resumeIfShown();
                       },
                     ),

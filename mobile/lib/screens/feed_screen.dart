@@ -5,6 +5,7 @@ import 'package:flutter/gestures.dart';
 
 import '../l10n.dart';
 import 'comments_sheet.dart';
+import 'chats_screen.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -246,6 +247,8 @@ class _FeedScreenState extends State<FeedScreen> {
             const SizedBox(width: 10),
           ],
           // New posts start from the + in the bottom menu or the box below.
+          ChatIconButton(session: widget.session),
+          const SizedBox(width: 8),
           CircleIconButton(
             icon: Icons.search_rounded,
             tooltip: t('Search'),
@@ -1044,7 +1047,7 @@ class _PostCardState extends State<PostCard> {
                   icon: Icons.share_outlined,
                   count: 0,
                   tooltip: t('Share'),
-                  onTap: () => sharePost(context, m),
+                  onTap: () => sharePost(context, m, widget.session),
                 ),
               if (m['hidden'] != true) ...[
                 const Spacer(),
@@ -1298,7 +1301,7 @@ class _PostTextState extends State<PostText> {
 /// from the page itself.
 /// Share a post: WhatsApp, Facebook, X, Telegram, Instagram and Copy link
 /// first (like Instagram's share sheet), then "More" for every other app.
-Future<void> sharePost(BuildContext context, Post m) async {
+Future<void> sharePost(BuildContext context, Post m, [Session? session]) async {
   final url =
       m['share_url'] as String? ??
       'https://abvpconnect.org/community/post/${m['id']}';
@@ -1349,6 +1352,13 @@ Future<void> sharePost(BuildContext context, Post m) async {
               scrollDirection: Axis.horizontal,
               child: Row(
                 children: [
+                  if (session != null && ChatBadge.enabled.value)
+                    _ShareTarget(
+                      label: t('Send in chat'),
+                      color: AppColors.saffron,
+                      icon: const Icon(Icons.send_rounded, color: Colors.white),
+                      onTap: () => Navigator.pop(ctx, 'chat'),
+                    ),
                   _ShareTarget(
                     label: 'WhatsApp',
                     color: const Color(0xFF25D366),
@@ -1413,6 +1423,10 @@ Future<void> sharePost(BuildContext context, Post m) async {
       ),
     ),
   );
+  if (choice == 'chat' && session != null && context.mounted) {
+    await sendPostInChat(context, session, m['id'] as int);
+    return;
+  }
   try {
     switch (choice) {
       case 'whatsapp':
@@ -4632,6 +4646,34 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   ),
                                 ),
                               ),
+                            if (!self &&
+                                !blocked &&
+                                ChatBadge.enabled.value) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton(
+                                  style: OutlinedButton.styleFrom(
+                                    minimumSize: const Size.fromHeight(42),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                    ),
+                                  ),
+                                  onPressed: () => openChatWith(
+                                    context,
+                                    widget.session,
+                                    widget.memberId,
+                                  ),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      t('Message'),
+                                      maxLines: 1,
+                                      softWrap: false,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                             if (self) ...[
                               Expanded(
                                 child: OutlinedButton(

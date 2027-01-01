@@ -1,0 +1,2212 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:intl/intl.dart';
+
+import '../api/api_client.dart';
+import '../l10n.dart';
+import '../state/session.dart';
+import '../theme.dart';
+import '../widgets/blocking.dart';
+import '../widgets/common.dart';
+import '../widgets/kit.dart';
+import '../widgets/loader.dart';
+import '../widgets/motion.dart';
+import 'feed_screen.dart';
+
+typedef Json = Map<String, dynamic>;
+
+/// Unread chats + waiting requests, for the chat icon badge. `enabled` turns false when
+/// admins switch chat off (the icon then hides).
+class ChatBadge {
+  static final counts = ValueNotifier<(int, int)>((0, 0));
+  static final enabled = ValueNotifier<bool>(true);
+
+  static int get total => counts.value.$1 + counts.value.$2;
+
+  static Future<void> refresh(Session session) async {
+    try {
+      final d = await session.api.get('/chats/unread') as Map<String, dynamic>;
+      enabled.value = true;
+      set(d);
+    } on ApiException catch (e) {
+      if (e.code == 'CHAT_OFF' || e.code == 'PROFILE_REQUIRED') {
+        enabled.value = false;
+      }
+    } catch (_) {}
+  }
+
+  static void set(Map<String, dynamic> d) {
+    counts.value = (
+      (d['unread_chats'] as num?)?.toInt() ?? counts.value.$1,
+      (d['requests'] as num?)?.toInt() ?? counts.value.$2,
+    );
+  }
+}
+
+/// The paper-plane icon in the top bar, with the unread count; hidden when chat is off.
+class ChatIconButton extends StatefulWidget {
+  const ChatIconButton({super.key, required this.session, this.light = false});
+  final Session session;
+  final bool light;
+
+  @override
+  State<ChatIconButton> createState() => _ChatIconButtonState();
+}
+
+class _ChatIconButtonState extends State<ChatIconButton> {
+  @override
+  void initState() {
+    super.initState();
+    ChatBadge.refresh(widget.session);
+  }
+
+  Future<void> _open() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => ChatsScreen(session: widget.session)),
+    );
+    ChatBadge.refresh(widget.session);
+  }
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder<bool>(
+    valueListenable: ChatBadge.enabled,
+    builder: (_, on, _) => !on
+        ? const SizedBox.shrink()
+        : ValueListenableBuilder<(int, int)>(
+            valueListenable: ChatBadge.counts,
+            builder: (_, _, _) {
+              final n = ChatBadge.total;
+              if (!widget.light) {
+                return CircleIconButton(
+                  icon: Icons.send_rounded,
+                  tooltip: t('Messages'),
+                  badge: n > 0 ? n : null,
+                  onTap: _open,
+                );
+              }
+              return Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  Material(
+                    color: Colors.white.withValues(alpha: 0.18),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: t('Messages'),
+                      icon: const Icon(Icons.send_rounded, color: Colors.white),
+                      onPressed: _open,
+                    ),
+                  ),
+                  if (n > 0)
+                    Positioned(
+                      right: -2,
+                      top: -2,
+                      child: Container(
+                        constraints: const BoxConstraints(minWidth: 18),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 5,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.bad,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                        child: Text(
+                          n > 99 ? '99+' : '$n',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+  );
+}
+
+/// Opens (or starts) the chat with a member, e.g. from the Message button on a profile.
+Future<void> openChatWith(
+  BuildContext context,
+  Session session,
+  String memberId,
+) async {
+  try {
+    final c = await session.api.post('/chats', {'member_id': memberId}) as Json;
+    if (!context.mounted) return;
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            DirectChatScreen(session: session, chatId: c['id'] as int, chat: c),
+      ),
+    );
+  } on ApiException catch (e) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+}
+
+/// "Send in chat": pick people to send a post to (recent chats first, or search).
+Future<void> sendPostInChat(
+  BuildContext context,
+  Session session,
+  int postId,
+) async {
+  final sent = await showModalBottomSheet<int>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _SendSheet(session: session, postId: postId),
+  );
+  if (sent != null && sent > 0 && context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(sent == 1 ? t('Sent') : t('Sent to {n}', {'n': '$sent'})),
+      ),
+    );
+  }
+}
+
+class ChatsScreen extends StatefulWidget {
+  const ChatsScreen({super.key, required this.session, this.requests = false});
+  final Session session;
+  final bool requests;
+
+  @override
+  State<ChatsScreen> createState() => _ChatsScreenState();
+}
+
+class _ChatsScreenState extends State<ChatsScreen> {
+  late bool _requests = widget.requests;
+  List<Json>? _chats;
+  String? _error;
+  Timer? _poll;
+
+  ApiClient get api => widget.session.api;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    // New messages show up while the list is open.
+    _poll = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => _load(quiet: true),
+    );
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load({bool quiet = false}) async {
+    try {
+      final res = await api.getWithMeta(
+        '/chats${_requests ? '?box=requests' : ''}',
+      );
+      ChatBadge.set((res['meta'] as Map?)?.cast<String, dynamic>() ?? {});
+      if (!mounted) return;
+      setState(() {
+        _chats = (res['data'] as List).cast<Json>();
+        _error = null;
+      });
+    } on ApiException catch (e) {
+      if (!quiet && mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (!quiet && mounted) {
+        setState(() => _error = t('Could not load. Pull down to try again.'));
+      }
+    }
+  }
+
+  void _switch(bool requests) {
+    if (requests == _requests) return;
+    setState(() {
+      _requests = requests;
+      _chats = null;
+    });
+    _load();
+  }
+
+  Future<void> _open(Json c) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => DirectChatScreen(
+          session: widget.session,
+          chatId: c['id'] as int,
+          chat: c,
+        ),
+      ),
+    );
+    _load(quiet: true);
+  }
+
+  Future<void> _delete(Json c) async {
+    final name = (c['with']?['name'] as String?) ?? '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(t('Delete chat?')),
+        content: Text(
+          t(
+            'Messages with {name} are removed for you only. They keep their copy.',
+            {'name': name},
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(t('Cancel')),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(
+              t('Delete'),
+              style: const TextStyle(color: AppColors.bad),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    try {
+      final d = await api.delete('/chats/${c['id']}') as Map<String, dynamic>;
+      ChatBadge.set(d);
+      _load(quiet: true);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Future<void> _newMessage() async {
+    final person = await showModalBottomSheet<Json>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _PeoplePicker(session: widget.session),
+    );
+    if (person == null || !mounted) return;
+    await openChatWith(context, widget.session, person['member_id'] as String);
+    _load(quiet: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chats = _chats;
+    return Scaffold(
+      backgroundColor: AppColors.ground,
+      appBar: AppBar(
+        backgroundColor: AppColors.ground,
+        title: Text(
+          t('Messages'),
+          style: const TextStyle(
+            fontFamily: 'Anek',
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        actions: [
+          IconButton(
+            tooltip: t('New message'),
+            icon: const Icon(Icons.edit_square),
+            onPressed: _newMessage,
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          ValueListenableBuilder<(int, int)>(
+            valueListenable: ChatBadge.counts,
+            builder: (_, n, _) => Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: Row(
+                children: [
+                  _Tab(
+                    label: t('Chats'),
+                    count: n.$1,
+                    selected: !_requests,
+                    onTap: () => _switch(false),
+                  ),
+                  const SizedBox(width: 8),
+                  _Tab(
+                    label: t('Requests'),
+                    count: n.$2,
+                    selected: _requests,
+                    onTap: () => _switch(true),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: chats == null && _error == null
+                  ? const Center(child: CircularProgressIndicator())
+                  : ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.only(bottom: 90),
+                      children: [
+                        if (_error != null)
+                          EmptyNote(_error!)
+                        else if (chats!.isEmpty)
+                          _Empty(requests: _requests, onNew: _newMessage)
+                        else ...[
+                          if (_requests)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+                              child: Text(
+                                t(
+                                  'Messages from people you don\'t follow. They won\'t know you\'ve seen them until you reply or accept.',
+                                ),
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ),
+                          for (final c in chats)
+                            _ChatTile(
+                              chat: c,
+                              onTap: () => _open(c),
+                              onLongPress: () => _delete(c),
+                            ),
+                        ],
+                      ],
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Tab extends StatelessWidget {
+  const _Tab({
+    required this.label,
+    required this.count,
+    required this.selected,
+    required this.onTap,
+  });
+  final String label;
+  final int count;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: selected ? AppColors.ink : AppColors.surface,
+    shape: StadiumBorder(
+      side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
+    ),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              label,
+              style: TextStyle(
+                fontWeight: FontWeight.w700,
+                color: selected ? Colors.white : AppColors.ink,
+              ),
+            ),
+            if (count > 0) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                decoration: BoxDecoration(
+                  color: AppColors.saffron,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$count',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Empty extends StatelessWidget {
+  const _Empty({required this.requests, required this.onNew});
+  final bool requests;
+  final VoidCallback onNew;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(32, 60, 32, 0),
+    child: Column(
+      children: [
+        Container(
+          width: 84,
+          height: 84,
+          decoration: const BoxDecoration(
+            color: AppColors.saffronSoft,
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            requests ? Icons.mark_chat_unread_outlined : Icons.forum_outlined,
+            size: 40,
+            color: AppColors.saffron,
+          ),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          requests ? t('No message requests') : t('Your messages'),
+          style: const TextStyle(
+            fontFamily: 'Anek',
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          requests
+              ? t('Messages from people you don\'t follow will appear here.')
+              : t('Send a message or share a post with another karyakarta.'),
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        if (!requests) ...[
+          const SizedBox(height: 18),
+          FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
+            onPressed: onNew,
+            icon: const Icon(Icons.edit_square, size: 18),
+            label: Text(t('New message')),
+          ),
+        ],
+      ],
+    ),
+  );
+}
+
+class _ChatTile extends StatelessWidget {
+  const _ChatTile({
+    required this.chat,
+    required this.onTap,
+    required this.onLongPress,
+  });
+  final Json chat;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context) {
+    final w = (chat['with'] as Map?)?.cast<String, dynamic>() ?? {};
+    final last = (chat['last'] as Map?)?.cast<String, dynamic>();
+    final unread = (chat['unread'] as num?)?.toInt() ?? 0;
+    final name = (w['name'] as String?) ?? t('Member');
+    var preview = last == null
+        ? ''
+        : _previewText(last['text'] as String? ?? '');
+    if (last != null && last['mine'] == true) {
+      preview = last['seen'] == true
+          ? '${t('Seen')} · $preview'
+          : '${t('You')}: $preview';
+    }
+    return InkWell(
+      onTap: onTap,
+      onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Row(
+          children: [
+            Initials(name, photoUrl: w['photo_url'] as String?, size: 54),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NameWithBadge(
+                    name,
+                    verified: w['verified'] == true,
+                    badgeSize: 14,
+                    style: TextStyle(
+                      fontSize: 15.5,
+                      fontWeight: unread > 0
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      if (chat['muted'] == true) ...[
+                        const Icon(
+                          Icons.notifications_off_outlined,
+                          size: 13,
+                          color: AppColors.muted,
+                        ),
+                        const SizedBox(width: 3),
+                      ],
+                      Flexible(
+                        child: Text(
+                          preview,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 13.5,
+                            color: unread > 0 ? AppColors.ink : AppColors.muted,
+                            fontWeight: unread > 0
+                                ? FontWeight.w700
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
+                      if (last?['at'] != null)
+                        Text(
+                          '  ·  ${_short(last!['at'] as String)}',
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (unread > 0)
+              Container(
+                margin: const EdgeInsets.only(left: 8),
+                constraints: const BoxConstraints(minWidth: 22),
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+                decoration: BoxDecoration(
+                  color: AppColors.saffron,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  unread > 99 ? '99+' : '$unread',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+String _previewText(String s) => switch (s) {
+  'Shared a post' => t('Shared a post'),
+  'Shared a profile' => t('Shared a profile'),
+  'Message deleted' => t('Message deleted'),
+  _ => s,
+};
+
+/// 5m, 3h, 2d, then the date.
+String _short(String iso) {
+  final d = DateTime.parse(iso).toLocal();
+  final diff = DateTime.now().difference(d);
+  if (diff.inMinutes < 1) return t('now');
+  if (diff.inMinutes < 60) return '${diff.inMinutes}m';
+  if (diff.inHours < 24) return '${diff.inHours}h';
+  if (diff.inDays < 7) return '${diff.inDays}d';
+  return DateFormat('d MMM').format(d);
+}
+
+// ── One chat ────────────────────────────────────────────────────────────────
+
+class DirectChatScreen extends StatefulWidget {
+  const DirectChatScreen({
+    super.key,
+    required this.session,
+    required this.chatId,
+    this.chat,
+  });
+  final Session session;
+  final int chatId;
+  final Json? chat;
+
+  @override
+  State<DirectChatScreen> createState() => _DirectChatScreenState();
+}
+
+class _DirectChatScreenState extends State<DirectChatScreen> {
+  late Json? _chat = widget.chat;
+  final List<Json> _msgs = [];
+  final _text = TextEditingController();
+  final _scroll = ScrollController();
+  Timer? _poll;
+  bool _loading = true;
+  bool _hasMore = false;
+  bool _loadingOlder = false;
+  bool _sending = false;
+  bool _accepted = true;
+  bool _theyAccepted = true;
+  int _theirRead = 0;
+  String? _error;
+  Json? _replyTo;
+
+  ApiClient get api => widget.session.api;
+  int get _lastId => _msgs.isEmpty ? 0 : _msgs.last['id'] as int;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      // The list is reversed: the top (older messages) is the max extent.
+      if (_scroll.position.pixels > _scroll.position.maxScrollExtent - 200) {
+        _older();
+      }
+    });
+    _first();
+    _poll = Timer.periodic(const Duration(seconds: 3), (_) => _newer());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    _text.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _meta(Map<String, dynamic>? m) {
+    if (m == null) return;
+    _theirRead = (m['their_read_id'] as num?)?.toInt() ?? _theirRead;
+    _accepted = m['accepted'] as bool? ?? _accepted;
+    _theyAccepted = m['they_accepted'] as bool? ?? _theyAccepted;
+  }
+
+  Future<void> _first() async {
+    try {
+      _chat ??= await api.get('/chats/${widget.chatId}') as Json;
+      final res = await api.getWithMeta('/chats/${widget.chatId}/messages');
+      final meta = (res['meta'] as Map?)?.cast<String, dynamic>();
+      _meta(meta);
+      _msgs
+        ..clear()
+        ..addAll((res['data'] as List).cast<Json>());
+      _hasMore = meta?['has_more'] == true;
+      if (mounted) setState(() => _loading = false);
+      _markRead();
+    } on ApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = e.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _error = t('Could not load. Check your connection.');
+        });
+      }
+    }
+  }
+
+  Future<void> _newer() async {
+    if (_loading || _error != null) return;
+    try {
+      final res = await api.getWithMeta(
+        '/chats/${widget.chatId}/messages?after=$_lastId',
+      );
+      final fresh = (res['data'] as List).cast<Json>();
+      final known = _msgs.map((m) => m['id']).toSet();
+      final add = fresh.where((m) => !known.contains(m['id'])).toList();
+      final before = (_theirRead, _accepted, _theyAccepted);
+      _meta((res['meta'] as Map?)?.cast<String, dynamic>());
+      if (!mounted) return;
+      if (add.isNotEmpty || before != (_theirRead, _accepted, _theyAccepted)) {
+        setState(() => _msgs.addAll(add));
+      }
+      if (add.any((m) => m['mine'] != true)) _markRead();
+    } catch (_) {
+      // A missed check is fine: the next one in 3 seconds catches up.
+    }
+  }
+
+  Future<void> _older() async {
+    if (!_hasMore || _loadingOlder || _msgs.isEmpty) return;
+    _loadingOlder = true;
+    try {
+      final res = await api.getWithMeta(
+        '/chats/${widget.chatId}/messages?before=${_msgs.first['id']}',
+      );
+      final meta = (res['meta'] as Map?)?.cast<String, dynamic>();
+      if (mounted) {
+        setState(() {
+          _msgs.insertAll(0, (res['data'] as List).cast<Json>());
+          _hasMore = meta?['has_more'] == true;
+        });
+      }
+    } catch (_) {
+    } finally {
+      _loadingOlder = false;
+    }
+  }
+
+  Future<void> _markRead() async {
+    if (!_accepted || _msgs.isEmpty) return;
+    try {
+      final d = await api.post('/chats/${widget.chatId}/read', {
+        'message_id': _lastId,
+      });
+      ChatBadge.set((d as Map).cast<String, dynamic>());
+    } catch (_) {}
+  }
+
+  Future<void> _send() async {
+    final text = _text.text.trim();
+    if (text.isEmpty || _sending) return;
+    setState(() => _sending = true);
+    try {
+      final m = await api.post('/chats/${widget.chatId}/messages', {
+        'text': text,
+        if (_replyTo != null) 'reply_to_id': _replyTo!['id'],
+      }) as Json;
+      _text.clear();
+      if (!mounted) return;
+      setState(() {
+        if (!_msgs.any((x) => x['id'] == m['id'])) _msgs.add(m);
+        _replyTo = null;
+        _accepted = true;
+      });
+      if (_scroll.hasClients) {
+        _scroll.animateTo(
+          0,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOut,
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } finally {
+      if (mounted) setState(() => _sending = false);
+    }
+  }
+
+  Future<void> _accept() async {
+    try {
+      _chat = await api.post('/chats/${widget.chatId}/accept') as Json;
+      if (mounted) setState(() => _accepted = true);
+      _markRead();
+      ChatBadge.refresh(widget.session);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Future<void> _deleteChat() async {
+    try {
+      final d =
+          await api.delete('/chats/${widget.chatId}') as Map<String, dynamic>;
+      ChatBadge.set(d);
+      if (mounted) Navigator.pop(context);
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Future<void> _block() async {
+    final w = _with;
+    final id = w['member_id'] as String?;
+    if (id == null) return;
+    if (await blockMember(
+          context,
+          widget.session,
+          id,
+          (w['name'] as String?) ?? '',
+        ) &&
+        mounted) {
+      await _deleteChat();
+    }
+  }
+
+  Future<void> _toggleMute() async {
+    final muted = !(_chat?['muted'] == true);
+    try {
+      await api.post('/chats/${widget.chatId}/mute', {'muted': muted});
+      if (mounted) setState(() => _chat = {...?_chat, 'muted': muted});
+    } catch (_) {}
+  }
+
+  Future<void> _actions(Json m) async {
+    final mine = m['mine'] == true;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.reply_rounded),
+              title: Text(t('Reply')),
+              onTap: () => Navigator.pop(ctx, 'reply'),
+            ),
+            if ((m['text'] as String?)?.isNotEmpty == true)
+              ListTile(
+                leading: const Icon(Icons.copy_rounded),
+                title: Text(t('Copy')),
+                onTap: () => Navigator.pop(ctx, 'copy'),
+              ),
+            if (mine && m['can_unsend'] == true)
+              ListTile(
+                leading: const Icon(Icons.undo_rounded, color: AppColors.bad),
+                title: Text(
+                  t('Unsend'),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                subtitle: Text(t('Removes it for both of you')),
+                onTap: () => Navigator.pop(ctx, 'unsend'),
+              ),
+            if (!mine)
+              ListTile(
+                leading: const Icon(Icons.flag_outlined, color: AppColors.bad),
+                title: Text(
+                  t('Report'),
+                  style: const TextStyle(color: AppColors.bad),
+                ),
+                onTap: () => Navigator.pop(ctx, 'report'),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (!mounted || choice == null) return;
+    switch (choice) {
+      case 'reply':
+        setState(() => _replyTo = m);
+      case 'copy':
+        await Clipboard.setData(ClipboardData(text: m['text'] as String));
+        if (mounted) {
+          ScaffoldMessenger.of(context)
+              .showSnackBar(SnackBar(content: Text(t('Copied'))));
+        }
+      case 'unsend':
+        try {
+          await api.delete('/chats/${widget.chatId}/messages/${m['id']}');
+          if (mounted) {
+            setState(() {
+              final i = _msgs.indexWhere((x) => x['id'] == m['id']);
+              if (i >= 0) {
+                _msgs[i] = {
+                  ..._msgs[i],
+                  'deleted': true,
+                  'text': null,
+                  'post': null,
+                  'member': null,
+                  'can_unsend': false,
+                };
+              }
+            });
+          }
+        } on ApiException catch (e) {
+          if (mounted) {
+            ScaffoldMessenger.of(context)
+                .showSnackBar(SnackBar(content: Text(e.message)));
+          }
+        }
+      case 'report':
+        await _report(m);
+    }
+  }
+
+  Future<void> _report(Json m) async {
+    const reasons = {
+      'abuse': 'Abusive or hateful',
+      'harassment': 'Harassment or threats',
+      'spam': 'Spam',
+      'private_info': "Shares someone's private details",
+      'other': 'Something else',
+    };
+    final reason = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+              child: Text(
+                t('Why are you reporting this message?'),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+            for (final r in reasons.entries)
+              ListTile(
+                title: Text(t(r.value)),
+                onTap: () => Navigator.pop(ctx, r.key),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (reason == null) return;
+    try {
+      await api.post('/chats/${widget.chatId}/messages/${m['id']}/report', {
+        'reason': reason,
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(t('Thanks. Admins will look at this message.')),
+          ),
+        );
+      }
+    } on ApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
+  Json get _with => (_chat?['with'] as Map?)?.cast<String, dynamic>() ?? {};
+
+  void _openProfile() {
+    final id = _with['member_id'] as String?;
+    if (id == null) return;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) =>
+            MemberProfileScreen(session: widget.session, memberId: id),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final w = _with;
+    final name = (w['name'] as String?) ?? '';
+    final blocked = _chat?['blocked'] == true;
+    // Show "Seen" under my newest message they have read.
+    final lastMine = _msgs.lastWhere(
+      (m) => m['mine'] == true,
+      orElse: () => {},
+    );
+    final seenId = lastMine.isNotEmpty && (lastMine['id'] as int) <= _theirRead
+        ? lastMine['id'] as int
+        : null;
+    final items = _msgs.reversed.toList();
+
+    return Scaffold(
+      backgroundColor: AppColors.surface,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        titleSpacing: 0,
+        title: InkWell(
+          onTap: _openProfile,
+          child: Row(
+            children: [
+              Initials(name, photoUrl: w['photo_url'] as String?, size: 38),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    NameWithBadge(
+                      name,
+                      verified: w['verified'] == true,
+                      badgeSize: 14,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    if ((w['username'] as String?)?.isNotEmpty == true)
+                      Text(
+                        w['username'] as String,
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          PopupMenuButton<String>(
+            onSelected: (v) => switch (v) {
+              'profile' => _openProfile(),
+              'mute' => _toggleMute(),
+              'block' => _block(),
+              'delete' => _deleteChat(),
+              _ => null,
+            },
+            itemBuilder: (_) => [
+              PopupMenuItem(value: 'profile', child: Text(t('View profile'))),
+              PopupMenuItem(
+                value: 'mute',
+                child: Text(
+                  _chat?['muted'] == true
+                      ? t('Unmute notifications')
+                      : t('Mute notifications'),
+                ),
+              ),
+              PopupMenuItem(value: 'block', child: Text(t('Block'))),
+              PopupMenuItem(value: 'delete', child: Text(t('Delete chat'))),
+            ],
+          ),
+        ],
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _error != null
+          ? EmptyNote(_error!)
+          : Column(
+              children: [
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () => FocusScope.of(context).unfocus(),
+                    child: ListView.builder(
+                      controller: _scroll,
+                      reverse: true,
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      itemCount: items.length + 1,
+                      itemBuilder: (_, i) {
+                        if (i == items.length) {
+                          return _ChatIntro(chat: _chat, hasMore: _hasMore);
+                        }
+                        final m = items[i];
+                        final older = i + 1 < items.length
+                            ? items[i + 1]
+                            : null;
+                        final newer = i > 0 ? items[i - 1] : null;
+                        final showDay =
+                            older == null || !_sameDay(older['at'], m['at']);
+                        final joinsNext =
+                            newer != null &&
+                            newer['mine'] == m['mine'] &&
+                            _sameDay(newer['at'], m['at']);
+                        return Column(
+                          children: [
+                            if (showDay && m['at'] != null)
+                              _DayLabel(m['at'] as String),
+                            _Bubble(
+                              session: widget.session,
+                              m: m,
+                              tail: !joinsNext,
+                              seen: m['id'] == seenId,
+                              onLongPress: m['deleted'] == true
+                                  ? null
+                                  : () => _actions(m),
+                              onSwipeReply: m['deleted'] == true
+                                  ? null
+                                  : () => setState(() => _replyTo = m),
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                if (blocked)
+                  _Notice(t('You can\'t message this person.'))
+                else if (!_accepted)
+                  _RequestBar(
+                    name: name,
+                    onAccept: _accept,
+                    onBlock: _block,
+                    onDelete: _deleteChat,
+                  )
+                else ...[
+                  if (!_theyAccepted && _msgs.any((m) => m['mine'] == true))
+                    _Notice(
+                      t(
+                        'Your message request is waiting. They can reply once they accept.',
+                      ),
+                    ),
+                  _Composer(
+                    controller: _text,
+                    sending: _sending,
+                    replyTo: _replyTo,
+                    replyName: _replyTo == null
+                        ? null
+                        : (_replyTo!['mine'] == true ? t('yourself') : name),
+                    onCancelReply: () => setState(() => _replyTo = null),
+                    onSend: _send,
+                  ),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+bool _sameDay(Object? a, Object? b) {
+  if (a is! String || b is! String) return true;
+  final x = DateTime.parse(a).toLocal();
+  final y = DateTime.parse(b).toLocal();
+  return x.year == y.year && x.month == y.month && x.day == y.day;
+}
+
+class _ChatIntro extends StatelessWidget {
+  const _ChatIntro({required this.chat, required this.hasMore});
+  final Json? chat;
+  final bool hasMore;
+
+  @override
+  Widget build(BuildContext context) {
+    if (hasMore) {
+      return const Padding(
+        padding: EdgeInsets.all(16),
+        child: Center(
+          child: SizedBox(
+            width: 22,
+            height: 22,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
+        ),
+      );
+    }
+    final w = (chat?['with'] as Map?)?.cast<String, dynamic>() ?? {};
+    final name = (w['name'] as String?) ?? '';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 20),
+      child: Column(
+        children: [
+          Initials(name, photoUrl: w['photo_url'] as String?, size: 84),
+          const SizedBox(height: 10),
+          NameWithBadge(
+            name,
+            verified: w['verified'] == true,
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          if ((w['place'] as String?)?.isNotEmpty == true)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                w['place'] as String,
+                style: const TextStyle(color: AppColors.muted),
+              ),
+            ),
+          const SizedBox(height: 10),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.lock_outline_rounded,
+                size: 14,
+                color: AppColors.muted,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  t('Messages are private and stored encrypted.'),
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DayLabel extends StatelessWidget {
+  const _DayLabel(this.iso);
+  final String iso;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = DateTime.parse(iso).toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final that = DateTime(d.year, d.month, d.day);
+    final label = that == today
+        ? t('Today')
+        : that == today.subtract(const Duration(days: 1))
+        ? t('Yesterday')
+        : DateFormat(d.year == now.year ? 'EEE d MMM' : 'd MMM yyyy').format(d);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Text(
+        label,
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+          color: AppColors.muted,
+        ),
+      ),
+    );
+  }
+}
+
+class _Bubble extends StatefulWidget {
+  const _Bubble({
+    required this.session,
+    required this.m,
+    required this.tail,
+    required this.seen,
+    this.onLongPress,
+    this.onSwipeReply,
+  });
+  final Session session;
+  final Json m;
+  final bool tail;
+  final bool seen;
+  final VoidCallback? onLongPress;
+  final VoidCallback? onSwipeReply;
+
+  @override
+  State<_Bubble> createState() => _BubbleState();
+}
+
+class _BubbleState extends State<_Bubble> {
+  double _dx = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final m = widget.m;
+    final mine = m['mine'] == true;
+    final deleted = m['deleted'] == true;
+    final text = m['text'] as String?;
+    final post = (m['post'] as Map?)?.cast<String, dynamic>();
+    final member = (m['member'] as Map?)?.cast<String, dynamic>();
+    final reply = (m['reply_to'] as Map?)?.cast<String, dynamic>();
+    final bg = deleted
+        ? Colors.transparent
+        : mine
+        ? AppColors.saffron
+        : const Color(0xFFF1EEEA);
+    final fg = mine && !deleted ? Colors.white : AppColors.ink;
+    const r = Radius.circular(20);
+    const s = Radius.circular(6);
+    final radius = BorderRadius.only(
+      topLeft: r,
+      topRight: r,
+      bottomLeft: mine || !widget.tail ? r : s,
+      bottomRight: !mine || !widget.tail ? r : s,
+    );
+    final time = m['at'] == null
+        ? ''
+        : DateFormat('h:mm a')
+              .format(DateTime.parse(m['at'] as String).toLocal());
+
+    Widget content = Column(
+      crossAxisAlignment: mine
+          ? CrossAxisAlignment.end
+          : CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (reply != null)
+          Container(
+            margin: const EdgeInsets.only(bottom: 2),
+            padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
+            constraints: const BoxConstraints(maxWidth: 240),
+            decoration: BoxDecoration(
+              color: const Color(0xFFF6F3F0),
+              borderRadius: BorderRadius.circular(14),
+              border: const Border(
+                left: BorderSide(color: AppColors.saffron, width: 3),
+              ),
+            ),
+            child: Text(
+              _previewText(reply['text'] as String? ?? ''),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
+          ),
+        if (post != null) _PostCard(session: widget.session, post: post),
+        if (member != null)
+          _MemberCard(session: widget.session, member: member),
+        if (deleted || (text?.isNotEmpty ?? false))
+          Container(
+            margin: EdgeInsets.only(
+              top: post != null || member != null ? 4 : 0,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+            decoration: BoxDecoration(
+              color: bg,
+              borderRadius: radius,
+              border: deleted ? Border.all(color: AppColors.line) : null,
+            ),
+            child: Text(
+              deleted ? t('Message deleted') : text!,
+              style: TextStyle(
+                color: deleted ? AppColors.muted : fg,
+                fontSize: 15,
+                height: 1.3,
+                fontStyle: deleted ? FontStyle.italic : FontStyle.normal,
+              ),
+            ),
+          ),
+        if (widget.tail || widget.seen)
+          Padding(
+            padding: const EdgeInsets.only(top: 3, left: 6, right: 6),
+            child: Text(
+              widget.seen ? '${t('Seen')} · $time' : time,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ),
+      ],
+    );
+
+    return GestureDetector(
+      onLongPress: widget.onLongPress,
+      onHorizontalDragUpdate: widget.onSwipeReply == null
+          ? null
+          : (d) => setState(() => _dx = (_dx + d.delta.dx).clamp(0, 70)),
+      onHorizontalDragEnd: widget.onSwipeReply == null
+          ? null
+          : (_) {
+              if (_dx > 50) {
+                HapticFeedback.selectionClick();
+                widget.onSwipeReply!();
+              }
+              setState(() => _dx = 0);
+            },
+      child: Padding(
+        padding: EdgeInsets.only(top: 2, bottom: widget.tail ? 6 : 0),
+        child: Row(
+          mainAxisAlignment: mine
+              ? MainAxisAlignment.end
+              : MainAxisAlignment.start,
+          children: [
+            if (_dx > 10)
+              Opacity(
+                opacity: (_dx / 60).clamp(0, 1),
+                child: const Padding(
+                  padding: EdgeInsets.only(right: 6),
+                  child: Icon(Icons.reply_rounded, color: AppColors.muted),
+                ),
+              ),
+            Transform.translate(
+              offset: Offset(_dx, 0),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: MediaQuery.sizeOf(context).width * 0.76,
+                ),
+                child: content,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PostCard extends StatelessWidget {
+  const _PostCard({required this.session, required this.post});
+  final Session session;
+  final Json post;
+
+  @override
+  Widget build(BuildContext context) {
+    if (post['unavailable'] == true) {
+      return Container(
+        width: 230,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.visibility_off_outlined,
+              color: AppColors.muted,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t('This post is no longer available.'),
+                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    final a = (post['author'] as Map?)?.cast<String, dynamic>() ?? {};
+    final thumb = post['thumb_url'] as String?;
+    final text = (post['text'] as String?) ?? '';
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => PostScreen(session: session, id: post['id'] as int),
+        ),
+      ),
+      child: Container(
+        width: 230,
+        clipBehavior: Clip.antiAlias,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+              child: Row(
+                children: [
+                  Initials(
+                    (a['name'] as String?) ?? '',
+                    photoUrl: a['photo_url'] as String?,
+                    size: 26,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: NameWithBadge(
+                      (a['name'] as String?) ?? '',
+                      verified: a['verified'] == true,
+                      badgeSize: 12,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            if (thumb != null)
+              AspectRatio(
+                aspectRatio: 1,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.network(
+                      thumb,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) =>
+                          Container(color: AppColors.ground),
+                    ),
+                    if (post['has_video'] == true)
+                      const Center(
+                        child: Icon(
+                          Icons.play_circle_fill_rounded,
+                          size: 46,
+                          color: Colors.white,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            if (text.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+                child: Text(
+                  text,
+                  maxLines: 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: AppColors.ink,
+                    height: 1.3,
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _MemberCard extends StatelessWidget {
+  const _MemberCard({required this.session, required this.member});
+  final Session session;
+  final Json member;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = (member['name'] as String?) ?? '';
+    return GestureDetector(
+      onTap: () => Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => MemberProfileScreen(
+            session: session,
+            memberId: member['member_id'] as String,
+          ),
+        ),
+      ),
+      child: Container(
+        width: 230,
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.line),
+        ),
+        child: Row(
+          children: [
+            Initials(name, photoUrl: member['photo_url'] as String?, size: 42),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  NameWithBadge(
+                    name,
+                    verified: member['verified'] == true,
+                    badgeSize: 13,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  Text(
+                    (member['username'] as String?) ??
+                        (member['place'] as String?) ??
+                        '',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice(this.text);
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: double.infinity,
+    color: AppColors.ground,
+    padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+    child: SafeArea(
+      top: false,
+      child: Text(
+        text,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: AppColors.muted, fontSize: 13),
+      ),
+    ),
+  );
+}
+
+class _RequestBar extends StatelessWidget {
+  const _RequestBar({
+    required this.name,
+    required this.onAccept,
+    required this.onBlock,
+    required this.onDelete,
+  });
+  final String name;
+  final VoidCallback onAccept;
+  final VoidCallback onBlock;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
+    padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+    child: SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            t('{name} wants to send you a message', {'name': name}),
+            textAlign: TextAlign.center,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            t(
+              'They won\'t know you\'ve seen it until you accept. Accept to reply.',
+            ),
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: onBlock,
+                  child: Text(
+                    t('Block'),
+                    style: const TextStyle(color: AppColors.bad),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: TextButton(
+                  onPressed: onDelete,
+                  child: Text(
+                    t('Delete'),
+                    style: const TextStyle(color: AppColors.bad),
+                  ),
+                ),
+              ),
+              Expanded(
+                child: FilledButton(
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+                  onPressed: onAccept,
+                  child: Text(t('Accept')),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+class _Composer extends StatelessWidget {
+  const _Composer({
+    required this.controller,
+    required this.sending,
+    required this.replyTo,
+    required this.replyName,
+    required this.onCancelReply,
+    required this.onSend,
+  });
+  final TextEditingController controller;
+  final bool sending;
+  final Json? replyTo;
+  final String? replyName;
+  final VoidCallback onCancelReply;
+  final VoidCallback onSend;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    decoration: const BoxDecoration(
+      color: AppColors.surface,
+      border: Border(top: BorderSide(color: AppColors.line)),
+    ),
+    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+    child: SafeArea(
+      top: false,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (replyTo != null)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 0, 0, 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.reply_rounded,
+                    size: 18,
+                    color: AppColors.saffron,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          t('Replying to {name}', {'name': replyName ?? ''}),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.saffronInk,
+                          ),
+                        ),
+                        Text(
+                          (replyTo!['text'] as String?) ??
+                              (replyTo!['post'] != null
+                                  ? t('Shared a post')
+                                  : t('Shared a profile')),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    visualDensity: VisualDensity.compact,
+                    tooltip: t('Cancel'),
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: onCancelReply,
+                  ),
+                ],
+              ),
+            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  minLines: 1,
+                  maxLines: 5,
+                  maxLength: 2000,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    hintText: t('Message…'),
+                    counterText: '',
+                    filled: true,
+                    fillColor: const Color(0xFFF4F1EE),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 11,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: BorderSide.none,
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(24),
+                      borderSide: const BorderSide(color: AppColors.saffron),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              ValueListenableBuilder<TextEditingValue>(
+                valueListenable: controller,
+                builder: (_, v, _) {
+                  final can = v.text.trim().isNotEmpty && !sending;
+                  return Material(
+                    color: can ? AppColors.saffron : AppColors.line,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: can ? onSend : null,
+                      child: SizedBox(
+                        width: 46,
+                        height: 46,
+                        child: sending
+                            ? const Padding(
+                                padding: EdgeInsets.all(13),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Icon(
+                                Icons.send_rounded,
+                                color: can ? Colors.white : AppColors.muted,
+                                size: 21,
+                              ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+// ── Pickers ─────────────────────────────────────────────────────────────────
+
+/// Search people by name or username (for "New message").
+class _PeoplePicker extends StatefulWidget {
+  const _PeoplePicker({required this.session});
+  final Session session;
+
+  @override
+  State<_PeoplePicker> createState() => _PeoplePickerState();
+}
+
+class _PeoplePickerState extends State<_PeoplePicker> {
+  List<Json> _people = [];
+  Timer? _debounce;
+  bool _searching = false;
+
+  void _search(String q) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      if (q.trim().isEmpty) {
+        setState(() => _people = []);
+        return;
+      }
+      setState(() => _searching = true);
+      try {
+        final r = await widget.session.api.get(
+          '/people/suggest?q=${Uri.encodeQueryComponent(q.trim())}',
+        ) as List;
+        if (mounted) setState(() => _people = r.cast<Json>());
+      } catch (_) {
+      } finally {
+        if (mounted) setState(() => _searching = false);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.7,
+      child: Column(
+        children: [
+          Text(
+            t('New message'),
+            style: const TextStyle(
+              fontFamily: 'Anek',
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+            child: TextField(
+              autofocus: true,
+              onChanged: _search,
+              decoration: InputDecoration(
+                hintText: t('Search by name or username'),
+                prefixIcon: const Icon(Icons.search_rounded),
+                suffixIcon: _searching
+                    ? const Padding(
+                        padding: EdgeInsets.all(14),
+                        child: SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final p in _people)
+                  ListTile(
+                    leading: Initials(
+                      (p['name'] as String?) ?? '',
+                      photoUrl: p['photo_url'] as String?,
+                      size: 44,
+                    ),
+                    title: NameWithBadge(
+                      (p['name'] as String?) ?? '',
+                      verified: p['verified'] == true,
+                      badgeSize: 14,
+                    ),
+                    subtitle: Text(
+                      [p['username'], p['place']]
+                          .whereType<String>()
+                          .where((s) => s.isNotEmpty)
+                          .join(' · '),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onTap: () => Navigator.pop(context, p),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Pick recent chats or search people, then send the post to each one picked.
+class _SendSheet extends StatefulWidget {
+  const _SendSheet({required this.session, required this.postId});
+  final Session session;
+  final int postId;
+
+  @override
+  State<_SendSheet> createState() => _SendSheetState();
+}
+
+class _SendSheetState extends State<_SendSheet> {
+  List<Json> _recent = [];
+  List<Json> _found = [];
+  final Map<String, Json> _picked = {};
+  final _note = TextEditingController();
+  Timer? _debounce;
+  bool _sending = false;
+  String _q = '';
+
+  @override
+  void initState() {
+    super.initState();
+    widget.session.api
+        .get('/chats')
+        .then((r) {
+          if (mounted) {
+            setState(
+              () => _recent = (r as List)
+                  .cast<Json>()
+                  .map((c) => (c['with'] as Map).cast<String, dynamic>())
+                  .where((w) => w['member_id'] != null)
+                  .toList(),
+            );
+          }
+        })
+        .catchError((_) {});
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _note.dispose();
+    super.dispose();
+  }
+
+  void _search(String q) {
+    _q = q.trim();
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 300), () async {
+      if (_q.isEmpty) {
+        setState(() => _found = []);
+        return;
+      }
+      try {
+        final r = await widget.session.api.get(
+          '/people/suggest?q=${Uri.encodeQueryComponent(_q)}',
+        ) as List;
+        if (mounted) setState(() => _found = r.cast<Json>());
+      } catch (_) {}
+    });
+  }
+
+  Future<void> _send() async {
+    setState(() => _sending = true);
+    var sent = 0;
+    String? error;
+    for (final p in _picked.values) {
+      try {
+        final c = await widget.session.api.post('/chats', {
+          'member_id': p['member_id'],
+        }) as Json;
+        await widget.session.api.post('/chats/${c['id']}/messages', {
+          'post_id': widget.postId,
+        });
+        if (_note.text.trim().isNotEmpty) {
+          await widget.session.api.post('/chats/${c['id']}/messages', {
+            'text': _note.text.trim(),
+          });
+        }
+        sent++;
+      } on ApiException catch (e) {
+        error = e.message;
+      } catch (_) {}
+    }
+    if (!mounted) return;
+    if (error != null && sent == 0) {
+      setState(() => _sending = false);
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    Navigator.pop(context, sent);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final people = _q.isEmpty ? _recent : _found;
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SizedBox(
+        height: MediaQuery.sizeOf(context).height * 0.72,
+        child: Column(
+          children: [
+            Text(
+              t('Send in chat'),
+              style: const TextStyle(
+                fontFamily: 'Anek',
+                fontSize: 19,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+              child: TextField(
+                onChanged: _search,
+                decoration: InputDecoration(
+                  hintText: t('Search by name or username'),
+                  prefixIcon: const Icon(Icons.search_rounded),
+                ),
+              ),
+            ),
+            Expanded(
+              child: people.isEmpty
+                  ? EmptyNote(
+                      _q.isEmpty
+                          ? t('Search for someone to send this post to.')
+                          : t('No one found'),
+                    )
+                  : GridView.builder(
+                      padding: const EdgeInsets.fromLTRB(12, 12, 12, 12),
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                            crossAxisCount: 4,
+                            childAspectRatio: 0.78,
+                          ),
+                      itemCount: people.length,
+                      itemBuilder: (_, i) {
+                        final p = people[i];
+                        final id = p['member_id'] as String;
+                        final on = _picked.containsKey(id);
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () => setState(
+                            () => on ? _picked.remove(id) : _picked[id] = p,
+                          ),
+                          child: Column(
+                            children: [
+                              Stack(
+                                children: [
+                                  Initials(
+                                    (p['name'] as String?) ?? '',
+                                    photoUrl: p['photo_url'] as String?,
+                                    size: 58,
+                                  ),
+                                  if (on)
+                                    const Positioned(
+                                      right: 0,
+                                      bottom: 0,
+                                      child: CircleAvatar(
+                                        radius: 11,
+                                        backgroundColor: Colors.white,
+                                        child: Icon(
+                                          Icons.check_circle_rounded,
+                                          color: AppColors.saffron,
+                                          size: 22,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                (p['name'] as String?) ?? '',
+                                maxLines: 2,
+                                textAlign: TextAlign.center,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: on
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+            ),
+            if (_picked.isNotEmpty)
+              SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: _note,
+                        maxLength: 2000,
+                        decoration: InputDecoration(
+                          hintText: t('Write a message…'),
+                          counterText: '',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      FilledButton(
+                        onPressed: _sending ? null : _send,
+                        child: Text(
+                          _picked.length == 1
+                              ? t('Send')
+                              : t('Send separately to {n}', {
+                                  'n': '${_picked.length}',
+                                }),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

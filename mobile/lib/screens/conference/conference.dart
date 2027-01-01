@@ -27,6 +27,7 @@ import '../guide/guide_hub.dart';
 import 'delegate_form.dart';
 import '../meeting_screen.dart';
 import '../../analytics.dart';
+import '../chats_screen.dart';
 import '../notifications_screen.dart';
 import '../search_screen.dart';
 import '../../brand.dart';
@@ -644,6 +645,8 @@ class _HomeHeaderState extends State<_HomeHeader>
                     ],
                   ),
                 ),
+                ChatIconButton(session: session, light: true),
+                const SizedBox(width: 8),
                 Material(
                   color: Colors.white.withValues(alpha: 0.18),
                   shape: const CircleBorder(),

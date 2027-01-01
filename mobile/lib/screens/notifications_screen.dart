@@ -4,6 +4,7 @@ import '../l10n.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../widgets/loader.dart';
+import 'chats_screen.dart';
 import 'circulars_screen.dart';
 import 'events_screen.dart';
 import 'feed_screen.dart';
@@ -515,6 +516,10 @@ Widget? notificationScreen(Session session, Map<String, dynamic> data) {
     final uri = Uri.tryParse(link);
     final w = uri == null ? null : AbvpLinks.screenFor(session, uri);
     if (w != null) return w;
+  }
+  final chat = _int(data['chat_id']);
+  if (chat != null && data['type'] == 'chat') {
+    return DirectChatScreen(session: session, chatId: chat);
   }
   final meeting = _int(data['meeting_id']);
   final help = _int(data['help_id']);
