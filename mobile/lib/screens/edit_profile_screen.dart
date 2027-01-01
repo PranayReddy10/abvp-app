@@ -274,12 +274,16 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.saffron, AppColors.saffronDeep, AppColors.ink],
-          stops: [0, 0.45, 1],
-        ),
+        // Bharat look: the same maroon-to-saffron as the Home greeting.
+        gradient: AppColors.heroGradient,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x408C1C2C),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+            spreadRadius: -6,
+          ),
+        ],
       ),
       child: Row(
         children: [

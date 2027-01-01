@@ -150,78 +150,110 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final list = ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
       children: staggered([
-        // Account card: who is signed in, tap to edit.
+        // Account card: who is signed in, tap to edit (maroon-to-saffron, Bharat look).
         Material(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(24),
           child: InkWell(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(24),
             onTap: () => go(EditProfileScreen(session: widget.session)),
-            child: Container(
-              padding: const EdgeInsets.all(14),
+            child: Ink(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.line),
-                gradient: LinearGradient(
-                  colors: [AppColors.surface, AppColors.saffronSoft],
-                  stops: [0.55, 1],
-                ),
+                borderRadius: BorderRadius.circular(24),
+                gradient: AppColors.heroGradient,
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x408C1C2C),
+                    blurRadius: 22,
+                    offset: Offset(0, 10),
+                    spreadRadius: -6,
+                  ),
+                ],
               ),
-              child: Row(
+              child: Stack(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(2.5),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: p.verified
-                            ? AppColors.verified
-                            : AppColors.saffron,
-                        width: 2,
+                  Positioned(
+                    right: -50,
+                    top: -50,
+                    child: Container(
+                      width: 170,
+                      height: 170,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          width: 16,
+                        ),
                       ),
                     ),
-                    child: Initials(p.fullName, size: 58, photoUrl: p.photoUrl),
                   ),
-                  const SizedBox(width: 14),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
                       children: [
-                        NameWithBadge(
-                          p.fullName,
-                          verified: p.verified,
-                          style: text.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
+                        Container(
+                          padding: const EdgeInsets.all(2.5),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: 0.92),
                           ),
-                          badgeSize: 17,
+                          child: Initials(
+                            p.fullName,
+                            size: 58,
+                            photoUrl: p.photoUrl,
+                          ),
                         ),
-                        if (p.username?.isNotEmpty ?? false)
-                          Text(
-                            '@${p.username}',
-                            style: text.bodyMedium?.copyWith(
-                              color: AppColors.saffronInk,
-                              fontWeight: FontWeight.w600,
-                            ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              NameWithBadge(
+                                p.fullName,
+                                verified: p.verified,
+                                style: const TextStyle(
+                                  fontFamily: 'Anek',
+                                  fontSize: AppText.title,
+                                  fontWeight: FontWeight.w800,
+                                  color: Colors.white,
+                                ),
+                                badgeSize: 17,
+                              ),
+                              if (p.username?.isNotEmpty ?? false)
+                                Text(
+                                  '@${p.username}',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              if (p.memberId != null)
+                                Text(
+                                  p.memberId!,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: AppText.label,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: 0.4,
+                                  ),
+                                ),
+                              // Approved members see no status label; others see where their application is.
+                              if (p.verified || p.status != 'approved') ...[
+                                const SizedBox(height: 6),
+                                p.verified
+                                    ? const VerifiedBadge(label: true)
+                                    : StatusPill.forStatus(p.status),
+                              ],
+                            ],
                           ),
-                        if (p.memberId != null)
-                          Text(
-                            p.memberId!,
-                            style: text.bodySmall?.copyWith(
-                              fontFamily: 'monospace',
-                              color: AppColors.muted,
-                            ),
-                          ),
-                        // Approved members see no status label; others see where their application is.
-                        if (p.verified || p.status != 'approved') ...[
-                          const SizedBox(height: 6),
-                          p.verified
-                              ? const VerifiedBadge(label: true)
-                              : StatusPill.forStatus(p.status),
-                        ],
+                        ),
+                        const Icon(
+                          Icons.chevron_right_rounded,
+                          color: Colors.white,
+                        ),
                       ],
                     ),
                   ),
-                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                 ],
               ),
             ),
@@ -501,15 +533,32 @@ class _SettingsGroup extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Section name with a small saffron diamond (Bharat look).
           Padding(
             padding: const EdgeInsets.only(left: 6, bottom: 8),
-            child: Text(
-              title.toUpperCase(),
-              style: text.labelMedium?.copyWith(
-                color: AppColors.muted,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-              ),
+            child: Row(
+              children: [
+                Transform.rotate(
+                  angle: 0.7854,
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(
+                      color: AppColors.saffron,
+                      borderRadius: BorderRadius.circular(1.5),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  title.toUpperCase(),
+                  style: text.labelMedium?.copyWith(
+                    color: AppColors.maroonInk,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 0.8,
+                  ),
+                ),
+              ],
             ),
           ),
           Container(

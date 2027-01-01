@@ -82,11 +82,36 @@ class _FeedVideoState extends State<FeedVideo> {
 
   /// Redraw when the video starts or stops, so the play button hides while it plays.
   bool _wasPlaying = false;
+  bool _viewed = false;
   void _tick() {
     final playing = _c?.value.isPlaying ?? false;
     if (playing != _wasPlaying && mounted) {
       _wasPlaying = playing;
       setState(() {});
+    }
+    // Same rule as Reels: 2 seconds of playing counts one view
+    // (the server counts each person once per post).
+    final c = _c;
+    if (!_viewed &&
+        playing &&
+        c != null &&
+        c.value.position >= const Duration(seconds: 2)) {
+      _viewed = true;
+      _countView();
+    }
+  }
+
+  Future<void> _countView() async {
+    final post = widget.post;
+    final session = widget.session;
+    if (post == null || session == null || post['id'] == null) return;
+    try {
+      final r = await session.api.post(
+        '/posts/${post['id']}/view',
+      ) as Map<String, dynamic>;
+      post['views'] = r['views'];
+    } catch (_) {
+      // A missed view is fine.
     }
   }
 
