@@ -64,7 +64,11 @@ class StatusChip extends StatelessWidget {
       ),
       child: Text(
         '$label$extra',
-        style: TextStyle(color: fg, fontSize: 12, fontWeight: FontWeight.w700),
+        style: TextStyle(
+          color: fg,
+          fontSize: AppText.label,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -133,7 +137,7 @@ class PromoPreview extends StatelessWidget {
                     t('Sponsored'),
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 12,
+                      fontSize: AppText.label,
                     ),
                   ),
               ],
@@ -152,7 +156,10 @@ class PromoPreview extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: Text(
                 t('Shows on your profile, under your name.'),
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.label,
+                ),
               ),
             ),
           ],
@@ -213,7 +220,7 @@ class PromoPreview extends StatelessWidget {
                       _host(link),
                       style: const TextStyle(
                         color: AppColors.muted,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
@@ -276,7 +283,7 @@ class _TagPill extends StatelessWidget {
       style: const TextStyle(
         color: Color(0xFFB84D0C),
         fontWeight: FontWeight.w700,
-        fontSize: 12,
+        fontSize: AppText.label,
       ),
     ),
   );

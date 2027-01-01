@@ -262,7 +262,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                   ? '?'
                   : _name.text.trim()[0].toUpperCase(),
               style: const TextStyle(
-                fontSize: 34,
+                fontSize: AppText.hero,
                 fontWeight: FontWeight.w800,
                 color: AppColors.saffron,
               ),
@@ -332,7 +332,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 20,
+                      fontSize: AppText.section,
                       fontWeight: FontWeight.w800,
                       height: 1.15,
                     ),
@@ -378,7 +378,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
+                                  fontSize: AppText.label,
                                 ),
                               ),
                             ),
@@ -535,7 +535,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                           _unMsg!,
                           style: const TextStyle(
                             color: AppColors.bad,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                         if (_unSuggestion != null)
@@ -894,7 +894,7 @@ class _VerifyFieldState extends State<_VerifyField> {
                   style: const TextStyle(
                     color: AppColors.ok,
                     fontWeight: FontWeight.w700,
-                    fontSize: 13,
+                    fontSize: AppText.small,
                   ),
                 ),
               ],
@@ -925,7 +925,10 @@ class _VerifyFieldState extends State<_VerifyField> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Text(
               widget.hint!,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: AppText.label,
+              ),
             ),
           ),
         if (_sentTo != null && !widget.verified)
@@ -943,7 +946,7 @@ class _VerifyFieldState extends State<_VerifyField> {
                   t('Code sent to {x}', {'x': _sentTo!}),
                   style: const TextStyle(
                     color: AppColors.muted,
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -962,7 +965,7 @@ class _VerifyFieldState extends State<_VerifyField> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.ink,
-                          fontSize: 22,
+                          fontSize: AppText.section,
                           letterSpacing: 8,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1003,7 +1006,10 @@ class _VerifyFieldState extends State<_VerifyField> {
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(
               _error!,
-              style: const TextStyle(color: AppColors.bad, fontSize: 13),
+              style: const TextStyle(
+                color: AppColors.bad,
+                fontSize: AppText.small,
+              ),
             ),
           ),
       ],

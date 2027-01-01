@@ -246,7 +246,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                       t('Replies'),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: AppText.body,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
@@ -286,7 +286,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                             Text(
                               t('No replies yet'),
                               style: const TextStyle(
-                                fontSize: 18,
+                                fontSize: AppText.title,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -375,7 +375,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               t('Post'),
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 15,
+                                fontSize: AppText.body,
                               ),
                             ),
                     ),
@@ -439,7 +439,7 @@ class CommentTile extends StatelessWidget {
                           badgeSize: 13,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 13.5,
+                            fontSize: AppText.small,
                           ),
                         ),
                       ),
@@ -449,7 +449,7 @@ class CommentTile extends StatelessWidget {
                         '  ${ago(reply['at'] as String)}',
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 12,
+                          fontSize: AppText.label,
                         ),
                       ),
                   ],

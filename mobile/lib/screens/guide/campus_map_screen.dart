@@ -273,7 +273,7 @@ class _CampusMapScreenState extends State<CampusMapScreen> {
                         child: Text(
                           t('Pinch to zoom · tap a pin to open the place'),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: Theme.of(context).hintColor,
                           ),
                         ),
@@ -409,7 +409,7 @@ class _Pin extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 11,
+                      fontSize: AppText.xs,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -522,7 +522,7 @@ class CampusMapCard extends StatelessWidget {
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
-                              fontSize: 13,
+                              fontSize: AppText.small,
                             ),
                           ),
                         ],
@@ -545,7 +545,7 @@ class CampusMapCard extends StatelessWidget {
                           style: const TextStyle(
                             color: AppColors.saffron,
                             fontWeight: FontWeight.w800,
-                            fontSize: 11.5,
+                            fontSize: AppText.xs,
                             letterSpacing: 0.6,
                           ),
                         ),
@@ -554,14 +554,14 @@ class CampusMapCard extends StatelessWidget {
                           t('See the whole conference place'),
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 15.5,
+                            fontSize: AppText.body,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
                           t('{n} places marked', {'n': pins}),
                           style: TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: Theme.of(context).hintColor,
                           ),
                         ),

@@ -158,7 +158,10 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
       children: [
         Row(
           children: [
-            Text(kindIcon[kind] ?? '📣', style: const TextStyle(fontSize: 26)),
+            Text(
+              kindIcon[kind] ?? '📣',
+              style: const TextStyle(fontSize: AppText.large),
+            ),
             const SizedBox(width: 10),
             StatusChip(status, payment: p['payment_status'] as String?),
           ],
@@ -238,11 +241,17 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Text(t('Delivered'), style: const TextStyle(fontSize: 13)),
+                Text(
+                  t('Delivered'),
+                  style: const TextStyle(fontSize: AppText.small),
+                ),
                 const Spacer(),
                 Text(
                   '${count(views)} / ${count(total)}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.small,
+                  ),
                 ),
               ],
             ),
@@ -283,7 +292,10 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
         const SizedBox(height: 18),
         Text(
           t('How it looks'),
-          style: const TextStyle(color: AppColors.muted, fontSize: 13),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppText.small,
+          ),
         ),
         const SizedBox(height: 8),
         PromoPreview(
@@ -319,11 +331,17 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: AppText.label,
+            ),
           ),
         ],
       ),
@@ -356,7 +374,7 @@ class _Facts extends StatelessWidget {
                     k,
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 13,
+                      fontSize: AppText.small,
                     ),
                   ),
                 ),

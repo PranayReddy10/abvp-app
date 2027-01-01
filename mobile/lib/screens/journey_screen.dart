@@ -212,7 +212,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: AppText.small,
                   ),
                 ),
               ),
@@ -375,7 +375,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
                               : t('Your story with ABVP'),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: AppText.section,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -386,7 +386,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
                           ),
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                             height: 1.3,
                           ),
                         ),

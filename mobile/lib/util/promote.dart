@@ -10,6 +10,7 @@ import '../l10n.dart';
 import '../screens/promote/new_promotion_screen.dart';
 import '../screens/promote/promotions_screen.dart';
 import '../state/session.dart';
+import '../theme.dart';
 
 /// Paid promotions are bought on ads.abvpconnect.org. On iPhone the button
 /// shows only when admin allows it (Apple rules on outside payments).
@@ -86,7 +87,7 @@ class PromoTagChip extends StatelessWidget {
         style: const TextStyle(
           color: Color(0xFFB84D0C),
           fontWeight: FontWeight.w700,
-          fontSize: 12,
+          fontSize: AppText.label,
         ),
       ),
     );

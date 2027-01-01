@@ -179,7 +179,7 @@ class _AdHeader extends StatelessWidget {
             style: const TextStyle(
               color: AppColors.saffronDeep,
               fontWeight: FontWeight.w800,
-              fontSize: 17,
+              fontSize: AppText.title,
             ),
           ),
         ),
@@ -195,14 +195,14 @@ class _AdHeader extends StatelessWidget {
                 style: TextStyle(
                   color: fg,
                   fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
+                  fontSize: AppText.body,
                 ),
               ),
               Text(
                 t('Sponsored'),
                 style: TextStyle(
                   color: light ? Colors.white70 : AppColors.muted,
-                  fontSize: 12.5,
+                  fontSize: AppText.label,
                 ),
               ),
             ],
@@ -246,7 +246,7 @@ class _CtaButton extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w800,
-                    fontSize: 15,
+                    fontSize: AppText.body,
                   ),
                 ),
               ),
@@ -347,7 +347,7 @@ class _SponsoredPostCardState extends State<SponsoredPostCard> {
                 const SizedBox(height: 10),
                 Text(
                   ad['body'] as String,
-                  style: const TextStyle(fontSize: 15.5, height: 1.45),
+                  style: const TextStyle(fontSize: AppText.body, height: 1.45),
                 ),
               ],
               if (media != null) ...[
@@ -580,7 +580,10 @@ class _SponsoredReelState extends State<SponsoredReel> {
                     ad['body'] as String,
                     maxLines: 3,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(color: Colors.white, fontSize: 15),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: AppText.body,
+                    ),
                   ),
                 ],
                 if (link != null && link.isNotEmpty) ...[

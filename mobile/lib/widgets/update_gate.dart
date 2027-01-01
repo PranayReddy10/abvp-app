@@ -214,7 +214,7 @@ class ForceUpdateScreen extends StatelessWidget {
                     t('Update required'),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 24,
+                      fontSize: AppText.large,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
                     ),
@@ -227,7 +227,7 @@ class ForceUpdateScreen extends StatelessWidget {
                         ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(
-                      fontSize: 15.5,
+                      fontSize: AppText.body,
                       height: 1.45,
                       color: AppColors.muted,
                     ),

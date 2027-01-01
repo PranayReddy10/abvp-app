@@ -119,7 +119,7 @@ class _ChatIconButtonState extends State<ChatIconButton> {
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             color: Colors.white,
-                            fontSize: 10.5,
+                            fontSize: AppText.xs,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -376,7 +376,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                 ),
                                 style: const TextStyle(
                                   color: AppColors.muted,
-                                  fontSize: 12.5,
+                                  fontSize: AppText.label,
                                 ),
                               ),
                             ),
@@ -442,7 +442,7 @@ class _Tab extends StatelessWidget {
                   '$count',
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11,
+                    fontSize: AppText.xs,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -483,7 +483,7 @@ class _Empty extends StatelessWidget {
           requests ? t('No message requests') : t('Your messages'),
           style: const TextStyle(
             fontFamily: 'Anek',
-            fontSize: 20,
+            fontSize: AppText.section,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -551,7 +551,7 @@ class _ChatTile extends StatelessWidget {
                     verified: w['verified'] == true,
                     badgeSize: 14,
                     style: TextStyle(
-                      fontSize: 15.5,
+                      fontSize: AppText.body,
                       fontWeight: unread > 0
                           ? FontWeight.w800
                           : FontWeight.w600,
@@ -575,7 +575,7 @@ class _ChatTile extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppText.small,
                             color: unread > 0 ? AppColors.ink : AppColors.muted,
                             fontWeight: unread > 0
                                 ? FontWeight.w700
@@ -587,7 +587,7 @@ class _ChatTile extends StatelessWidget {
                         Text(
                           '  ·  ${_short(last!['at'] as String)}',
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
                         ),
@@ -610,7 +610,7 @@ class _ChatTile extends StatelessWidget {
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 11.5,
+                    fontSize: AppText.xs,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -972,7 +972,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                 t('Why are you reporting this message?'),
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 16,
+                  fontSize: AppText.body,
                 ),
               ),
             ),
@@ -1054,7 +1054,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       verified: w['verified'] == true,
                       badgeSize: 14,
                       style: const TextStyle(
-                        fontSize: 16,
+                        fontSize: AppText.body,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
                       ),
@@ -1063,7 +1063,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       Text(
                         w['username'] as String,
                         style: const TextStyle(
-                          fontSize: 12.5,
+                          fontSize: AppText.label,
                           color: AppColors.muted,
                         ),
                       ),
@@ -1220,7 +1220,7 @@ class _ChatIntro extends StatelessWidget {
             name,
             verified: w['verified'] == true,
             style: const TextStyle(
-              fontSize: 18,
+              fontSize: AppText.title,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
@@ -1247,7 +1247,10 @@ class _ChatIntro extends StatelessWidget {
                 child: Text(
                   t('Messages are private and stored encrypted.'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  style: const TextStyle(
+                    fontSize: AppText.label,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
             ],
@@ -1278,7 +1281,7 @@ class _DayLabel extends StatelessWidget {
       child: Text(
         label,
         style: const TextStyle(
-          fontSize: 12,
+          fontSize: AppText.label,
           fontWeight: FontWeight.w700,
           color: AppColors.muted,
         ),
@@ -1360,7 +1363,10 @@ class _BubbleState extends State<_Bubble> {
               _previewText(reply['text'] as String? ?? ''),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: const TextStyle(
+                fontSize: AppText.label,
+                color: AppColors.muted,
+              ),
             ),
           ),
         if (post != null) _PostCard(session: widget.session, post: post),
@@ -1381,7 +1387,7 @@ class _BubbleState extends State<_Bubble> {
               deleted ? t('Message deleted') : text!,
               style: TextStyle(
                 color: deleted ? AppColors.muted : fg,
-                fontSize: 15,
+                fontSize: AppText.body,
                 height: 1.3,
                 fontStyle: deleted ? FontStyle.italic : FontStyle.normal,
               ),
@@ -1392,7 +1398,10 @@ class _BubbleState extends State<_Bubble> {
             padding: const EdgeInsets.only(top: 3, left: 6, right: 6),
             child: Text(
               widget.seen ? '${t('Seen')} · $time' : time,
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+              style: const TextStyle(
+                fontSize: AppText.xs,
+                color: AppColors.muted,
+              ),
             ),
           ),
       ],
@@ -1469,7 +1478,10 @@ class _PostCard extends StatelessWidget {
             Expanded(
               child: Text(
                 t('This post is no longer available.'),
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.small,
+                ),
               ),
             ),
           ],
@@ -1514,7 +1526,7 @@ class _PostCard extends StatelessWidget {
                       badgeSize: 12,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                         color: AppColors.ink,
                       ),
                     ),
@@ -1553,7 +1565,7 @@ class _PostCard extends StatelessWidget {
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 13,
+                    fontSize: AppText.small,
                     color: AppColors.ink,
                     height: 1.3,
                   ),
@@ -1616,7 +1628,7 @@ class _MemberCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      fontSize: 12,
+                      fontSize: AppText.label,
                       color: AppColors.muted,
                     ),
                   ),
@@ -1645,7 +1657,7 @@ class _Notice extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        style: const TextStyle(color: AppColors.muted, fontSize: AppText.small),
       ),
     ),
   );
@@ -1686,7 +1698,10 @@ class _RequestBar extends StatelessWidget {
               'They won\'t know you\'ve seen it until you accept. Accept to reply.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: AppText.label,
+            ),
           ),
           const SizedBox(height: 10),
           Row(
@@ -1770,7 +1785,7 @@ class _Composer extends StatelessWidget {
                         Text(
                           t('Replying to {name}', {'name': replyName ?? ''}),
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppText.label,
                             fontWeight: FontWeight.w700,
                             color: AppColors.saffronInk,
                           ),
@@ -1783,7 +1798,7 @@ class _Composer extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
                         ),
@@ -1926,7 +1941,7 @@ class _PeoplePickerState extends State<_PeoplePicker> {
             t('New message'),
             style: const TextStyle(
               fontFamily: 'Anek',
-              fontSize: 19,
+              fontSize: AppText.title,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -2092,7 +2107,7 @@ class _SendSheetState extends State<_SendSheet> {
               t('Send in chat'),
               style: const TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 19,
+                fontSize: AppText.title,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -2162,7 +2177,7 @@ class _SendSheetState extends State<_SendSheet> {
                                 textAlign: TextAlign.center,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  fontSize: 12,
+                                  fontSize: AppText.label,
                                   fontWeight: on
                                       ? FontWeight.w700
                                       : FontWeight.w500,

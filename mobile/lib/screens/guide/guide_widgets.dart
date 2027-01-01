@@ -334,7 +334,7 @@ class GuideTag extends StatelessWidget {
       style: TextStyle(
         color: onDark ? Colors.white : color,
         fontWeight: FontWeight.w700,
-        fontSize: 12.5,
+        fontSize: AppText.label,
       ),
     ),
   );
@@ -437,7 +437,7 @@ class ContactTree extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: AppText.body,
                       ),
                     ),
                   ),
@@ -461,7 +461,7 @@ class ContactTree extends StatelessWidget {
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontWeight: FontWeight.w700,
-                                  fontSize: 12.5,
+                                  fontSize: AppText.label,
                                 ),
                               ),
                             ),
@@ -473,7 +473,7 @@ class ContactTree extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w800,
-                            fontSize: 16.5,
+                            fontSize: AppText.body,
                           ),
                         ),
                         if (c['phone'] != null)
@@ -536,7 +536,7 @@ class ContactTree extends StatelessWidget {
                                   ].whereType<String>().join(' · '),
                                   style: const TextStyle(
                                     color: AppColors.muted,
-                                    fontSize: 13,
+                                    fontSize: AppText.small,
                                   ),
                                 ),
                               ],
@@ -656,7 +656,10 @@ class StepsTimeline extends StatelessWidget {
                       padding: const EdgeInsets.only(top: 4, bottom: 18),
                       child: Text(
                         s,
-                        style: const TextStyle(fontSize: 15, height: 1.4),
+                        style: const TextStyle(
+                          fontSize: AppText.body,
+                          height: 1.4,
+                        ),
                       ),
                     ),
                   ),
@@ -701,7 +704,7 @@ class MyPickupCard extends StatelessWidget {
         ? (pickup['volunteer'] as Map).cast<String, dynamic>()
         : null;
     final phone = (v?['incharge_phone'] ?? vol?['phone']) as String?;
-    const muted = TextStyle(color: AppColors.muted, fontSize: 13);
+    const muted = TextStyle(color: AppColors.muted, fontSize: AppText.small);
     final lines = <String>[
       if (v != null) ...[
         [
@@ -752,7 +755,7 @@ class MyPickupCard extends StatelessWidget {
                       style: TextStyle(
                         color: k.b,
                         fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+                        fontSize: AppText.xs,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -762,7 +765,7 @@ class MyPickupCard extends StatelessWidget {
                           : '${v['name']}${v['number'] != null ? ' · ${v['number']}' : ''}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: AppText.body,
                       ),
                     ),
                     for (final l in lines) Text(l, style: muted),

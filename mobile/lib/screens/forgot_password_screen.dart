@@ -161,7 +161,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               maxLength: 6,
               textAlign: TextAlign.center,
               style: const TextStyle(
-                fontSize: 24,
+                fontSize: AppText.large,
                 letterSpacing: 12,
                 fontWeight: FontWeight.w700,
               ),

@@ -109,7 +109,7 @@ class CircularScreen extends StatelessWidget {
                 color: AppColors.saffronInk,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1,
-                fontSize: 12,
+                fontSize: AppText.label,
               ),
             ),
             const SizedBox(height: 6),
@@ -125,7 +125,7 @@ class CircularScreen extends StatelessWidget {
             const SizedBox(height: 18),
             SelectableText(
               c['body'] as String,
-              style: const TextStyle(fontSize: 16, height: 1.5),
+              style: const TextStyle(fontSize: AppText.body, height: 1.5),
             ),
             if (c['attachment_url'] != null) ...[
               const SizedBox(height: 20),

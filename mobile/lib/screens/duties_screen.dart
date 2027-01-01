@@ -129,7 +129,7 @@ class DutyCard extends StatelessWidget {
                       d['title'] as String,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontSize: AppText.body,
                       ),
                     ),
                   ),

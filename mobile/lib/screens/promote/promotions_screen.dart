@@ -135,11 +135,17 @@ class _Stat extends StatelessWidget {
         children: [
           Text(
             value,
-            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.section,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: AppText.label,
+            ),
           ),
         ],
       ),
@@ -187,7 +193,7 @@ class _Row extends StatelessWidget {
                   ),
                   child: Text(
                     kindIcon[kind] ?? '📣',
-                    style: const TextStyle(fontSize: 22),
+                    style: const TextStyle(fontSize: AppText.section),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -217,14 +223,14 @@ class _Row extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.muted,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                       Text(
                         '${rupees(p['amount_rupees'] as num)} · ${t('{n} days', {'n': days})}',
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 12,
+                          fontSize: AppText.label,
                         ),
                       ),
                     ],
@@ -243,7 +249,7 @@ class _Row extends StatelessWidget {
                         t('views'),
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 11,
+                          fontSize: AppText.xs,
                         ),
                       ),
                     ],
@@ -270,7 +276,10 @@ class _Empty extends StatelessWidget {
         const SizedBox(height: 10),
         Text(
           t('Reach every karyakarta'),
-          style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            fontSize: AppText.section,
+            fontWeight: FontWeight.w800,
+          ),
           textAlign: TextAlign.center,
         ),
         const SizedBox(height: 6),
@@ -291,7 +300,10 @@ class _Empty extends StatelessWidget {
             'Every promotion is checked before it goes live. Not approved? Your money is refunded in full.',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppText.label,
+          ),
         ),
       ],
     ),

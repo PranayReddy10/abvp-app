@@ -87,7 +87,10 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
             Text(
               t('Complete your profile'),
               textAlign: TextAlign.center,
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontSize: AppText.large,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 6),
             Text(

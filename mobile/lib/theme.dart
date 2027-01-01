@@ -3,6 +3,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Saffron marks the one thing to do on each screen; ink carries the rest.
+/// The app's text sizes. Use these instead of numbers so every screen matches.
+class AppText {
+  static const double xs = 11; // badges, counters
+  static const double label = 12; // labels, timestamps, chips
+  static const double small = 14; // secondary text, captions
+  static const double body = 16; // main text
+  static const double title = 18; // card and list titles
+  static const double section = 20; // section titles
+  static const double large = 24;
+  static const double page = 28; // page titles
+  static const double hero = 34;
+}
+
 class AppColors {
   static const saffron = Color(0xFFE3620C);
   static const saffronDeep = Color(0xFFC24F06);
@@ -78,44 +91,50 @@ ThemeData buildTheme() {
       centerTitle: false,
       titleTextStyle: TextStyle(
         fontFamily: 'Anek',
-        fontSize: 22,
+        fontSize: AppText.section,
         fontWeight: FontWeight.w700,
         color: AppColors.ink,
       ),
     ),
     textTheme: TextTheme(
       headlineMedium: display.copyWith(
-        fontSize: 30,
+        fontSize: AppText.page,
         fontWeight: FontWeight.w800,
         letterSpacing: -0.4,
       ),
       headlineSmall: display.copyWith(
-        fontSize: 24,
+        fontSize: AppText.large,
         fontWeight: FontWeight.w700,
         letterSpacing: -0.2,
       ),
-      titleLarge: display.copyWith(fontSize: 20, fontWeight: FontWeight.w700),
+      titleLarge: display.copyWith(
+        fontSize: AppText.section,
+        fontWeight: FontWeight.w700,
+      ),
       titleMedium: const TextStyle(
-        fontSize: 16,
+        fontSize: AppText.body,
         fontWeight: FontWeight.w700,
         color: AppColors.ink,
       ),
       bodyLarge: const TextStyle(
-        fontSize: 16,
+        fontSize: AppText.body,
         color: AppColors.ink,
-        height: 1.45,
+        height: 1.5,
       ),
       bodyMedium: const TextStyle(
-        fontSize: 15,
+        fontSize: AppText.body,
         color: AppColors.ink,
-        height: 1.45,
+        height: 1.5,
       ),
       bodySmall: const TextStyle(
-        fontSize: 13,
+        fontSize: AppText.small,
         color: AppColors.muted,
-        height: 1.35,
+        height: 1.4,
       ),
-      labelLarge: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      labelLarge: const TextStyle(
+        fontSize: AppText.body,
+        fontWeight: FontWeight.w700,
+      ),
     ),
     inputDecorationTheme: InputDecorationTheme(
       filled: true,
@@ -138,7 +157,7 @@ ThemeData buildTheme() {
         shape: const StadiumBorder(),
         textStyle: const TextStyle(
           fontFamily: 'Mukta',
-          fontSize: 16,
+          fontSize: AppText.body,
           fontWeight: FontWeight.w700,
         ),
         elevation: 0,
@@ -153,7 +172,7 @@ ThemeData buildTheme() {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
           fontFamily: 'Mukta',
-          fontSize: 15,
+          fontSize: AppText.body,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -180,14 +199,14 @@ ThemeData buildTheme() {
     listTileTheme: const ListTileThemeData(
       titleTextStyle: TextStyle(
         fontFamily: 'Mukta',
-        fontSize: 15,
+        fontSize: AppText.body,
         color: AppColors.ink,
       ),
       subtitleTextStyle: TextStyle(
         fontFamily: 'Mukta',
-        fontSize: 13,
+        fontSize: AppText.small,
         color: AppColors.muted,
-        height: 1.35,
+        height: 1.4,
       ),
     ),
     chipTheme: ChipThemeData(
@@ -231,7 +250,7 @@ ThemeData buildTheme() {
       labelTextStyle: WidgetStateProperty.resolveWith(
         (s) => TextStyle(
           fontFamily: 'Mukta',
-          fontSize: 12,
+          fontSize: AppText.label,
           fontWeight: s.contains(WidgetState.selected)
               ? FontWeight.w700
               : FontWeight.w500,

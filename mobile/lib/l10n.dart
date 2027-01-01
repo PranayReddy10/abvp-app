@@ -2,6 +2,8 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 
+import 'theme.dart';
+
 part 'phrases.dart';
 
 /// App languages. Add one by adding a column to [_t] and an entry here.
@@ -692,7 +694,7 @@ Future<void> showLanguagePicker(
               tr('lang.choose'),
               style: const TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 24,
+                fontSize: AppText.large,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -728,7 +730,7 @@ Future<void> showLanguagePicker(
                                 Text(
                                   l.native,
                                   style: const TextStyle(
-                                    fontSize: 20,
+                                    fontSize: AppText.section,
                                     fontWeight: FontWeight.w800,
                                   ),
                                 ),
@@ -754,7 +756,10 @@ Future<void> showLanguagePicker(
               ),
             Text(
               tr('lang.note'),
-              style: const TextStyle(color: Color(0xFF6B7080), fontSize: 13),
+              style: const TextStyle(
+                color: Color(0xFF6B7080),
+                fontSize: AppText.small,
+              ),
             ),
           ],
         ),

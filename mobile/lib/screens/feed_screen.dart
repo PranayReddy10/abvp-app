@@ -195,13 +195,16 @@ class _FeedScreenState extends State<FeedScreen> {
               children: [
                 Text(
                   isTagPage ? 'Hashtag' : t('Community'),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 14),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.small,
+                  ),
                 ),
                 Text(
                   isTagPage ? '#${widget.tag}' : t('What’s happening'),
                   style: const TextStyle(
                     fontFamily: 'Anek',
-                    fontSize: 28,
+                    fontSize: AppText.page,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                     height: 1.1,
@@ -279,7 +282,10 @@ class _FeedScreenState extends State<FeedScreen> {
               Expanded(
                 child: Text(
                   t('Share work from your unit…'),
-                  style: TextStyle(color: AppColors.muted, fontSize: 15.5),
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.body,
+                  ),
                 ),
               ),
               // Straight to the photo picker (up to 10 photos in one post).
@@ -855,7 +861,7 @@ class _PostCardState extends State<PostCard> {
                       style: const TextStyle(
                         color: Color(0xFFB45309),
                         fontWeight: FontWeight.w800,
-                        fontSize: 12.5,
+                        fontSize: AppText.label,
                       ),
                     ),
                   ],
@@ -875,7 +881,7 @@ class _PostCardState extends State<PostCard> {
                       '${p['is_mine'] == true ? t('You') : p['author']['name']} reposted',
                       style: const TextStyle(
                         color: AppColors.muted,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -906,7 +912,7 @@ class _PostCardState extends State<PostCard> {
                         verified: m['author']['verified'] == true,
                         style: const TextStyle(
                           fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
+                          fontSize: AppText.body,
                           color: AppColors.ink,
                         ),
                       ),
@@ -922,7 +928,7 @@ class _PostCardState extends State<PostCard> {
                             ].whereType<String>().join(' · '),
                             style: const TextStyle(
                               color: AppColors.muted,
-                              fontSize: 13,
+                              fontSize: AppText.small,
                             ),
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -942,7 +948,7 @@ class _PostCardState extends State<PostCard> {
                               m['audience_label'] as String,
                               style: const TextStyle(
                                 color: AppColors.muted,
-                                fontSize: 13,
+                                fontSize: AppText.small,
                               ),
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1121,7 +1127,7 @@ class _Act extends StatelessWidget {
                   style: TextStyle(
                     color: c,
                     fontWeight: FontWeight.w600,
-                    fontSize: 13.5,
+                    fontSize: AppText.small,
                   ),
                 ),
               ],
@@ -1180,13 +1186,16 @@ class _Quoted extends StatelessWidget {
                   badgeSize: 14,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
-                    fontSize: 14,
+                    fontSize: AppText.small,
                   ),
                 ),
               ),
               Text(
                 ' · ${ago(post['at'] as String)}${post['edited_at'] != null ? ' · ${t('Edited')}' : ''}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.label,
+                ),
               ),
             ],
           ),
@@ -1343,7 +1352,7 @@ Future<void> sharePost(BuildContext context, Post m, [Session? session]) async {
                 t('Share to'),
                 style: const TextStyle(
                   fontFamily: 'Anek',
-                  fontSize: 19,
+                  fontSize: AppText.title,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1376,7 +1385,10 @@ Future<void> sharePost(BuildContext context, Post m, [Session? session]) async {
                     color: Colors.black,
                     icon: const Text(
                       '𝕏',
-                      style: TextStyle(color: Colors.white, fontSize: 22),
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: AppText.section,
+                      ),
                     ),
                     onTap: () => Navigator.pop(ctx, 'x'),
                   ),
@@ -1506,7 +1518,7 @@ class _ShareTarget extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5),
+                style: const TextStyle(fontSize: AppText.label),
               ),
             ],
           ),
@@ -1635,7 +1647,7 @@ class PostVideo extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 12,
+                      fontSize: AppText.label,
                     ),
                   ),
                 ),
@@ -1850,7 +1862,7 @@ class _LiveBadge extends StatelessWidget {
               t('LIVE'),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 11,
+                fontSize: AppText.xs,
                 fontWeight: FontWeight.w800,
                 letterSpacing: .5,
               ),
@@ -1864,7 +1876,7 @@ class _LiveBadge extends StatelessWidget {
               t('{n} watching', {'n': _compact(watching!)}),
               style: const TextStyle(
                 color: Colors.white,
-                fontSize: 12.5,
+                fontSize: AppText.label,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -2141,7 +2153,7 @@ class _PhotoGridState extends State<PhotoGrid> {
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                   ),
                 ),
               ),
@@ -2230,7 +2242,7 @@ class PostStatusBanner extends StatelessWidget {
                   style: TextStyle(
                     color: ink,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                   ),
                 ),
               ),
@@ -2241,7 +2253,7 @@ class PostStatusBanner extends StatelessWidget {
               padding: const EdgeInsets.only(top: 4, left: 21),
               child: Text(
                 '${t('Reason')}: $reason',
-                style: TextStyle(color: ink, fontSize: 12.5),
+                style: TextStyle(color: ink, fontSize: AppText.label),
               ),
             ),
         ],
@@ -2326,7 +2338,7 @@ Future<void> reportPost(
               t('Why are you reporting this?'),
               style: TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 20,
+                fontSize: AppText.section,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -2743,7 +2755,7 @@ class _PostScreenState extends State<_PostPage> {
                     t('Post'),
                     style: TextStyle(
                       fontFamily: 'Anek',
-                      fontSize: 22,
+                      fontSize: AppText.section,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -2778,7 +2790,7 @@ class _PostScreenState extends State<_PostPage> {
                             replies.isEmpty ? 'No replies yet' : t('Replies'),
                             style: const TextStyle(
                               fontFamily: 'Anek',
-                              fontSize: 19,
+                              fontSize: AppText.title,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -3089,7 +3101,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
               t('Add to your post'),
               style: const TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 20,
+                fontSize: AppText.section,
                 fontWeight: FontWeight.w700,
               ),
             ),
@@ -3157,7 +3169,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                   t('Drag to change the order'),
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontSize: AppText.body,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -3255,7 +3267,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 t('Who can see this'),
                 style: const TextStyle(
                   fontFamily: 'Anek',
-                  fontSize: 20,
+                  fontSize: AppText.section,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -3330,7 +3342,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 t('Add photos or a video'),
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: AppText.body,
                 ),
               ),
               const SizedBox(height: 4),
@@ -3338,7 +3350,10 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 tr('Up to {n} photos, or one video up to 65 MB', {
                   'n': '$_maxPhotos',
                 }),
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.small,
+                ),
               ),
             ],
           ),
@@ -3515,7 +3530,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
-                          fontSize: 16,
+                          fontSize: AppText.body,
                         ),
                       ),
                       const SizedBox(height: 3),
@@ -3525,7 +3540,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white70,
-                          fontSize: 12.5,
+                          fontSize: AppText.label,
                         ),
                       ),
                     ],
@@ -3579,7 +3594,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
           widget.quote != null ? t('Quote post') : t('New post'),
           style: const TextStyle(
             fontFamily: 'Anek',
-            fontSize: 24,
+            fontSize: AppText.large,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -3656,7 +3671,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                                 textCapitalization:
                                     TextCapitalization.sentences,
                                 style: const TextStyle(
-                                  fontSize: 16.5,
+                                  fontSize: AppText.body,
                                   height: 1.45,
                                 ),
                                 decoration: InputDecoration(
@@ -3683,7 +3698,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                                 ? AppColors.warn
                                 : AppColors.muted,
                             fontWeight: FontWeight.w600,
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                           ),
                         ),
                       ],
@@ -3765,7 +3780,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                               style: const TextStyle(
                                 color: AppColors.saffronDeep,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 13,
+                                fontSize: AppText.small,
                               ),
                             ),
                       onTap: () async {
@@ -3841,7 +3856,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                     ),
                     textStyle: const TextStyle(
                       fontFamily: 'Mukta',
-                      fontSize: 18,
+                      fontSize: AppText.title,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -3882,7 +3897,7 @@ class _Pill extends StatelessWidget {
       style: const TextStyle(
         color: Colors.white,
         fontWeight: FontWeight.w700,
-        fontSize: 13,
+        fontSize: AppText.small,
       ),
     ),
   );
@@ -3946,7 +3961,7 @@ class _OptionRow extends StatelessWidget {
                     title,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 16,
+                      fontSize: AppText.body,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -3954,7 +3969,7 @@ class _OptionRow extends StatelessWidget {
                     sub,
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 13.5,
+                      fontSize: AppText.small,
                     ),
                   ),
                 ],
@@ -4216,7 +4231,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     '$n',
                     style: const TextStyle(
                       fontFamily: 'Anek',
-                      fontSize: 20,
+                      fontSize: AppText.section,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -4224,7 +4239,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                     label,
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 13,
+                      fontSize: AppText.small,
                     ),
                   ),
                 ],
@@ -4260,7 +4275,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             maxLines: 1,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 18,
+                              fontSize: AppText.title,
                             ),
                           ),
                         ),
@@ -4447,7 +4462,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           verified: p['verified'] == true,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 17,
+                            fontSize: AppText.title,
                             color: AppColors.ink,
                           ),
                         ),
@@ -4463,7 +4478,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             (p['member_id'] as String?) ?? widget.memberId,
                             style: const TextStyle(
                               color: AppColors.muted,
-                              fontSize: 13,
+                              fontSize: AppText.small,
                               fontWeight: FontWeight.w600,
                               letterSpacing: .4,
                             ),
@@ -4518,7 +4533,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                     fontWeight: p['active_now'] == true
                                         ? FontWeight.w700
                                         : FontWeight.w500,
-                                    fontSize: 13,
+                                    fontSize: AppText.small,
                                   ),
                                 ),
                               ],
@@ -4554,7 +4569,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                     style: const TextStyle(
                                       color: AppColors.saffronInk,
                                       fontWeight: FontWeight.w700,
-                                      fontSize: 12.5,
+                                      fontSize: AppText.label,
                                     ),
                                   ),
                                 ),
@@ -4860,7 +4875,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 12.5,
+                          fontSize: AppText.label,
                         ),
                       ),
                     ),
@@ -5075,7 +5090,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                   n == null ? '–' : '$n',
                   style: TextStyle(
                     fontFamily: 'Anek',
-                    fontSize: 20,
+                    fontSize: AppText.section,
                     fontWeight: FontWeight.w800,
                     color: on ? AppColors.saffronDeep : Colors.white,
                   ),
@@ -5083,7 +5098,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                 Text(
                   label,
                   style: TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                     fontWeight: FontWeight.w700,
                     color: on ? AppColors.saffronInk : Colors.white70,
                   ),
@@ -5137,7 +5152,10 @@ class _FollowListScreenState extends State<FollowListScreen> {
                 ? t('No followers yet')
                 : t('Not following anyone yet'),
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 6),
           Text(
@@ -5218,7 +5236,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                           style: const TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: 20,
+                            fontSize: AppText.section,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -5322,7 +5340,7 @@ class _PersonCard extends StatelessWidget {
                       verified: r['verified'] == true,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
+                        fontSize: AppText.body,
                       ),
                     ),
                     if (r['member_id'] != null)
@@ -5330,7 +5348,7 @@ class _PersonCard extends StatelessWidget {
                         r['member_id'] as String,
                         style: const TextStyle(
                           color: AppColors.saffronInk,
-                          fontSize: 12.5,
+                          fontSize: AppText.label,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.3,
                         ),
@@ -5351,7 +5369,7 @@ class _PersonCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.muted,
-                                fontSize: 12.5,
+                                fontSize: AppText.label,
                               ),
                             ),
                           ),
@@ -5419,7 +5437,10 @@ class _Line extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(color: AppColors.inkSoft, fontSize: 13.5),
+            style: const TextStyle(
+              color: AppColors.inkSoft,
+              fontSize: AppText.small,
+            ),
           ),
         ),
       ],
@@ -5493,7 +5514,7 @@ class _GridTile extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w700,
-                        fontSize: 12,
+                        fontSize: AppText.label,
                       ),
                     ),
             ),
@@ -5567,7 +5588,7 @@ class SocialButtons extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 12,
+                          fontSize: AppText.label,
                         ),
                       ),
                     ),
@@ -5688,7 +5709,7 @@ class TaggedPeopleLine extends StatelessWidget {
                 t('Tagged in this post'),
                 style: const TextStyle(
                   fontFamily: 'Anek',
-                  fontSize: 18,
+                  fontSize: AppText.title,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -5767,7 +5788,7 @@ class TaggedPeopleLine extends StatelessWidget {
                 style: const TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w600,
-                  fontSize: 13.5,
+                  fontSize: AppText.small,
                 ),
               ),
             ),
@@ -5985,7 +6006,7 @@ class _PeoplePickerState extends State<_PeoplePicker> {
                   t('Tag people'),
                   style: const TextStyle(
                     fontFamily: 'Anek',
-                    fontSize: 19,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -6156,7 +6177,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                 Text(
                   t('Edit text'),
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
@@ -6164,7 +6185,10 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                 const SizedBox(height: 4),
                 Text(
                   t('Photos and videos stay as they are'),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.small,
+                  ),
                 ),
                 const SizedBox(height: 12),
                 TextField(
@@ -6259,7 +6283,7 @@ class DayitvaChips extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 12.5,
+                      fontSize: AppText.label,
                       fontWeight: FontWeight.w700,
                     ),
                   ),

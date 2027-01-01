@@ -267,7 +267,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                               style: const TextStyle(
                                 fontFamily: 'Anek',
                                 color: Colors.white70,
-                                fontSize: 18,
+                                fontSize: AppText.title,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -278,7 +278,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                               style: const TextStyle(
                                 fontFamily: 'Anek',
                                 color: Colors.white,
-                                fontSize: 30,
+                                fontSize: AppText.page,
                                 fontWeight: FontWeight.w800,
                                 height: 1.05,
                               ),
@@ -386,7 +386,10 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
           const SizedBox(height: 8),
           Text(
             t('Where to eat'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 10),
           ..._filtered(items),
@@ -438,7 +441,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                 Text(
                   a['title'] as String? ?? '',
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -585,7 +588,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             style: TextStyle(
                               fontFamily: 'Anek',
                               fontWeight: FontWeight.w800,
-                              fontSize: 20,
+                              fontSize: AppText.section,
                               color: isMine ? Colors.white : k.b,
                             ),
                           ),
@@ -604,7 +607,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
+                        fontSize: AppText.body,
                         height: 1.15,
                         color: isMine ? Colors.white : AppColors.ink,
                       ),
@@ -612,7 +615,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                     Text(
                       '${r['count']} place${r['count'] == 1 ? '' : 's'}',
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppText.label,
                         color: isMine ? Colors.white70 : AppColors.muted,
                       ),
                     ),
@@ -677,7 +680,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                           : tr('sec.nearestDesk'),
                       style: const TextStyle(
                         color: Colors.white70,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                       ),
                     ),
                     Text(
@@ -687,7 +690,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                       style: const TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
-                        fontSize: 15.5,
+                        fontSize: AppText.body,
                       ),
                     ),
                   ],
@@ -874,7 +877,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             : t('Day {x}', {'x': '${n + 1}'}).toUpperCase(),
                         maxLines: 1,
                         style: TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppText.xs,
                           height: 1.2,
                           fontWeight: FontWeight.w800,
                           letterSpacing: .6,
@@ -891,7 +894,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                         maxLines: 1,
                         style: TextStyle(
                           fontFamily: 'Anek',
-                          fontSize: 18,
+                          fontSize: AppText.title,
                           height: 1.1,
                           fontWeight: FontWeight.w800,
                           color: on ? Colors.white : AppColors.ink,
@@ -902,7 +905,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          fontSize: 11.5,
+                          fontSize: AppText.xs,
                           height: 1.2,
                           color: on ? Colors.white70 : AppColors.muted,
                         ),
@@ -926,7 +929,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                 style: const TextStyle(
                   color: AppColors.muted,
                   fontWeight: FontWeight.w600,
-                  fontSize: 13,
+                  fontSize: AppText.small,
                 ),
               ),
             ),
@@ -993,7 +996,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             style: TextStyle(
               color: c,
               fontWeight: FontWeight.w800,
-              fontSize: 11,
+              fontSize: AppText.xs,
               letterSpacing: .4,
             ),
           ),
@@ -1058,7 +1061,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                               DateFormat('h:mm').format(start),
                               style: TextStyle(
                                 fontFamily: 'Anek',
-                                fontSize: 21,
+                                fontSize: AppText.section,
                                 height: 1,
                                 fontWeight: FontWeight.w800,
                                 color: accent,
@@ -1067,7 +1070,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             Text(
                               DateFormat('a').format(start),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppText.xs,
                                 fontWeight: FontWeight.w800,
                                 color: accent.withValues(alpha: 0.8),
                               ),
@@ -1085,7 +1088,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                               hasEnd ? _hm(end) : '—',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppText.xs,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.muted,
                               ),
@@ -1127,7 +1130,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                       _span(end.difference(start)),
                                       style: const TextStyle(
                                         color: AppColors.muted,
-                                        fontSize: 12,
+                                        fontSize: AppText.label,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -1138,7 +1141,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                 s['title'] as String,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 16.5,
+                                  fontSize: AppText.body,
                                   height: 1.25,
                                 ),
                               ),
@@ -1149,7 +1152,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                     s['subtitle'] as String,
                                     style: const TextStyle(
                                       color: AppColors.muted,
-                                      fontSize: 13.5,
+                                      fontSize: AppText.small,
                                     ),
                                   ),
                                 ),
@@ -1179,7 +1182,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                               sp['name'] as String,
                                               style: const TextStyle(
                                                 fontWeight: FontWeight.w700,
-                                                fontSize: 14,
+                                                fontSize: AppText.small,
                                               ),
                                             ),
                                             if ((sp['role'] as String? ?? '')
@@ -1188,7 +1191,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                                 sp['role'] as String,
                                                 style: const TextStyle(
                                                   color: AppColors.muted,
-                                                  fontSize: 12.5,
+                                                  fontSize: AppText.label,
                                                 ),
                                               ),
                                           ],
@@ -1221,7 +1224,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                         child: Text(
                                           s['location'] as String,
                                           style: const TextStyle(
-                                            fontSize: 13,
+                                            fontSize: AppText.small,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
@@ -1329,7 +1332,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             Text(
                               phone,
                               style: const TextStyle(
-                                fontSize: 22,
+                                fontSize: AppText.section,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFFC81E1E),
                               ),
@@ -1343,7 +1346,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w700,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                             height: 1.2,
                           ),
                         ),
@@ -1429,7 +1432,7 @@ class _MyRoomCard extends StatelessWidget {
                       style: TextStyle(
                         color: k.b,
                         fontWeight: FontWeight.w800,
-                        fontSize: 11.5,
+                        fontSize: AppText.xs,
                         letterSpacing: 0.8,
                       ),
                     ),
@@ -1437,7 +1440,7 @@ class _MyRoomCard extends StatelessWidget {
                       '${room['stay']} · ${room['room']}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 16,
+                        fontSize: AppText.body,
                       ),
                     ),
                     if (sub.isNotEmpty)
@@ -1447,7 +1450,7 @@ class _MyRoomCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: AppText.small,
                         ),
                       ),
                   ],
@@ -1511,7 +1514,7 @@ class _HallCard extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: 21,
+                            fontSize: AppText.section,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
                           ),
@@ -1525,7 +1528,7 @@ class _HallCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                       ],
@@ -1578,7 +1581,10 @@ class _Line extends StatelessWidget {
         Icon(icon, size: 16, color: color),
         const SizedBox(width: 6),
         Expanded(
-          child: Text(text, style: TextStyle(color: color, fontSize: 13.5)),
+          child: Text(
+            text,
+            style: TextStyle(color: color, fontSize: AppText.small),
+          ),
         ),
       ],
     ),
@@ -1679,7 +1685,7 @@ class GuideCard extends StatelessWidget {
                                       style: TextStyle(
                                         color: accent,
                                         fontWeight: FontWeight.w800,
-                                        fontSize: 12,
+                                        fontSize: AppText.label,
                                       ),
                                     ),
                                   ],
@@ -1689,7 +1695,7 @@ class GuideCard extends StatelessWidget {
                               item['title'] as String,
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
-                                fontSize: 16.5,
+                                fontSize: AppText.body,
                                 height: 1.2,
                               ),
                             ),
@@ -1698,7 +1704,7 @@ class GuideCard extends StatelessWidget {
                                 item['subtitle'] as String,
                                 style: const TextStyle(
                                   color: AppColors.muted,
-                                  fontSize: 13.5,
+                                  fontSize: AppText.small,
                                 ),
                               ),
                           ],
@@ -1717,7 +1723,7 @@ class GuideCard extends StatelessWidget {
                                 tr('sec.fromYou'),
                                 style: TextStyle(
                                   color: AppColors.muted,
-                                  fontSize: 11,
+                                  fontSize: AppText.xs,
                                 ),
                               ),
                           ],
@@ -1788,7 +1794,7 @@ class GuideCard extends StatelessWidget {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
-                                fontSize: 18,
+                                fontSize: AppText.title,
                               ),
                             ),
                           ],
@@ -1821,7 +1827,7 @@ class GuideCard extends StatelessWidget {
                                   (lead['role'] as String?) ?? tr('d.lead'),
                                   style: const TextStyle(
                                     color: AppColors.muted,
-                                    fontSize: 12.5,
+                                    fontSize: AppText.label,
                                   ),
                                 ),
                               ],
@@ -1948,7 +1954,7 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                                     style: const TextStyle(
                                       fontFamily: 'Anek',
                                       color: Colors.white,
-                                      fontSize: 28,
+                                      fontSize: AppText.page,
                                       fontWeight: FontWeight.w800,
                                       height: 1.05,
                                     ),
@@ -1958,7 +1964,7 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                                       it['subtitle'] as String,
                                       style: const TextStyle(
                                         color: Colors.white70,
-                                        fontSize: 15,
+                                        fontSize: AppText.body,
                                       ),
                                     ),
                                   const SizedBox(height: 12),
@@ -2103,7 +2109,7 @@ class _SosButtonState extends State<SosButton>
                         widget.phone,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 30,
+                          fontSize: AppText.page,
                           fontWeight: FontWeight.w900,
                           height: 1.1,
                         ),
@@ -2308,7 +2314,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
+                                    fontSize: AppText.label,
                                   ),
                                 ),
                               ],
@@ -2360,14 +2366,14 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                       color: k.b,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.1,
-                      fontSize: 12.5,
+                      fontSize: AppText.label,
                     ),
                   ),
                 Text(
                   it['title'] as String,
                   style: const TextStyle(
                     fontFamily: 'Anek',
-                    fontSize: 28,
+                    fontSize: AppText.page,
                     fontWeight: FontWeight.w800,
                     height: 1.1,
                   ),
@@ -2377,7 +2383,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                     it['subtitle'] as String,
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 15.5,
+                      fontSize: AppText.body,
                     ),
                   ),
                 if (tags.isNotEmpty) ...[
@@ -2510,7 +2516,10 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                   const SizedBox(height: 6),
                   Text(
                     it['description'] as String,
-                    style: const TextStyle(fontSize: 15.5, height: 1.55),
+                    style: const TextStyle(
+                      fontSize: AppText.body,
+                      height: 1.55,
+                    ),
                   ),
                 ],
                 if (photos.length > 1) ...[
@@ -2604,7 +2613,7 @@ class _InfoRow extends StatelessWidget {
                 label,
                 style: const TextStyle(
                   color: AppColors.muted,
-                  fontSize: 12.5,
+                  fontSize: AppText.label,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -2626,7 +2635,7 @@ class _InfoRow extends StatelessWidget {
                       value,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontSize: AppText.body,
                       ),
                     ),
                   ),
@@ -2835,7 +2844,7 @@ class _VideoTile extends StatelessWidget {
                             'YouTube',
                             style: TextStyle(
                               color: Colors.white,
-                              fontSize: 10,
+                              fontSize: AppText.xs,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -2962,7 +2971,7 @@ class _TouristPlacesState extends State<TouristPlaces> {
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.muted,
-                  fontSize: 13,
+                  fontSize: AppText.small,
                 ),
               ),
             ),
@@ -3039,7 +3048,7 @@ class _TouristCard extends StatelessWidget {
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 12.5,
+                fontSize: AppText.label,
                 fontWeight: FontWeight.w600,
                 color: Color(0xFF6B4700),
               ),
@@ -3122,7 +3131,7 @@ class _TouristCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: Color(0xFF8A5A00),
-                                fontSize: 12.5,
+                                fontSize: AppText.label,
                               ),
                             ),
                           ],
@@ -3147,7 +3156,7 @@ class _TouristCard extends StatelessWidget {
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.w700,
-                            fontSize: 12,
+                            fontSize: AppText.label,
                           ),
                         ),
                       ),
@@ -3164,7 +3173,7 @@ class _TouristCard extends StatelessWidget {
                             t('NEAREST TO THE VENUE'),
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 11,
+                              fontSize: AppText.xs,
                               letterSpacing: 1.1,
                               fontWeight: FontWeight.w800,
                             ),
@@ -3176,7 +3185,7 @@ class _TouristCard extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: 21,
+                            fontSize: AppText.section,
                             fontWeight: FontWeight.w800,
                             height: 1.1,
                           ),
@@ -3188,7 +3197,7 @@ class _TouristCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: Colors.white,
-                              fontSize: 13.5,
+                              fontSize: AppText.small,
                             ),
                           ),
                       ],
@@ -3244,7 +3253,7 @@ class _TouristCard extends StatelessWidget {
                               style: const TextStyle(
                                 color: Color(0xFFC07F00),
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12,
+                                fontSize: AppText.label,
                               ),
                             ),
                           ),
@@ -3364,7 +3373,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
             style: TextStyle(
               color: dark ? _gold : _pink,
               fontWeight: FontWeight.w800,
-              fontSize: 11.5,
+              fontSize: AppText.xs,
               letterSpacing: 1.1,
             ),
           ),
@@ -3374,7 +3383,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
             textAlign: dark ? TextAlign.center : TextAlign.start,
             style: TextStyle(
               fontFamily: 'Anek',
-              fontSize: 28,
+              fontSize: AppText.page,
               fontWeight: FontWeight.w800,
               height: 1.1,
               color: dark ? Colors.white : AppColors.ink,
@@ -3551,7 +3560,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                           style: const TextStyle(
                             fontFamily: 'Anek',
                             color: _pink,
-                            fontSize: 24,
+                            fontSize: AppText.large,
                             fontWeight: FontWeight.w800,
                           ),
                         ),
@@ -3574,7 +3583,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                         Text(
                           it['title'] as String? ?? '',
                           style: const TextStyle(
-                            fontSize: 17,
+                            fontSize: AppText.title,
                             fontWeight: FontWeight.w800,
                             height: 1.25,
                           ),
@@ -3595,7 +3604,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                             style: const TextStyle(
                               color: AppColors.muted,
                               height: 1.45,
-                              fontSize: 13.5,
+                              fontSize: AppText.small,
                             ),
                           ),
                         ],
@@ -3607,7 +3616,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                               style: const TextStyle(
                                 color: _pink,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 13.5,
+                                fontSize: AppText.small,
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -3724,7 +3733,10 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                         ),
                       ],
                     ),
-                    child: const Text('🪔', style: TextStyle(fontSize: 16)),
+                    child: const Text(
+                      '🪔',
+                      style: TextStyle(fontSize: AppText.body),
+                    ),
                   ),
                 ),
               ],
@@ -3739,7 +3751,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: 15,
+              fontSize: AppText.body,
             ),
           ),
           if (m['region'] != null)
@@ -3748,7 +3760,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
               style: const TextStyle(
                 color: _gold,
                 fontWeight: FontWeight.w700,
-                fontSize: 12.5,
+                fontSize: AppText.label,
               ),
             ),
           if (m['subtitle'] != null) ...[
@@ -3758,7 +3770,10 @@ class _ExhibitionViewState extends State<ExhibitionView> {
               textAlign: TextAlign.center,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(color: Color(0xB3F6E9D8), fontSize: 12.5),
+              style: const TextStyle(
+                color: Color(0xB3F6E9D8),
+                fontSize: AppText.label,
+              ),
             ),
           ],
         ],
@@ -3878,7 +3893,7 @@ class _SamitiRole extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         style: TextStyle(
-          fontSize: 11.5,
+          fontSize: AppText.xs,
           fontWeight: FontWeight.w800,
           letterSpacing: 0.3,
           color: k.b,
@@ -3917,7 +3932,7 @@ class _SamitiTile extends StatelessWidget {
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontFamily: 'Anek',
-              fontSize: 16,
+              fontSize: AppText.body,
               fontWeight: FontWeight.w700,
               color: AppColors.ink,
               height: 1.15,
@@ -4021,7 +4036,7 @@ class _FoodMenuState extends State<FoodMenu> {
                         Text(
                           t('Day {x}', {'x': '${i + 1}'}),
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: AppText.label,
                             fontWeight: FontWeight.w700,
                             color: on ? Colors.white70 : AppColors.muted,
                           ),
@@ -4029,7 +4044,7 @@ class _FoodMenuState extends State<FoodMenu> {
                         Text(
                           DateFormat('EEE d MMM').format(d),
                           style: TextStyle(
-                            fontSize: 14,
+                            fontSize: AppText.small,
                             fontWeight: FontWeight.w800,
                             color: on ? Colors.white : AppColors.ink,
                           ),
@@ -4097,7 +4112,7 @@ class _MenuCard extends StatelessWidget {
             Text(
               t('Menu').toUpperCase(),
               style: const TextStyle(
-                fontSize: 13,
+                fontSize: AppText.small,
                 letterSpacing: 4,
                 fontWeight: FontWeight.w800,
                 color: gold,
@@ -4107,7 +4122,7 @@ class _MenuCard extends StatelessWidget {
             Text(
               dayLabel,
               style: const TextStyle(
-                fontSize: 26,
+                fontSize: AppText.large,
                 fontWeight: FontWeight.w800,
                 color: maroon,
                 height: 1.1,
@@ -4116,7 +4131,7 @@ class _MenuCard extends StatelessWidget {
             Text(
               date,
               style: const TextStyle(
-                fontSize: 14,
+                fontSize: AppText.small,
                 fontWeight: FontWeight.w600,
                 color: AppColors.muted,
               ),
@@ -4193,7 +4208,7 @@ class _MealBlock extends StatelessWidget {
             meal['name'] as String? ?? '',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 19,
+              fontSize: AppText.title,
               fontWeight: FontWeight.w800,
               color: _MenuCard.maroon,
             ),
@@ -4204,7 +4219,7 @@ class _MealBlock extends StatelessWidget {
             '${place == null || place.isEmpty ? '' : '  ·  $place'}',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 12.5,
+              fontSize: AppText.label,
               fontWeight: FontWeight.w700,
               color: _MenuCard.gold,
             ),
@@ -4226,7 +4241,7 @@ class _MealBlock extends StatelessWidget {
                   dish,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 15.5,
+                    fontSize: AppText.body,
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink,
                   ),
@@ -4322,7 +4337,7 @@ class MagazineList extends StatelessWidget {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w800,
-                                fontSize: 11.5,
+                                fontSize: AppText.xs,
                               ),
                             ),
                           ),
@@ -4332,7 +4347,7 @@ class MagazineList extends StatelessWidget {
                             style: const TextStyle(
                               color: _magRed,
                               fontWeight: FontWeight.w800,
-                              fontSize: 12.5,
+                              fontSize: AppText.label,
                             ),
                           ),
                         ],
@@ -4341,7 +4356,7 @@ class MagazineList extends StatelessWidget {
                       Text(
                         top['title'] as String? ?? '',
                         style: const TextStyle(
-                          fontSize: 21,
+                          fontSize: AppText.section,
                           height: 1.25,
                           fontWeight: FontWeight.w800,
                         ),
@@ -4385,7 +4400,10 @@ class MagazineList extends StatelessWidget {
           const SizedBox(height: 22),
           Text(
             t('Earlier articles'),
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
           const SizedBox(height: 10),
           for (final a in rest)
@@ -4439,7 +4457,7 @@ class MagazineList extends StatelessWidget {
                                 style: const TextStyle(
                                   color: _magRed,
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 12,
+                                  fontSize: AppText.label,
                                 ),
                               ),
                               const SizedBox(height: 3),
@@ -4449,7 +4467,7 @@ class MagazineList extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 15.5,
+                                  fontSize: AppText.body,
                                   height: 1.25,
                                 ),
                               ),
@@ -4460,7 +4478,7 @@ class MagazineList extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: AppColors.muted,
-                                  fontSize: 13,
+                                  fontSize: AppText.small,
                                 ),
                               ),
                             ],
@@ -4503,7 +4521,7 @@ class ArticleScreen extends StatelessWidget {
           style: const TextStyle(
             color: _magRed,
             fontWeight: FontWeight.w800,
-            fontSize: 17,
+            fontSize: AppText.title,
           ),
         ),
         actions: [
@@ -4532,7 +4550,7 @@ class ArticleScreen extends StatelessWidget {
               style: const TextStyle(
                 color: _magRed,
                 fontWeight: FontWeight.w800,
-                fontSize: 12.5,
+                fontSize: AppText.label,
                 letterSpacing: 0.6,
               ),
             ),
@@ -4541,7 +4559,7 @@ class ArticleScreen extends StatelessWidget {
           Text(
             article['title'] as String? ?? '',
             style: const TextStyle(
-              fontSize: 26,
+              fontSize: AppText.large,
               height: 1.22,
               fontWeight: FontWeight.w800,
             ),
@@ -4551,7 +4569,7 @@ class ArticleScreen extends StatelessWidget {
             Text(
               sub,
               style: const TextStyle(
-                fontSize: 17,
+                fontSize: AppText.title,
                 height: 1.4,
                 color: Color(0xFF555555),
               ),
@@ -4576,7 +4594,7 @@ class ArticleScreen extends StatelessWidget {
           SelectableText(
             (article['description'] as String? ?? '').trim(),
             style: const TextStyle(
-              fontSize: 17,
+              fontSize: AppText.title,
               height: 1.7,
               color: Color(0xFF222222),
             ),

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import '../links.dart';
 import '../state/session.dart';
 import '../util/open_link.dart';
+import '../theme.dart';
 
 Color _hex(Object? v, Color fallback) {
   final s = '${v ?? ''}'.replaceAll('#', '');
@@ -128,7 +129,7 @@ class HomeThemeArt {
                     style: const TextStyle(
                       fontFamily: 'Anek',
                       color: Color(0xFFFFE8A3),
-                      fontSize: 17,
+                      fontSize: AppText.title,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.3,
                       shadows: [Shadow(color: Colors.black38, blurRadius: 8)],

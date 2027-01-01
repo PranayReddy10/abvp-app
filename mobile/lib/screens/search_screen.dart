@@ -324,7 +324,10 @@ class _Head extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
     child: Text(
       text,
-      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      style: const TextStyle(
+        fontSize: AppText.title,
+        fontWeight: FontWeight.w800,
+      ),
     ),
   );
 }
@@ -405,7 +408,7 @@ class _Row extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 13,
+                          fontSize: AppText.small,
                         ),
                       ),
                   ],
@@ -516,7 +519,7 @@ class _Explore extends StatelessWidget {
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                fontSize: 11,
+                                fontSize: AppText.xs,
                                 height: 1.3,
                                 color: Colors.white70,
                               ),
@@ -547,7 +550,7 @@ class _Explore extends StatelessWidget {
                           maxLines: 6,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 11.5,
+                            fontSize: AppText.xs,
                             height: 1.3,
                             color: AppColors.ink,
                             fontWeight: FontWeight.w600,

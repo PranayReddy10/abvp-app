@@ -304,7 +304,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
+                          fontSize: AppText.body,
                         ),
                       ),
                       SizedBox(width: 10),
@@ -513,7 +513,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w700,
-                                        fontSize: 13,
+                                        fontSize: AppText.small,
                                       ),
                                     ),
                                   ],
@@ -526,7 +526,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                                     : '${tr('guide.title')} · अधिवेशन मार्गदर्शिका',
                                 style: TextStyle(
                                   color: Colors.white70,
-                                  fontSize: 14,
+                                  fontSize: AppText.small,
                                   fontWeight: FontWeight.w600,
                                 ),
                               ),
@@ -538,7 +538,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                                 style: const TextStyle(
                                   fontFamily: 'Anek',
                                   color: Colors.white,
-                                  fontSize: 30,
+                                  fontSize: AppText.page,
                                   fontWeight: FontWeight.w800,
                                   height: 1.05,
                                 ),
@@ -798,7 +798,7 @@ class _SupportCard extends StatelessWidget {
                     style: const TextStyle(
                       fontFamily: 'Anek',
                       color: Colors.white,
-                      fontSize: 19,
+                      fontSize: AppText.title,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
@@ -806,7 +806,10 @@ class _SupportCard extends StatelessWidget {
                     open > 0
                         ? tr('support.cardOpen', {'n': open})
                         : tr('support.cardNone'),
-                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: AppText.small,
+                    ),
                   ),
                 ],
               ),
@@ -875,7 +878,7 @@ class _Tile extends StatelessWidget {
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
                         color: k.b,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                       ),
                     ),
                 ],
@@ -890,7 +893,7 @@ class _Tile extends StatelessWidget {
                   maxLines: 1,
                   style: const TextStyle(
                     fontFamily: 'Anek',
-                    fontSize: 17,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w700,
                     color: AppColors.ink,
                     height: 1.1,
@@ -905,7 +908,7 @@ class _Tile extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   color: AppColors.muted,
-                  fontSize: 12.5,
+                  fontSize: AppText.label,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -983,14 +986,14 @@ class _MyStay extends StatelessWidget {
                           tr('guide.whereStay'),
                           style: TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: AppText.body,
                           ),
                         ),
                         Text(
                           tr('guide.pickPrant'),
                           style: TextStyle(
                             color: AppColors.muted,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                       ],
@@ -1025,7 +1028,7 @@ class _MyStay extends StatelessWidget {
                           style: TextStyle(
                             color: k.b,
                             fontWeight: FontWeight.w800,
-                            fontSize: 11.5,
+                            fontSize: AppText.xs,
                             letterSpacing: 0.8,
                           ),
                         ),
@@ -1037,7 +1040,7 @@ class _MyStay extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontWeight: FontWeight.w800,
-                            fontSize: 16,
+                            fontSize: AppText.body,
                           ),
                         ),
                         Text(
@@ -1052,7 +1055,7 @@ class _MyStay extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.muted,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                       ],
@@ -1123,7 +1126,7 @@ class GuideBanner extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
-                          fontSize: 13,
+                          fontSize: AppText.small,
                         ),
                       ),
                       const Spacer(),
@@ -1145,7 +1148,7 @@ class GuideBanner extends StatelessWidget {
                               style: const TextStyle(
                                 fontFamily: 'Anek',
                                 color: Colors.white,
-                                fontSize: 21,
+                                fontSize: AppText.section,
                                 fontWeight: FontWeight.w800,
                                 height: 1.1,
                               ),
@@ -1154,7 +1157,7 @@ class GuideBanner extends StatelessWidget {
                               tr('guide.bannerSub'),
                               style: TextStyle(
                                 color: Colors.white70,
-                                fontSize: 12.5,
+                                fontSize: AppText.label,
                               ),
                             ),
                           ],

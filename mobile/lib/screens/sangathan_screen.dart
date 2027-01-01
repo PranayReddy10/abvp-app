@@ -229,7 +229,7 @@ class _Banner extends StatelessWidget {
                 t('Sangathan'),
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 20,
+                  fontSize: AppText.section,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -264,7 +264,7 @@ class _Heading extends StatelessWidget {
           child: Text(
             title,
             style: const TextStyle(
-              fontSize: 16,
+              fontSize: AppText.body,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
             ),
@@ -358,7 +358,7 @@ class _PersonCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 11.5,
+                  fontSize: AppText.xs,
                   fontWeight: FontWeight.w700,
                   color: AppColors.saffronInk,
                 ),
@@ -424,7 +424,7 @@ class _AreaTile extends StatelessWidget {
                             ? t('{n} with dayitva', {'n': '$count'})
                             : _levelName(type)),
                   style: const TextStyle(
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                     color: AppColors.muted,
                   ),
                 ),

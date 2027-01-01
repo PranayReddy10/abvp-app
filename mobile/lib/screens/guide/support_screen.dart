@@ -160,7 +160,7 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
                               style: const TextStyle(
                                 fontFamily: 'Anek',
                                 color: Colors.white,
-                                fontSize: 30,
+                                fontSize: AppText.page,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -297,7 +297,7 @@ class _Action extends StatelessWidget {
                     title,
                     style: TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 17,
+                      fontSize: AppText.title,
                       color: dark ? Colors.white : AppColors.ink,
                     ),
                   ),
@@ -305,7 +305,7 @@ class _Action extends StatelessWidget {
                     subtitle,
                     style: TextStyle(
                       color: dark ? Colors.white70 : AppColors.muted,
-                      fontSize: 13.5,
+                      fontSize: AppText.small,
                     ),
                   ),
                 ],
@@ -374,7 +374,7 @@ class _ConversationTile extends StatelessWidget {
                     help['ticket_no'] as String? ?? '#${help['id']}',
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 12,
+                      fontSize: AppText.label,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.4,
                     ),
@@ -391,7 +391,7 @@ class _ConversationTile extends StatelessWidget {
                         ago(help['at'] as String),
                         style: const TextStyle(
                           color: AppColors.muted,
-                          fontSize: 12,
+                          fontSize: AppText.label,
                         ),
                       ),
                     ],
@@ -555,7 +555,7 @@ class _ChatScreenState extends State<ChatScreen> {
               tr('support.reopen'),
               style: const TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 22,
+                fontSize: AppText.section,
                 fontWeight: FontWeight.w800,
               ),
             ),
@@ -663,14 +663,14 @@ class _ChatScreenState extends State<ChatScreen> {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
-                      fontSize: 17,
+                      fontSize: AppText.title,
                     ),
                   ),
                   if (h != null)
                     Text(
                       _statusLabel(h['status'] as String),
                       style: TextStyle(
-                        fontSize: 12.5,
+                        fontSize: AppText.label,
                         color: _statusColor(h['status'] as String),
                       ),
                     ),
@@ -713,7 +713,7 @@ class _ChatScreenState extends State<ChatScreen> {
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 fontFamily: 'Anek',
-                                fontSize: 22,
+                                fontSize: AppText.section,
                                 fontWeight: FontWeight.w800,
                               ),
                             ),
@@ -742,7 +742,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                       tr('support.waiting'),
                                       style: const TextStyle(
                                         color: AppColors.muted,
-                                        fontSize: 12.5,
+                                        fontSize: AppText.label,
                                       ),
                                     ),
                                   ),
@@ -874,7 +874,7 @@ class _ClosedBar extends StatelessWidget {
                 tr('support.closedNote'),
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 15.5,
+                  fontSize: AppText.body,
                 ),
               ),
             ),
@@ -883,7 +883,10 @@ class _ClosedBar extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           canReopen ? tr('support.reopenSub') : tr('support.tooOld'),
-          style: const TextStyle(color: AppColors.muted, fontSize: 13.5),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppText.small,
+          ),
         ),
         const SizedBox(height: 12),
         if (canReopen)
@@ -962,7 +965,7 @@ class _Bubble extends StatelessWidget {
                   by!,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                     color: AppColors.saffronInk,
                   ),
                 ),
@@ -970,7 +973,7 @@ class _Bubble extends StatelessWidget {
                 body,
                 style: TextStyle(
                   color: mine ? Colors.white : AppColors.ink,
-                  fontSize: 15,
+                  fontSize: AppText.body,
                   height: 1.4,
                 ),
               ),
@@ -980,7 +983,7 @@ class _Bubble extends StatelessWidget {
                   t,
                   style: TextStyle(
                     color: mine ? Colors.white70 : AppColors.muted,
-                    fontSize: 11,
+                    fontSize: AppText.xs,
                   ),
                 ),
               ),
@@ -1386,7 +1389,7 @@ class _GuestHelpScreenState extends State<GuestHelpScreen> {
               t('My conversations'),
               style: const TextStyle(
                 fontFamily: 'Anek',
-                fontSize: 20,
+                fontSize: AppText.section,
                 fontWeight: FontWeight.w700,
               ),
             ),

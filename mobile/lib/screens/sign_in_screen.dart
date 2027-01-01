@@ -297,7 +297,7 @@ class _SignInScreenState extends State<SignInScreen>
                       style: TextStyle(
                         fontFamily: 'Anek',
                         color: Colors.white,
-                        fontSize: 34,
+                        fontSize: AppText.hero,
                         fontWeight: FontWeight.w800,
                         height: 1,
                       ),
@@ -305,7 +305,10 @@ class _SignInScreenState extends State<SignInScreen>
                     const SizedBox(height: 6),
                     const Text(
                       'एक सदस्य · एक पहचान · हर कार्यक्रम',
-                      style: TextStyle(color: Colors.white70, fontSize: 15),
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: AppText.body,
+                      ),
                     ),
                   ],
                 ),
@@ -399,7 +402,7 @@ class _SignInScreenState extends State<SignInScreen>
         autocorrect: false,
         autofillHints: const [AutofillHints.username],
         style: const TextStyle(
-          fontSize: 18,
+          fontSize: AppText.title,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.5,
         ),
@@ -601,7 +604,10 @@ class _SignInScreenState extends State<SignInScreen>
               children: [
                 Text(
                   t('By creating an account you agree to the'),
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                  style: const TextStyle(
+                    fontSize: AppText.label,
+                    color: AppColors.muted,
+                  ),
                 ),
                 for (final (doc, label) in [
                   (LegalDoc.terms, t('Terms of use')),
@@ -617,7 +623,7 @@ class _SignInScreenState extends State<SignInScreen>
                       child: Text(
                         label,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: AppText.label,
                           color: AppColors.saffron,
                           fontWeight: FontWeight.w700,
                           decoration: TextDecoration.underline,
@@ -825,7 +831,7 @@ class _SignInScreenState extends State<SignInScreen>
         autofocus: true,
         textAlign: TextAlign.center,
         style: const TextStyle(
-          fontSize: 28,
+          fontSize: AppText.page,
           letterSpacing: 14,
           fontWeight: FontWeight.w700,
         ),
@@ -941,12 +947,15 @@ class GoogleSetupHelp extends StatelessWidget {
             const SizedBox(height: 6),
             const Text(
               'In Google Cloud Console → Credentials (the project of the Web client ID below), create an OAuth client ID of type Android with exactly this package name and SHA-1.',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+              style: TextStyle(fontSize: AppText.label, color: AppColors.muted),
             ),
             const SizedBox(height: 8),
             SelectableText(
               text,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: AppText.label,
+              ),
             ),
             const SizedBox(height: 6),
             TextButton.icon(

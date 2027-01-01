@@ -144,7 +144,7 @@ class _RequestCard extends StatelessWidget {
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontWeight: FontWeight.w700,
-                    fontSize: 12.5,
+                    fontSize: AppText.label,
                   ),
                 ),
               ),
@@ -164,7 +164,7 @@ class _RequestCard extends StatelessWidget {
                       style: TextStyle(
                         color: fg,
                         fontWeight: FontWeight.w800,
-                        fontSize: 12,
+                        fontSize: AppText.label,
                       ),
                     ),
                   ],
@@ -177,7 +177,7 @@ class _RequestCard extends StatelessWidget {
             (r['summary'] as String?) ?? (r['note'] as String? ?? ''),
             style: const TextStyle(
               fontWeight: FontWeight.w800,
-              fontSize: 15.5,
+              fontSize: AppText.body,
               color: AppColors.ink,
             ),
           ),
@@ -487,7 +487,7 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 11.5,
+                    fontSize: AppText.xs,
                     color: AppColors.muted,
                     height: 1.2,
                   ),
@@ -558,7 +558,7 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
               t('What do you want?'),
               style: const TextStyle(
                 fontWeight: FontWeight.w800,
-                fontSize: 16.5,
+                fontSize: AppText.body,
                 color: AppColors.ink,
               ),
             ),

@@ -172,7 +172,7 @@ class _ReturnTravelScreenState extends State<ReturnTravelScreen> {
                   t('The return travel form is not open'),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
-                    fontSize: 18,
+                    fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                   ),
                 ),
@@ -286,7 +286,10 @@ class _ReturnTravelScreenState extends State<ReturnTravelScreen> {
                       t(
                         'No drop is arranged for people going back in their own vehicle.',
                       ),
-                      style: TextStyle(color: AppColors.muted, fontSize: 13),
+                      style: TextStyle(
+                        color: AppColors.muted,
+                        fontSize: AppText.small,
+                      ),
                     ),
                   ),
                 const SizedBox(height: 16),

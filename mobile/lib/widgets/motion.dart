@@ -209,7 +209,7 @@ class VerifiedBadge extends StatelessWidget {
             style: TextStyle(
               color: AppColors.verified,
               fontWeight: FontWeight.w700,
-              fontSize: 12,
+              fontSize: AppText.label,
             ),
           ),
         ],

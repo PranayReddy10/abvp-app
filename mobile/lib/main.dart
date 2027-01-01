@@ -79,9 +79,14 @@ class AbvpConnectApp extends StatelessWidget {
         scaffoldMessengerKey: messengerKey,
         navigatorObservers: [KeyboardCloser()],
         // Tapping anywhere outside a text field closes the keyboard.
-        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
-          value: darkStatusBar,
-          child: TabletFrame(child: TapOutsideCloser(child: child!)),
+        // Follows the phone's text size, but within limits so layouts don't break.
+        builder: (context, child) => MediaQuery.withClampedTextScaling(
+          minScaleFactor: 0.9,
+          maxScaleFactor: 1.3,
+          child: AnnotatedRegion<SystemUiOverlayStyle>(
+            value: darkStatusBar,
+            child: TabletFrame(child: TapOutsideCloser(child: child!)),
+          ),
         ),
         locale: Locale(lang),
         supportedLocales: [for (final l in appLanguages) Locale(l.code)],

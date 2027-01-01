@@ -152,7 +152,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
                           'ज्ञान · शील · एकता',
                           style: TextStyle(
                             fontFamily: 'Anek',
-                            fontSize: 20,
+                            fontSize: AppText.section,
                             fontWeight: FontWeight.w700,
                             color: AppColors.saffronInk,
                           ),

@@ -280,7 +280,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                     t('Preview'),
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 13,
+                      fontSize: AppText.small,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -339,14 +339,14 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                       t('Total'),
                       style: const TextStyle(
                         color: AppColors.muted,
-                        fontSize: 11,
+                        fontSize: AppText.xs,
                       ),
                     ),
                     Text(
                       rupees(_perDay * _days),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 17,
+                        fontSize: AppText.title,
                       ),
                     ),
                   ],
@@ -389,7 +389,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
   List<Widget> _whatStep() => [
     Text(
       t('What do you want to promote?'),
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      style: const TextStyle(
+        fontSize: AppText.title,
+        fontWeight: FontWeight.w800,
+      ),
     ),
     const SizedBox(height: 12),
     for (final k in _kinds)
@@ -419,7 +422,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                     ),
                     child: Text(
                       kindIcon[k['key']] ?? '📣',
-                      style: const TextStyle(fontSize: 20),
+                      style: const TextStyle(fontSize: AppText.section),
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -437,7 +440,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             color: AppColors.muted,
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                           ),
                         ),
                       ],
@@ -461,7 +464,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
   List<Widget> _detailsStep() {
     final title = Text(
       '${kindIcon[_kind]} ${t(_k?['label'] as String? ?? '')}',
-      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+      style: const TextStyle(
+        fontSize: AppText.title,
+        fontWeight: FontWeight.w800,
+      ),
     );
     final gap = const SizedBox(height: 14);
     switch (_kind) {
@@ -516,7 +522,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                                 p['body'] as String? ?? '',
                                 maxLines: 5,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontSize: 11),
+                                style: const TextStyle(fontSize: AppText.xs),
                               ),
                             ),
                           if (p['is_video'] == true)
@@ -683,7 +689,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       if (_kind != 'tag') ...[
         Text(
           t('Who should see it?'),
-          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            fontSize: AppText.title,
+            fontWeight: FontWeight.w800,
+          ),
         ),
         const SizedBox(height: 10),
         _AudienceChoice(
@@ -699,7 +708,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
             children: [
               for (final s in _states)
                 InputChip(
-                  label: Text(s, style: const TextStyle(fontSize: 13)),
+                  label: Text(
+                    s,
+                    style: const TextStyle(fontSize: AppText.small),
+                  ),
                   visualDensity: VisualDensity.compact,
                   materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   onDeleted: () => setState(() => _states.remove(s)),
@@ -718,7 +730,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       ],
       Text(
         t('Budget and dates'),
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        style: const TextStyle(
+          fontSize: AppText.title,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       const SizedBox(height: 12),
       _Stepper(
@@ -803,7 +818,10 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
     return [
       Text(
         t('Review'),
-        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+        style: const TextStyle(
+          fontSize: AppText.title,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       const SizedBox(height: 10),
       _ReviewRow(
@@ -831,7 +849,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
         t(
           'After you pay, the ABVP Connect team checks your promotion, usually within a day. If it is not approved, the full amount is refunded to you.',
         ),
-        style: const TextStyle(color: AppColors.muted, fontSize: 13),
+        style: const TextStyle(color: AppColors.muted, fontSize: AppText.small),
       ),
       if (_me['has_mobile'] != true) ...[
         const SizedBox(height: 10),
@@ -950,7 +968,7 @@ class _Steps extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
+                      fontSize: AppText.xs,
                       fontWeight: i == step ? FontWeight.w800 : FontWeight.w500,
                       color: i == step ? AppColors.saffronInk : AppColors.muted,
                     ),
@@ -994,7 +1012,10 @@ class _Stepper extends StatelessWidget {
               Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(
                 hint,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.label,
+                ),
               ),
             ],
           ),
@@ -1008,7 +1029,10 @@ class _Stepper extends StatelessWidget {
           child: Text(
             value,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              fontSize: AppText.title,
+              fontWeight: FontWeight.w800,
+            ),
           ),
         ),
         IconButton.outlined(
@@ -1064,7 +1088,7 @@ class _DateTile extends StatelessWidget {
                         : '${date!.day}/${date!.month}/${date!.year}',
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 13,
+                      fontSize: AppText.small,
                     ),
                   ),
                 ],
@@ -1128,7 +1152,10 @@ class _MediaPicker extends StatelessWidget {
           ),
         Text(
           t('Optional · up to 50 MB'),
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppText.label,
+          ),
         ),
       ],
     );
@@ -1146,11 +1173,17 @@ class _Est extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          style: const TextStyle(
+            color: AppColors.muted,
+            fontSize: AppText.label,
+          ),
         ),
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            fontSize: AppText.body,
+          ),
         ),
       ],
     ),
@@ -1232,7 +1265,10 @@ class _AudienceChoice extends StatelessWidget {
                 ),
                 Text(
                   sub,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.label,
+                  ),
                 ),
               ],
             ),

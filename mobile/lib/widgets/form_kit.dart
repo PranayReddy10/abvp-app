@@ -70,7 +70,7 @@ class FormCard extends StatelessWidget {
                       Text(
                         title,
                         style: const TextStyle(
-                          fontSize: 16.5,
+                          fontSize: AppText.body,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
                         ),
@@ -79,7 +79,7 @@ class FormCard extends StatelessWidget {
                         Text(
                           subtitle!,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: AppColors.muted,
                             height: 1.25,
                           ),
@@ -206,7 +206,7 @@ class ChoicePills<T> extends StatelessWidget {
             style: const TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.inkSoft,
-              fontSize: 13.5,
+              fontSize: AppText.small,
             ),
           ),
         ),
@@ -230,7 +230,10 @@ class ChoicePills<T> extends StatelessWidget {
           padding: const EdgeInsets.only(left: 12, top: 6),
           child: Text(
             errorText!,
-            style: const TextStyle(color: AppColors.bad, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.bad,
+              fontSize: AppText.label,
+            ),
           ),
         ),
     ],
@@ -289,7 +292,7 @@ class PickerField extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
-            fontSize: 16,
+            fontSize: AppText.body,
             color: empty ? AppColors.muted : AppColors.ink,
             fontWeight: empty ? FontWeight.w500 : FontWeight.w700,
           ),
@@ -377,7 +380,7 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
               child: Text(
                 widget.title,
                 style: const TextStyle(
-                  fontSize: 20,
+                  fontSize: AppText.section,
                   fontWeight: FontWeight.w800,
                 ),
               ),

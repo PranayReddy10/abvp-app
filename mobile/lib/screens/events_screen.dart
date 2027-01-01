@@ -257,7 +257,7 @@ class EventImageCard extends StatelessWidget {
                             style: const TextStyle(
                               fontFamily: 'Anek',
                               color: Colors.white,
-                              fontSize: 22,
+                              fontSize: AppText.section,
                               fontWeight: FontWeight.w700,
                               height: 1.1,
                             ),
@@ -398,7 +398,7 @@ class _EventScreenState extends State<EventScreen> {
                           (e['category_label'] as String).toUpperCase(),
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 11,
+                            fontSize: AppText.xs,
                             letterSpacing: 1.2,
                             fontWeight: FontWeight.w700,
                           ),
@@ -409,7 +409,7 @@ class _EventScreenState extends State<EventScreen> {
                           style: const TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
-                            fontSize: 26,
+                            fontSize: AppText.large,
                             fontWeight: FontWeight.w700,
                             height: 1.1,
                           ),

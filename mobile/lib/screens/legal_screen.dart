@@ -37,7 +37,7 @@ class LegalScreen extends StatelessWidget {
             Text(
               'ABVP CONNECT',
               style: const TextStyle(
-                fontSize: 12,
+                fontSize: AppText.label,
                 letterSpacing: 1.2,
                 fontWeight: FontWeight.w800,
                 color: AppColors.saffron,
@@ -46,7 +46,10 @@ class LegalScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               privacy ? 'Privacy Policy' : 'Terms of Use',
-              style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800),
+              style: const TextStyle(
+                fontSize: AppText.large,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 4),
             Text(
@@ -122,13 +125,20 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const body = TextStyle(fontSize: 15, height: 1.5, color: AppColors.ink);
+    const body = TextStyle(
+      fontSize: AppText.body,
+      height: 1.5,
+      color: AppColors.ink,
+    );
     if (text.startsWith('# ')) {
       return Padding(
         padding: const EdgeInsets.only(top: 22, bottom: 6),
         child: Text(
           text.substring(2),
-          style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            fontSize: AppText.title,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       );
     }
@@ -137,7 +147,10 @@ class _Block extends StatelessWidget {
         padding: const EdgeInsets.only(top: 12, bottom: 4),
         child: Text(
           text.substring(3),
-          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            fontSize: AppText.body,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       );
     }

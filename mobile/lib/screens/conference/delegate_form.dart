@@ -215,7 +215,7 @@ class _DelegateFormScreenState extends State<DelegateFormScreen>
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w800,
-                              fontSize: 16,
+                              fontSize: AppText.body,
                             ),
                           ),
                           Text(
@@ -224,7 +224,7 @@ class _DelegateFormScreenState extends State<DelegateFormScreen>
                             ),
                             style: TextStyle(
                               color: Colors.white70,
-                              fontSize: 12.5,
+                              fontSize: AppText.label,
                             ),
                           ),
                         ],
@@ -367,7 +367,10 @@ class _DelegateFormScreenState extends State<DelegateFormScreen>
                 padding: EdgeInsets.only(top: 6),
                 child: Text(
                   t('Choose one'),
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.label,
+                  ),
                 ),
               ),
             const SizedBox(height: 22),
@@ -414,14 +417,17 @@ class _Step extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: 13,
+              fontSize: AppText.small,
             ),
           ),
         ),
         const SizedBox(width: 10),
         Text(
           title,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          style: const TextStyle(
+            fontSize: AppText.title,
+            fontWeight: FontWeight.w800,
+          ),
         ),
       ],
     ),

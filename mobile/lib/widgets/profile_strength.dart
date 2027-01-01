@@ -80,7 +80,7 @@ class ProfileStrengthCard extends StatelessWidget {
                             '$percent%',
                             style: TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14,
+                              fontSize: AppText.small,
                               color: color,
                             ),
                           ),
@@ -98,7 +98,7 @@ class ProfileStrengthCard extends StatelessWidget {
                           : t('Profile {n}% complete', {'n': percent}),
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 15,
+                        fontSize: AppText.body,
                         color: AppColors.ink,
                       ),
                     ),
@@ -109,7 +109,7 @@ class ProfileStrengthCard extends StatelessWidget {
                           : '${t('Next')}: ${t(todo.first)}',
                       style: const TextStyle(
                         color: AppColors.muted,
-                        fontSize: 13,
+                        fontSize: AppText.small,
                       ),
                     ),
                     if (todo.length > 1) ...[
@@ -131,7 +131,7 @@ class ProfileStrengthCard extends StatelessWidget {
                               child: Text(
                                 t(s),
                                 style: const TextStyle(
-                                  fontSize: 11.5,
+                                  fontSize: AppText.xs,
                                   color: AppColors.saffronInk,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -141,7 +141,7 @@ class ProfileStrengthCard extends StatelessWidget {
                             Text(
                               '+${todo.length - 4}',
                               style: const TextStyle(
-                                fontSize: 12,
+                                fontSize: AppText.label,
                                 color: AppColors.muted,
                               ),
                             ),

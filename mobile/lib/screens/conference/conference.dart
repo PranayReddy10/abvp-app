@@ -560,7 +560,7 @@ class _HomeHeaderState extends State<_HomeHeader>
                             '$hello ',
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 13,
+                              fontSize: AppText.small,
                             ),
                           ),
                           const _Wave(),
@@ -602,7 +602,7 @@ class _HomeHeaderState extends State<_HomeHeader>
                                     p!.memberId!,
                                     style: const TextStyle(
                                       color: Colors.white,
-                                      fontSize: 13,
+                                      fontSize: AppText.small,
                                       fontWeight: FontWeight.w700,
                                       letterSpacing: 0.4,
                                     ),
@@ -634,7 +634,7 @@ class _HomeHeaderState extends State<_HomeHeader>
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: Colors.white,
-                                    fontSize: 12.5,
+                                    fontSize: AppText.label,
                                     height: 1.25,
                                   ),
                                 ),
@@ -695,7 +695,7 @@ class _HomeHeaderState extends State<_HomeHeader>
                             style: const TextStyle(
                               color: Colors.white,
                               fontWeight: FontWeight.w700,
-                              fontSize: 12,
+                              fontSize: AppText.label,
                             ),
                           ),
                         ],
@@ -740,7 +740,7 @@ class _WaveState extends State<_Wave> with SingleTickerProviderStateMixin {
       final bow = t < 0.3 ? (t < 0.15 ? t / 0.15 : (0.3 - t) / 0.15) : 0.0;
       return Transform.rotate(angle: -0.35 * bow, child: child);
     },
-    child: const Text('🙏', style: TextStyle(fontSize: 14)),
+    child: const Text('🙏', style: TextStyle(fontSize: AppText.small)),
   );
 }
 
@@ -906,7 +906,7 @@ class _CountdownState extends State<_Countdown> {
                       Text(
                         label.toUpperCase(),
                         style: const TextStyle(
-                          fontSize: 10.5,
+                          fontSize: AppText.xs,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w800,
                           color: AppColors.saffronDeep,
@@ -916,7 +916,7 @@ class _CountdownState extends State<_Countdown> {
                       Text(
                         s['title'] as String? ?? '',
                         style: const TextStyle(
-                          fontSize: 15.5,
+                          fontSize: AppText.body,
                           fontWeight: FontWeight.w800,
                         ),
                       ),
@@ -924,7 +924,7 @@ class _CountdownState extends State<_Countdown> {
                         Text(
                           sub,
                           style: const TextStyle(
-                            fontSize: 12.5,
+                            fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
                         ),
@@ -995,7 +995,7 @@ class _CountdownState extends State<_Countdown> {
                 key: ValueKey(v),
                 style: const TextStyle(
                   fontFamily: 'Anek',
-                  fontSize: 26,
+                  fontSize: AppText.large,
                   fontWeight: FontWeight.w800,
                   color: AppColors.saffronDeep,
                 ),
@@ -1004,7 +1004,7 @@ class _CountdownState extends State<_Countdown> {
             Text(
               label,
               style: const TextStyle(
-                fontSize: 11,
+                fontSize: AppText.xs,
                 fontWeight: FontWeight.w700,
                 color: AppColors.saffronInk,
               ),
@@ -1051,7 +1051,7 @@ class _CountdownState extends State<_Countdown> {
                       conf['title'] as String,
                       style: const TextStyle(
                         fontFamily: 'Anek',
-                        fontSize: 19,
+                        fontSize: AppText.title,
                         fontWeight: FontWeight.w800,
                         height: 1.15,
                       ),
@@ -1061,7 +1061,7 @@ class _CountdownState extends State<_Countdown> {
                       '${_ist(conf['starts_at'] as String, 'd')}–${_ist(conf['ends_at'] as String, 'd MMM yyyy')} · ${conf['venue']}',
                       style: const TextStyle(
                         color: AppColors.muted,
-                        fontSize: 12.5,
+                        fontSize: AppText.label,
                       ),
                     ),
                   ],
@@ -1092,7 +1092,7 @@ class _CountdownState extends State<_Countdown> {
                 style: TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: AppText.body,
                 ),
               ),
             ),
@@ -1186,12 +1186,15 @@ class _SideTiles extends StatelessWidget {
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w800,
-                      fontSize: 18,
+                      fontSize: AppText.title,
                     ),
                   ),
                   Text(
                     sub,
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: AppText.label,
+                    ),
                     maxLines: 2,
                   ),
                 ],
@@ -1304,7 +1307,7 @@ class _Thought extends StatelessWidget {
                 Text(
                   t('THOUGHT FOR TODAY'),
                   style: TextStyle(
-                    fontSize: 11,
+                    fontSize: AppText.xs,
                     letterSpacing: 1.1,
                     fontWeight: FontWeight.w800,
                     color: AppColors.saffron,
@@ -1314,7 +1317,7 @@ class _Thought extends StatelessWidget {
                 Text(
                   '“$text”',
                   style: const TextStyle(
-                    fontSize: 15.5,
+                    fontSize: AppText.body,
                     fontWeight: FontWeight.w700,
                     height: 1.3,
                   ),
@@ -1325,7 +1328,7 @@ class _Thought extends StatelessWidget {
                     '— $by',
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 12.5,
+                      fontSize: AppText.label,
                     ),
                   ),
               ],
@@ -1476,7 +1479,7 @@ class _MySeva extends StatelessWidget {
                               : t('Delegate list with phone numbers'),
                           style: const TextStyle(
                             color: AppColors.muted,
-                            fontSize: 13,
+                            fontSize: AppText.small,
                           ),
                         ),
                       ],
@@ -1590,7 +1593,11 @@ class _RoleChip extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: TextStyle(color: color, fontWeight: FontWeight.w700, fontSize: 13),
+      style: TextStyle(
+        color: color,
+        fontWeight: FontWeight.w700,
+        fontSize: AppText.small,
+      ),
     ),
   );
 }
@@ -1720,7 +1727,7 @@ class _GhatGrid extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
-                          fontSize: 15.5,
+                          fontSize: AppText.body,
                           height: 1.15,
                           color: AppColors.ink,
                         ),
@@ -1730,7 +1737,7 @@ class _GhatGrid extends StatelessWidget {
                         '${counts['departments']} departments',
                         style: TextStyle(
                           color: Color.lerp(c, Colors.black, 0.2),
-                          fontSize: 12,
+                          fontSize: AppText.label,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -1750,7 +1757,7 @@ class _GhatGrid extends StatelessWidget {
                                         ),
                               maxLines: 2,
                               style: const TextStyle(
-                                fontSize: 11.5,
+                                fontSize: AppText.xs,
                                 height: 1.2,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.inkSoft,
@@ -1869,7 +1876,7 @@ class PersonTile extends StatelessWidget {
                             maxLines: 2,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 15,
+                              fontSize: AppText.body,
                             ),
                           ),
                         ),
@@ -1895,7 +1902,7 @@ class PersonTile extends StatelessWidget {
                             t(p['role_label'] as String? ?? ''),
                             style: TextStyle(
                               color: rc,
-                              fontSize: 11.5,
+                              fontSize: AppText.xs,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -1993,7 +2000,7 @@ class _PeopleHeading extends StatelessWidget {
         Text(
           label.toUpperCase(),
           style: const TextStyle(
-            fontSize: 12,
+            fontSize: AppText.label,
             letterSpacing: 1,
             fontWeight: FontWeight.w800,
             color: AppColors.muted,
@@ -2009,7 +2016,7 @@ class _PeopleHeading extends StatelessWidget {
           child: Text(
             '$count',
             style: const TextStyle(
-              fontSize: 12,
+              fontSize: AppText.label,
               fontWeight: FontWeight.w800,
               color: AppColors.inkSoft,
             ),
@@ -2057,7 +2064,7 @@ class _TeamRoleChip extends StatelessWidget {
             t(p['role_label'] as String? ?? ''),
             style: TextStyle(
               color: rc,
-              fontSize: 11.5,
+              fontSize: AppText.xs,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -2146,7 +2153,7 @@ class _LeadCard extends StatelessWidget {
                                 verified: p['verified'] == true,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 17,
+                                  fontSize: AppText.title,
                                   color: AppColors.ink,
                                 ),
                                 badgeSize: 17,
@@ -2158,7 +2165,7 @@ class _LeadCard extends StatelessWidget {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     color: AppColors.muted,
-                                    fontSize: 13,
+                                    fontSize: AppText.small,
                                   ),
                                 ),
                             ],
@@ -2307,7 +2314,7 @@ class _MemberRow extends StatelessWidget {
                       verified: p['verified'] == true,
                       style: const TextStyle(
                         fontWeight: FontWeight.w700,
-                        fontSize: 15,
+                        fontSize: AppText.body,
                         color: AppColors.ink,
                       ),
                       badgeSize: 15,
@@ -2325,7 +2332,7 @@ class _MemberRow extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 color: AppColors.muted,
-                                fontSize: 12.5,
+                                fontSize: AppText.label,
                               ),
                             ),
                           ),
@@ -2432,7 +2439,7 @@ Future<void> showPersonSheet(
                             p['name'] as String,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
-                              fontSize: 22,
+                              fontSize: AppText.section,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
@@ -2685,13 +2692,16 @@ class _InfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                style: const TextStyle(
+                  color: AppColors.muted,
+                  fontSize: AppText.label,
+                ),
               ),
               Text(
                 value,
                 style: const TextStyle(
                   fontWeight: FontWeight.w700,
-                  fontSize: 15,
+                  fontSize: AppText.body,
                 ),
               ),
             ],
@@ -2843,7 +2853,10 @@ class _Heading extends StatelessWidget {
     children: [
       Text(
         text,
-        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+        style: const TextStyle(
+          fontSize: AppText.title,
+          fontWeight: FontWeight.w800,
+        ),
       ),
       if (trailing != null) ...[
         const SizedBox(width: 8),
@@ -3114,7 +3127,7 @@ class _DeptCard extends StatelessWidget {
                                   ? t('Needs a Pramukh')
                                   : t('Pramukh'),
                               style: TextStyle(
-                                fontSize: 11,
+                                fontSize: AppText.xs,
                                 fontWeight: FontWeight.w700,
                                 color: leads.isEmpty ? AppColors.bad : ink,
                               ),
@@ -3124,7 +3137,7 @@ class _DeptCard extends StatelessWidget {
                           Text(
                             name,
                             style: const TextStyle(
-                              fontSize: 17,
+                              fontSize: AppText.title,
                               fontWeight: FontWeight.w800,
                               color: AppColors.ink,
                             ),
@@ -3135,7 +3148,7 @@ class _DeptCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.muted,
-                              fontSize: 13,
+                              fontSize: AppText.small,
                             ),
                           ),
                         ],
@@ -3251,7 +3264,7 @@ class DepartmentScreen extends StatelessWidget {
                         ghatName.toUpperCase(),
                         style: TextStyle(
                           color: ink,
-                          fontSize: 12,
+                          fontSize: AppText.label,
                           letterSpacing: 1,
                           fontWeight: FontWeight.w800,
                         ),
@@ -3259,7 +3272,7 @@ class DepartmentScreen extends StatelessWidget {
                       Text(
                         name,
                         style: const TextStyle(
-                          fontSize: 24,
+                          fontSize: AppText.large,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
                         ),
@@ -3425,7 +3438,10 @@ class _TeamChatScreenState extends State<TeamChatScreen> {
             if (_team?['ghat'] != null)
               Text(
                 '${_team!['ghat']} ghat',
-                style: const TextStyle(fontSize: 12.5, color: Colors.white70),
+                style: const TextStyle(
+                  fontSize: AppText.label,
+                  color: Colors.white70,
+                ),
               ),
           ],
         ),
@@ -3549,14 +3565,17 @@ class _Bubble extends StatelessWidget {
                 '${ann ? '📣 ' : ''}${m['by']}',
                 style: TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 12.5,
+                  fontSize: AppText.label,
                   color: ann ? AppColors.saffronInk : color,
                 ),
               ),
             Text(m['body'] as String),
             Text(
               _ist(m['at'] as String, 'd MMM, h:mm a'),
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+              style: const TextStyle(
+                fontSize: AppText.xs,
+                color: AppColors.muted,
+              ),
             ),
           ],
         ),
@@ -4001,7 +4020,7 @@ class _TeamSearch extends SearchDelegate<void> {
                     child: Text(
                       p['where'] as String,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppText.label,
                         color: AppColors.muted,
                       ),
                     ),
@@ -4190,7 +4209,7 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
                       d,
                       style: const TextStyle(
                         fontFamily: 'Anek',
-                        fontSize: 18,
+                        fontSize: AppText.title,
                         fontWeight: FontWeight.w800,
                         color: AppColors.saffronDeep,
                       ),
@@ -4239,7 +4258,7 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
                     ].whereType<String>().join(' · '),
                     style: const TextStyle(
                       color: AppColors.muted,
-                      fontSize: 12.5,
+                      fontSize: AppText.label,
                     ),
                   ),
                   if (tr != null)
@@ -4251,7 +4270,7 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
                         if (tr['needs_pickup'] == true) t('needs pickup'),
                         if (tr['needs_stay'] == true) t('needs stay'),
                       ].whereType<String>().join(' · '),
-                      style: const TextStyle(fontSize: 12.5),
+                      style: const TextStyle(fontSize: AppText.label),
                     ),
                 ],
               ),
@@ -4394,7 +4413,7 @@ class _QuickActions extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
                       style: const TextStyle(
-                        fontSize: 12,
+                        fontSize: AppText.label,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
                       ),
@@ -4425,7 +4444,7 @@ class _HomeTitle extends StatelessWidget {
         child: Text(
           title,
           style: const TextStyle(
-            fontSize: 17,
+            fontSize: AppText.title,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
           ),
@@ -4509,7 +4528,7 @@ class _OfficialNotice extends StatelessWidget {
                         Text(
                           day(when),
                           style: const TextStyle(
-                            fontSize: 12,
+                            fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
                         ),
@@ -4519,7 +4538,7 @@ class _OfficialNotice extends StatelessWidget {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 14.5,
+                          fontSize: AppText.small,
                           height: 1.3,
                           color: AppColors.ink,
                         ),
@@ -4678,7 +4697,7 @@ class _UpcomingEvents extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
+                              fontSize: AppText.small,
                               height: 1.25,
                               color: AppColors.ink,
                             ),
@@ -4694,7 +4713,7 @@ class _UpcomingEvents extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
-                              fontSize: 12.5,
+                              fontSize: AppText.label,
                               color: AppColors.muted,
                             ),
                           ),
@@ -4721,7 +4740,7 @@ class _UpcomingEvents extends StatelessWidget {
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w800,
-                          fontSize: 13,
+                          fontSize: AppText.small,
                         ),
                       ),
                     ),
@@ -4822,7 +4841,7 @@ class _MagazineCard extends StatelessWidget {
                               t('Latest').toUpperCase(),
                               style: const TextStyle(
                                 color: Colors.white,
-                                fontSize: 10,
+                                fontSize: AppText.xs,
                                 fontWeight: FontWeight.w900,
                                 letterSpacing: 0.6,
                               ),
@@ -4832,7 +4851,7 @@ class _MagazineCard extends StatelessWidget {
                           Text(
                             date(top),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppText.label,
                               color: AppColors.muted,
                               fontWeight: FontWeight.w600,
                             ),
@@ -4843,7 +4862,7 @@ class _MagazineCard extends StatelessWidget {
                       Text(
                         (top['title'] as String?) ?? '',
                         style: const TextStyle(
-                          fontSize: 18,
+                          fontSize: AppText.title,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
                           color: AppColors.ink,
@@ -4857,7 +4876,7 @@ class _MagazineCard extends StatelessWidget {
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
-                            fontSize: 13.5,
+                            fontSize: AppText.small,
                             color: AppColors.muted,
                           ),
                         ),
@@ -4922,7 +4941,7 @@ class _MagazineCard extends StatelessWidget {
                           Text(
                             date(a),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: AppText.label,
                               color: AppColors.muted,
                             ),
                           ),

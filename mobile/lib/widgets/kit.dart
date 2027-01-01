@@ -110,7 +110,7 @@ class PillChip extends StatelessWidget {
               style: TextStyle(
                 color: selected ? Colors.white : AppColors.ink,
                 fontWeight: FontWeight.w600,
-                fontSize: 14.5,
+                fontSize: AppText.small,
               ),
             ),
           ],
@@ -164,7 +164,7 @@ class SectionTitle extends StatelessWidget {
           title,
           style: const TextStyle(
             fontFamily: 'Anek',
-            fontSize: 21,
+            fontSize: AppText.section,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),

@@ -274,7 +274,7 @@ class _NotificationListState extends State<_NotificationList> {
               Text(
                 t('No notifications yet'),
                 style: const TextStyle(
-                  fontSize: 18,
+                  fontSize: AppText.title,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -302,7 +302,7 @@ class _NotificationListState extends State<_NotificationList> {
               child: Text(
                 t(sec),
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: AppText.body,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -330,7 +330,10 @@ class _NotificationListState extends State<_NotificationList> {
           child: Text(
             t('Swipe left on a notification to delete it.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: AppText.label,
+            ),
           ),
         ),
       );
@@ -385,7 +388,7 @@ class _NotificationListState extends State<_NotificationList> {
                       name.trim().isEmpty ? '?' : name.trim()[0].toUpperCase(),
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
-                        fontSize: 20,
+                        fontSize: AppText.section,
                         color: c.b,
                       ),
                     )
@@ -435,7 +438,7 @@ class _NotificationListState extends State<_NotificationList> {
                       maxLines: 3,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 15,
+                        fontSize: AppText.body,
                         height: 1.3,
                         fontWeight: unread ? FontWeight.w800 : FontWeight.w600,
                         color: AppColors.ink,
@@ -448,7 +451,7 @@ class _NotificationListState extends State<_NotificationList> {
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 14,
+                          fontSize: AppText.small,
                           height: 1.3,
                           color: AppColors.muted,
                         ),
@@ -480,7 +483,7 @@ class _NotificationListState extends State<_NotificationList> {
                   Text(
                     n['at'] == null ? '' : _short(n['at'] as String),
                     style: TextStyle(
-                      fontSize: 12.5,
+                      fontSize: AppText.label,
                       fontWeight: FontWeight.w700,
                       color: unread ? AppColors.saffronInk : AppColors.muted,
                     ),

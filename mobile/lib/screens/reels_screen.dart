@@ -288,7 +288,7 @@ class _Badge extends StatelessWidget {
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: 12,
+              fontSize: AppText.label,
             ),
           ),
         ],
@@ -555,7 +555,7 @@ class _ReelsScreenState extends State<ReelsScreen> {
                       t('Reels'),
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 20,
+                        fontSize: AppText.section,
                         fontWeight: FontWeight.w800,
                         shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
                       ),
@@ -1088,7 +1088,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                                           style: const TextStyle(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w800,
-                                            fontSize: 15,
+                                            fontSize: AppText.body,
                                           ),
                                         ),
                                       ),
@@ -1111,7 +1111,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(
                                         color: Colors.white70,
-                                        fontSize: 12,
+                                        fontSize: AppText.label,
                                       ),
                                     ),
                                 ],
@@ -1139,7 +1139,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                                 ),
                                 textStyle: const TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 13,
+                                  fontSize: AppText.small,
                                 ),
                               ),
                               child: Text(t('Follow')),
@@ -1168,7 +1168,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                                     : TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontSize: 14,
+                                  fontSize: AppText.small,
                                   height: 1.35,
                                 ),
                               ),
@@ -1203,7 +1203,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
-                                fontSize: 12.5,
+                                fontSize: AppText.label,
                                 shadows: [
                                   Shadow(blurRadius: 8, color: Colors.black54),
                                 ],
@@ -1319,7 +1319,7 @@ class _Side extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w700,
-                fontSize: 12.5,
+                fontSize: AppText.label,
                 shadows: [Shadow(blurRadius: 8, color: Colors.black54)],
               ),
             ),

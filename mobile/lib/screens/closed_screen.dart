@@ -77,13 +77,13 @@ class _ClosedScreenState extends State<ClosedScreen> {
             v.toString().padLeft(2, '0'),
             style: const TextStyle(
               color: Colors.white,
-              fontSize: 26,
+              fontSize: AppText.large,
               fontWeight: FontWeight.w800,
             ),
           ),
           Text(
             label,
-            style: const TextStyle(color: Colors.white70, fontSize: 11),
+            style: const TextStyle(color: Colors.white70, fontSize: AppText.xs),
           ),
         ],
       ),
@@ -143,7 +143,7 @@ class _ClosedScreenState extends State<ClosedScreen> {
                         style: const TextStyle(
                           color: Colors.white,
                           fontFamily: 'Anek',
-                          fontSize: 30,
+                          fontSize: AppText.page,
                           fontWeight: FontWeight.w800,
                           height: 1.15,
                         ),
@@ -154,7 +154,7 @@ class _ClosedScreenState extends State<ClosedScreen> {
                         textAlign: TextAlign.center,
                         style: const TextStyle(
                           color: Colors.white,
-                          fontSize: 16,
+                          fontSize: AppText.body,
                           height: 1.4,
                         ),
                       ),

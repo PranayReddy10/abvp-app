@@ -119,7 +119,7 @@ class _VehicleHead extends StatelessWidget {
                 style: const TextStyle(
                   color: _blue,
                   fontWeight: FontWeight.w800,
-                  fontSize: 11.5,
+                  fontSize: AppText.xs,
                   letterSpacing: 0.8,
                 ),
               ),
@@ -127,13 +127,16 @@ class _VehicleHead extends StatelessWidget {
                 '${v['name']}${v['number'] != null ? ' · ${v['number']}' : ''}',
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
-                  fontSize: 16,
+                  fontSize: AppText.body,
                 ),
               ),
               if (sub.isNotEmpty)
                 Text(
                   sub,
-                  style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                  style: const TextStyle(
+                    color: AppColors.muted,
+                    fontSize: AppText.small,
+                  ),
                 ),
             ],
           ),
@@ -143,11 +146,17 @@ class _VehicleHead extends StatelessWidget {
           children: [
             Text(
               '$done/${people.length}',
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: AppText.title,
+              ),
             ),
             Text(
               t('picked up'),
-              style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: AppText.xs,
+              ),
             ),
           ],
         ),
@@ -271,7 +280,7 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                                 (p['name'] ?? '') as String,
                                 style: TextStyle(
                                   fontWeight: FontWeight.w800,
-                                  fontSize: 15,
+                                  fontSize: AppText.body,
                                   color: p['picked_up'] == true
                                       ? AppColors.muted
                                       : AppColors.ink,
@@ -288,7 +297,7 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                                 ].whereType<String>().join(' · '),
                                 style: const TextStyle(
                                   color: AppColors.muted,
-                                  fontSize: 13,
+                                  fontSize: AppText.small,
                                 ),
                               ),
                             ],
