@@ -535,8 +535,8 @@ class _HomeHeaderState extends State<_HomeHeader>
                           width: 59,
                           height: 59,
                           padding: const EdgeInsets.all(2),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                           ),
                           child: Initials(
@@ -923,7 +923,7 @@ class _CountdownState extends State<_Countdown> {
                       if (sub.isNotEmpty)
                         Text(
                           sub,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
@@ -1003,7 +1003,7 @@ class _CountdownState extends State<_Countdown> {
             ),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppText.xs,
                 fontWeight: FontWeight.w700,
                 color: AppColors.saffronInk,
@@ -1016,7 +1016,7 @@ class _CountdownState extends State<_Countdown> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(28),
         boxShadow: [
           BoxShadow(
@@ -1059,7 +1059,7 @@ class _CountdownState extends State<_Countdown> {
                     const SizedBox(height: 2),
                     Text(
                       '${_ist(conf['starts_at'] as String, 'd')}–${_ist(conf['ends_at'] as String, 'd MMM yyyy')} · ${conf['venue']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.label,
                       ),
@@ -1279,7 +1279,7 @@ class _Thought extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        color: Colors.white,
+        color: AppColors.surface,
         border: Border.all(color: AppColors.saffronSoft, width: 1.5),
       ),
       child: Row(
@@ -1326,7 +1326,7 @@ class _Thought extends StatelessWidget {
                 if (by.isNotEmpty)
                   Text(
                     '— $by',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.label,
                     ),
@@ -1477,7 +1477,7 @@ class _MySeva extends StatelessWidget {
                                   'Who comes when – train, bus, flight – and where',
                                 )
                               : t('Delegate list with phone numbers'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: AppText.small,
                           ),
@@ -1507,7 +1507,7 @@ class _MySeva extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.groups_rounded, color: AppColors.info),
+                    Icon(Icons.groups_rounded, color: AppColors.info),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
@@ -1708,11 +1708,11 @@ class _GhatGrid extends StatelessWidget {
                           Container(
                             width: 32,
                             height: 32,
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
                               shape: BoxShape.circle,
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.arrow_outward_rounded,
                               size: 18,
                               color: AppColors.ink,
@@ -1725,7 +1725,7 @@ class _GhatGrid extends StatelessWidget {
                         g['name'] as String,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: AppText.body,
                           height: 1.15,
@@ -1756,7 +1756,7 @@ class _GhatGrid extends StatelessWidget {
                                           '',
                                         ),
                               maxLines: 2,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: AppText.xs,
                                 height: 1.2,
                                 fontWeight: FontWeight.w600,
@@ -1839,7 +1839,7 @@ class PersonTile extends StatelessWidget {
         child: Container(
           padding: EdgeInsets.all(dense ? 10 : 12),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(20),
             boxShadow: [
               BoxShadow(
@@ -1909,7 +1909,7 @@ class PersonTile extends StatelessWidget {
                         ),
                         if (p['linked'] == true) ...[
                           const SizedBox(width: 6),
-                          const Icon(
+                          Icon(
                             Icons.verified_rounded,
                             size: 15,
                             color: AppColors.ok,
@@ -1929,7 +1929,7 @@ class PersonTile extends StatelessWidget {
                   () => _wa(m),
                 ),
               ] else
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ],
           ),
         ),
@@ -1999,7 +1999,7 @@ class _PeopleHeading extends StatelessWidget {
       children: [
         Text(
           label.toUpperCase(),
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppText.label,
             letterSpacing: 1,
             fontWeight: FontWeight.w800,
@@ -2015,7 +2015,7 @@ class _PeopleHeading extends StatelessWidget {
           ),
           child: Text(
             '$count',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppText.label,
               fontWeight: FontWeight.w800,
               color: AppColors.inkSoft,
@@ -2130,8 +2130,8 @@ class _LeadCard extends StatelessWidget {
                           ),
                           child: Container(
                             padding: const EdgeInsets.all(2),
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
+                            decoration: BoxDecoration(
+                              color: AppColors.surface,
                               shape: BoxShape.circle,
                             ),
                             child: Initials(
@@ -2151,7 +2151,7 @@ class _LeadCard extends StatelessWidget {
                               NameWithBadge(
                                 p['name'] as String,
                                 verified: p['verified'] == true,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   fontSize: AppText.title,
                                   color: AppColors.ink,
@@ -2163,7 +2163,7 @@ class _LeadCard extends StatelessWidget {
                                   line,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: AppText.small,
                                   ),
@@ -2312,7 +2312,7 @@ class _MemberRow extends StatelessWidget {
                     NameWithBadge(
                       p['name'] as String,
                       verified: p['verified'] == true,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: AppText.body,
                         color: AppColors.ink,
@@ -2330,7 +2330,7 @@ class _MemberRow extends StatelessWidget {
                               line,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.muted,
                                 fontSize: AppText.label,
                               ),
@@ -2351,7 +2351,7 @@ class _MemberRow extends StatelessWidget {
                   () => _wa(m),
                 ),
               ] else
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ],
           ),
         ),
@@ -2378,7 +2378,7 @@ Future<void> showPersonSheet(
     builder: (ctx) => Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(32),
       ),
       clipBehavior: Clip.antiAlias,
@@ -2416,7 +2416,7 @@ Future<void> showPersonSheet(
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
-                        color: Colors.white,
+                        color: AppColors.surface,
                         border: Border.all(color: rc, width: 3),
                       ),
                       child: GestureDetector(
@@ -2692,7 +2692,7 @@ class _InfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                 ),
@@ -2868,7 +2868,7 @@ class _Heading extends StatelessWidget {
           ),
           child: Text(
             trailing!,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.muted,
             ),
@@ -3005,8 +3005,8 @@ class _AvatarStack extends StatelessWidget {
               left: i * 22.0,
               child: Container(
                 padding: const EdgeInsets.all(2),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: Initials(
@@ -3022,7 +3022,7 @@ class _AvatarStack extends StatelessWidget {
               top: 7,
               child: Text(
                 '+$more',
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.inkSoft,
                 ),
@@ -3136,7 +3136,7 @@ class _DeptCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Text(
                             name,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: AppText.title,
                               fontWeight: FontWeight.w800,
                               color: AppColors.ink,
@@ -3146,7 +3146,7 @@ class _DeptCard extends StatelessWidget {
                             leads.isEmpty ? ghatName : leads.join(', '),
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               fontSize: AppText.small,
                             ),
@@ -3172,7 +3172,7 @@ class _DeptCard extends StatelessWidget {
                         people.length == 1
                             ? t('1 person')
                             : t('{n} people', {'n': people.length}),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w600,
                           color: AppColors.inkSoft,
                         ),
@@ -3182,10 +3182,10 @@ class _DeptCard extends StatelessWidget {
                       width: 44,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(18),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.arrow_forward_rounded,
                         color: AppColors.ink,
                       ),
@@ -3271,7 +3271,7 @@ class DepartmentScreen extends StatelessWidget {
                       ),
                       Text(
                         name,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.large,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
@@ -3281,7 +3281,7 @@ class DepartmentScreen extends StatelessWidget {
                         people.length == 1
                             ? t('1 person')
                             : t('{n} people', {'n': people.length}),
-                        style: const TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: AppColors.muted),
                       ),
                     ],
                   ),
@@ -3572,10 +3572,7 @@ class _Bubble extends StatelessWidget {
             Text(m['body'] as String),
             Text(
               _ist(m['at'] as String, 'd MMM, h:mm a'),
-              style: const TextStyle(
-                fontSize: AppText.xs,
-                color: AppColors.muted,
-              ),
+              style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
             ),
           ],
         ),
@@ -3758,7 +3755,7 @@ class _HeadActions extends StatelessWidget {
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.verified_rounded,
                           color: AppColors.ok,
                           size: 20,
@@ -4019,7 +4016,7 @@ class _TeamSearch extends SearchDelegate<void> {
                     padding: const EdgeInsets.only(left: 52, bottom: 4),
                     child: Text(
                       p['where'] as String,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppText.label,
                         color: AppColors.muted,
                       ),
@@ -4256,7 +4253,7 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
                       r['prant'],
                       r['gender'],
                     ].whereType<String>().join(' · '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.label,
                     ),
@@ -4278,7 +4275,7 @@ class _TeamDelegatesScreenState extends State<TeamDelegatesScreen> {
             if (mobile != null) ...[
               IconButton(
                 tooltip: t('Call'),
-                icon: const Icon(Icons.call_rounded, color: AppColors.ok),
+                icon: Icon(Icons.call_rounded, color: AppColors.ok),
                 onPressed: () => launchUrl(Uri.parse('tel:$mobile')),
               ),
               IconButton(
@@ -4367,7 +4364,7 @@ class _QuickActions extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 16, 6, 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
@@ -4412,7 +4409,7 @@ class _QuickActions extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppText.label,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
@@ -4443,7 +4440,7 @@ class _HomeTitle extends StatelessWidget {
       Expanded(
         child: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: AppText.title,
             fontWeight: FontWeight.w900,
             color: AppColors.ink,
@@ -4481,9 +4478,9 @@ class _OfficialNotice extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: const Color(0xFFF0E6DC)),
+              border: Border.all(color: AppColors.line),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4492,9 +4489,9 @@ class _OfficialNotice extends StatelessWidget {
                   width: 46,
                   height: 46,
                   padding: const EdgeInsets.all(3),
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Color(0xFFFFF1E6),
+                    color: AppColors.soft(0xFFFFF1E6),
                   ),
                   child: const ClipOval(child: BrandLogo()),
                 ),
@@ -4510,7 +4507,7 @@ class _OfficialNotice extends StatelessWidget {
                               (c['from'] as String?) ?? 'ABVP',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 color: AppColors.ink,
                               ),
@@ -4527,7 +4524,7 @@ class _OfficialNotice extends StatelessWidget {
                       if (when != null)
                         Text(
                           day(when),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
@@ -4537,7 +4534,7 @@ class _OfficialNotice extends StatelessWidget {
                         (c['title'] as String?) ?? '',
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.small,
                           height: 1.3,
                           color: AppColors.ink,
@@ -4666,9 +4663,9 @@ class _UpcomingEvents extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: const Color(0xFFF0E6DC)),
+                  border: Border.all(color: AppColors.line),
                 ),
                 child: Row(
                   children: [
@@ -4695,7 +4692,7 @@ class _UpcomingEvents extends StatelessWidget {
                             (e['title'] as String?) ?? '',
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               fontSize: AppText.small,
                               height: 1.25,
@@ -4712,7 +4709,7 @@ class _UpcomingEvents extends StatelessWidget {
                             ].join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: AppText.label,
                               color: AppColors.muted,
                             ),
@@ -4805,9 +4802,9 @@ class _MagazineCard extends StatelessWidget {
           child: Container(
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFFBF3),
+              color: AppColors.soft(0xFFFFFBF3),
               borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFFF1E3CF)),
+              border: Border.all(color: AppColors.line),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -4850,7 +4847,7 @@ class _MagazineCard extends StatelessWidget {
                           const SizedBox(width: 8),
                           Text(
                             date(top),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: AppText.label,
                               color: AppColors.muted,
                               fontWeight: FontWeight.w600,
@@ -4861,7 +4858,7 @@ class _MagazineCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Text(
                         (top['title'] as String?) ?? '',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.title,
                           height: 1.25,
                           fontWeight: FontWeight.w900,
@@ -4875,7 +4872,7 @@ class _MagazineCard extends StatelessWidget {
                           top['subtitle'] as String,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.small,
                             color: AppColors.muted,
                           ),
@@ -4914,9 +4911,9 @@ class _MagazineCard extends StatelessWidget {
               child: Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: const Color(0xFFF0E6DC)),
+                  border: Border.all(color: AppColors.line),
                 ),
                 child: Row(
                   children: [
@@ -4933,14 +4930,14 @@ class _MagazineCard extends StatelessWidget {
                             (a['title'] as String?) ?? '',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontWeight: FontWeight.w800,
                               color: AppColors.ink,
                             ),
                           ),
                           Text(
                             date(a),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: AppText.label,
                               color: AppColors.muted,
                             ),
@@ -4948,10 +4945,7 @@ class _MagazineCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.muted,
-                    ),
+                    Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                   ],
                 ),
               ),

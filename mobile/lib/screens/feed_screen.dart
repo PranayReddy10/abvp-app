@@ -195,14 +195,14 @@ class _FeedScreenState extends State<FeedScreen> {
               children: [
                 Text(
                   isTagPage ? 'Hashtag' : t('Community'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.small,
                   ),
                 ),
                 Text(
                   isTagPage ? '#${widget.tag}' : t('What’s happening'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Anek',
                     fontSize: AppText.page,
                     fontWeight: FontWeight.w800,
@@ -234,7 +234,7 @@ class _FeedScreenState extends State<FeedScreen> {
                   ),
                   child: Container(
                     padding: const EdgeInsets.all(2),
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.ground,
                       shape: BoxShape.circle,
                     ),
@@ -297,11 +297,11 @@ class _FeedScreenState extends State<FeedScreen> {
                   child: Container(
                     width: 40,
                     height: 40,
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       color: AppColors.ground,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.photo_library_outlined,
                       color: AppColors.ink,
                       size: 20,
@@ -584,10 +584,10 @@ class _PostCardState extends State<PostCard> {
           children: [
             if (m['reposted'] == true)
               ListTile(
-                leading: const Icon(Icons.undo_rounded, color: AppColors.bad),
+                leading: Icon(Icons.undo_rounded, color: AppColors.bad),
                 title: Text(
                   t('Undo repost'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 subtitle: Text(t('Remove it from your followers\' feed')),
                 onTap: () => Navigator.pop(ctx, 'undo'),
@@ -673,13 +673,13 @@ class _PostCardState extends State<PostCard> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.person_outline),
+              leading: Icon(Icons.person_outline),
               title: Text(t('View profile')),
               onTap: () => Navigator.pop(ctx, 'profile'),
             ),
             if (mine && promoOpen)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.rocket_launch_outlined,
                   color: AppColors.saffron,
                 ),
@@ -690,14 +690,14 @@ class _PostCardState extends State<PostCard> {
             // Plain reposts have no text of their own to edit.
             if (mine && !(p['repost_of'] != null && (p['body'] ?? '') == ''))
               ListTile(
-                leading: const Icon(Icons.edit_outlined),
+                leading: Icon(Icons.edit_outlined),
                 title: Text(t('Edit text')),
                 subtitle: Text(t('Photos and videos stay as they are')),
                 onTap: () => Navigator.pop(ctx, 'edit'),
               ),
             if (mine)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                leading: Icon(Icons.delete_outline, color: AppColors.bad),
                 title: Text(
                   t('Delete post'),
                   style: TextStyle(color: AppColors.bad),
@@ -706,14 +706,14 @@ class _PostCardState extends State<PostCard> {
               )
             else
               ListTile(
-                leading: const Icon(Icons.flag_outlined),
+                leading: Icon(Icons.flag_outlined),
                 title: Text(t('Report post')),
                 subtitle: Text(t('Your name is not shown to the author')),
                 onTap: () => Navigator.pop(ctx, 'report'),
               ),
             if (theirs)
               ListTile(
-                leading: const Icon(Icons.block, color: AppColors.bad),
+                leading: Icon(Icons.block, color: AppColors.bad),
                 title: Text(
                   t('Block {name}', {'name': authorName}),
                   style: TextStyle(color: AppColors.bad),
@@ -721,7 +721,7 @@ class _PostCardState extends State<PostCard> {
                 subtitle: Text(t('Hide all their posts and comments')),
                 onTap: () => Navigator.pop(ctx, 'block'),
               ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8),
           ],
         ),
       ),
@@ -823,7 +823,7 @@ class _PostCardState extends State<PostCard> {
         isBlocked(
           (p['repost_of'] as Post?)?['author']?['member_id'] as String?,
         )) {
-      return const SizedBox.shrink();
+      return SizedBox.shrink();
     }
     final quote = !_plainRepost && p['repost_of'] != null
         ? p['repost_of'] as Post
@@ -831,34 +831,31 @@ class _PostCardState extends State<PostCard> {
 
     return Panel(
       onTap: widget.open ? _open : null,
-      padding: const EdgeInsets.fromLTRB(16, 14, 8, 8),
+      padding: EdgeInsets.fromLTRB(16, 14, 8, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (p['boosted'] == true)
             Padding(
-              padding: const EdgeInsets.only(bottom: 8),
+              padding: EdgeInsets.only(bottom: 8),
               child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 3,
-                ),
+                padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4E5),
+                  color: AppColors.soft(0xFFFFF4E5),
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.rocket_launch_outlined,
                       size: 14,
                       color: Color(0xFFB45309),
                     ),
-                    const SizedBox(width: 5),
+                    SizedBox(width: 5),
                     Text(
                       t('Boosted'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: Color(0xFFB45309),
                         fontWeight: FontWeight.w800,
                         fontSize: AppText.label,
@@ -870,16 +867,16 @@ class _PostCardState extends State<PostCard> {
             ),
           if (_plainRepost)
             Padding(
-              padding: const EdgeInsets.only(left: 30, bottom: 6),
+              padding: EdgeInsets.only(left: 30, bottom: 6),
               child: Row(
                 children: [
-                  const Icon(Icons.repeat, size: 15, color: AppColors.muted),
-                  const SizedBox(width: 6),
+                  Icon(Icons.repeat, size: 15, color: AppColors.muted),
+                  SizedBox(width: 6),
                   GestureDetector(
                     onTap: () => _openAuthor(p),
                     child: Text(
                       '${p['is_mine'] == true ? t('You') : p['author']['name']} reposted',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.small,
                         fontWeight: FontWeight.w600,
@@ -900,7 +897,7 @@ class _PostCardState extends State<PostCard> {
                   size: 44,
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -910,7 +907,7 @@ class _PostCardState extends State<PostCard> {
                       child: NameWithBadge(
                         m['author']['name'] as String,
                         verified: m['author']['verified'] == true,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontWeight: FontWeight.w700,
                           fontSize: AppText.body,
                           color: AppColors.ink,
@@ -926,7 +923,7 @@ class _PostCardState extends State<PostCard> {
                               ago(m['at'] as String),
                               if (m['edited_at'] != null) t('Edited'),
                             ].whereType<String>().join(' · '),
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               fontSize: AppText.small,
                             ),
@@ -934,7 +931,7 @@ class _PostCardState extends State<PostCard> {
                           ),
                         ),
                         if (m['audience'] != 'members') ...[
-                          const SizedBox(width: 6),
+                          SizedBox(width: 6),
                           Icon(
                             m['audience'] == 'area'
                                 ? Icons.place_outlined
@@ -942,11 +939,11 @@ class _PostCardState extends State<PostCard> {
                             size: 13,
                             color: AppColors.muted,
                           ),
-                          const SizedBox(width: 2),
+                          SizedBox(width: 2),
                           Flexible(
                             child: Text(
                               m['audience_label'] as String,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.muted,
                                 fontSize: AppText.small,
                               ),
@@ -961,30 +958,30 @@ class _PostCardState extends State<PostCard> {
               ),
               IconButton(
                 tooltip: t('More'),
-                icon: const Icon(Icons.more_horiz, color: AppColors.muted),
+                icon: Icon(Icons.more_horiz, color: AppColors.muted),
                 onPressed: _menu,
               ),
             ],
           ),
           Padding(
-            padding: const EdgeInsets.only(right: 8),
+            padding: EdgeInsets.only(right: 8),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 if (m['hidden'] == true) PostStatusBanner(m),
                 if ((m['body'] as String?)?.isNotEmpty == true) ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   PostText(m['body'] as String, session: widget.session),
                 ],
                 if ((m['photo_urls'] as List).isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   PhotoGrid(
                     (m['photo_urls'] as List).cast<String>(),
                     thumbs: (m['thumb_urls'] as List?)?.cast<String>(),
                   ),
                 ],
-                if (((m['videos'] as List?) ?? const []).isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                if (((m['videos'] as List?) ?? []).isNotEmpty) ...[
+                  SizedBox(height: 10),
                   PostVideo(
                     (m['videos'] as List).first as Map<String, dynamic>,
                     post: m,
@@ -992,11 +989,11 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ],
                 if (quote != null) ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   _Quoted(post: quote, session: widget.session),
                 ],
-                if (((m['people'] as List?) ?? const []).isNotEmpty) ...[
-                  const SizedBox(height: 10),
+                if (((m['people'] as List?) ?? []).isNotEmpty) ...[
+                  SizedBox(height: 10),
                   TaggedPeopleLine(
                     post: m,
                     session: widget.session,
@@ -1004,7 +1001,7 @@ class _PostCardState extends State<PostCard> {
                   ),
                 ],
                 if (m['my_tag'] == 'pending') ...[
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   TagRequestBar(
                     post: m,
                     session: widget.session,
@@ -1014,7 +1011,7 @@ class _PostCardState extends State<PostCard> {
               ],
             ),
           ),
-          const SizedBox(height: 4),
+          SizedBox(height: 4),
           Row(
             children: [
               _Act(
@@ -1056,7 +1053,7 @@ class _PostCardState extends State<PostCard> {
                   onTap: () => sharePost(context, m, widget.session),
                 ),
               if (m['hidden'] != true) ...[
-                const Spacer(),
+                Spacer(),
                 _Act(
                   icon: m['saved'] == true
                       ? Icons.bookmark_rounded
@@ -1077,14 +1074,14 @@ class _PostCardState extends State<PostCard> {
 }
 
 class _Act extends StatelessWidget {
-  const _Act({
+  _Act({
     required this.icon,
     required this.count,
     required this.tooltip,
     required this.onTap,
     this.active = false,
-    this.color = AppColors.ink,
-  });
+    Color? color,
+  }) : color = color ?? AppColors.ink;
   final IconData icon;
   final int count;
   final bool active;
@@ -1192,7 +1189,7 @@ class _Quoted extends StatelessWidget {
               ),
               Text(
                 ' · ${ago(post['at'] as String)}${post['edited_at'] != null ? ' · ${t('Edited')}' : ''}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                 ),
@@ -1282,7 +1279,7 @@ class _PostTextState extends State<PostText> {
       spans.add(
         TextSpan(
           text: m.group(0),
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.saffronInk,
             fontWeight: FontWeight.w600,
           ),
@@ -1415,16 +1412,13 @@ Future<void> sharePost(BuildContext context, Post m, [Session? session]) async {
                   _ShareTarget(
                     label: t('Copy link'),
                     color: AppColors.ground,
-                    icon: const Icon(Icons.link_rounded, color: AppColors.ink),
+                    icon: Icon(Icons.link_rounded, color: AppColors.ink),
                     onTap: () => Navigator.pop(ctx, 'copy'),
                   ),
                   _ShareTarget(
                     label: t('More'),
                     color: AppColors.ground,
-                    icon: const Icon(
-                      Icons.more_horiz_rounded,
-                      color: AppColors.ink,
-                    ),
+                    icon: Icon(Icons.more_horiz_rounded, color: AppColors.ink),
                     onTap: () => Navigator.pop(ctx, 'more'),
                   ),
                 ],
@@ -1616,8 +1610,8 @@ class PostVideo extends StatelessWidget {
               Container(
                 width: 58,
                 height: 58,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: Icon(
@@ -1983,8 +1977,8 @@ class _VideoPlayerScreenState extends State<VideoPlayerScreen> {
                                 Container(
                                   width: 64,
                                   height: 64,
-                                  decoration: const BoxDecoration(
-                                    color: Colors.white,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.surface,
                                     shape: BoxShape.circle,
                                   ),
                                   child: const Icon(
@@ -2082,7 +2076,7 @@ class _PhotoGridState extends State<PhotoGrid> {
       height: widget.height,
       color: AppColors.line,
       alignment: Alignment.center,
-      child: const Icon(Icons.broken_image_outlined, color: AppColors.muted),
+      child: Icon(Icons.broken_image_outlined, color: AppColors.muted),
     );
     return GestureDetector(
       onTap: () => _open(i),
@@ -2192,7 +2186,7 @@ class _PhotoGridState extends State<PhotoGrid> {
     }
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
-      child: ColoredBox(color: const Color(0xFFF3EEE8), child: body),
+      child: ColoredBox(color: AppColors.soft(0xFFF3EEE8), child: body),
     );
   }
 }
@@ -2221,7 +2215,7 @@ class PostStatusBanner extends StatelessWidget {
       margin: const EdgeInsets.only(top: 10),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: waiting ? AppColors.saffronSoft : const Color(0xFFFDECEC),
+        color: waiting ? AppColors.saffronSoft : AppColors.soft(0xFFFDECEC),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -2633,7 +2627,7 @@ class _PostScreenState extends State<_PostPage> {
           children: [
             if (r['is_mine'] == true || _post?['is_mine'] == true)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                leading: Icon(Icons.delete_outline, color: AppColors.bad),
                 title: Text(
                   t('Delete reply'),
                   style: TextStyle(color: AppColors.bad),
@@ -2649,7 +2643,7 @@ class _PostScreenState extends State<_PostPage> {
               ),
             if (id != null && r['is_mine'] != true)
               ListTile(
-                leading: const Icon(Icons.block, color: AppColors.bad),
+                leading: Icon(Icons.block, color: AppColors.bad),
                 title: Text(
                   t('Block {name}', {'name': name}),
                   style: TextStyle(color: AppColors.bad),
@@ -3327,8 +3321,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
               Container(
                 width: 60,
                 height: 60,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -3350,7 +3344,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 tr('Up to {n} photos, or one video up to 65 MB', {
                   'n': '$_maxPhotos',
                 }),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.small,
                 ),
@@ -3509,8 +3503,8 @@ class _ComposeScreenState extends State<ComposeScreen> {
                 Container(
                   width: 52,
                   height: 52,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
                     shape: BoxShape.circle,
                   ),
                   child: const Icon(
@@ -3579,10 +3573,10 @@ class _ComposeScreenState extends State<ComposeScreen> {
     final fmt = NumberFormat.decimalPattern('en_IN');
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       appBar: AppBar(
-        backgroundColor: Colors.white,
-        surfaceTintColor: Colors.white,
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: AppColors.surface,
         elevation: 0,
         leading: IconButton(
           tooltip: t('Back'),
@@ -3640,7 +3634,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                   Container(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: AppColors.line),
                     ),
@@ -3823,7 +3817,7 @@ class _ComposeScreenState extends State<ComposeScreen> {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.shield_outlined,
                         size: 16,
                         color: AppColors.muted,
@@ -3913,7 +3907,7 @@ class _ToolButton extends StatelessWidget {
     onPressed: onTap,
     style: OutlinedButton.styleFrom(
       foregroundColor: AppColors.ink,
-      side: const BorderSide(color: AppColors.line),
+      side: BorderSide(color: AppColors.line),
       minimumSize: const Size(0, 48),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
@@ -3937,10 +3931,10 @@ class _OptionRow extends StatelessWidget {
   final VoidCallback onTap;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: AppColors.surface,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      side: const BorderSide(color: AppColors.line),
+      side: BorderSide(color: AppColors.line),
     ),
     child: InkWell(
       customBorder: RoundedRectangleBorder(
@@ -3967,7 +3961,7 @@ class _OptionRow extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     sub,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.small,
                     ),
@@ -3979,7 +3973,7 @@ class _OptionRow extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(child: trailing!),
             ],
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
       ),
@@ -4237,7 +4231,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   ),
                   Text(
                     label,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.small,
                     ),
@@ -4434,7 +4428,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 ),
                                 child: Container(
                                   padding: const EdgeInsets.all(3),
-                                  decoration: const BoxDecoration(
+                                  decoration: BoxDecoration(
                                     color: AppColors.ground,
                                     shape: BoxShape.circle,
                                   ),
@@ -4460,7 +4454,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                         NameWithBadge(
                           name,
                           verified: p['verified'] == true,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: AppText.title,
                             color: AppColors.ink,
@@ -4476,7 +4470,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                           padding: const EdgeInsets.only(top: 1),
                           child: Text(
                             (p['member_id'] as String?) ?? widget.memberId,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               fontSize: AppText.small,
                               fontWeight: FontWeight.w600,
@@ -4489,7 +4483,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                             padding: const EdgeInsets.only(top: 2),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.place_outlined,
                                   size: 14,
                                   color: AppColors.muted,
@@ -4498,9 +4492,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 Flexible(
                                   child: Text(
                                     place,
-                                    style: const TextStyle(
-                                      color: AppColors.muted,
-                                    ),
+                                    style: TextStyle(color: AppColors.muted),
                                   ),
                                 ),
                               ],
@@ -4566,7 +4558,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                   ),
                                   child: Text(
                                     '${r['title']}${r['org_unit'] != null ? ', ${r['org_unit']['name']}' : ''}',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.saffronInk,
                                       fontWeight: FontWeight.w700,
                                       fontSize: AppText.label,
@@ -4777,7 +4769,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 // Grid / list switch, like Instagram's tabs.
                 SliverToBoxAdapter(
                   child: Container(
-                    decoration: const BoxDecoration(
+                    decoration: BoxDecoration(
                       border: Border(top: BorderSide(color: AppColors.line)),
                     ),
                     child: Row(
@@ -4835,7 +4827,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                 if (_view == 'tagged' && requests.isNotEmpty)
                   SliverToBoxAdapter(
                     child: ListTile(
-                      leading: const CircleAvatar(
+                      leading: CircleAvatar(
                         backgroundColor: AppColors.saffronSoft,
                         child: Icon(
                           Icons.person_add_alt_1_outlined,
@@ -4873,7 +4865,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                       child: Text(
                         t("Only you can see what you've saved."),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.label,
                         ),
@@ -4903,7 +4895,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                                 _ => t('No posts yet'),
                               },
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: AppColors.muted),
+                              style: TextStyle(color: AppColors.muted),
                             ),
                             if (self &&
                                 _view != 'tagged' &&
@@ -5081,7 +5073,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
             duration: const Duration(milliseconds: 220),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: on ? Colors.white : Colors.transparent,
+              color: on ? AppColors.surface : Colors.transparent,
               borderRadius: BorderRadius.circular(14),
             ),
             child: Column(
@@ -5129,7 +5121,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
             child: Container(
               width: 84,
               height: 84,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: AppColors.saffronSoft,
               ),
@@ -5167,7 +5159,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                     'Find karyakartas in the directory and follow them to see their posts.',
                   ),
             textAlign: TextAlign.center,
-            style: const TextStyle(color: AppColors.muted, height: 1.35),
+            style: TextStyle(color: AppColors.muted, height: 1.35),
           ),
         ],
       );
@@ -5273,7 +5265,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
                               onPressed: _q.clear,
                             ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: AppColors.surface,
                       isDense: true,
                       contentPadding: const EdgeInsets.symmetric(vertical: 12),
                       border: OutlineInputBorder(
@@ -5312,7 +5304,7 @@ class _PersonCard extends StatelessWidget {
     final following = r['is_following'] == true;
     final place = r['place'] as String?;
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -5346,7 +5338,7 @@ class _PersonCard extends StatelessWidget {
                     if (r['member_id'] != null)
                       Text(
                         r['member_id'] as String,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.saffronInk,
                           fontSize: AppText.label,
                           fontWeight: FontWeight.w700,
@@ -5356,7 +5348,7 @@ class _PersonCard extends StatelessWidget {
                     if (place != null && place.isNotEmpty)
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.place_outlined,
                             size: 13,
                             color: AppColors.muted,
@@ -5367,7 +5359,7 @@ class _PersonCard extends StatelessWidget {
                               place,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.muted,
                                 fontSize: AppText.label,
                               ),
@@ -5393,7 +5385,7 @@ class _PersonCard extends StatelessWidget {
                           onPressed: busy ? null : onToggle,
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.ink,
-                            side: const BorderSide(color: AppColors.line),
+                            side: BorderSide(color: AppColors.line),
                             shape: const StadiumBorder(),
                             padding: const EdgeInsets.symmetric(horizontal: 14),
                             // The theme makes buttons full width; in a row that breaks the layout.
@@ -5437,10 +5429,7 @@ class _Line extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: AppColors.inkSoft,
-              fontSize: AppText.small,
-            ),
+            style: TextStyle(color: AppColors.inkSoft, fontSize: AppText.small),
           ),
         ),
       ],
@@ -5729,13 +5718,13 @@ class TaggedPeopleLine extends StatelessWidget {
               ),
             if (mine)
               ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.person_remove_outlined,
                   color: AppColors.bad,
                 ),
                 title: Text(
                   t('Remove me from this post'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 onTap: () async {
                   Navigator.pop(ctx);
@@ -5778,14 +5767,14 @@ class TaggedPeopleLine extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           children: [
-            const Icon(Icons.person_outline, size: 17, color: AppColors.muted),
+            Icon(Icons.person_outline, size: 17, color: AppColors.muted),
             const SizedBox(width: 6),
             Flexible(
               child: Text(
                 text,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.ink,
                   fontWeight: FontWeight.w600,
                   fontSize: AppText.small,
@@ -6176,7 +6165,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
               children: [
                 Text(
                   t('Edit text'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
@@ -6185,7 +6174,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                 const SizedBox(height: 4),
                 Text(
                   t('Photos and videos stay as they are'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.small,
                   ),
@@ -6207,7 +6196,7 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                     padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       _error!,
-                      style: const TextStyle(color: AppColors.bad),
+                      style: TextStyle(color: AppColors.bad),
                     ),
                   ),
                 Row(

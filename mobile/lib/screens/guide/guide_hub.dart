@@ -50,7 +50,7 @@ import 'guide_widgets.dart';
 
 /// The conference guide: every service a delegate needs, with whom to call.
 class GuideHub extends StatefulWidget {
-  const GuideHub({
+  GuideHub({
     super.key,
     required this.session,
     required this.eventId,
@@ -173,7 +173,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
       await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
-          icon: const Icon(
+          icon: Icon(
             Icons.event_busy_rounded,
             size: 36,
             color: AppColors.saffron,
@@ -217,7 +217,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
   }
 
   Future<void> _openSection(Json s) async {
-    if (const {'stay', 'arrival'}.contains(s['kind']) && !await _formFirst()) {
+    if ({'stay', 'arrival'}.contains(s['kind']) && !await _formFirst()) {
       return;
     }
     if (!mounted) return;
@@ -254,8 +254,8 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
     Navigator.push(
       context,
       PageRouteBuilder(
-        transitionDuration: const Duration(milliseconds: 520),
-        reverseTransitionDuration: const Duration(milliseconds: 380),
+        transitionDuration: Duration(milliseconds: 520),
+        reverseTransitionDuration: Duration(milliseconds: 380),
         pageBuilder: (_, _, _) => GuideSectionScreen(
           session: widget.session,
           event: hub['event'] as Json,
@@ -283,11 +283,11 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
               child: Pressable(
                 onTap: () => Navigator.pop(context),
                 child: Container(
-                  padding: const EdgeInsets.fromLTRB(22, 14, 16, 14),
+                  padding: EdgeInsets.fromLTRB(22, 14, 16, 14),
                   decoration: BoxDecoration(
-                    color: AppColors.ink,
+                    color: AppColors.inkFill,
                     borderRadius: BorderRadius.circular(999),
-                    boxShadow: const [
+                    boxShadow: [
                       BoxShadow(
                         color: Color(0x55171A2E),
                         blurRadius: 24,
@@ -318,7 +318,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
       body: _error != null
           ? SafeArea(
               child: ListView(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20),
                 children: [
                   Align(
                     alignment: Alignment.centerLeft,
@@ -327,13 +327,13 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                       onTap: () => Navigator.pop(context),
                     ),
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   ErrorBanner(_error!),
                 ],
               ),
             )
           : hub == null
-          ? const SafeArea(
+          ? SafeArea(
               child: Padding(
                 padding: EdgeInsets.all(20),
                 child: SkeletonList(rows: 6),
@@ -372,7 +372,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                 value: lightStatusBar,
                 child: Container(
                   height: 330 + top,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.saffronDeep,
                     borderRadius: BorderRadius.vertical(
                       bottom: Radius.circular(36),
@@ -389,7 +389,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                           alignment: Alignment.topCenter,
                         ),
                       ),
-                      const Positioned.fill(
+                      Positioned.fill(
                         child: DecoratedBox(
                           decoration: BoxDecoration(
                             gradient: LinearGradient(
@@ -421,7 +421,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                               Pressable(
                                 onTap: () => Navigator.pop(context),
                                 child: Container(
-                                  padding: const EdgeInsets.symmetric(
+                                  padding: EdgeInsets.symmetric(
                                     horizontal: 16,
                                     vertical: 10,
                                   ),
@@ -438,27 +438,27 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                                   ),
                                 ),
                               ),
-                            const Spacer(),
+                            Spacer(),
                             LanguageButton(
                               light: true,
                               save: (c) =>
                                   widget.session.api.writeCache('lang', c),
                             ),
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             if (helpline != null)
                               Tooltip(
                                 message: '${tr('guide.helpline')} $helpline',
                                 child: Pressable(
                                   onTap: () => _openSection(support),
                                   child: Container(
-                                    padding: const EdgeInsets.fromLTRB(
+                                    padding: EdgeInsets.fromLTRB(
                                       12,
                                       10,
                                       16,
                                       10,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
+                                      color: AppColors.surface,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                     child: Row(
@@ -493,7 +493,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Container(
-                                padding: const EdgeInsets.fromLTRB(6, 5, 12, 5),
+                                padding: EdgeInsets.fromLTRB(6, 5, 12, 5),
                                 decoration: BoxDecoration(
                                   color: Colors.white.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(999),
@@ -502,7 +502,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
                                     if (live)
-                                      const PulseDot(
+                                      PulseDot(
                                         color: Color(0xFF4ADE80),
                                         size: 8,
                                       )
@@ -613,7 +613,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                     child: Material(
-                      color: const Color(0xFFE8F2FF),
+                      color: AppColors.soft(0xFFE8F2FF),
                       borderRadius: BorderRadius.circular(18),
                       child: ListTile(
                         shape: RoundedRectangleBorder(
@@ -643,13 +643,13 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
                     child: Material(
-                      color: const Color(0xFFFFF4E0),
+                      color: AppColors.soft(0xFFFFF4E0),
                       borderRadius: BorderRadius.circular(18),
                       child: ListTile(
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
-                        leading: const CircleAvatar(
+                        leading: CircleAvatar(
                           backgroundColor: AppColors.warn,
                           foregroundColor: Colors.white,
                           child: Icon(Icons.auto_awesome_rounded),
@@ -684,14 +684,14 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
                 ),
               if (widget.session.me != null && _registered)
                 Transform.translate(
-                  offset: const Offset(0, -28),
+                  offset: Offset(0, -28),
                   child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    padding: EdgeInsets.symmetric(horizontal: 20),
                     child: Align(
                       alignment: Alignment.centerLeft,
                       child: OutlinedButton.icon(
                         onPressed: _editDelegateForm,
-                        icon: const Icon(Icons.edit_note_rounded),
+                        icon: Icon(Icons.edit_note_rounded),
                         label: Text(t('Edit my delegate form')),
                       ),
                     ),
@@ -701,26 +701,26 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
           sliver: SliverToBoxAdapter(
             child: Transform.translate(
-              offset: const Offset(0, -24),
+              offset: Offset(0, -24),
               child: SectionTitle(tr('guide.everything')),
             ),
           ),
         ),
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 0),
           sliver: SliverGrid.builder(
             itemCount: tiles.length,
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 3,
               mainAxisSpacing: 12,
               crossAxisSpacing: 12,
               childAspectRatio: 0.80,
             ),
             itemBuilder: (_, i) => Transform.translate(
-              offset: const Offset(0, -16),
+              offset: Offset(0, -16),
               child: PopIn(
                 index: i + 2,
                 child: _Tile(
@@ -749,7 +749,7 @@ class _GuideHubState extends State<GuideHub> with TrackScreen {
 }
 
 class _SupportCard extends StatelessWidget {
-  const _SupportCard({required this.open, required this.onTap});
+  _SupportCard({required this.open, required this.onTap});
   final int open;
   final VoidCallback onTap;
 
@@ -759,7 +759,7 @@ class _SupportCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(18),
+        padding: EdgeInsets.all(18),
         decoration: BoxDecoration(
           gradient: k.gradient,
           borderRadius: BorderRadius.circular(26),
@@ -767,7 +767,7 @@ class _SupportCard extends StatelessWidget {
             BoxShadow(
               color: k.b.withValues(alpha: 0.35),
               blurRadius: 24,
-              offset: const Offset(0, 12),
+              offset: Offset(0, 12),
               spreadRadius: -10,
             ),
           ],
@@ -786,7 +786,7 @@ class _SupportCard extends StatelessWidget {
                 child: Icon(k.icon, color: Colors.white, size: 28),
               ),
             ),
-            const SizedBox(width: 14),
+            SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -795,7 +795,7 @@ class _SupportCard extends StatelessWidget {
                     appLang.value == 'hi'
                         ? 'सहायता'
                         : 'सहायता · ${tr('kind.support')}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: 'Anek',
                       color: Colors.white,
                       fontSize: AppText.title,
@@ -806,7 +806,7 @@ class _SupportCard extends StatelessWidget {
                     open > 0
                         ? tr('support.cardOpen', {'n': open})
                         : tr('support.cardNone'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: Colors.white70,
                       fontSize: AppText.small,
                     ),
@@ -814,7 +814,7 @@ class _SupportCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: Colors.white),
+            Icon(Icons.chevron_right_rounded, color: Colors.white),
           ],
         ),
       ),
@@ -823,7 +823,7 @@ class _SupportCard extends StatelessWidget {
 }
 
 class _Tile extends StatelessWidget {
-  const _Tile({required this.section, required this.onTap});
+  _Tile({required this.section, required this.onTap});
   final Json section;
   final VoidCallback onTap;
 
@@ -838,10 +838,10 @@ class _Tile extends StatelessWidget {
       child: Pressable(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+          padding: EdgeInsets.fromLTRB(12, 14, 12, 12),
           decoration: BoxDecoration(
             color: kind == 'emergency'
-                ? const Color(0xFFFFF1F1)
+                ? AppColors.soft(0xFFFFF1F1)
                 : AppColors.surface,
             borderRadius: BorderRadius.circular(24),
           ),
@@ -863,7 +863,7 @@ class _Tile extends StatelessWidget {
                           BoxShadow(
                             color: k.b.withValues(alpha: 0.35),
                             blurRadius: 14,
-                            offset: const Offset(0, 6),
+                            offset: Offset(0, 6),
                             spreadRadius: -4,
                           ),
                         ],
@@ -871,7 +871,7 @@ class _Tile extends StatelessWidget {
                       child: Icon(k.icon, color: Colors.white, size: 24),
                     ),
                   ),
-                  const Spacer(),
+                  Spacer(),
                   if (count > 0)
                     CountUp(
                       count,
@@ -883,7 +883,7 @@ class _Tile extends StatelessWidget {
                     ),
                 ],
               ),
-              const Spacer(),
+              Spacer(),
               // One line in every language: long Telugu words shrink instead of breaking.
               FittedBox(
                 fit: BoxFit.scaleDown,
@@ -891,7 +891,7 @@ class _Tile extends StatelessWidget {
                 child: Text(
                   tr('kind.${section['kind']}'),
                   maxLines: 1,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Anek',
                     fontSize: AppText.title,
                     fontWeight: FontWeight.w700,
@@ -906,7 +906,7 @@ class _Tile extends StatelessWidget {
                     : section['title'] as String,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                   fontWeight: FontWeight.w600,
@@ -921,7 +921,7 @@ class _Tile extends StatelessWidget {
 }
 
 class _MyStay extends StatelessWidget {
-  const _MyStay({
+  _MyStay({
     required this.stays,
     required this.region,
     required this.onFind,
@@ -950,11 +950,11 @@ class _MyStay extends StatelessWidget {
               .where((c) => c['is_lead'] == true)
               .firstOrNull;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(26),
-        boxShadow: const [
+        boxShadow: [
           BoxShadow(
             color: Color(0x22171A2E),
             blurRadius: 30,
@@ -977,7 +977,7 @@ class _MyStay extends StatelessWidget {
                     ),
                     child: Icon(k.icon, color: Colors.white),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -999,7 +999,7 @@ class _MyStay extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded),
+                  Icon(Icons.chevron_right_rounded),
                 ],
               ),
             )
@@ -1016,7 +1016,7 @@ class _MyStay extends StatelessWidget {
                     ),
                     child: Icon(k.icon, color: Colors.white),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1038,7 +1038,7 @@ class _MyStay extends StatelessWidget {
                               : stay!['title'] as String,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             fontSize: AppText.body,
                           ),
@@ -1053,7 +1053,7 @@ class _MyStay extends StatelessWidget {
                           ].whereType<String>().join(' · '),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: AppText.small,
                           ),
@@ -1072,7 +1072,7 @@ class _MyStay extends StatelessWidget {
 
 /// Card on Home that opens the guide; shows the countdown or "live".
 class GuideBanner extends StatelessWidget {
-  const GuideBanner({
+  GuideBanner({
     super.key,
     required this.session,
     required this.data,
@@ -1102,7 +1102,7 @@ class GuideBanner extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(28),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
             colors: [AppColors.saffron, AppColors.saffronDeep, AppColors.ink],
@@ -1111,29 +1111,28 @@ class GuideBanner extends StatelessWidget {
         ),
         child: Stack(
           children: [
-            const Positioned.fill(child: FloatingOrbs()),
+            Positioned.fill(child: FloatingOrbs()),
             Padding(
-              padding: const EdgeInsets.all(18),
+              padding: EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Row(
                     children: [
-                      if (live)
-                        const PulseDot(color: Color(0xFF4ADE80), size: 8),
+                      if (live) PulseDot(color: Color(0xFF4ADE80), size: 8),
                       Text(
                         whenText,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                           fontSize: AppText.small,
                         ),
                       ),
-                      const Spacer(),
+                      Spacer(),
                       GuideTag(tr('guide.title'), onDark: true),
                     ],
                   ),
-                  const Spacer(),
+                  Spacer(),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -1145,7 +1144,7 @@ class GuideBanner extends StatelessWidget {
                               event['title'] as String,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: 'Anek',
                                 color: Colors.white,
                                 fontSize: AppText.section,
@@ -1163,8 +1162,8 @@ class GuideBanner extends StatelessWidget {
                           ],
                         ),
                       ),
-                      const SizedBox(width: 10),
-                      const ArrowBadge(),
+                      SizedBox(width: 10),
+                      ArrowBadge(),
                     ],
                   ),
                 ],

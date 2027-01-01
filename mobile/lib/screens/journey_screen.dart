@@ -225,7 +225,7 @@ class _JourneyScreenState extends State<JourneyScreen> {
               ),
               IconButton(
                 tooltip: t('Remove'),
-                icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+                icon: Icon(Icons.close_rounded, color: AppColors.muted),
                 onPressed: () => setState(() => _roles.removeAt(i).dispose()),
               ),
             ],

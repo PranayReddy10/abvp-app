@@ -16,27 +16,42 @@ class AppText {
   static const double hero = 34;
 }
 
+/// App colours. Neutrals and soft tints switch with the phone's light/dark setting
+/// ([dark]); saffron and the status colours stay the same so the brand looks the same.
 class AppColors {
+  /// Set from the phone's setting at the app root; the whole app rebuilds when it changes.
+  static bool dark = false;
+
+  static Color _p(int light, int darkValue) => Color(dark ? darkValue : light);
+
   static const saffron = Color(0xFFE3620C);
   static const saffronDeep = Color(0xFFC24F06);
-  static const saffronInk = Color(0xFFB84C04);
-  static const saffronSoft = Color(0xFFFFEFE2);
-  static const ink = Color(0xFF171A2E);
-  static const inkSoft = Color(0xFF2A2E4A);
-  static const muted = Color(0xFF5D6178);
-  static const line = Color(0xFFF1E1D2);
-  // Warm saffron-cream background instead of plain grey.
-  static const ground = Color(0xFFFFF3E8);
-  static const surface = Color(0xFFFFFFFF);
-  static const ok = Color(0xFF1C7F55);
-  static const okSoft = Color(0xFFE3F4EC);
-  static const warn = Color(0xFF9A6408);
-  static const warnSoft = Color(0xFFFBF1DC);
-  static const bad = Color(0xFFB8322A);
-  static const badSoft = Color(0xFFFBE7E5);
-  static const info = Color(0xFF2E55C9);
-  static const infoSoft = Color(0xFFE6ECFB);
+  static Color get saffronInk => _p(0xFFB84C04, 0xFFFF9A52);
+  static Color get saffronSoft => _p(0xFFFFEFE2, 0xFF3A2414);
+  static Color get ink => _p(0xFF171A2E, 0xFFF3EEE9);
+  static Color get inkSoft => _p(0xFF2A2E4A, 0xFFD9D4CF);
+  static Color get muted => _p(0xFF5D6178, 0xFFA8A3B4);
+  static Color get line => _p(0xFFF1E1D2, 0xFF34302F);
+  // Warm saffron-cream background instead of plain grey (warm near-black in dark mode).
+  static Color get ground => _p(0xFFFFF3E8, 0xFF141211);
+  static Color get surface => _p(0xFFFFFFFF, 0xFF1E1B1A);
+  static Color get ok => _p(0xFF1C7F55, 0xFF4CC38A);
+  static Color get okSoft => _p(0xFFE3F4EC, 0xFF15301F);
+  static Color get warn => _p(0xFF9A6408, 0xFFE8B04A);
+  static Color get warnSoft => _p(0xFFFBF1DC, 0xFF33280F);
+  static Color get bad => _p(0xFFB8322A, 0xFFF0706A);
+  static Color get badSoft => _p(0xFFFBE7E5, 0xFF3A1B19);
+  static Color get info => _p(0xFF2E55C9, 0xFF7C9CF5);
+  static Color get infoSoft => _p(0xFFE6ECFB, 0xFF1A2340);
   static const verified = Color(0xFF1D7BE0);
+
+  /// Dark navy fill for selected chips and dark buttons (white text on it in both modes).
+  static Color get inkFill => _p(0xFF171A2E, 0xFF3B3650);
+
+  /// A pale background colour: itself in light mode, a faint tint of it in dark mode.
+  static Color soft(int argb) => dark
+      ? Color.alphaBlend(Color(argb).withValues(alpha: 0.10), surface)
+      : Color(argb);
 }
 
 /// Soft, layered shadow used on raised cards.
@@ -52,6 +67,7 @@ const softShadow = [
 
 ThemeData buildTheme() {
   final scheme = ColorScheme.fromSeed(
+    brightness: AppColors.dark ? Brightness.dark : Brightness.light,
     seedColor: AppColors.saffron,
     primary: AppColors.saffron,
     onPrimary: Colors.white,
@@ -61,9 +77,9 @@ ThemeData buildTheme() {
 
   final field = OutlineInputBorder(
     borderRadius: BorderRadius.circular(14),
-    borderSide: const BorderSide(color: AppColors.line),
+    borderSide: BorderSide(color: AppColors.line),
   );
-  const display = TextStyle(
+  final display = TextStyle(
     fontFamily: 'Anek',
     color: AppColors.ink,
     height: 1.15,
@@ -83,7 +99,7 @@ ThemeData buildTheme() {
         TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
       },
     ),
-    appBarTheme: const AppBarTheme(
+    appBarTheme: AppBarTheme(
       backgroundColor: AppColors.ground,
       foregroundColor: AppColors.ink,
       elevation: 0,
@@ -111,22 +127,22 @@ ThemeData buildTheme() {
         fontSize: AppText.section,
         fontWeight: FontWeight.w700,
       ),
-      titleMedium: const TextStyle(
+      titleMedium: TextStyle(
         fontSize: AppText.body,
         fontWeight: FontWeight.w700,
         color: AppColors.ink,
       ),
-      bodyLarge: const TextStyle(
+      bodyLarge: TextStyle(
         fontSize: AppText.body,
         color: AppColors.ink,
         height: 1.5,
       ),
-      bodyMedium: const TextStyle(
+      bodyMedium: TextStyle(
         fontSize: AppText.body,
         color: AppColors.ink,
         height: 1.5,
       ),
-      bodySmall: const TextStyle(
+      bodySmall: TextStyle(
         fontSize: AppText.small,
         color: AppColors.muted,
         height: 1.4,
@@ -144,8 +160,8 @@ ThemeData buildTheme() {
       focusedBorder: field.copyWith(
         borderSide: const BorderSide(color: AppColors.saffron, width: 1.6),
       ),
-      labelStyle: const TextStyle(color: AppColors.muted),
-      floatingLabelStyle: const TextStyle(
+      labelStyle: TextStyle(color: AppColors.muted),
+      floatingLabelStyle: TextStyle(
         color: AppColors.saffronInk,
         fontWeight: FontWeight.w600,
       ),
@@ -168,7 +184,7 @@ ThemeData buildTheme() {
         minimumSize: const Size.fromHeight(50),
         foregroundColor: AppColors.ink,
         backgroundColor: AppColors.surface,
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         textStyle: const TextStyle(
           fontFamily: 'Mukta',
@@ -193,10 +209,10 @@ ThemeData buildTheme() {
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
       ),
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
       titleTextStyle: TextStyle(
         fontFamily: 'Mukta',
         fontSize: AppText.body,
@@ -211,9 +227,9 @@ ThemeData buildTheme() {
     ),
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.surface,
-      side: const BorderSide(color: AppColors.line),
+      side: BorderSide(color: AppColors.line),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         fontFamily: 'Mukta',
         fontWeight: FontWeight.w600,
         color: AppColors.ink,
@@ -224,7 +240,7 @@ ThemeData buildTheme() {
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
-        side: const WidgetStatePropertyAll(BorderSide(color: AppColors.line)),
+        side: WidgetStatePropertyAll(BorderSide(color: AppColors.line)),
         backgroundColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
               ? AppColors.ink
@@ -279,7 +295,7 @@ ThemeData buildTheme() {
     dialogTheme: DialogThemeData(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
     ),
-    bottomSheetTheme: const BottomSheetThemeData(
+    bottomSheetTheme: BottomSheetThemeData(
       backgroundColor: AppColors.surface,
       showDragHandle: true,
       shape: RoundedRectangleBorder(
@@ -289,8 +305,12 @@ ThemeData buildTheme() {
   );
 }
 
+/// Status bar for ordinary screens: dark icons on the light theme, white icons in dark mode.
+SystemUiOverlayStyle get darkStatusBar =>
+    AppColors.dark ? lightStatusBar : _darkIcons;
+
 /// Status bar (time, battery) in dark icons: for light screens.
-const darkStatusBar = SystemUiOverlayStyle(
+const _darkIcons = SystemUiOverlayStyle(
   statusBarColor: Colors.transparent,
   statusBarIconBrightness: Brightness.dark, // Android
   statusBarBrightness: Brightness.light, // iPhone

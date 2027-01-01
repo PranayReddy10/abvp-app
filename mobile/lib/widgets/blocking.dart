@@ -108,7 +108,7 @@ class BlockedMembersScreen extends StatelessWidget {
                   'You have not blocked anyone. To block someone, open the ⋯ menu on their post or profile.',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           );

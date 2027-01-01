@@ -344,7 +344,7 @@ class _ApplyScreenState extends State<ApplyScreen> {
                         ? Image.file(_photo!, fit: BoxFit.cover)
                         : _existingPhoto != null
                         ? Image.network(_existingPhoto!, fit: BoxFit.cover)
-                        : const Icon(
+                        : Icon(
                             Icons.person_outline,
                             size: 40,
                             color: AppColors.muted,

@@ -105,7 +105,7 @@ class CircularScreen extends StatelessWidget {
             Text(
               '${c['from']}${c['vibhag'] != null ? ' · ${c['vibhag']}' : ''}'
                   .toUpperCase(),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.saffronInk,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 1,

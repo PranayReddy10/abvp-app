@@ -6,12 +6,9 @@ import '../l10n.dart';
 import '../theme.dart';
 
 class StatusPill extends StatelessWidget {
-  const StatusPill(
-    this.label, {
-    super.key,
-    this.color = AppColors.muted,
-    this.background = AppColors.ground,
-  });
+  StatusPill(this.label, {super.key, Color? color, Color? background})
+    : background = background ?? AppColors.ground,
+      color = color ?? AppColors.muted;
 
   factory StatusPill.forStatus(String status) => switch (status) {
     'approved' => StatusPill(
@@ -89,12 +86,12 @@ class ErrorBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, color: AppColors.bad, size: 20),
+          Icon(Icons.error_outline, color: AppColors.bad, size: 20),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.bad,
                 fontWeight: FontWeight.w600,
               ),

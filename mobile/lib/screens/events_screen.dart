@@ -36,8 +36,8 @@ StatusPill eventPill(Map<String, dynamic> e) {
   if (status == 'registered') {
     return StatusPill(
       reg?['kind'] == 'guest' ? 'Invited' : t('Registered'),
-      color: const Color(0xFF2E55C9),
-      background: const Color(0xFFE6ECFB),
+      color: Color(0xFF2E55C9),
+      background: AppColors.soft(0xFFE6ECFB),
     );
   }
   if (status == 'waitlisted') {
@@ -73,7 +73,7 @@ StatusPill eventPill(Map<String, dynamic> e) {
 }
 
 class EventsList extends StatelessWidget {
-  const EventsList({super.key, required this.session, this.when = 'upcoming'});
+  EventsList({super.key, required this.session, this.when = 'upcoming'});
   final Session session;
   final String when;
 
@@ -92,9 +92,9 @@ class EventsList extends StatelessWidget {
               ],
             )
           : ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+              padding: EdgeInsets.fromLTRB(16, 4, 16, 96),
               itemCount: rows.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 14),
+              separatorBuilder: (_, _) => SizedBox(height: 14),
               itemBuilder: (context, i) => FadeSlideIn(
                 index: i,
                 child: Builder(
@@ -132,11 +132,11 @@ class EventsList extends StatelessWidget {
 
 /// Cover image (or a saffron gradient) behind the event, with a round arrow.
 class EventCover extends StatelessWidget {
-  const EventCover({super.key, required this.event, required this.child});
+  EventCover({super.key, required this.event, required this.child});
   final Map<String, dynamic> event;
   final Widget child;
 
-  static const _gradients = [
+  static final _gradients = [
     [Color(0xFFF08A3C), Color(0xFFB8420A), Color(0xFF2A1A12)],
     [Color(0xFF3B4A8C), Color(0xFF1E2550), Color(0xFF0F1226)],
     [Color(0xFF2F8F6B), Color(0xFF155A43), Color(0xFF0B241C)],
@@ -159,7 +159,7 @@ class EventCover extends StatelessWidget {
             ),
           ),
           child: url == null
-              ? const Align(
+              ? Align(
                   alignment: Alignment(0.9, -0.6),
                   child: Icon(
                     Icons.local_fire_department,
@@ -170,10 +170,10 @@ class EventCover extends StatelessWidget {
               : Image.network(
                   url,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  errorBuilder: (_, _, _) => SizedBox.shrink(),
                 ),
         ),
-        const DecoratedBox(
+        DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
@@ -190,7 +190,7 @@ class EventCover extends StatelessWidget {
 }
 
 class EventImageCard extends StatelessWidget {
-  const EventImageCard({
+  EventImageCard({
     super.key,
     required this.event,
     required this.onTap,
@@ -215,14 +215,14 @@ class EventImageCard extends StatelessWidget {
         child: EventCover(
           event: event,
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 7,
                       ),
@@ -232,17 +232,17 @@ class EventImageCard extends StatelessWidget {
                       ),
                       child: Text(
                         '${start.day} ${monthShort(start)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    const Spacer(),
+                    Spacer(),
                     eventPill(event),
                   ],
                 ),
-                const Spacer(),
+                Spacer(),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
@@ -254,7 +254,7 @@ class EventImageCard extends StatelessWidget {
                             event['title'] as String,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: 'Anek',
                               color: Colors.white,
                               fontSize: AppText.section,
@@ -262,21 +262,21 @@ class EventImageCard extends StatelessWidget {
                               height: 1.1,
                             ),
                           ),
-                          const SizedBox(height: 6),
+                          SizedBox(height: 6),
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.place_rounded,
                                 size: 16,
                                 color: Colors.white70,
                               ),
-                              const SizedBox(width: 4),
+                              SizedBox(width: 4),
                               Expanded(
                                 child: Text(
                                   '${event['venue']}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(color: Colors.white70),
+                                  style: TextStyle(color: Colors.white70),
                                 ),
                               ),
                             ],
@@ -284,8 +284,8 @@ class EventImageCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    const ArrowBadge(),
+                    SizedBox(width: 10),
+                    ArrowBadge(),
                   ],
                 ),
               ],
@@ -535,7 +535,7 @@ class _EventScreenState extends State<EventScreen> {
                       children: [
                         Text(
                           a['title'] as String,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w800,
                             color: AppColors.saffronInk,
                           ),

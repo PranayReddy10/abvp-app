@@ -135,7 +135,7 @@ class _ScheduleCallScreenState extends State<ScheduleCallScreen> {
               hintText: 'https://meet.google.com/…',
               suffixIcon: provider == null
                   ? null
-                  : const Icon(Icons.check_circle, color: AppColors.ok),
+                  : Icon(Icons.check_circle, color: AppColors.ok),
               helperText: provider == null
                   ? t(
                       'Paste a Google Meet, Zoom, Teams, Jitsi or any https link',

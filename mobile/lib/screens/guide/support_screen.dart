@@ -116,7 +116,7 @@ class _SupportScreenState extends State<SupportScreen> with TrackScreen {
                   clipBehavior: Clip.antiAlias,
                   child: Stack(
                     children: [
-                      const Positioned.fill(child: FloatingOrbs()),
+                      Positioned.fill(child: FloatingOrbs()),
                       Positioned(
                         left: 16,
                         top: top + 10,
@@ -372,7 +372,7 @@ class _ConversationTile extends StatelessWidget {
                 children: [
                   Text(
                     help['ticket_no'] as String? ?? '#${help['id']}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.label,
                       fontWeight: FontWeight.w700,
@@ -389,7 +389,7 @@ class _ConversationTile extends StatelessWidget {
                       ),
                       Text(
                         ago(help['at'] as String),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.label,
                         ),
@@ -721,7 +721,7 @@ class _ChatScreenState extends State<ChatScreen> {
                             Text(
                               tr('support.startHint'),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(color: AppColors.muted),
+                              style: TextStyle(color: AppColors.muted),
                             ),
                           ],
                         ),
@@ -740,7 +740,7 @@ class _ChatScreenState extends State<ChatScreen> {
                                   child: Center(
                                     child: Text(
                                       tr('support.waiting'),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.muted,
                                         fontSize: AppText.label,
                                       ),
@@ -858,11 +858,11 @@ class _ClosedBar extends StatelessWidget {
             Container(
               width: 34,
               height: 34,
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.okSoft,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.lock_outline_rounded,
                 size: 18,
                 color: AppColors.ok,
@@ -883,10 +883,7 @@ class _ClosedBar extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           canReopen ? tr('support.reopenSub') : tr('support.tooOld'),
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: AppText.small,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.small),
         ),
         const SizedBox(height: 12),
         if (canReopen)
@@ -963,7 +960,7 @@ class _Bubble extends StatelessWidget {
               if (by != null)
                 Text(
                   by!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: AppText.label,
                     color: AppColors.saffronInk,
@@ -1086,7 +1083,7 @@ class _TicketScreenState extends State<TicketScreen> {
           ],
           Text(
             tr('support.askHint'),
-            style: const TextStyle(color: AppColors.muted, height: 1.4),
+            style: TextStyle(color: AppColors.muted, height: 1.4),
           ),
           const SizedBox(height: 14),
           Text(
@@ -1110,7 +1107,7 @@ class _TicketScreenState extends State<TicketScreen> {
           if (_cat == 'medical') ...[
             const SizedBox(height: 12),
             Panel(
-              color: const Color(0xFFFFF1F1),
+              color: AppColors.soft(0xFFFFF1F1),
               child: Row(
                 children: [
                   const Icon(Icons.emergency_rounded, color: Color(0xFFC81E1E)),
@@ -1302,10 +1299,7 @@ class _GuestHelpScreenState extends State<GuestHelpScreen> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 40),
         children: [
-          Text(
-            widget.eventTitle,
-            style: const TextStyle(color: AppColors.muted),
-          ),
+          Text(widget.eventTitle, style: TextStyle(color: AppColors.muted)),
           const SizedBox(height: 12),
           if (widget.helpline != null)
             FilledButton.icon(

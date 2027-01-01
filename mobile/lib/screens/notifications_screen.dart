@@ -233,15 +233,13 @@ class _NotificationListState extends State<_NotificationList> {
                   ),
                   selected: _filter == f.$1,
                   showCheckmark: false,
-                  selectedColor: AppColors.ink,
+                  selectedColor: AppColors.inkFill,
                   labelStyle: TextStyle(
                     fontWeight: FontWeight.w700,
                     color: _filter == f.$1 ? Colors.white : AppColors.ink,
                   ),
                   side: BorderSide(
-                    color: _filter == f.$1
-                        ? AppColors.ink
-                        : const Color(0xFFE2DED8),
+                    color: _filter == f.$1 ? AppColors.inkFill : AppColors.line,
                   ),
                   shape: const StadiumBorder(),
                   onSelected: (_) => setState(() => _filter = f.$1),
@@ -260,11 +258,11 @@ class _NotificationListState extends State<_NotificationList> {
               Container(
                 width: 86,
                 height: 86,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.saffronSoft,
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_none_rounded,
                   size: 42,
                   color: AppColors.saffronInk,
@@ -284,7 +282,7 @@ class _NotificationListState extends State<_NotificationList> {
                   'Likes, replies, new followers, meetings and announcements show up here.',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ],
           ),
@@ -314,7 +312,7 @@ class _NotificationListState extends State<_NotificationList> {
             key: ValueKey(n['id']),
             direction: DismissDirection.endToStart,
             background: Container(
-              color: const Color(0xFFFFE3E3),
+              color: AppColors.soft(0xFFFFE3E3),
               alignment: AlignmentDirectional.centerEnd,
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: const Icon(Icons.delete_outline, color: Color(0xFFD32F2F)),
@@ -330,10 +328,7 @@ class _NotificationListState extends State<_NotificationList> {
           child: Text(
             t('Swipe left on a notification to delete it.'),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: AppText.label,
-            ),
+            style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
           ),
         ),
       );
@@ -419,7 +414,7 @@ class _NotificationListState extends State<_NotificationList> {
     );
 
     return Material(
-      color: unread ? const Color(0xFFFFE9D6) : Colors.transparent,
+      color: unread ? AppColors.soft(0xFFFFE9D6) : Colors.transparent,
       child: InkWell(
         onTap: () => openNotification(Navigator.of(context), session, data),
         child: Padding(
@@ -450,7 +445,7 @@ class _NotificationListState extends State<_NotificationList> {
                         body,
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.small,
                           height: 1.3,
                           color: AppColors.muted,

@@ -202,8 +202,8 @@ class _FeedVideoState extends State<FeedVideo> {
                         child: Container(
                           width: 58,
                           height: 58,
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                           ),
                           child: _failed || ready || c == null
@@ -809,10 +809,10 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
               ),
             if (!mine && id != null)
               ListTile(
-                leading: const Icon(Icons.block, color: AppColors.bad),
+                leading: Icon(Icons.block, color: AppColors.bad),
                 title: Text(
                   t('Block {name}', {'name': name}),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 subtitle: Text(t('Hide all their posts and comments')),
                 onTap: () => Navigator.pop(ctx, 'block'),
@@ -825,10 +825,10 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
               ),
             if (mine)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                leading: Icon(Icons.delete_outline, color: AppColors.bad),
                 title: Text(
                   t('Delete post'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 onTap: () => Navigator.pop(ctx, 'delete'),
               ),
@@ -871,10 +871,7 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              t('Delete'),
-              style: const TextStyle(color: AppColors.bad),
-            ),
+            child: Text(t('Delete'), style: TextStyle(color: AppColors.bad)),
           ),
         ],
       ),

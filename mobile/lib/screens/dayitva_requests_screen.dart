@@ -71,7 +71,7 @@ class _DayitvaRequestsScreenState extends State<DayitvaRequestsScreen> {
                 t(
                   'Missed in the Sangathan list, or something is wrong? Ask here. An admin checks every request and you can see its status below.',
                 ),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.saffronInk,
                   fontWeight: FontWeight.w600,
                 ),
@@ -84,7 +84,7 @@ class _DayitvaRequestsScreenState extends State<DayitvaRequestsScreen> {
                 child: Center(
                   child: Text(
                     t('No requests yet.'),
-                    style: const TextStyle(color: AppColors.muted),
+                    style: TextStyle(color: AppColors.muted),
                   ),
                 ),
               ),
@@ -107,19 +107,19 @@ class _RequestCard extends StatelessWidget {
     final (label, bg, fg, icon) = switch (status) {
       'approved' => (
         t('Approved'),
-        const Color(0xFFE3F6EC),
+        AppColors.soft(0xFFE3F6EC),
         const Color(0xFF13804F),
         Icons.check_circle_rounded,
       ),
       'rejected' => (
         t('Not approved'),
-        const Color(0xFFFDE8E8),
+        AppColors.soft(0xFFFDE8E8),
         const Color(0xFFB42318),
         Icons.cancel_rounded,
       ),
       _ => (
         t('Waiting'),
-        const Color(0xFFFFF4DB),
+        AppColors.soft(0xFFFFF4DB),
         const Color(0xFF9A6700),
         Icons.schedule_rounded,
       ),
@@ -141,7 +141,7 @@ class _RequestCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   t(_kinds[r['kind']] ?? 'Request'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontWeight: FontWeight.w700,
                     fontSize: AppText.label,
@@ -175,7 +175,7 @@ class _RequestCard extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             (r['summary'] as String?) ?? (r['note'] as String? ?? ''),
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: AppText.body,
               color: AppColors.ink,
@@ -186,7 +186,7 @@ class _RequestCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 3),
               child: Text(
                 '${t('For')} ${person['name']}',
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           if (r['summary'] != null &&
@@ -195,7 +195,7 @@ class _RequestCard extends StatelessWidget {
               padding: const EdgeInsets.only(top: 6),
               child: Text(
                 '“${r['note']}”',
-                style: const TextStyle(color: AppColors.inkSoft),
+                style: TextStyle(color: AppColors.inkSoft),
               ),
             ),
           if ((r['admin_note'] as String?)?.isNotEmpty == true)
@@ -486,7 +486,7 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
                   maxLines: 2,
                   textAlign: TextAlign.center,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.xs,
                     color: AppColors.muted,
                     height: 1.2,
@@ -517,12 +517,12 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
                 margin: const EdgeInsets.only(bottom: 8),
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFDE8E8),
+                  color: AppColors.soft(0xFFFDE8E8),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   _error!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.bad,
                     fontWeight: FontWeight.w600,
                   ),
@@ -556,7 +556,7 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
             padding: const EdgeInsets.only(left: 4, bottom: 10),
             child: Text(
               t('What do you want?'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 fontSize: AppText.body,
                 color: AppColors.ink,
@@ -719,7 +719,7 @@ class _NewDayitvaRequestScreenState extends State<NewDayitvaRequestScreen> {
                       t('{name} has no dayitva this term.', {
                         'name': _personName!,
                       }),
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                 if (_dayitvas.isNotEmpty) ...[

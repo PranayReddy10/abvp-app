@@ -248,7 +248,7 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
                 const Spacer(),
                 Text(
                   '${count(views)} / ${count(total)}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.small,
                   ),
@@ -262,7 +262,7 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
                 value: (views / total).clamp(0, 1).toDouble(),
                 minHeight: 8,
                 color: AppColors.saffron,
-                backgroundColor: const Color(0xFFF0EEEC),
+                backgroundColor: AppColors.soft(0xFFF0EEEC),
               ),
             ),
           ],
@@ -292,10 +292,7 @@ class _PromotionDetailScreenState extends State<PromotionDetailScreen> {
         const SizedBox(height: 18),
         Text(
           t('How it looks'),
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: AppText.small,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.small),
         ),
         const SizedBox(height: 8),
         PromoPreview(
@@ -322,7 +319,7 @@ class _Stat extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),
@@ -338,10 +335,7 @@ class _Stat extends StatelessWidget {
           ),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: AppText.label,
-            ),
+            style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
           ),
         ],
       ),
@@ -356,7 +350,7 @@ class _Facts extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: AppColors.line),
     ),
@@ -372,7 +366,7 @@ class _Facts extends StatelessWidget {
                   width: 110,
                   child: Text(
                     k,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.small,
                     ),

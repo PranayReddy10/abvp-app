@@ -221,7 +221,7 @@ class _CtaButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: light ? Colors.white : AppColors.saffron,
+    color: light ? AppColors.surface : AppColors.saffron,
     borderRadius: BorderRadius.circular(12),
     child: InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -618,7 +618,7 @@ class AdMobReel extends StatelessWidget {
           height: 366,
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
           ),
           child: AdWidget(ad: ad),

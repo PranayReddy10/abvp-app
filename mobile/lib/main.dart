@@ -60,12 +60,50 @@ Future<void> main() async {
   AbvpLinks.start(session);
 }
 
-class AbvpConnectApp extends StatelessWidget {
+class AbvpConnectApp extends StatefulWidget {
   const AbvpConnectApp({super.key, required this.session, this.splash = true});
   final Session session;
 
   /// Play the animated ABVP opening first (off in widget tests).
   final bool splash;
+
+  @override
+  State<AbvpConnectApp> createState() => _AbvpConnectAppState();
+}
+
+/// Follows the phone's light/dark setting and redraws every screen when it changes.
+class _AbvpConnectAppState extends State<AbvpConnectApp>
+    with WidgetsBindingObserver {
+  Session get session => widget.session;
+  bool get splash => widget.splash;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    AppColors.dark = _phoneIsDark;
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  bool get _phoneIsDark =>
+      WidgetsBinding.instance.platformDispatcher.platformBrightness ==
+      Brightness.dark;
+
+  @override
+  void didChangePlatformBrightness() {
+    if (_phoneIsDark == AppColors.dark) return;
+    setState(() => AppColors.dark = _phoneIsDark);
+    // Colours are read directly by many widgets, so redraw them all.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final root = appRootKey.currentContext;
+      if (root != null) rebuildAll(root);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

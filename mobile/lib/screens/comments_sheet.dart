@@ -160,10 +160,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
           children: [
             if (canDelete)
               ListTile(
-                leading: const Icon(Icons.delete_outline, color: AppColors.bad),
+                leading: Icon(Icons.delete_outline, color: AppColors.bad),
                 title: Text(
                   t('Delete reply'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 onTap: () => Navigator.pop(ctx, 'delete'),
               ),
@@ -176,10 +176,10 @@ class _CommentsSheetState extends State<CommentsSheet> {
               ),
               if (id != null)
                 ListTile(
-                  leading: const Icon(Icons.block, color: AppColors.bad),
+                  leading: Icon(Icons.block, color: AppColors.bad),
                   title: Text(
                     t('Block {name}', {'name': name}),
-                    style: const TextStyle(color: AppColors.bad),
+                    style: TextStyle(color: AppColors.bad),
                   ),
                   subtitle: Text(t('Hide all their posts and comments')),
                   onTap: () => Navigator.pop(ctx, 'block'),
@@ -221,8 +221,8 @@ class _CommentsSheetState extends State<CommentsSheet> {
       padding: EdgeInsets.only(bottom: inset),
       child: Container(
         height: h * 0.78,
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
         ),
         child: Column(
@@ -232,7 +232,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD9D6D0),
+                color: AppColors.soft(0xFFD9D6D0),
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -277,7 +277,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                         child: Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.chat_bubble_outline_rounded,
                               size: 46,
                               color: AppColors.muted,
@@ -293,7 +293,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                             const SizedBox(height: 4),
                             Text(
                               t('Start the conversation.'),
-                              style: const TextStyle(color: AppColors.muted),
+                              style: TextStyle(color: AppColors.muted),
                             ),
                           ],
                         ),
@@ -340,7 +340,7 @@ class _CommentsSheetState extends State<CommentsSheet> {
                               : t('Reply to {x}…', {'x': author}),
                           counterText: '',
                           filled: true,
-                          fillColor: const Color(0xFFF4F2EE),
+                          fillColor: AppColors.soft(0xFFF4F2EE),
                           isDense: true,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16,
@@ -447,7 +447,7 @@ class CommentTile extends StatelessWidget {
                     if (reply['at'] is String)
                       Text(
                         '  ${ago(reply['at'] as String)}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.label,
                         ),
@@ -466,11 +466,7 @@ class CommentTile extends StatelessWidget {
           IconButton(
             visualDensity: VisualDensity.compact,
             tooltip: t('More options'),
-            icon: const Icon(
-              Icons.more_horiz,
-              size: 18,
-              color: AppColors.muted,
-            ),
+            icon: Icon(Icons.more_horiz, size: 18, color: AppColors.muted),
             onPressed: onMore,
           ),
         ],

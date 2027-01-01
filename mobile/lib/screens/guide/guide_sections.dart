@@ -227,7 +227,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                           ),
                         ),
                       ] else
-                        const Positioned.fill(child: FloatingOrbs()),
+                        Positioned.fill(child: FloatingOrbs()),
                       Positioned(
                         left: 16,
                         top: top + 10,
@@ -450,7 +450,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(
                       a['description'] as String,
-                      style: const TextStyle(color: AppColors.muted),
+                      style: TextStyle(color: AppColors.muted),
                     ),
                   ),
                 if (videos.isNotEmpty) ...[
@@ -644,7 +644,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: AppColors.ink,
+            color: AppColors.inkFill,
             borderRadius: BorderRadius.circular(24),
           ),
           child: Row(
@@ -926,7 +926,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             Expanded(
               child: Text(
                 '${t('{n} sessions', {'n': list.length})} · ${_hm(first!)} – ${_hm(last!)}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontWeight: FontWeight.w600,
                   fontSize: AppText.small,
@@ -949,7 +949,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
       if (timed.isEmpty && untimed.isEmpty)
         Text(
           t('The programme will appear here.'),
-          style: const TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted),
         ),
     ];
   }
@@ -1087,7 +1087,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             Text(
                               hasEnd ? _hm(end) : '—',
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: AppText.xs,
                                 fontWeight: FontWeight.w600,
                                 color: AppColors.muted,
@@ -1128,7 +1128,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                   if (hasEnd)
                                     Text(
                                       _span(end.difference(start)),
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.muted,
                                         fontSize: AppText.label,
                                         fontWeight: FontWeight.w600,
@@ -1150,7 +1150,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                   padding: const EdgeInsets.only(top: 2),
                                   child: Text(
                                     s['subtitle'] as String,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.muted,
                                       fontSize: AppText.small,
                                     ),
@@ -1189,7 +1189,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                                 .isNotEmpty)
                                               Text(
                                                 sp['role'] as String,
-                                                style: const TextStyle(
+                                                style: TextStyle(
                                                   color: AppColors.muted,
                                                   fontSize: AppText.label,
                                                 ),
@@ -1214,16 +1214,16 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.place_rounded,
                                         size: 15,
                                         color: AppColors.muted,
                                       ),
-                                      const SizedBox(width: 4),
+                                      SizedBox(width: 4),
                                       Flexible(
                                         child: Text(
                                           s['location'] as String,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: AppText.small,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -1288,21 +1288,21 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
         Center(
           child: Text(
             tr('em.tapToCall'),
-            style: const TextStyle(color: AppColors.muted),
+            style: TextStyle(color: AppColors.muted),
           ),
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18),
       ],
       if (numbers.length > 1) ...[
         SectionTitle(tr('em.numbers')),
-        const SizedBox(height: 8),
+        SizedBox(height: 8),
         SizedBox(
           height: 96,
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             clipBehavior: Clip.none,
             itemCount: numbers.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 10),
+            separatorBuilder: (_, _) => SizedBox(width: 10),
             itemBuilder: (_, i) {
               final n = numbers[i];
               final phone = (n['contacts'] as List).first['phone'] as String;
@@ -1312,26 +1312,26 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                   onTap: () => callNumber(phone),
                   child: Container(
                     width: 132,
-                    padding: const EdgeInsets.all(12),
+                    padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(22),
-                      border: Border.all(color: const Color(0x33C81E1E)),
+                      border: Border.all(color: Color(0x33C81E1E)),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.call_rounded,
                               color: Color(0xFFC81E1E),
                               size: 20,
                             ),
-                            const SizedBox(width: 6),
+                            SizedBox(width: 6),
                             Text(
                               phone,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: AppText.section,
                                 fontWeight: FontWeight.w900,
                                 color: Color(0xFFC81E1E),
@@ -1339,12 +1339,12 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                             ),
                           ],
                         ),
-                        const Spacer(),
+                        Spacer(),
                         Text(
                           n['title'] as String,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontWeight: FontWeight.w700,
                             fontSize: AppText.small,
                             height: 1.2,
@@ -1358,20 +1358,17 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             },
           ),
         ),
-        const SizedBox(height: 22),
+        SizedBox(height: 22),
       ],
       if (halls.isNotEmpty) ...[
         SectionTitle(tr('em.byHall')),
-        Text(
-          tr('em.byHallSub'),
-          style: const TextStyle(color: AppColors.muted),
-        ),
-        const SizedBox(height: 12),
+        Text(tr('em.byHallSub'), style: TextStyle(color: AppColors.muted)),
+        SizedBox(height: 12),
         for (final (i, h) in halls.indexed)
           FadeSlideIn(
             index: i,
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 14),
+              padding: EdgeInsets.only(bottom: 14),
               child: _HallCard(item: h, onTap: () => _open(h)),
             ),
           ),
@@ -1383,7 +1380,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
 /// One hall (or room) with its emergency lead members, ready to call.
 /// "Your stay: Boys Hostel · Room 4" with the Pramukh to call, at the top of Accommodation.
 class _MyRoomCard extends StatelessWidget {
-  const _MyRoomCard({required this.room, this.onOpen});
+  _MyRoomCard({required this.room, this.onOpen});
   final Json room;
   final VoidCallback? onOpen;
 
@@ -1410,7 +1407,7 @@ class _MyRoomCard extends StatelessWidget {
       child: InkWell(
         onTap: onOpen,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14),
           child: Row(
             children: [
               Container(
@@ -1422,7 +1419,7 @@ class _MyRoomCard extends StatelessWidget {
                 ),
                 child: Icon(k.icon, color: Colors.white),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -1438,7 +1435,7 @@ class _MyRoomCard extends StatelessWidget {
                     ),
                     Text(
                       '${room['stay']} · ${room['room']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: AppText.body,
                       ),
@@ -1448,7 +1445,7 @@ class _MyRoomCard extends StatelessWidget {
                         sub,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.small,
                         ),
@@ -1467,7 +1464,7 @@ class _MyRoomCard extends StatelessWidget {
 }
 
 class _HallCard extends StatelessWidget {
-  const _HallCard({required this.item, required this.onTap});
+  _HallCard({required this.item, required this.onTap});
   final Json item;
   final VoidCallback onTap;
 
@@ -1488,7 +1485,7 @@ class _HallCard extends StatelessWidget {
           Pressable(
             onTap: onTap,
             child: Container(
-              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              padding: EdgeInsets.fromLTRB(16, 14, 14, 14),
               decoration: BoxDecoration(gradient: k.gradient),
               child: Row(
                 children: [
@@ -1499,19 +1496,19 @@ class _HallCard extends StatelessWidget {
                       color: Colors.white24,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: const Icon(
+                    child: Icon(
                       Icons.meeting_room_rounded,
                       color: Colors.white,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           hall,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: 'Anek',
                             color: Colors.white,
                             fontSize: AppText.section,
@@ -1526,7 +1523,7 @@ class _HallCard extends StatelessWidget {
                               .join(' · '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: Colors.white70,
                             fontSize: AppText.small,
                           ),
@@ -1534,19 +1531,19 @@ class _HallCard extends StatelessWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right_rounded, color: Colors.white),
+                  Icon(Icons.chevron_right_rounded, color: Colors.white),
                 ],
               ),
             ),
           ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+            padding: EdgeInsets.fromLTRB(12, 12, 12, 4),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (item['landmark'] != null)
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+                    padding: EdgeInsets.fromLTRB(4, 0, 4, 10),
                     child: _Line(
                       Icons.info_outline_rounded,
                       item['landmark'] as String,
@@ -1554,7 +1551,7 @@ class _HallCard extends StatelessWidget {
                     ),
                   ),
                 if (contacts.isEmpty)
-                  const SizedBox.shrink()
+                  SizedBox.shrink()
                 else
                   ContactTree(contacts: contacts, kind: k),
               ],
@@ -1567,19 +1564,20 @@ class _HallCard extends StatelessWidget {
 }
 
 class _Line extends StatelessWidget {
-  const _Line(this.icon, this.text, {this.color = AppColors.muted});
+  _Line(this.icon, this.text, {Color? color})
+    : color = color ?? AppColors.muted;
   final IconData icon;
   final String text;
   final Color color;
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: 2),
+    padding: EdgeInsets.only(top: 2),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Icon(icon, size: 16, color: color),
-        const SizedBox(width: 6),
+        SizedBox(width: 6),
         Expanded(
           child: Text(
             text,
@@ -1593,7 +1591,7 @@ class _Line extends StatelessWidget {
 
 /// A place in the guide: accent colour, how to spot it, and its lead one tap away.
 class GuideCard extends StatelessWidget {
-  const GuideCard({
+  GuideCard({
     super.key,
     required this.item,
     required this.onTap,
@@ -1621,7 +1619,7 @@ class GuideCard extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
+        duration: Duration(milliseconds: 300),
         decoration: BoxDecoration(
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(26),
@@ -1631,7 +1629,7 @@ class GuideCard extends StatelessWidget {
                   BoxShadow(
                     color: accent.withValues(alpha: 0.3),
                     blurRadius: 24,
-                    offset: const Offset(0, 10),
+                    offset: Offset(0, 10),
                     spreadRadius: -8,
                   ),
                 ]
@@ -1653,7 +1651,7 @@ class GuideCard extends StatelessWidget {
             else
               Container(height: 6, color: accent),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
+              padding: EdgeInsets.fromLTRB(16, 14, 14, 14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1669,14 +1667,14 @@ class GuideCard extends StatelessWidget {
                         ),
                         child: Icon(leading ?? k.icon, color: accent),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             if (highlight)
                               Padding(
-                                padding: const EdgeInsets.only(bottom: 2),
+                                padding: EdgeInsets.only(bottom: 2),
                                 child: Row(
                                   children: [
                                     PulseDot(color: accent, size: 7),
@@ -1693,7 +1691,7 @@ class GuideCard extends StatelessWidget {
                               ),
                             Text(
                               item['title'] as String,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontWeight: FontWeight.w800,
                                 fontSize: AppText.body,
                                 height: 1.2,
@@ -1702,7 +1700,7 @@ class GuideCard extends StatelessWidget {
                             if (item['subtitle'] != null)
                               Text(
                                 item['subtitle'] as String,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.muted,
                                   fontSize: AppText.small,
                                 ),
@@ -1732,7 +1730,7 @@ class GuideCard extends StatelessWidget {
                   ),
                   if (item['location'] != null &&
                       item['kind'] != 'arrival') ...[
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     _Line(
                       Icons.place_rounded,
                       item['location'] as String,
@@ -1758,7 +1756,7 @@ class GuideCard extends StatelessWidget {
                       '${km != null ? '${km.toStringAsFixed(0)} km to venue · ' : ''}${item['travel_time']}',
                     ),
                   if (tags.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Wrap(
                       spacing: 6,
                       runSpacing: 6,
@@ -1773,13 +1771,13 @@ class GuideCard extends StatelessWidget {
                       item['kind'] == 'emergency' &&
                       lead['name'] == item['title'] &&
                       lead['phone'] != null) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Pressable(
                       onTap: () => callNumber(lead['phone'] as String),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        padding: EdgeInsets.symmetric(vertical: 12),
                         decoration: BoxDecoration(
-                          gradient: const LinearGradient(
+                          gradient: LinearGradient(
                             colors: [Color(0xFFFF6B6B), Color(0xFFC81E1E)],
                           ),
                           borderRadius: BorderRadius.circular(18),
@@ -1787,11 +1785,11 @@ class GuideCard extends StatelessWidget {
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            const Icon(Icons.call_rounded, color: Colors.white),
-                            const SizedBox(width: 10),
+                            Icon(Icons.call_rounded, color: Colors.white),
+                            SizedBox(width: 10),
                             Text(
                               tr('em.call', {'n': lead['phone'] as String}),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,
                                 fontSize: AppText.title,
@@ -1802,9 +1800,9 @@ class GuideCard extends StatelessWidget {
                       ),
                     ),
                   ] else if (lead != null) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     Container(
-                      padding: const EdgeInsets.fromLTRB(10, 8, 6, 8),
+                      padding: EdgeInsets.fromLTRB(10, 8, 6, 8),
                       decoration: BoxDecoration(
                         color: AppColors.ground,
                         borderRadius: BorderRadius.circular(18),
@@ -1812,20 +1810,18 @@ class GuideCard extends StatelessWidget {
                       child: Row(
                         children: [
                           Initials(lead['name'] as String, size: 34),
-                          const SizedBox(width: 10),
+                          SizedBox(width: 10),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
                                   lead['name'] as String,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                  ),
+                                  style: TextStyle(fontWeight: FontWeight.w700),
                                 ),
                                 Text(
                                   (lead['role'] as String?) ?? tr('d.lead'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: AppText.label,
                                   ),
@@ -1851,7 +1847,7 @@ class GuideCard extends StatelessWidget {
 
 /// Swipeable big picture cards; the picture slides slower than the card (parallax).
 class ExhibitCarousel extends StatefulWidget {
-  const ExhibitCarousel({
+  ExhibitCarousel({
     super.key,
     required this.items,
     required this.onOpen,
@@ -1903,7 +1899,7 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                   child: Pressable(
                     onTap: () => widget.onOpen(it),
                     child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      margin: EdgeInsets.symmetric(horizontal: 8),
                       clipBehavior: Clip.antiAlias,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
@@ -1917,10 +1913,9 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                               photos.first,
                               fit: BoxFit.cover,
                               alignment: Alignment(d * 0.9, 0),
-                              errorBuilder: (_, _, _) =>
-                                  const SizedBox.shrink(),
+                              errorBuilder: (_, _, _) => SizedBox.shrink(),
                             ),
-                          const DecoratedBox(
+                          DecoratedBox(
                             decoration: BoxDecoration(
                               gradient: LinearGradient(
                                 begin: Alignment.topCenter,
@@ -1948,10 +1943,10 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                                       '${photos.length} photos',
                                       onDark: true,
                                     ),
-                                  const SizedBox(height: 8),
+                                  SizedBox(height: 8),
                                   Text(
                                     it['title'] as String,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontFamily: 'Anek',
                                       color: Colors.white,
                                       fontSize: AppText.page,
@@ -1962,12 +1957,12 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                                   if (it['subtitle'] != null)
                                     Text(
                                       it['subtitle'] as String,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: Colors.white70,
                                         fontSize: AppText.body,
                                       ),
                                     ),
-                                  const SizedBox(height: 12),
+                                  SizedBox(height: 12),
                                   Row(
                                     children: [
                                       if (it['distance_km'] != null)
@@ -1980,8 +1975,8 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
                                           it['location'] as String,
                                           onDark: true,
                                         ),
-                                      const Spacer(),
-                                      const ArrowBadge(),
+                                      Spacer(),
+                                      ArrowBadge(),
                                     ],
                                   ),
                                 ],
@@ -1997,18 +1992,20 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
             ),
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             for (var i = 0; i < widget.items.length; i++)
               AnimatedContainer(
-                duration: const Duration(milliseconds: 250),
-                margin: const EdgeInsets.symmetric(horizontal: 3),
+                duration: Duration(milliseconds: 250),
+                margin: EdgeInsets.symmetric(horizontal: 3),
                 width: (_page.round() == i) ? 22 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: (_page.round() == i) ? AppColors.ink : AppColors.line,
+                  color: (_page.round() == i)
+                      ? AppColors.inkFill
+                      : AppColors.line,
                   borderRadius: BorderRadius.circular(8),
                 ),
               ),
@@ -2021,7 +2018,7 @@ class _ExhibitCarouselState extends State<ExhibitCarousel> {
 
 /// Big red button with rings rippling out of it.
 class SosButton extends StatefulWidget {
-  const SosButton({
+  SosButton({
     super.key,
     required this.label,
     required this.phone,
@@ -2039,7 +2036,7 @@ class _SosButtonState extends State<SosButton>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 2200),
+    duration: Duration(milliseconds: 2200),
   )..repeat();
 
   @override
@@ -2072,7 +2069,7 @@ class _SosButtonState extends State<SosButton>
                         height: 130 + 100 * v,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
-                          color: const Color(0xFFEF4444)
+                          color: Color(0xFFEF4444)
                               .withValues(alpha: 0.22 * (1 - v)),
                         ),
                       );
@@ -2081,7 +2078,7 @@ class _SosButtonState extends State<SosButton>
                 Container(
                   width: 140,
                   height: 140,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       begin: Alignment.topLeft,
@@ -2100,14 +2097,10 @@ class _SosButtonState extends State<SosButton>
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(
-                        Icons.call_rounded,
-                        color: Colors.white,
-                        size: 34,
-                      ),
+                      Icon(Icons.call_rounded, color: Colors.white, size: 34),
                       Text(
                         widget.phone,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white,
                           fontSize: AppText.page,
                           fontWeight: FontWeight.w900,
@@ -2116,7 +2109,7 @@ class _SosButtonState extends State<SosButton>
                       ),
                       Text(
                         widget.label,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: Colors.white70,
                           fontWeight: FontWeight.w700,
                         ),
@@ -2135,7 +2128,7 @@ class _SosButtonState extends State<SosButton>
 
 /// Everything about one place: photos, where, how to spot it, how to reach, whom to call.
 class GuideItemScreen extends StatefulWidget {
-  const GuideItemScreen({
+  GuideItemScreen({
     super.key,
     required this.session,
     required this.event,
@@ -2181,7 +2174,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
             backgroundColor: k.b,
             foregroundColor: Colors.white,
             leading: Padding(
-              padding: const EdgeInsets.only(left: 12),
+              padding: EdgeInsets.only(left: 12),
               child: Center(
                 child: CircleIconButton(
                   icon: Icons.arrow_back,
@@ -2192,11 +2185,11 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
             ),
             leadingWidth: 68,
             flexibleSpace: FlexibleSpaceBar(
-              stretchModes: const [
+              stretchModes: [
                 StretchMode.zoomBackground,
                 StretchMode.blurBackground,
               ],
-              titlePadding: const EdgeInsetsDirectional.only(
+              titlePadding: EdgeInsetsDirectional.only(
                 start: 72,
                 bottom: 16,
                 end: 16,
@@ -2205,7 +2198,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                 it['title'] as String,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Anek',
                   fontWeight: FontWeight.w800,
                   color: Colors.white,
@@ -2229,7 +2222,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                     ),
                   ),
                   if (photos.isEmpty) ...[
-                    const FloatingOrbs(),
+                    FloatingOrbs(),
                     // Fades out as the header collapses so it never sits under the title.
                     Builder(
                       builder: (context) {
@@ -2381,7 +2374,7 @@ class _GuideItemScreenState extends State<GuideItemScreen> {
                 if (it['subtitle'] != null)
                   Text(
                     it['subtitle'] as String,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.body,
                     ),
@@ -2611,7 +2604,7 @@ class _InfoRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                   fontWeight: FontWeight.w600,
@@ -2940,7 +2933,7 @@ class _TouristPlacesState extends State<TouristPlaces> {
         showCheckmark: false,
         shape: const StadiumBorder(),
         side: BorderSide(color: on ? _gold : AppColors.line),
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.surface,
       ),
     );
 
@@ -2968,7 +2961,7 @@ class _TouristPlacesState extends State<TouristPlaces> {
             Expanded(
               child: Text(
                 _az ? t('A–Z') : t('Nearest first'),
-                style: const TextStyle(
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   color: AppColors.muted,
                   fontSize: AppText.small,
@@ -3036,7 +3029,7 @@ class _TouristCard extends StatelessWidget {
     Widget fact(IconData icon, String text) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFFFF6E3),
+        color: AppColors.soft(0xFFFFF6E3),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Row(
@@ -3058,7 +3051,7 @@ class _TouristCard extends StatelessWidget {
       ),
     );
     return Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(26),
       clipBehavior: Clip.antiAlias,
       elevation: 0,
@@ -3287,7 +3280,7 @@ class _TouristCard extends StatelessWidget {
                             minimumSize: const Size(0, 44),
                             shape: const StadiumBorder(),
                             foregroundColor: AppColors.ink,
-                            side: const BorderSide(color: AppColors.line),
+                            side: BorderSide(color: AppColors.line),
                           ),
                           onPressed: onOpen,
                           child: Text(t('Details')),
@@ -3342,13 +3335,10 @@ class _ExhibitionViewState extends State<ExhibitionView> {
     child: ActionChip(
       label: Text(label),
       onPressed: () => _jump(k),
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const StadiumBorder(),
-      side: const BorderSide(color: AppColors.line),
-      labelStyle: const TextStyle(
-        fontWeight: FontWeight.w700,
-        color: AppColors.ink,
-      ),
+      side: BorderSide(color: AppColors.line),
+      labelStyle: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink),
     ),
   );
 
@@ -3531,7 +3521,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                     width: 18,
                     height: 18,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
                       border: Border.all(color: _pink, width: 4),
                     ),
@@ -3545,7 +3535,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
             child: Padding(
               padding: const EdgeInsets.only(bottom: 16),
               child: Material(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(22),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -3573,8 +3563,9 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                               child: Image.network(
                                 photos.first,
                                 fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const ColoredBox(color: Color(0xFFFDEEF6)),
+                                errorBuilder: (_, _, _) => ColoredBox(
+                                  color: AppColors.soft(0xFFFDEEF6),
+                                ),
                               ),
                             ),
                           ),
@@ -3592,7 +3583,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                           const SizedBox(height: 3),
                           Text(
                             it['subtitle'] as String,
-                            style: const TextStyle(color: AppColors.muted),
+                            style: TextStyle(color: AppColors.muted),
                           ),
                         ],
                         if (it['description'] != null) ...[
@@ -3601,7 +3592,7 @@ class _ExhibitionViewState extends State<ExhibitionView> {
                             it['description'] as String,
                             maxLines: 3,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.muted,
                               height: 1.45,
                               fontSize: AppText.small,
@@ -3838,9 +3829,9 @@ class _SamitiPhoto extends StatelessWidget {
       decoration: BoxDecoration(shape: BoxShape.circle, gradient: k.gradient),
       child: Container(
         padding: const EdgeInsets.all(2.5),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: Colors.white,
+          color: AppColors.surface,
         ),
         child: ClipOval(
           child: photos.isNotEmpty
@@ -3930,7 +3921,7 @@ class _SamitiTile extends StatelessWidget {
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Anek',
               fontSize: AppText.body,
               fontWeight: FontWeight.w700,
@@ -4027,7 +4018,9 @@ class _FoodMenuState extends State<FoodMenu> {
                       color: on ? _MenuCard.maroon : Colors.white,
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: on ? _MenuCard.maroon : const Color(0xFFE6E2DC),
+                        color: on
+                            ? _MenuCard.maroon
+                            : AppColors.soft(0xFFE6E2DC),
                       ),
                     ),
                     child: Column(
@@ -4130,7 +4123,7 @@ class _MenuCard extends StatelessWidget {
             ),
             Text(
               date,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: AppText.small,
                 fontWeight: FontWeight.w600,
                 color: AppColors.muted,
@@ -4228,7 +4221,7 @@ class _MealBlock extends StatelessWidget {
           if (menu.isEmpty)
             Text(
               t('Menu will be shared soon'),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.muted,
                 fontStyle: FontStyle.italic,
               ),
@@ -4240,7 +4233,7 @@ class _MealBlock extends StatelessWidget {
                 child: Text(
                   dish,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.body,
                     fontWeight: FontWeight.w600,
                     color: AppColors.ink,
@@ -4279,7 +4272,7 @@ class MagazineList extends StatelessWidget {
         child: Text(
           t('Articles from Chhatra Shakti appear here every day.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted),
         ),
       );
     }
@@ -4297,7 +4290,7 @@ class MagazineList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Material(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(22),
           clipBehavior: Clip.antiAlias,
           elevation: 0,
@@ -4313,7 +4306,7 @@ class MagazineList extends StatelessWidget {
                       topPhotos.first,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) =>
-                          Container(color: const Color(0xFFF3E6E8)),
+                          Container(color: AppColors.soft(0xFFF3E6E8)),
                     ),
                   ),
                 Padding(
@@ -4366,10 +4359,7 @@ class MagazineList extends StatelessWidget {
                         excerpt(top, 180),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          height: 1.4,
-                        ),
+                        style: TextStyle(color: AppColors.muted, height: 1.4),
                       ),
                       const SizedBox(height: 10),
                       Row(
@@ -4410,7 +4400,7 @@ class MagazineList extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Material(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.circular(18),
                 clipBehavior: Clip.antiAlias,
                 child: InkWell(
@@ -4442,7 +4432,7 @@ class MagazineList extends StatelessWidget {
                                     (a['photo_urls'] as List).first as String,
                                     fit: BoxFit.cover,
                                     errorBuilder: (_, _, _) => Container(
-                                      color: const Color(0xFFF3E6E8),
+                                      color: AppColors.soft(0xFFF3E6E8),
                                     ),
                                   ),
                           ),
@@ -4476,7 +4466,7 @@ class MagazineList extends StatelessWidget {
                                 excerpt(a, 90),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.muted,
                                   fontSize: AppText.small,
                                 ),
@@ -4512,10 +4502,10 @@ class ArticleScreen extends StatelessWidget {
       ),
     );
     return Scaffold(
-      backgroundColor: const Color(0xFFFFFDF8),
+      backgroundColor: AppColors.soft(0xFFFFFDF8),
       appBar: AppBar(
-        backgroundColor: const Color(0xFFFFFDF8),
-        surfaceTintColor: const Color(0xFFFFFDF8),
+        backgroundColor: AppColors.soft(0xFFFFFDF8),
+        surfaceTintColor: AppColors.soft(0xFFFFFDF8),
         title: Text(
           tr('kind.magazine'),
           style: const TextStyle(
@@ -4585,7 +4575,7 @@ class ArticleScreen extends StatelessWidget {
                   photos.first,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) =>
-                      Container(height: 200, color: const Color(0xFFF3E6E8)),
+                      Container(height: 200, color: AppColors.soft(0xFFF3E6E8)),
                 ),
               ),
             ),
@@ -4617,7 +4607,7 @@ class ArticleScreen extends StatelessWidget {
                         photos[i],
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) =>
-                            Container(color: const Color(0xFFF3E6E8)),
+                            Container(color: AppColors.soft(0xFFF3E6E8)),
                       ),
                     ),
                   ),

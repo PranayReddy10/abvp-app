@@ -76,11 +76,11 @@ class PromoTagChip extends StatelessWidget {
       margin: const EdgeInsets.only(top: 4),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFFFFE7D4), Color(0xFFFFF4EA)],
+        gradient: LinearGradient(
+          colors: [AppColors.soft(0xFFFFE7D4), AppColors.soft(0xFFFFF4EA)],
         ),
         borderRadius: BorderRadius.circular(99),
-        border: Border.all(color: const Color(0xFFFFD4B3)),
+        border: Border.all(color: AppColors.soft(0xFFFFD4B3)),
       ),
       child: Text(
         text,

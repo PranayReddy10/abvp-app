@@ -14,7 +14,7 @@ typedef Json = Map<String, dynamic>;
 
 /// Look of each guide section: icon and a two-colour gradient.
 class GuideKind {
-  const GuideKind(this.icon, this.a, this.b);
+  GuideKind(this.icon, this.a, this.b);
   final IconData icon;
   final Color a;
   final Color b;
@@ -27,7 +27,7 @@ class GuideKind {
 }
 
 /// Pictures built into the app for the top of a Guide section (others keep their colours).
-const guideImages = <String, String>{
+final guideImages = <String, String>{
   'stay': 'assets/guide/stay.webp',
   'arrival': 'assets/guide/arrival.webp',
   'food': 'assets/guide/food.webp',
@@ -39,7 +39,7 @@ const guideImages = <String, String>{
   'gallery': 'assets/guide/gallery.webp',
 };
 
-const guideKinds = <String, GuideKind>{
+final guideKinds = <String, GuideKind>{
   'stay': GuideKind(Icons.bed_rounded, Color(0xFF8B7BFF), Color(0xFF5A46D6)),
   'arrival': GuideKind(
     Icons.directions_bus_rounded,
@@ -128,7 +128,7 @@ Future<void> openUrl(String url) => openLink(url);
 
 /// Slowly drifting translucent circles over a gradient: the guide's living header.
 class FloatingOrbs extends StatefulWidget {
-  const FloatingOrbs({super.key, this.color = Colors.white});
+  FloatingOrbs({super.key, this.color = Colors.white});
   final Color color;
 
   @override
@@ -139,7 +139,7 @@ class _FloatingOrbsState extends State<FloatingOrbs>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(seconds: 14),
+    duration: Duration(seconds: 14),
   )..repeat();
 
   @override
@@ -168,7 +168,7 @@ class _OrbPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const orbs = [
+    final orbs = [
       (0.85, 0.15, 0.42, 0.10, 0.0),
       (0.10, 0.70, 0.30, 0.07, 1.7),
       (0.55, 0.95, 0.26, 0.08, 3.1),
@@ -208,7 +208,7 @@ class _OrbPainter extends CustomPainter {
 
 /// Pops in with a little overshoot, one after another by [index].
 class PopIn extends StatefulWidget {
-  const PopIn({super.key, required this.child, this.index = 0});
+  PopIn({super.key, required this.child, this.index = 0});
   final Widget child;
   final int index;
 
@@ -253,7 +253,8 @@ class _PopInState extends State<PopIn> with SingleTickerProviderStateMixin {
 
 /// A dot with a ring that keeps expanding out of it: "live", "open now", SOS.
 class PulseDot extends StatefulWidget {
-  const PulseDot({super.key, this.color = AppColors.ok, this.size = 10});
+  PulseDot({super.key, Color? color, this.size = 10})
+    : color = color ?? AppColors.ok;
   final Color color;
   final double size;
 
@@ -265,7 +266,7 @@ class _PulseDotState extends State<PulseDot>
     with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 1400),
+    duration: Duration(milliseconds: 1400),
   )..repeat();
 
   @override
@@ -310,12 +311,8 @@ class _PulseDotState extends State<PulseDot>
 
 /// Small rounded tag.
 class GuideTag extends StatelessWidget {
-  const GuideTag(
-    this.label, {
-    super.key,
-    this.color = AppColors.ink,
-    this.onDark = false,
-  });
+  GuideTag(this.label, {super.key, Color? color, this.onDark = false})
+    : color = color ?? AppColors.ink;
   final String label;
   final Color color;
   final bool onDark;
@@ -375,7 +372,7 @@ class ContactActions extends StatelessWidget {
           btn(
             Icons.chat_rounded,
             'WhatsApp $phone',
-            light ? Colors.white24 : const Color(0xFFE7F8EE),
+            light ? Colors.white24 : AppColors.soft(0xFFE7F8EE),
             light ? Colors.white : const Color(0xFF1FA855),
             () => whatsapp(phone),
           ),
@@ -534,7 +531,7 @@ class ContactTree extends StatelessWidget {
                                     c['role'],
                                     c['phone'],
                                   ].whereType<String>().join(' · '),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.muted,
                                     fontSize: AppText.small,
                                   ),
@@ -704,7 +701,7 @@ class MyPickupCard extends StatelessWidget {
         ? (pickup['volunteer'] as Map).cast<String, dynamic>()
         : null;
     final phone = (v?['incharge_phone'] ?? vol?['phone']) as String?;
-    const muted = TextStyle(color: AppColors.muted, fontSize: AppText.small);
+    final muted = TextStyle(color: AppColors.muted, fontSize: AppText.small);
     final lines = <String>[
       if (v != null) ...[
         [

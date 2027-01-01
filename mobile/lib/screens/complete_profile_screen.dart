@@ -98,7 +98,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                 'A few details so your area office knows you and you see events near you.',
               ),
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
             const SizedBox(height: 24),
             if (_error != null) ...[

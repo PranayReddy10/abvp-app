@@ -273,10 +273,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(
-              t('Delete'),
-              style: const TextStyle(color: AppColors.bad),
-            ),
+            child: Text(t('Delete'), style: TextStyle(color: AppColors.bad)),
           ),
         ],
       ),
@@ -374,7 +371,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                 t(
                                   'Messages from people you don\'t follow. They won\'t know you\'ve seen them until you reply or accept.',
                                 ),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.muted,
                                   fontSize: AppText.label,
                                 ),
@@ -411,7 +408,7 @@ class _Tab extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: selected ? AppColors.ink : AppColors.surface,
+    color: selected ? AppColors.inkFill : AppColors.surface,
     shape: StadiumBorder(
       side: BorderSide(color: selected ? AppColors.ink : AppColors.line),
     ),
@@ -468,7 +465,7 @@ class _Empty extends StatelessWidget {
         Container(
           width: 84,
           height: 84,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.saffronSoft,
             shape: BoxShape.circle,
           ),
@@ -493,7 +490,7 @@ class _Empty extends StatelessWidget {
               ? t('Messages from people you don\'t follow will appear here.')
               : t('Send a message or share a post with another karyakarta.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted),
         ),
         if (!requests) ...[
           const SizedBox(height: 18),
@@ -562,7 +559,7 @@ class _ChatTile extends StatelessWidget {
                   Row(
                     children: [
                       if (chat['muted'] == true) ...[
-                        const Icon(
+                        Icon(
                           Icons.notifications_off_outlined,
                           size: 13,
                           color: AppColors.muted,
@@ -586,7 +583,7 @@ class _ChatTile extends StatelessWidget {
                       if (last?['at'] != null)
                         Text(
                           '  ·  ${_short(last!['at'] as String)}',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
@@ -890,20 +887,20 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
               ),
             if (mine && m['can_unsend'] == true)
               ListTile(
-                leading: const Icon(Icons.undo_rounded, color: AppColors.bad),
+                leading: Icon(Icons.undo_rounded, color: AppColors.bad),
                 title: Text(
                   t('Unsend'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 subtitle: Text(t('Removes it for both of you')),
                 onTap: () => Navigator.pop(ctx, 'unsend'),
               ),
             if (!mine)
               ListTile(
-                leading: const Icon(Icons.flag_outlined, color: AppColors.bad),
+                leading: Icon(Icons.flag_outlined, color: AppColors.bad),
                 title: Text(
                   t('Report'),
-                  style: const TextStyle(color: AppColors.bad),
+                  style: TextStyle(color: AppColors.bad),
                 ),
                 onTap: () => Navigator.pop(ctx, 'report'),
               ),
@@ -1053,7 +1050,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                       name,
                       verified: w['verified'] == true,
                       badgeSize: 14,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: AppText.body,
                         fontWeight: FontWeight.w700,
                         color: AppColors.ink,
@@ -1062,7 +1059,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
                     if ((w['username'] as String?)?.isNotEmpty == true)
                       Text(
                         w['username'] as String,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.label,
                           color: AppColors.muted,
                         ),
@@ -1219,7 +1216,7 @@ class _ChatIntro extends StatelessWidget {
           NameWithBadge(
             name,
             verified: w['verified'] == true,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppText.title,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
@@ -1230,14 +1227,14 @@ class _ChatIntro extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 w['place'] as String,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           const SizedBox(height: 10),
           Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
+              Icon(
                 Icons.lock_outline_rounded,
                 size: 14,
                 color: AppColors.muted,
@@ -1247,7 +1244,7 @@ class _ChatIntro extends StatelessWidget {
                 child: Text(
                   t('Messages are private and stored encrypted.'),
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.label,
                     color: AppColors.muted,
                   ),
@@ -1280,7 +1277,7 @@ class _DayLabel extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: AppText.label,
           fontWeight: FontWeight.w700,
           color: AppColors.muted,
@@ -1326,7 +1323,7 @@ class _BubbleState extends State<_Bubble> {
         ? Colors.transparent
         : mine
         ? AppColors.saffron
-        : const Color(0xFFF1EEEA);
+        : AppColors.soft(0xFFF1EEEA);
     final fg = mine && !deleted ? Colors.white : AppColors.ink;
     const r = Radius.circular(20);
     const s = Radius.circular(6);
@@ -1353,7 +1350,7 @@ class _BubbleState extends State<_Bubble> {
             padding: const EdgeInsets.fromLTRB(10, 6, 10, 6),
             constraints: const BoxConstraints(maxWidth: 240),
             decoration: BoxDecoration(
-              color: const Color(0xFFF6F3F0),
+              color: AppColors.soft(0xFFF6F3F0),
               borderRadius: BorderRadius.circular(14),
               border: const Border(
                 left: BorderSide(color: AppColors.saffron, width: 3),
@@ -1363,10 +1360,7 @@ class _BubbleState extends State<_Bubble> {
               _previewText(reply['text'] as String? ?? ''),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: AppText.label,
-                color: AppColors.muted,
-              ),
+              style: TextStyle(fontSize: AppText.label, color: AppColors.muted),
             ),
           ),
         if (post != null) _PostCard(session: widget.session, post: post),
@@ -1398,10 +1392,7 @@ class _BubbleState extends State<_Bubble> {
             padding: const EdgeInsets.only(top: 3, left: 6, right: 6),
             child: Text(
               widget.seen ? '${t('Seen')} · $time' : time,
-              style: const TextStyle(
-                fontSize: AppText.xs,
-                color: AppColors.muted,
-              ),
+              style: TextStyle(fontSize: AppText.xs, color: AppColors.muted),
             ),
           ),
       ],
@@ -1431,7 +1422,7 @@ class _BubbleState extends State<_Bubble> {
             if (_dx > 10)
               Opacity(
                 opacity: (_dx / 60).clamp(0, 1),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.only(right: 6),
                   child: Icon(Icons.reply_rounded, color: AppColors.muted),
                 ),
@@ -1469,7 +1460,7 @@ class _PostCard extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.visibility_off_outlined,
               color: AppColors.muted,
               size: 18,
@@ -1478,7 +1469,7 @@ class _PostCard extends StatelessWidget {
             Expanded(
               child: Text(
                 t('This post is no longer available.'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.small,
                 ),
@@ -1524,7 +1515,7 @@ class _PostCard extends StatelessWidget {
                       (a['name'] as String?) ?? '',
                       verified: a['verified'] == true,
                       badgeSize: 12,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w700,
                         fontSize: AppText.small,
                         color: AppColors.ink,
@@ -1564,7 +1555,7 @@ class _PostCard extends StatelessWidget {
                   text,
                   maxLines: 3,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.small,
                     color: AppColors.ink,
                     height: 1.3,
@@ -1616,7 +1607,7 @@ class _MemberCard extends StatelessWidget {
                     name,
                     verified: member['verified'] == true,
                     badgeSize: 13,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontWeight: FontWeight.w700,
                       color: AppColors.ink,
                     ),
@@ -1627,7 +1618,7 @@ class _MemberCard extends StatelessWidget {
                         '',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppText.label,
                       color: AppColors.muted,
                     ),
@@ -1635,7 +1626,7 @@ class _MemberCard extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+            Icon(Icons.chevron_right_rounded, color: AppColors.muted),
           ],
         ),
       ),
@@ -1657,7 +1648,7 @@ class _Notice extends StatelessWidget {
       child: Text(
         text,
         textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted, fontSize: AppText.small),
+        style: TextStyle(color: AppColors.muted, fontSize: AppText.small),
       ),
     ),
   );
@@ -1677,7 +1668,7 @@ class _RequestBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -1698,10 +1689,7 @@ class _RequestBar extends StatelessWidget {
               'They won\'t know you\'ve seen it until you accept. Accept to reply.',
             ),
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: AppText.label,
-            ),
+            style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
           ),
           const SizedBox(height: 10),
           Row(
@@ -1711,7 +1699,7 @@ class _RequestBar extends StatelessWidget {
                   onPressed: onBlock,
                   child: Text(
                     t('Block'),
-                    style: const TextStyle(color: AppColors.bad),
+                    style: TextStyle(color: AppColors.bad),
                   ),
                 ),
               ),
@@ -1720,7 +1708,7 @@ class _RequestBar extends StatelessWidget {
                   onPressed: onDelete,
                   child: Text(
                     t('Delete'),
-                    style: const TextStyle(color: AppColors.bad),
+                    style: TextStyle(color: AppColors.bad),
                   ),
                 ),
               ),
@@ -1757,7 +1745,7 @@ class _Composer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    decoration: const BoxDecoration(
+    decoration: BoxDecoration(
       color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.line)),
     ),
@@ -1784,7 +1772,7 @@ class _Composer extends StatelessWidget {
                       children: [
                         Text(
                           t('Replying to {name}', {'name': replyName ?? ''}),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             fontWeight: FontWeight.w700,
                             color: AppColors.saffronInk,
@@ -1797,7 +1785,7 @@ class _Composer extends StatelessWidget {
                                   : t('Shared a profile')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             color: AppColors.muted,
                           ),
@@ -1828,7 +1816,7 @@ class _Composer extends StatelessWidget {
                     hintText: t('Message…'),
                     counterText: '',
                     filled: true,
-                    fillColor: const Color(0xFFF4F1EE),
+                    fillColor: AppColors.soft(0xFFF4F1EE),
                     contentPadding: const EdgeInsets.symmetric(
                       horizontal: 18,
                       vertical: 11,
@@ -2155,12 +2143,12 @@ class _SendSheetState extends State<_SendSheet> {
                                     size: 58,
                                   ),
                                   if (on)
-                                    const Positioned(
+                                    Positioned(
                                       right: 0,
                                       bottom: 0,
                                       child: CircleAvatar(
                                         radius: 11,
-                                        backgroundColor: Colors.white,
+                                        backgroundColor: AppColors.surface,
                                         child: Icon(
                                           Icons.check_circle_rounded,
                                           color: AppColors.saffron,

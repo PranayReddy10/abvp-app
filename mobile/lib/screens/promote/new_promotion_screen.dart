@@ -278,7 +278,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                   const SizedBox(height: 22),
                   Text(
                     t('Preview'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.small,
                     ),
@@ -317,8 +317,8 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       top: false,
       child: Container(
         padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-        decoration: const BoxDecoration(
-          color: Colors.white,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Row(
@@ -337,7 +337,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                   children: [
                     Text(
                       t('Total'),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.xs,
                       ),
@@ -399,7 +399,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
       Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: Material(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(14),
           child: InkWell(
             borderRadius: BorderRadius.circular(14),
@@ -438,7 +438,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                           t(k['about'] as String),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: AppText.label,
                           ),
@@ -446,10 +446,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.muted,
-                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                 ],
               ),
             ),
@@ -480,7 +477,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
               t(
                 'You have no published posts yet. Post something in Community first.',
               ),
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             )
           else
             GridView.count(
@@ -564,7 +561,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
             t(
               'People see a card with your photo, name and a View profile button that opens your profile so they can follow you.',
             ),
-            style: const TextStyle(color: AppColors.muted),
+            style: TextStyle(color: AppColors.muted),
           ),
         ];
       case 'tag':
@@ -849,7 +846,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
         t(
           'After you pay, the ABVP Connect team checks your promotion, usually within a day. If it is not approved, the full amount is refunded to you.',
         ),
-        style: const TextStyle(color: AppColors.muted, fontSize: AppText.small),
+        style: TextStyle(color: AppColors.muted, fontSize: AppText.small),
       ),
       if (_me['has_mobile'] != true) ...[
         const SizedBox(height: 10),
@@ -871,10 +868,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
         const SizedBox(height: 10),
         Text(
           '🧪 ${t('Test mode: no real money is taken.')}',
-          style: const TextStyle(
-            color: AppColors.warn,
-            fontWeight: FontWeight.w700,
-          ),
+          style: TextStyle(color: AppColors.warn, fontWeight: FontWeight.w700),
         ),
       ],
       if (_error != null) ...[const SizedBox(height: 10), ErrorBanner(_error!)],
@@ -909,7 +903,7 @@ class _NewPromotionScreenState extends State<NewPromotionScreen> {
     final media = _file == null
         ? null
         : (_fileIsVideo
-              ? const ColoredBox(
+              ? ColoredBox(
                   color: Colors.black12,
                   child: Center(
                     child: Icon(
@@ -999,7 +993,7 @@ class _Stepper extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(14),
       border: Border.all(color: AppColors.line),
     ),
@@ -1012,7 +1006,7 @@ class _Stepper extends StatelessWidget {
               Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
               Text(
                 hint,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                 ),
@@ -1059,7 +1053,7 @@ class _DateTile extends StatelessWidget {
   final VoidCallback? onClear;
   @override
   Widget build(BuildContext context) => Material(
-    color: Colors.white,
+    color: AppColors.surface,
     borderRadius: BorderRadius.circular(14),
     child: InkWell(
       borderRadius: BorderRadius.circular(14),
@@ -1086,7 +1080,7 @@ class _DateTile extends StatelessWidget {
                     date == null
                         ? (empty ?? t('Choose a date'))
                         : '${date!.day}/${date!.month}/${date!.year}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.small,
                     ),
@@ -1152,10 +1146,7 @@ class _MediaPicker extends StatelessWidget {
           ),
         Text(
           t('Optional · up to 50 MB'),
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: AppText.label,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
         ),
       ],
     );
@@ -1173,10 +1164,7 @@ class _Est extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: AppText.label,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
         ),
         Text(
           value,
@@ -1203,7 +1191,7 @@ class _ReviewRow extends StatelessWidget {
       children: [
         SizedBox(
           width: 120,
-          child: Text(k, style: const TextStyle(color: AppColors.muted)),
+          child: Text(k, style: TextStyle(color: AppColors.muted)),
         ),
         Expanded(
           child: Text(
@@ -1265,7 +1253,7 @@ class _AudienceChoice extends StatelessWidget {
                 ),
                 Text(
                   sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.label,
                   ),

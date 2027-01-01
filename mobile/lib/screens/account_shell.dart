@@ -263,10 +263,7 @@ class AccountMeScreen extends StatelessWidget {
                         ),
                         AccountLegal(session: session),
                         ListTile(
-                          leading: const Icon(
-                            Icons.logout,
-                            color: AppColors.bad,
-                          ),
+                          leading: Icon(Icons.logout, color: AppColors.bad),
                           title: Text(
                             t('Sign out'),
                             style: TextStyle(color: AppColors.bad),

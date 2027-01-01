@@ -142,7 +142,7 @@ class _AreaPickerState extends State<AreaPicker> {
   @override
   Widget build(BuildContext context) {
     if (_error != null) {
-      return Text(_error!, style: const TextStyle(color: AppColors.bad));
+      return Text(_error!, style: TextStyle(color: AppColors.bad));
     }
     final secondIsVibhag = _second.isEmpty || _second.first['type'] == 'vibhag';
     final secondLabel = secondIsVibhag ? t('Vibhag') : t('Jila');

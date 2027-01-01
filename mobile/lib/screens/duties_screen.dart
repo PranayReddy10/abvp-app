@@ -22,12 +22,12 @@ StatusPill dutyPill(String status, {bool forLead = false}) => switch (status) {
   'accepted' => StatusPill(
     t('Accepted'),
     color: Color(0xFF2E55C9),
-    background: Color(0xFFE6ECFB),
+    background: AppColors.soft(0xFFE6ECFB),
   ),
   'in_progress' => StatusPill(
     t('On duty'),
     color: Color(0xFF2E55C9),
-    background: Color(0xFFE6ECFB),
+    background: AppColors.soft(0xFFE6ECFB),
   ),
   'done' => StatusPill(
     t('Done'),
@@ -504,10 +504,7 @@ class _MyTeamsScreenState extends State<MyTeamsScreen> {
                           leading: d['assignee_phone'] == null
                               ? null
                               : IconButton(
-                                  icon: const Icon(
-                                    Icons.call,
-                                    color: AppColors.ok,
-                                  ),
+                                  icon: Icon(Icons.call, color: AppColors.ok),
                                   onPressed: () => launchUrl(
                                     Uri.parse('tel:${d['assignee_phone']}'),
                                   ),

@@ -212,7 +212,7 @@ class _LogisticsCardState extends State<LogisticsCard> {
                 ),
                 child: Row(
                   children: [
-                    const Icon(Icons.location_on, color: AppColors.saffronInk),
+                    Icon(Icons.location_on, color: AppColors.saffronInk),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -224,7 +224,7 @@ class _LogisticsCardState extends State<LogisticsCard> {
                                   .format(loc.expiresAt!),
                             }) +
                             (loc.error != null ? '\n${loc.error}' : ''),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.saffronInk,
                           fontWeight: FontWeight.w600,
                         ),

@@ -127,7 +127,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
               child: Text(
                 _info!,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.ok,
                   fontWeight: FontWeight.w600,
                 ),

@@ -110,7 +110,7 @@ class SangathanUnitScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
                     trail.map((x) => x['name']).join('  ›  '),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontWeight: FontWeight.w600,
                     ),
@@ -150,7 +150,7 @@ class _NodeBody extends StatelessWidget {
             padding: const EdgeInsets.symmetric(vertical: 8),
             child: Text(
               t('No dayitva added here yet.'),
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
           )
         else
@@ -263,7 +263,7 @@ class _Heading extends StatelessWidget {
         Expanded(
           child: Text(
             title,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: AppText.body,
               fontWeight: FontWeight.w800,
               color: AppColors.ink,
@@ -321,8 +321,8 @@ class _PersonCard extends StatelessWidget {
           color: AppColors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(color: AppColors.line),
-          gradient: const LinearGradient(
-            colors: [Colors.white, Color(0xFFFFF3E8)],
+          gradient: LinearGradient(
+            colors: [AppColors.surface, AppColors.soft(0xFFFFF3E8)],
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
           ),
@@ -340,7 +340,7 @@ class _PersonCard extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontWeight: FontWeight.w800,
                 color: AppColors.ink,
               ),
@@ -357,7 +357,7 @@ class _PersonCard extends StatelessWidget {
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: AppText.xs,
                   fontWeight: FontWeight.w700,
                   color: AppColors.saffronInk,
@@ -412,7 +412,7 @@ class _AreaTile extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: AppColors.ink,
                   ),
@@ -423,7 +423,7 @@ class _AreaTile extends StatelessWidget {
                       : (count != null && count! > 0
                             ? t('{n} with dayitva', {'n': '$count'})
                             : _levelName(type)),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.label,
                     color: AppColors.muted,
                   ),
@@ -431,7 +431,7 @@ class _AreaTile extends StatelessWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          Icon(Icons.chevron_right_rounded, color: AppColors.muted),
         ],
       ),
     ),

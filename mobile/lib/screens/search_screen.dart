@@ -214,7 +214,7 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
                   'Nothing found. Try another word – a name, place or department.',
                 ),
                 textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           if (guide.isNotEmpty) ...[
@@ -354,7 +354,7 @@ class _Row extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
     child: Material(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         borderRadius: BorderRadius.circular(18),
@@ -406,7 +406,7 @@ class _Row extends StatelessWidget {
                         sub,
                         maxLines: lines,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.small,
                         ),
@@ -415,7 +415,7 @@ class _Row extends StatelessWidget {
                 ),
               ),
               if (onTap != null)
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ],
           ),
         ),
@@ -445,7 +445,7 @@ class _Explore extends StatelessWidget {
         child: Text(
           t('Find guide places, volunteers, members, events and posts.'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted),
         ),
       );
     }
@@ -538,9 +538,12 @@ class _Explore extends StatelessWidget {
                     else
                       Container(
                         padding: const EdgeInsets.all(8),
-                        decoration: const BoxDecoration(
+                        decoration: BoxDecoration(
                           gradient: LinearGradient(
-                            colors: [Color(0xFFFFE3CC), Color(0xFFFFF5EC)],
+                            colors: [
+                              AppColors.soft(0xFFFFE3CC),
+                              AppColors.soft(0xFFFFF5EC),
+                            ],
                             begin: Alignment.topLeft,
                             end: Alignment.bottomRight,
                           ),
@@ -549,7 +552,7 @@ class _Explore extends StatelessWidget {
                           body,
                           maxLines: 6,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.xs,
                             height: 1.3,
                             color: AppColors.ink,

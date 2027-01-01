@@ -34,13 +34,13 @@ String shortDate(String? iso) => iso == null
 
 /// Status chip: label and colours.
 (String, Color, Color) promoStatus(String s) => switch (s) {
-  'unpaid' => (t('Not paid'), AppColors.muted, const Color(0xFFF0EEEC)),
+  'unpaid' => (t('Not paid'), AppColors.muted, AppColors.soft(0xFFF0EEEC)),
   'in_review' => (t('Being checked'), AppColors.warn, AppColors.warnSoft),
   'rejected' => (t('Not approved'), AppColors.bad, AppColors.badSoft),
   'showing' => (t('Live'), AppColors.ok, AppColors.okSoft),
   'scheduled' => (t('Starts soon'), AppColors.info, AppColors.infoSoft),
-  'paused' => (t('Paused'), AppColors.muted, const Color(0xFFF0EEEC)),
-  _ => (t('Finished'), AppColors.muted, const Color(0xFFF0EEEC)),
+  'paused' => (t('Paused'), AppColors.muted, AppColors.soft(0xFFF0EEEC)),
+  _ => (t('Finished'), AppColors.muted, AppColors.soft(0xFFF0EEEC)),
 };
 
 class StatusChip extends StatelessWidget {
@@ -111,7 +111,7 @@ class PromoPreview extends StatelessWidget {
               kind == 'birthday'
                   ? '🎂'
                   : (name.isEmpty ? '?' : name.characters.first.toUpperCase()),
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.saffronInk,
                 fontWeight: FontWeight.w800,
               ),
@@ -135,7 +135,7 @@ class PromoPreview extends StatelessWidget {
                 else
                   Text(
                     t('Sponsored'),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.muted,
                       fontSize: AppText.label,
                     ),
@@ -156,7 +156,7 @@ class PromoPreview extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
               child: Text(
                 t('Shows on your profile, under your name.'),
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.muted,
                   fontSize: AppText.label,
                 ),
@@ -190,7 +190,7 @@ class PromoPreview extends StatelessWidget {
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: const Color(0xFFF4F2F0), child: media),
+                  ColoredBox(color: AppColors.soft(0xFFF4F2F0), child: media),
                   if (isVideo)
                     const Center(
                       child: CircleAvatar(
@@ -209,8 +209,8 @@ class PromoPreview extends StatelessWidget {
           if (cta != null)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-              decoration: const BoxDecoration(
-                color: Color(0xFFFAF8F6),
+              decoration: BoxDecoration(
+                color: AppColors.soft(0xFFFAF8F6),
                 border: Border(top: BorderSide(color: AppColors.line)),
               ),
               child: Row(
@@ -218,7 +218,7 @@ class PromoPreview extends StatelessWidget {
                   Expanded(
                     child: Text(
                       _host(link),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.small,
                       ),
@@ -228,7 +228,7 @@ class PromoPreview extends StatelessWidget {
                   ),
                   Text(
                     '$cta →',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.saffronInk,
                       fontWeight: FontWeight.w800,
                     ),
@@ -249,7 +249,7 @@ class PromoPreview extends StatelessWidget {
   Widget _frame(Widget child) => Container(
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       border: Border.all(color: AppColors.line),
       boxShadow: const [
@@ -272,11 +272,11 @@ class _TagPill extends StatelessWidget {
     margin: const EdgeInsets.only(top: 3),
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
     decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFFFFE7D4), Color(0xFFFFF4EA)],
+      gradient: LinearGradient(
+        colors: [AppColors.soft(0xFFFFE7D4), AppColors.soft(0xFFFFF4EA)],
       ),
       borderRadius: BorderRadius.circular(99),
-      border: Border.all(color: const Color(0xFFFFD4B3)),
+      border: Border.all(color: AppColors.soft(0xFFFFD4B3)),
     ),
     child: Text(
       text,

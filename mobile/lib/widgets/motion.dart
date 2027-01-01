@@ -118,10 +118,10 @@ class _SkeletonListState extends State<SkeletonList>
       animation: _c,
       builder: (context, _) {
         final shader = LinearGradient(
-          colors: const [
-            Color(0xFFECEEF3),
-            Color(0xFFF8F9FB),
-            Color(0xFFECEEF3),
+          colors: [
+            AppColors.soft(0xFFECEEF3),
+            AppColors.soft(0xFFF8F9FB),
+            AppColors.soft(0xFFECEEF3),
           ],
           stops: const [0.1, 0.5, 0.9],
           begin: Alignment(-1.5 + 3 * _c.value, 0),
@@ -196,7 +196,7 @@ class VerifiedBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(6, 2, 10, 2),
       decoration: BoxDecoration(
-        color: const Color(0xFFE3F0FD),
+        color: AppColors.soft(0xFFE3F0FD),
         borderRadius: BorderRadius.circular(999),
       ),
       child: Row(

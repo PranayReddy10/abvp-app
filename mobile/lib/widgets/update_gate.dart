@@ -213,7 +213,7 @@ class ForceUpdateScreen extends StatelessWidget {
                   Text(
                     t('Update required'),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppText.large,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
@@ -226,7 +226,7 @@ class ForceUpdateScreen extends StatelessWidget {
                           'This version of ABVP Connect is no longer supported. Please update to keep using the app.',
                         ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: AppText.body,
                       height: 1.45,
                       color: AppColors.muted,
@@ -251,7 +251,7 @@ class ForceUpdateScreen extends StatelessWidget {
                         'Open the Play Store or App Store and update ABVP Connect.',
                       ),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: AppColors.inkSoft),
+                      style: TextStyle(color: AppColors.inkSoft),
                     ),
                   if (onCancel != null) ...[
                     const SizedBox(height: 10),

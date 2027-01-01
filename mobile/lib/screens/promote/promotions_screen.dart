@@ -126,7 +126,7 @@ class _Stat extends StatelessWidget {
     child: Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
       ),
@@ -142,10 +142,7 @@ class _Stat extends StatelessWidget {
           ),
           Text(
             label,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: AppText.label,
-            ),
+            style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
           ),
         ],
       ),
@@ -170,7 +167,7 @@ class _Row extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -221,14 +218,14 @@ class _Row extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.muted,
                             fontSize: AppText.small,
                           ),
                         ),
                       Text(
                         '${rupees(p['amount_rupees'] as num)} · ${t('{n} days', {'n': days})}',
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.label,
                         ),
@@ -247,7 +244,7 @@ class _Row extends StatelessWidget {
                       ),
                       Text(
                         t('views'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.muted,
                           fontSize: AppText.xs,
                         ),
@@ -286,7 +283,7 @@ class _Empty extends StatelessWidget {
         Text(
           t('Boost a post, your profile, a birthday wish or your business'),
           textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted),
         ),
         const SizedBox(height: 20),
         FilledButton.icon(
@@ -300,10 +297,7 @@ class _Empty extends StatelessWidget {
             'Every promotion is checked before it goes live. Not approved? Your money is refunded in full.',
           ),
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.muted,
-            fontSize: AppText.label,
-          ),
+          style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
         ),
       ],
     ),

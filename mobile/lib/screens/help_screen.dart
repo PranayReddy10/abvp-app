@@ -227,7 +227,7 @@ class _MyHelpScreenState extends State<MyHelpScreen> {
                                   'in_progress' => StatusPill(
                                     t('Being handled'),
                                     color: Color(0xFF2E55C9),
-                                    background: Color(0xFFE6ECFB),
+                                    background: AppColors.soft(0xFFE6ECFB),
                                   ),
                                   _ => StatusPill(
                                     t('Sent'),

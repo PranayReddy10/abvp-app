@@ -133,7 +133,7 @@ class _VehicleHead extends StatelessWidget {
               if (sub.isNotEmpty)
                 Text(
                   sub,
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.small,
                   ),
@@ -153,15 +153,12 @@ class _VehicleHead extends StatelessWidget {
             ),
             Text(
               t('picked up'),
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: AppText.xs,
-              ),
+              style: TextStyle(color: AppColors.muted, fontSize: AppText.xs),
             ),
           ],
         ),
         if (showArrow)
-          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          Icon(Icons.chevron_right_rounded, color: AppColors.muted),
       ],
     );
   }
@@ -262,7 +259,7 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                       'No passengers yet. The organisers will add people to this vehicle.',
                     ),
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: AppColors.muted),
+                    style: TextStyle(color: AppColors.muted),
                   ),
                 ),
               for (final p in people)
@@ -295,7 +292,7 @@ class _VehiclePassengersScreenState extends State<VehiclePassengersScreen> {
                                     _when(p['arriving_at'] as String),
                                   p['arrival_point'],
                                 ].whereType<String>().join(' · '),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.muted,
                                   fontSize: AppText.small,
                                 ),

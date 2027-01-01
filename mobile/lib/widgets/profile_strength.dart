@@ -96,7 +96,7 @@ class ProfileStrengthCard extends StatelessWidget {
                       done
                           ? t('Profile complete')
                           : t('Profile {n}% complete', {'n': percent}),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: AppText.body,
                         color: AppColors.ink,
@@ -107,7 +107,7 @@ class ProfileStrengthCard extends StatelessWidget {
                       done
                           ? t('Everything is filled in. Thank you!')
                           : '${t('Next')}: ${t(todo.first)}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.muted,
                         fontSize: AppText.small,
                       ),
@@ -130,7 +130,7 @@ class ProfileStrengthCard extends StatelessWidget {
                               ),
                               child: Text(
                                 t(s),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: AppText.xs,
                                   color: AppColors.saffronInk,
                                   fontWeight: FontWeight.w600,
@@ -140,7 +140,7 @@ class ProfileStrengthCard extends StatelessWidget {
                           if (todo.length > 4)
                             Text(
                               '+${todo.length - 4}',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: AppText.label,
                                 color: AppColors.muted,
                               ),
@@ -152,7 +152,7 @@ class ProfileStrengthCard extends StatelessWidget {
                 ),
               ),
               if (!done)
-                const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                Icon(Icons.chevron_right_rounded, color: AppColors.muted),
             ],
           ),
         ),

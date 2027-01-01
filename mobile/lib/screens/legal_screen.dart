@@ -54,14 +54,14 @@ class LegalScreen extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               'Last updated $_updated',
-              style: const TextStyle(color: AppColors.muted),
+              style: TextStyle(color: AppColors.muted),
             ),
             const SizedBox(height: 8),
             for (final b in blocks) _Block(b),
             const Divider(height: 40),
             Text.rich(
               TextSpan(
-                style: const TextStyle(color: AppColors.muted, height: 1.5),
+                style: TextStyle(color: AppColors.muted, height: 1.5),
                 children: [
                   const TextSpan(text: 'Questions? Write to '),
                   WidgetSpan(
@@ -125,7 +125,7 @@ class _Block extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const body = TextStyle(
+    final body = TextStyle(
       fontSize: AppText.body,
       height: 1.5,
       color: AppColors.ink,

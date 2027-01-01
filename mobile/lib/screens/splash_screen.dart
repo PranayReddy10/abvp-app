@@ -47,7 +47,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
     final size = MediaQuery.sizeOf(context);
     final emblem = math.min(size.width * 0.58, 280.0);
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       body: AnimatedBuilder(
         animation: Listenable.merge([_intro, _loop]),
         builder: (context, _) {
@@ -148,7 +148,7 @@ class _AbvpSplashState extends State<AbvpSplash> with TickerProviderStateMixin {
                       opacity: words,
                       child: Transform.translate(
                         offset: Offset(0, 10 * (1 - words)),
-                        child: const Text(
+                        child: Text(
                           'ज्ञान · शील · एकता',
                           style: TextStyle(
                             fontFamily: 'Anek',

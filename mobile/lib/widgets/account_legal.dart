@@ -41,13 +41,10 @@ class AccountLegal extends StatelessWidget {
         onTap: () => openLegal(context, LegalDoc.terms),
       ),
       ListTile(
-        leading: const Icon(
-          Icons.delete_forever_outlined,
-          color: AppColors.bad,
-        ),
+        leading: Icon(Icons.delete_forever_outlined, color: AppColors.bad),
         title: Text(
           t('Delete my account'),
-          style: const TextStyle(color: AppColors.bad),
+          style: TextStyle(color: AppColors.bad),
         ),
         onTap: () => confirmDeleteAccount(context, session),
       ),

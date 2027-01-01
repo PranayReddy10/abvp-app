@@ -162,7 +162,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(color: AppColors.line),
-                gradient: const LinearGradient(
+                gradient: LinearGradient(
                   colors: [AppColors.surface, AppColors.saffronSoft],
                   stops: [0.55, 1],
                 ),
@@ -221,10 +221,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                   ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.muted,
-                  ),
+                  Icon(Icons.chevron_right_rounded, color: AppColors.muted),
                 ],
               ),
             ),
@@ -448,7 +445,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(Icons.logout_rounded, color: AppColors.bad),
+                  Icon(Icons.logout_rounded, color: AppColors.bad),
                   const SizedBox(width: 8),
                   Text(
                     t('Sign out'),
@@ -614,10 +611,7 @@ class _SettingsRow extends StatelessWidget {
             const SizedBox(width: 6),
             trailing ??
                 (onTap != null
-                    ? const Icon(
-                        Icons.chevron_right_rounded,
-                        color: AppColors.muted,
-                      )
+                    ? Icon(Icons.chevron_right_rounded, color: AppColors.muted)
                     : const SizedBox.shrink()),
           ],
         ),

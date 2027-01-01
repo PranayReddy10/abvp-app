@@ -91,7 +91,7 @@ class _ClosedScreenState extends State<ClosedScreen> {
     return Scaffold(
       body: Container(
         width: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -100,7 +100,7 @@ class _ClosedScreenState extends State<ClosedScreen> {
         ),
         child: Stack(
           children: [
-            const Positioned.fill(child: FloatingOrbs()),
+            Positioned.fill(child: FloatingOrbs()),
             SafeArea(
               child: Center(
                 child: SingleChildScrollView(
@@ -110,8 +110,8 @@ class _ClosedScreenState extends State<ClosedScreen> {
                     children: [
                       Container(
                         padding: const EdgeInsets.all(6),
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
+                        decoration: BoxDecoration(
+                          color: AppColors.surface,
                           shape: BoxShape.circle,
                         ),
                         child: const BrandLogo(size: 80),

@@ -251,7 +251,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
     final memberId = _profile?['member_id'] as String?;
     final avatar = CircleAvatar(
       radius: 44,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       backgroundImage: _photo != null
           ? FileImage(_photo!)
           : (photoUrl != null ? NetworkImage(photoUrl) : null)
@@ -274,7 +274,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
           colors: [AppColors.saffron, AppColors.saffronDeep, AppColors.ink],
@@ -292,8 +292,8 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                 children: [
                   Container(
                     padding: const EdgeInsets.all(3),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
                       shape: BoxShape.circle,
                     ),
                     child: avatar,
@@ -304,7 +304,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                     child: Container(
                       padding: const EdgeInsets.all(6),
                       decoration: BoxDecoration(
-                        color: AppColors.ink,
+                        color: AppColors.inkFill,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
                       ),
@@ -432,7 +432,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
           ),
       icon: Icons.auto_awesome_rounded,
       color: AppColors.warn,
-      trailing: const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+      trailing: Icon(Icons.chevron_right_rounded, color: AppColors.muted),
       children: [
         OutlinedButton.icon(
           onPressed: () async {
@@ -533,7 +533,7 @@ class _EditProfileScreenState extends State<EditProfileScreen>
                       children: [
                         Text(
                           _unMsg!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.bad,
                             fontSize: AppText.small,
                           ),
@@ -887,11 +887,11 @@ class _VerifyFieldState extends State<_VerifyField> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.check_rounded, size: 16, color: AppColors.ok),
+                Icon(Icons.check_rounded, size: 16, color: AppColors.ok),
                 const SizedBox(width: 4),
                 Text(
                   t('Verified'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.ok,
                     fontWeight: FontWeight.w700,
                     fontSize: AppText.small,
@@ -925,10 +925,7 @@ class _VerifyFieldState extends State<_VerifyField> {
             padding: const EdgeInsets.only(top: 4, left: 4),
             child: Text(
               widget.hint!,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: AppText.label,
-              ),
+              style: TextStyle(color: AppColors.muted, fontSize: AppText.label),
             ),
           ),
         if (_sentTo != null && !widget.verified)
@@ -944,7 +941,7 @@ class _VerifyFieldState extends State<_VerifyField> {
               children: [
                 Text(
                   t('Code sent to {x}', {'x': _sentTo!}),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.muted,
                     fontSize: AppText.label,
                   ),
@@ -963,7 +960,7 @@ class _VerifyFieldState extends State<_VerifyField> {
                           FilteringTextInputFormatter.digitsOnly,
                         ],
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
+                        style: TextStyle(
                           color: AppColors.ink,
                           fontSize: AppText.section,
                           letterSpacing: 8,
@@ -973,7 +970,7 @@ class _VerifyFieldState extends State<_VerifyField> {
                           setState(() {});
                           if (v.length == 6 && !_busy) _confirm();
                         },
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           counterText: '',
                           hintText: '••••••',
                           filled: true,
@@ -1006,10 +1003,7 @@ class _VerifyFieldState extends State<_VerifyField> {
             padding: const EdgeInsets.only(top: 6, left: 4),
             child: Text(
               _error!,
-              style: const TextStyle(
-                color: AppColors.bad,
-                fontSize: AppText.small,
-              ),
+              style: TextStyle(color: AppColors.bad, fontSize: AppText.small),
             ),
           ),
       ],

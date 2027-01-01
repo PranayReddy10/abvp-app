@@ -6,7 +6,7 @@ import '../l10n.dart';
 
 /// Round white icon button used in top bars (back, bell, filter).
 class CircleIconButton extends StatelessWidget {
-  const CircleIconButton({
+  CircleIconButton({
     super.key,
     required this.icon,
     this.onTap,
@@ -39,7 +39,7 @@ class CircleIconButton extends StatelessWidget {
           color: bg,
           shape: BoxShape.circle,
           boxShadow: accent
-              ? const [
+              ? [
                   BoxShadow(
                     color: Color(0x55E3620C),
                     blurRadius: 16,
@@ -53,11 +53,7 @@ class CircleIconButton extends StatelessWidget {
       ),
     );
     if (badge != null && badge! > 0) {
-      btn = Badge(
-        label: Text('$badge'),
-        offset: const Offset(-4, 4),
-        child: btn,
-      );
+      btn = Badge(label: Text('$badge'), offset: Offset(-4, 4), child: btn);
     }
     return tooltip == null
         ? btn
@@ -70,7 +66,7 @@ class CircleIconButton extends StatelessWidget {
 
 /// Pill chip with an icon; dark when selected, as in the references.
 class PillChip extends StatelessWidget {
-  const PillChip({
+  PillChip({
     super.key,
     required this.label,
     this.icon,
@@ -87,11 +83,11 @@ class PillChip extends StatelessWidget {
     return Pressable(
       onTap: onTap,
       child: AnimatedContainer(
-        duration: const Duration(milliseconds: 220),
+        duration: Duration(milliseconds: 220),
         curve: Curves.easeOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 11),
         decoration: BoxDecoration(
-          color: selected ? AppColors.ink : AppColors.surface,
+          color: selected ? AppColors.inkFill : AppColors.surface,
           borderRadius: BorderRadius.circular(999),
         ),
         child: Row(
@@ -103,7 +99,7 @@ class PillChip extends StatelessWidget {
                 size: 18,
                 color: selected ? Colors.white : AppColors.ink,
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
             ],
             Text(
               label,
@@ -122,13 +118,13 @@ class PillChip extends StatelessWidget {
 
 /// Plain white rounded panel.
 class Panel extends StatelessWidget {
-  const Panel({
+  Panel({
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(18),
     this.onTap,
-    this.color = AppColors.surface,
-  });
+    Color? color,
+  }) : color = color ?? AppColors.surface;
   final Widget child;
   final EdgeInsets padding;
   final VoidCallback? onTap;
@@ -151,7 +147,7 @@ class Panel extends StatelessWidget {
 
 /// Section title with an optional t("See all") on the right.
 class SectionTitle extends StatelessWidget {
-  const SectionTitle(this.title, {super.key, this.action, this.onAction});
+  SectionTitle(this.title, {super.key, this.action, this.onAction});
   final String title;
   final String? action;
   final VoidCallback? onAction;
@@ -162,7 +158,7 @@ class SectionTitle extends StatelessWidget {
       Expanded(
         child: Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: 'Anek',
             fontSize: AppText.section,
             fontWeight: FontWeight.w700,
@@ -177,7 +173,7 @@ class SectionTitle extends StatelessWidget {
 
 /// Round translucent arrow used on image cards.
 class ArrowBadge extends StatelessWidget {
-  const ArrowBadge({super.key, this.size = 44});
+  ArrowBadge({super.key, this.size = 44});
   final double size;
 
   @override
@@ -189,13 +185,13 @@ class ArrowBadge extends StatelessWidget {
       shape: BoxShape.circle,
       border: Border.all(color: Colors.white24),
     ),
-    child: const Icon(Icons.north_east, color: Colors.white, size: 20),
+    child: Icon(Icons.north_east, color: Colors.white, size: 20),
   );
 }
 
 /// Floating dark pill navigation bar with round icons; the selected one turns saffron.
 class FloatingNavBar extends StatelessWidget {
-  const FloatingNavBar({
+  FloatingNavBar({
     super.key,
     required this.items,
     required this.index,
@@ -223,17 +219,17 @@ class FloatingNavBar extends StatelessWidget {
     final off = crowded ? 44.0 : (many ? 48.0 : 54.0);
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.only(bottom: 12),
+      minimum: EdgeInsets.only(bottom: 12),
       child: Center(
         heightFactor: 1,
         child: Container(
           margin: EdgeInsets.symmetric(horizontal: many ? 12 : 20),
-          padding: const EdgeInsets.all(8),
+          padding: EdgeInsets.all(8),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(40),
             border: Border.all(color: AppColors.saffronSoft),
-            boxShadow: const [
+            boxShadow: [
               BoxShadow(
                 color: Color(0x40E3620C),
                 blurRadius: 24,
@@ -257,7 +253,7 @@ class FloatingNavBar extends StatelessWidget {
                       child: Pressable(
                         onTap: () => onTap(i),
                         child: AnimatedContainer(
-                          duration: const Duration(milliseconds: 260),
+                          duration: Duration(milliseconds: 260),
                           curve: Curves.easeOutCubic,
                           width: accent.contains(i)
                               ? (crowded ? 50 : 54)
@@ -265,7 +261,7 @@ class FloatingNavBar extends StatelessWidget {
                           height: 54,
                           decoration: BoxDecoration(
                             boxShadow: accent.contains(i)
-                                ? const [
+                                ? [
                                     BoxShadow(
                                       color: Color(0x551B2459),
                                       blurRadius: 12,
@@ -274,7 +270,7 @@ class FloatingNavBar extends StatelessWidget {
                                   ]
                                 : null,
                             gradient: accent.contains(i)
-                                ? const LinearGradient(
+                                ? LinearGradient(
                                     colors: [
                                       Color(0xFF34418C),
                                       Color(0xFF1B2459),
@@ -283,7 +279,7 @@ class FloatingNavBar extends StatelessWidget {
                                     end: Alignment.bottomRight,
                                   )
                                 : i == index
-                                ? const LinearGradient(
+                                ? LinearGradient(
                                     colors: [
                                       Color(0xFFF59A4C),
                                       AppColors.saffronDeep,
@@ -315,7 +311,7 @@ class FloatingNavBar extends StatelessWidget {
                                     width: 9,
                                     height: 9,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFE53935),
+                                      color: Color(0xFFE53935),
                                       shape: BoxShape.circle,
                                       border: Border.all(
                                         color: Colors.white,
@@ -349,7 +345,7 @@ class TicketClipper extends CustomClipper<Path> {
   Path getClip(Size size) {
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(28)),
+        RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(28)),
       );
     final notches = Path()
       ..addOval(Rect.fromCircle(center: Offset(0, notchY), radius: radius))
@@ -364,7 +360,7 @@ class TicketClipper extends CustomClipper<Path> {
 }
 
 class DashedLine extends StatelessWidget {
-  const DashedLine({super.key, this.color = AppColors.line});
+  DashedLine({super.key, Color? color}) : color = color ?? AppColors.line;
   final Color color;
 
   @override

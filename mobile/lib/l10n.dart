@@ -704,8 +704,8 @@ Future<void> showLanguagePicker(
                 padding: const EdgeInsets.only(bottom: 10),
                 child: Material(
                   color: appLang.value == l.code
-                      ? const Color(0xFFFFEFE2)
-                      : const Color(0xFFF1F2F5),
+                      ? AppColors.soft(0xFFFFEFE2)
+                      : AppColors.soft(0xFFF1F2F5),
                   borderRadius: BorderRadius.circular(20),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(20),

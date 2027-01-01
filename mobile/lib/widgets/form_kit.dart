@@ -44,7 +44,7 @@ class FormCard extends StatelessWidget {
       color: AppColors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(22),
-        side: const BorderSide(color: AppColors.line),
+        side: BorderSide(color: AppColors.line),
       ),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
@@ -69,7 +69,7 @@ class FormCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: AppText.body,
                           fontWeight: FontWeight.w800,
                           color: AppColors.ink,
@@ -78,7 +78,7 @@ class FormCard extends StatelessWidget {
                       if (subtitle != null)
                         Text(
                           subtitle!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: AppText.label,
                             color: AppColors.muted,
                             height: 1.25,
@@ -163,7 +163,7 @@ class ChoicePills<T> extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 if (on)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.only(right: 6),
                     child: Icon(
                       Icons.check_rounded,
@@ -203,7 +203,7 @@ class ChoicePills<T> extends StatelessWidget {
           padding: const EdgeInsets.only(left: 4, bottom: 8),
           child: Text(
             label!,
-            style: const TextStyle(
+            style: TextStyle(
               fontWeight: FontWeight.w700,
               color: AppColors.inkSoft,
               fontSize: AppText.small,
@@ -230,10 +230,7 @@ class ChoicePills<T> extends StatelessWidget {
           padding: const EdgeInsets.only(left: 12, top: 6),
           child: Text(
             errorText!,
-            style: const TextStyle(
-              color: AppColors.bad,
-              fontSize: AppText.label,
-            ),
+            style: TextStyle(color: AppColors.bad, fontSize: AppText.label),
           ),
         ),
     ],
@@ -407,7 +404,7 @@ class _SearchSheetState<T> extends State<_SearchSheet<T>> {
                       child: Text(
                         t('Nothing matches “{x}”.', {'x': _q.trim()}),
                         textAlign: TextAlign.center,
-                        style: const TextStyle(color: AppColors.muted),
+                        style: TextStyle(color: AppColors.muted),
                       ),
                     )
                   : ListView.builder(

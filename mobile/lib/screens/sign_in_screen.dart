@@ -248,7 +248,7 @@ class _SignInScreenState extends State<SignInScreen>
             value: lightStatusBar,
             child: Container(
               padding: EdgeInsets.fromLTRB(24, top + 36, 24, 44),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
@@ -272,7 +272,7 @@ class _SignInScreenState extends State<SignInScreen>
                           height: 64,
                           padding: const EdgeInsets.all(3),
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
@@ -320,7 +320,7 @@ class _SignInScreenState extends State<SignInScreen>
             constraints: BoxConstraints(
               minHeight: MediaQuery.sizeOf(context).height * 0.62,
             ),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               color: AppColors.ground,
               borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
             ),
@@ -388,10 +388,7 @@ class _SignInScreenState extends State<SignInScreen>
             _linkVia == 'apple'
                 ? tr('signin.appleLink')
                 : tr('signin.googleLink', {'email': _googleLink!.email}),
-            style: const TextStyle(
-              color: AppColors.ok,
-              fontWeight: FontWeight.w600,
-            ),
+            style: TextStyle(color: AppColors.ok, fontWeight: FontWeight.w600),
           ),
         ),
         const SizedBox(height: 16),
@@ -468,7 +465,7 @@ class _SignInScreenState extends State<SignInScreen>
       const SizedBox(height: 18),
       Row(
         children: [
-          const Icon(Icons.lock_outline, size: 16, color: AppColors.muted),
+          Icon(Icons.lock_outline, size: 16, color: AppColors.muted),
           const SizedBox(width: 6),
           Expanded(child: Text(tr('signin.nopass'), style: text.bodySmall)),
         ],
@@ -604,7 +601,7 @@ class _SignInScreenState extends State<SignInScreen>
               children: [
                 Text(
                   t('By creating an account you agree to the'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: AppText.label,
                     color: AppColors.muted,
                   ),
@@ -945,7 +942,7 @@ class GoogleSetupHelp extends StatelessWidget {
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'In Google Cloud Console → Credentials (the project of the Web client ID below), create an OAuth client ID of type Android with exactly this package name and SHA-1.',
               style: TextStyle(fontSize: AppText.label, color: AppColors.muted),
             ),
