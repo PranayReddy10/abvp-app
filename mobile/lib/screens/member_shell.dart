@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../widgets/announcement_banner.dart';
 import '../state/session.dart';
+import '../theme.dart';
 import '../widgets/kit.dart';
 import 'feed_screen.dart';
 import 'guide/guide_hub.dart';
@@ -131,7 +132,13 @@ class _MemberShellState extends State<MemberShell> {
                 removeTop: shown,
                 child: child!,
               ),
-              child: FadeIndexedStack(index: _tab, children: pages),
+              child: RangoliGround(
+                child: Theme(
+                  data: Theme.of(context)
+                      .copyWith(scaffoldBackgroundColor: Colors.transparent),
+                  child: FadeIndexedStack(index: _tab, children: pages),
+                ),
+              ),
             ),
           ),
         ],

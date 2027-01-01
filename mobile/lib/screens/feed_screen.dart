@@ -901,10 +901,29 @@ class _PostCardState extends State<PostCard> {
             children: [
               GestureDetector(
                 onTap: () => _openAuthor(m),
-                child: Initials(
-                  m['author']['name'] as String,
-                  photoUrl: m['author']['photo_url'] as String?,
-                  size: 44,
+                // Saffron-to-maroon ring around the author's photo.
+                child: Container(
+                  padding: EdgeInsets.all(2),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      colors: [Color(0xFFF59A2E), AppColors.maroon],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                  ),
+                  child: Container(
+                    padding: EdgeInsets.all(1.5),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Initials(
+                      m['author']['name'] as String,
+                      photoUrl: m['author']['photo_url'] as String?,
+                      size: 41,
+                    ),
+                  ),
                 ),
               ),
               SizedBox(width: 12),
@@ -1107,43 +1126,56 @@ class _Act extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = active ? color : AppColors.muted;
+    final c = active ? color : AppColors.inkSoft;
+    // A soft pill per action (Bharat look); tinted when on.
+    final bg = active
+        ? color.withValues(alpha: AppColors.dark ? 0.2 : 0.11)
+        : (AppColors.dark ? const Color(0x14FFFFFF) : const Color(0xFFFBF3EA));
     return Padding(
-      padding: const EdgeInsets.only(right: 18),
+      padding: const EdgeInsets.only(right: 8, top: 4, bottom: 4),
       child: Tooltip(
         message: tooltip,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(20),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
-            child: Row(
-              children: [
-                AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  transitionBuilder: (child, a) => ScaleTransition(
-                    scale: Tween(begin: 0.6, end: 1.0).animate(
-                      CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+        child: Material(
+          color: bg,
+          shape: const StadiumBorder(),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: onTap,
+            child: Padding(
+              padding: EdgeInsets.symmetric(
+                horizontal: count == 0 ? 9 : 12,
+                vertical: 7,
+              ),
+              child: Row(
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 220),
+                    transitionBuilder: (child, a) => ScaleTransition(
+                      scale: Tween(begin: 0.6, end: 1.0).animate(
+                        CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+                      ),
+                      child: child,
                     ),
-                    child: child,
+                    child: Icon(
+                      icon,
+                      key: ValueKey('$icon$active'),
+                      size: 20,
+                      color: c,
+                    ),
                   ),
-                  child: Icon(
-                    icon,
-                    key: ValueKey('$icon$active'),
-                    size: 20,
-                    color: c,
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  count == 0 ? '' : '$count',
-                  style: TextStyle(
-                    color: c,
-                    fontWeight: FontWeight.w600,
-                    fontSize: AppText.small,
-                  ),
-                ),
-              ],
+                  if (count != 0) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '$count',
+                      style: TextStyle(
+                        color: c,
+                        fontWeight: FontWeight.w700,
+                        fontSize: AppText.small,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
         ),

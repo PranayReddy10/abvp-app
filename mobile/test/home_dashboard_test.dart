@@ -192,12 +192,13 @@ void main() {
       }
       expect(tester.takeException(), isNull);
       expect(find.text('Search'), findsOneWidget);
-      expect(find.text('Events'), findsNothing);
+      // Bharat look: a big Events tile and the circular as a strip.
+      expect(find.text('Events'), findsOneWidget);
       expect(find.text('Help desk'), findsOneWidget);
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);
-      expect(find.text('Official circular'), findsOneWidget);
+      expect(find.text('CIRCULAR'), findsOneWidget);
       expect(find.text('Think India'), findsNothing);
       for (final b in [
         'Members',
@@ -224,7 +225,7 @@ void main() {
   );
 
   testWidgets(
-    'home: Photos sits next to Search and six shortcuts fit a small phone',
+    'home: Photos and Sangathan tiles sit beside Events on a small phone',
     (tester) async {
       final shot = Platform.environment['SHOT'];
       await tester.runAsync(() async {
@@ -260,10 +261,13 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Photos'), findsOneWidget);
       expect(find.text('Sangathan'), findsOneWidget);
-      final search = tester.getCenter(find.text('Search'));
+      final events = tester.getCenter(find.text('Events'));
       final photos = tester.getCenter(find.text('Photos'));
-      expect(photos.dx > search.dx, isTrue);
-      expect((photos.dy - search.dy).abs() < 2, isTrue);
+      final sangathan = tester.getCenter(find.text('Sangathan'));
+      expect(photos.dx > events.dx, isTrue);
+      expect(sangathan.dy > photos.dy, isTrue);
+      // Search moved to the top bar.
+      expect(find.byTooltip('Search'), findsOneWidget);
       if (shot != null) {
         await tester.runAsync(() async {
           final b =

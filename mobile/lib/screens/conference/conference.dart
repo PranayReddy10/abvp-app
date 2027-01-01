@@ -168,6 +168,8 @@ class ConferenceHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // An occasion theme keeps its own banner header; otherwise the Bharat look.
+    final themed = session.theme != null;
     return Loader<_HomeData>(
       load: () => _loadHome(session),
       builder: (context, d, reload) => ListView(
@@ -179,17 +181,37 @@ class ConferenceHome extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              _HomeHeader(session: session, data: d),
+              if (themed)
+                _HomeHeader(session: session, data: d)
+              else
+                _BharatHeader(session: session, data: d),
               Transform.translate(
-                offset: const Offset(0, -46),
+                offset: Offset(0, themed ? -46 : 0),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      // The newest circular, as a strip right under the greeting.
+                      if (!themed && d.circular != null) ...[
+                        const SizedBox(height: 14),
+                        FadeSlideIn(
+                          child: _CircularTicker(
+                            session: session,
+                            c: d.circular!,
+                          ),
+                        ),
+                      ],
                       // No conference on: the shortcuts lead. During one, its countdown and tiles do.
-                      if (d.conference == null)
-                        FadeSlideIn(child: _QuickActions(session: session)),
+                      if (d.conference == null) ...[
+                        if (!themed) const SizedBox(height: 14),
+                        FadeSlideIn(
+                          child: _QuickActions(
+                            session: session,
+                            events: d.events,
+                          ),
+                        ),
+                      ],
                       if (d.conference != null) ...[
                         const SizedBox(height: 18),
                         FadeSlideIn(
@@ -212,12 +234,15 @@ class ConferenceHome extends StatelessWidget {
                         const SizedBox(height: 18),
                         FadeSlideIn(
                           index: 3,
-                          child: _QuickActions(session: session),
+                          child: _QuickActions(
+                            session: session,
+                            events: d.events,
+                          ),
                         ),
                       ],
                       // Only for the karyakarta in charge of a vehicle: its passengers.
                       MyVehiclesCard(session: session),
-                      if (d.circular != null) ...[
+                      if (themed && d.circular != null) ...[
                         const SizedBox(height: 22),
                         FadeSlideIn(
                           index: 3,
@@ -4313,49 +4338,37 @@ List<Color> _softFade(Color c, double max) => [
 
 /// Home's shortcut row: five things not already in the bottom menu.
 class _QuickActions extends StatelessWidget {
-  const _QuickActions({required this.session});
+  const _QuickActions({required this.session, this.events = const []});
   final Session session;
+  final List<Json> events;
 
   @override
   Widget build(BuildContext context) {
     void go(Widget w) =>
         Navigator.push(context, MaterialPageRoute(builder: (_) => w));
-    final items = <(IconData, String, Color, Color, VoidCallback)>[
+    // Four small tiles beside the big Events tile; optional ones first.
+    final small = <(IconData, String, int, Color, VoidCallback)>[
       (
         Icons.campaign_rounded,
         t('Circulars'),
-        const Color(0xFFFF8A3D),
-        const Color(0xFFE8590C),
+        0xFFFDEBE0,
+        const Color(0xFFC2410C),
         () => go(CircularsScreen(session: session)),
-      ),
-      (
-        Icons.search_rounded,
-        t('Search'),
-        const Color(0xFF4F8DF5),
-        const Color(0xFF2557C7),
-        () => go(SearchScreen(session: session)),
       ),
       // Kwikpic: selfie → your photos. Opens inside the app (not the Kwikpic app).
       if (session.photos != null)
         (
           Icons.photo_library_rounded,
           t('Photos'),
-          const Color(0xFFF5679B),
-          const Color(0xFFC2185B),
+          0xFFEEE9FB,
+          const Color(0xFF6A4FD0),
           () => openInAppBrowser('${session.photos!['url']}'),
         ),
       (
-        Icons.qr_code_2_rounded,
-        t('My QR'),
-        const Color(0xFF2FB67C),
-        const Color(0xFF13804F),
-        () => go(MyQrScreen(session: session)),
-      ),
-      (
         Icons.support_agent_rounded,
         t('Help desk'),
-        const Color(0xFF3F6FD8),
-        const Color(0xFF1E3F8F),
+        0xFFFBE7EA,
+        AppColors.maroonInk,
         () => go(MyHelpScreen(session: session)),
       ),
       // Karyakartas only: ordinary members never see the team.
@@ -4363,74 +4376,604 @@ class _QuickActions extends StatelessWidget {
         (
           Icons.account_tree_rounded,
           t('Sangathan'),
-          const Color(0xFFB07CF5),
-          const Color(0xFF6C3FC9),
+          0xFFE6F2EC,
+          const Color(0xFF1F8A55),
           () => go(SangathanScreen(session: session)),
         ),
-    ];
-    return Container(
-      padding: const EdgeInsets.fromLTRB(6, 16, 6, 14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.08),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
-          ),
-        ],
-        border: Border.all(color: AppColors.cardLine),
+      (
+        Icons.search_rounded,
+        t('Search'),
+        0xFFE6ECFB,
+        const Color(0xFF3B63D6),
+        () => go(SearchScreen(session: session)),
       ),
-      child: Row(
-        children: [
-          for (final it in items)
-            Expanded(
-              child: Pressable(
-                onTap: it.$5,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 52,
-                      height: 52,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(16),
-                        gradient: LinearGradient(
-                          colors: [it.$3, it.$4],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: it.$4.withValues(alpha: 0.28),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      child: Icon(it.$1, color: Colors.white, size: 26),
-                    ),
-                    const SizedBox(height: 7),
-                    Text(
-                      it.$2,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: AppText.label,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
+      (
+        Icons.qr_code_2_rounded,
+        t('My QR'),
+        0xFFE6F2EC,
+        const Color(0xFF1F8A55),
+        () => go(MyQrScreen(session: session)),
+      ),
+    ].take(4).toList();
+
+    Widget tile((IconData, String, int, Color, VoidCallback) it) => Expanded(
+      child: Pressable(
+        onTap: it.$5,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.cardLine),
+            boxShadow: AppShadow.card,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: AppColors.soft(it.$3),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(it.$1, color: it.$4, size: 22),
+              ),
+              const Spacer(),
+              Text(
+                it.$2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: AppText.small,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    final cover = events
+        .map((e) => e['cover_url'] as String?)
+        .firstWhere((u) => u != null && u.isNotEmpty, orElse: () => null);
+    final big = Pressable(
+      onTap: () => go(AllEventsScreen(session: session)),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(20),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (cover != null)
+              Image.network(
+                cover,
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(gradient: AppColors.heroGradient),
+                ),
+              )
+            else
+              DecoratedBox(
+                decoration: const BoxDecoration(
+                  gradient: AppColors.heroGradient,
+                ),
+                child: Align(
+                  alignment: const Alignment(1.4, -0.1),
+                  child: Icon(
+                    Icons.event_available_rounded,
+                    size: 110,
+                    color: Colors.white.withValues(alpha: 0.14),
+                  ),
+                ),
+              ),
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [Color(0x00000000), Color(0xB3000000)],
+                  stops: [0.35, 1],
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
               ),
             ),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    width: 38,
+                    height: 38,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.event_rounded,
+                      color: Color(0xFFC2410C),
+                      size: 22,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    t('Events'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: AppText.body,
+                    ),
+                  ),
+                  Text(
+                    events.isEmpty
+                        ? t('See all')
+                        : t('{n} coming up', {'n': events.length}),
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: AppText.label,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return SizedBox(
+      height: 206,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(flex: 23, child: big),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 40,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      tile(small[0]),
+                      const SizedBox(width: 10),
+                      tile(small[1]),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      tile(small[2]),
+                      const SizedBox(width: 10),
+                      tile(small[3]),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// The top of Home: wordmark and buttons, then a maroon-to-saffron greeting card.
+class _BharatHeader extends StatelessWidget {
+  const _BharatHeader({required this.session, required this.data});
+  final Session session;
+  final _HomeData data;
+
+  @override
+  Widget build(BuildContext context) {
+    void go(Widget w) =>
+        Navigator.push(context, MaterialPageRoute(builder: (_) => w));
+    final me = session.me;
+    final p = me?.profile;
+    final name = p?.fullName.isNotEmpty == true
+        ? p!.fullName
+        : (me?.name ?? '');
+    final chips = <(IconData, String)>[
+      if (data.isDelegate) (Icons.badge_rounded, t('Delegate')),
+      for (final pl in data.places.take(2))
+        (
+          Icons.volunteer_activism_rounded,
+          '${t(pl['role_label'] as String? ?? '')} · ${(pl['team'] as Json)['name']}',
+        ),
+    ];
+    Widget button(IconData icon, String tip, VoidCallback onTap) => Tooltip(
+      message: tip,
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.cardLine),
+            boxShadow: AppShadow.card,
+          ),
+          child: Icon(icon, color: AppColors.inkSoft, size: 24),
+        ),
+      ),
+    );
+    final top = MediaQuery.paddingOf(context).top;
+    Widget line(IconData icon, String text, {int lines = 1}) => Padding(
+      padding: const EdgeInsets.only(top: 3),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 15, color: Colors.white70),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              text,
+              maxLines: lines,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: AppText.label,
+                fontWeight: FontWeight.w700,
+                height: 1.25,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: darkStatusBar,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                // A saffron diamond, like the + in the bottom menu.
+                Transform.rotate(
+                  angle: 0.7854,
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFF59A2E), Color(0xFFD4500A)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                    ),
+                    child: Transform.rotate(
+                      angle: -0.7854,
+                      child: const Icon(
+                        Icons.local_fire_department_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        const TextSpan(text: 'ABVP '),
+                        TextSpan(
+                          text: 'Connect',
+                          style: TextStyle(color: AppColors.saffronInk),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    style: TextStyle(
+                      fontFamily: 'Anek',
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                button(
+                  Icons.search_rounded,
+                  t('Search'),
+                  () => go(SearchScreen(session: session)),
+                ),
+                const SizedBox(width: 8),
+                button(
+                  Icons.notifications_none_rounded,
+                  t('Notifications'),
+                  () => go(NotificationsScreen(session: session)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(
+                gradient: AppColors.heroGradient,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x408C1C2C),
+                    blurRadius: 22,
+                    offset: Offset(0, 10),
+                    spreadRadius: -6,
+                  ),
+                ],
+              ),
+              child: Stack(
+                children: [
+                  // Rangoli-like rings in the corner.
+                  Positioned(
+                    right: -60,
+                    top: -60,
+                    child: Container(
+                      width: 200,
+                      height: 200,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.08),
+                          width: 18,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Positioned(
+                    right: -20,
+                    top: -20,
+                    child: Container(
+                      width: 120,
+                      height: 120,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.06),
+                          width: 10,
+                        ),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            GestureDetector(
+                              onTap: () =>
+                                  go(EditProfileScreen(session: session)),
+                              child: Container(
+                                padding: const EdgeInsets.all(2),
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white.withValues(alpha: 0.9),
+                                ),
+                                child: Initials(
+                                  name,
+                                  photoUrl: p?.photoUrl,
+                                  size: 52,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Text(
+                                        '${t('Namaste')} ',
+                                        style: const TextStyle(
+                                          color: Colors.white70,
+                                          fontSize: AppText.small,
+                                        ),
+                                      ),
+                                      const _Wave(),
+                                    ],
+                                  ),
+                                  Text(
+                                    name.isEmpty ? t('Welcome') : name,
+                                    style: TextStyle(
+                                      fontFamily: 'Anek',
+                                      color: Colors.white,
+                                      fontSize: name.length > 24 ? 19 : 23,
+                                      fontWeight: FontWeight.w800,
+                                      height: 1.1,
+                                    ),
+                                  ),
+                                  if ((p?.memberId ?? '').isNotEmpty)
+                                    line(Icons.badge_outlined, p!.memberId!),
+                                  if ((p?.orgUnitLabel ?? '').isNotEmpty)
+                                    line(
+                                      Icons.place_outlined,
+                                      p!.orgUnitLabel!,
+                                      lines: 2,
+                                    ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Pressable(
+                              onTap: () => go(MyQrScreen(session: session)),
+                              child: Container(
+                                width: 68,
+                                height: 76,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.qr_code_2_rounded,
+                                      size: 32,
+                                      color: AppColors.maroon,
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t('My QR'),
+                                      style: const TextStyle(
+                                        color: AppColors.maroon,
+                                        fontWeight: FontWeight.w800,
+                                        fontSize: AppText.label,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (chips.isNotEmpty) ...[
+                          const SizedBox(height: 12),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: [
+                              for (final (icon, label) in chips)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 5,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.white.withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(icon, size: 15, color: Colors.white),
+                                      const SizedBox(width: 5),
+                                      Text(
+                                        label,
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: AppText.label,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The newest circular as one strip: tag, title, arrow.
+class _CircularTicker extends StatelessWidget {
+  const _CircularTicker({required this.session, required this.c});
+  final Session session;
+  final Json c;
+
+  @override
+  Widget build(BuildContext context) => Pressable(
+    onTap: () => Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => CircularScreen(session: session, id: c['id'] as int),
+      ),
+    ),
+    child: Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardLine),
+        boxShadow: AppShadow.card,
+      ),
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 4, color: AppColors.maroon),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(10, 11, 8, 11),
+                child: Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.maroonSoft,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.campaign_rounded,
+                            size: 15,
+                            color: AppColors.maroonInk,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            t('Circular').toUpperCase(),
+                            style: TextStyle(
+                              fontSize: AppText.xs,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.5,
+                              color: AppColors.maroonInk,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        (c['title'] as String?) ?? '',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: AppText.small,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                    ),
+                    Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 /// A section heading with an icon, like "📣 Official circular   View all".
@@ -4443,14 +4986,15 @@ class _HomeTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Icon(icon, color: AppColors.saffronDeep, size: 22),
+      Icon(icon, color: AppColors.maroonInk, size: 22),
       const SizedBox(width: 8),
       Expanded(
         child: Text(
           title,
           style: TextStyle(
-            fontSize: AppText.title,
-            fontWeight: FontWeight.w900,
+            fontFamily: 'Anek',
+            fontSize: AppText.section,
+            fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
         ),
@@ -4636,7 +5180,7 @@ class _Highlights extends StatelessWidget {
   }
 }
 
-/// Upcoming events as rows: picture, name, date and place, and a button.
+/// Upcoming events as a timeline: a maroon date block, name, place and time, picture.
 class _UpcomingEvents extends StatelessWidget {
   const _UpcomingEvents({required this.session, required this.events});
   final Session session;
@@ -4658,64 +5202,103 @@ class _UpcomingEvents extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 6),
-        for (final e in events.take(3))
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Pressable(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (_) =>
-                      EventScreen(session: session, id: e['id'] as int),
-                ),
-              ),
-              child: Container(
-                padding: const EdgeInsets.all(10),
+        for (final e in events.take(3)) _row(context, e),
+      ],
+    );
+  }
+
+  Widget _row(BuildContext context, Json e) {
+    final at = e['starts_at'] as String?;
+    final cover = e['cover_url'] as String?;
+    final open = e['registration_open'] == true && e['my_registration'] == null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Pressable(
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => EventScreen(session: session, id: e['id'] as int),
+          ),
+        ),
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: AppColors.cardLine),
+            boxShadow: AppShadow.card,
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 58,
                 decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.cardLine),
-                  boxShadow: AppShadow.card,
+                  borderRadius: BorderRadius.circular(14),
+                  gradient: const LinearGradient(
+                    colors: [AppColors.maroon, Color(0xFFC2410C)],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: SizedBox(
-                        width: 84,
-                        height: 64,
-                        child: (e['cover_url'] as String?) != null
-                            ? Image.network(
-                                e['cover_url'] as String,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const _EventArt(),
-                              )
-                            : const _EventArt(),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                child: at == null
+                    ? const Icon(Icons.event_rounded, color: Colors.white)
+                    : Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(
-                            (e['title'] as String?) ?? '',
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
+                            _ist(at, 'd'),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 21,
                               fontWeight: FontWeight.w800,
-                              fontSize: AppText.small,
-                              height: 1.25,
-                              color: AppColors.ink,
+                              height: 1,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
+                            _ist(at, 'MMM').toUpperCase(),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 0.6,
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (e['title'] as String?) ?? '',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: AppText.small,
+                        height: 1.25,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.place_outlined,
+                          size: 14,
+                          color: AppColors.muted,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
                             [
-                              if (e['starts_at'] != null)
-                                _ist(e['starts_at'] as String, 'd MMM yyyy'),
                               if ((e['venue'] as String?)?.isNotEmpty ?? false)
                                 e['venue'] as String,
+                              if (at != null) _ist(at, 'h:mm a'),
                             ].join(' · '),
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
@@ -4724,39 +5307,54 @@ class _UpcomingEvents extends StatelessWidget {
                               color: AppColors.muted,
                             ),
                           ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 8,
-                      ),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF8A3D), Color(0xFFE8590C)],
                         ),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Text(
-                        e['registration_open'] == true &&
-                                e['my_registration'] == null
-                            ? t('Register')
-                            : t('View'),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.w800,
-                          fontSize: AppText.small,
+                      ],
+                    ),
+                    if (open) ...[
+                      const SizedBox(height: 5),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: AppColors.saffronSoft,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          t('Register'),
+                          style: TextStyle(
+                            color: AppColors.saffronInk,
+                            fontWeight: FontWeight.w800,
+                            fontSize: AppText.label,
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
-            ),
+              if (cover != null) ...[
+                const SizedBox(width: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Image.network(
+                    cover,
+                    width: 66,
+                    height: 58,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox(
+                      width: 66,
+                      height: 58,
+                      child: _EventArt(),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
-      ],
+        ),
+      ),
     );
   }
 }

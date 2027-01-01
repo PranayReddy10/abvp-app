@@ -28,13 +28,13 @@ class AppColors {
   static const saffronDeep = Color(0xFFC24F06);
   static Color get saffronInk => _p(0xFFB84C04, 0xFFFF9A52);
   static Color get saffronSoft => _p(0xFFFFEFE2, 0xFF3A2414);
-  static Color get ink => _p(0xFF171A2E, 0xFFF3EEE9);
-  static Color get inkSoft => _p(0xFF2A2E4A, 0xFFD9D4CF);
-  static Color get muted => _p(0xFF5D6178, 0xFFA8A3B4);
-  static Color get line => _p(0xFFF1E1D2, 0xFF34302F);
-  // Warm saffron-cream background instead of plain grey (warm near-black in dark mode).
-  static Color get ground => _p(0xFFFFF3E8, 0xFF141211);
-  static Color get surface => _p(0xFFFFFFFF, 0xFF1E1B1A);
+  static Color get ink => _p(0xFF2B1710, 0xFFF3EEE9);
+  static Color get inkSoft => _p(0xFF4A2C22, 0xFFD9D4CF);
+  static Color get muted => _p(0xFF7A6255, 0xFFB0A49C);
+  static Color get line => _p(0xFFEBDCCB, 0xFF3A302D);
+  // Warm ivory background (warm near-black in dark mode); see RangoliGround.
+  static Color get ground => _p(0xFFFBF5EC, 0xFF15100F);
+  static Color get surface => _p(0xFFFFFFFF, 0xFF211A18);
   static Color get ok => _p(0xFF1C7F55, 0xFF4CC38A);
   static Color get okSoft => _p(0xFFE3F4EC, 0xFF15301F);
   static Color get warn => _p(0xFF9A6408, 0xFFE8B04A);
@@ -46,10 +46,25 @@ class AppColors {
   static const verified = Color(0xFF1D7BE0);
 
   /// Card outline: lighter than [line], so cards read by their shadow, not a hard edge.
-  static Color get cardLine => _p(0xFFF5EAE0, 0xFF2E2A29);
+  static Color get cardLine => _p(0xFFF0E2D2, 0xFF342A27);
 
-  /// Dark navy fill for selected chips and dark buttons (white text on it in both modes).
-  static Color get inkFill => _p(0xFF171A2E, 0xFF3B3650);
+  /// Maroon fill for selected chips and dark buttons (white text on it in both modes).
+  static Color get inkFill => _p(0xFF8C1C2C, 0xFF7A2633);
+
+  /// Bharat modern accents: maroon, its dark shade for bars, and gold on maroon.
+  static const maroon = Color(0xFF8C1C2C);
+  static const maroonDark = Color(0xFF3B1218);
+  static const gold = Color(0xFFFFB35C);
+  static Color get maroonSoft => _p(0xFFFBE9EA, 0xFF3A1C20);
+  static Color get maroonInk => _p(0xFF8C1C2C, 0xFFF29BA6);
+
+  /// Maroon to saffron, for hero cards and date blocks.
+  static const heroGradient = LinearGradient(
+    colors: [Color(0xFF8C1C2C), Color(0xFFC2410C), Color(0xFFF08A24)],
+    stops: [0, 0.6, 1],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
 
   /// A pale background colour: itself in light mode, a faint tint of it in dark mode.
   static Color soft(int argb) => dark
@@ -310,15 +325,15 @@ ThemeData buildTheme() {
 
 /// One card look for the whole app: 16 corners, light outline, soft shadow.
 class AppShadow {
-  static const double radius = 16;
+  static const double radius = 20;
 
   /// A gentle lift under cards (none in dark mode, where shadows don't show).
   static List<BoxShadow> get card => AppColors.dark
       ? const []
       : const [
           BoxShadow(
-            color: Color(0x0F3A2410),
-            blurRadius: 16,
+            color: Color(0x1278320A),
+            blurRadius: 18,
             offset: Offset(0, 4),
           ),
           BoxShadow(
@@ -346,3 +361,57 @@ const lightStatusBar = SystemUiOverlayStyle(
   statusBarIconBrightness: Brightness.light,
   statusBarBrightness: Brightness.dark,
 );
+
+/// Warm ivory ground with a faint rangoli pattern, used behind the main tabs.
+class RangoliGround extends StatelessWidget {
+  const RangoliGround({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(color: AppColors.ground),
+    child: CustomPaint(
+      painter: _RangoliPainter(
+        AppColors.dark
+            ? const Color(0x0DFFFFFF)
+            : AppColors.saffron.withValues(alpha: 0.075),
+      ),
+      child: child,
+    ),
+  );
+}
+
+class _RangoliPainter extends CustomPainter {
+  _RangoliPainter(this.color);
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    const step = 88.0;
+    for (var y = 0.0; y < size.height + step; y += step) {
+      for (var x = 0.0; x < size.width + step; x += step) {
+        final c = Offset(x + step / 2, y + step / 2);
+        canvas.drawCircle(c, 10, p);
+        for (var k = 0; k < 4; k++) {
+          canvas.save();
+          canvas.translate(c.dx, c.dy);
+          canvas.rotate(k * 1.5708);
+          final petal = Path()
+            ..moveTo(0, -24)
+            ..quadraticBezierTo(8, -17, 0, -10)
+            ..quadraticBezierTo(-8, -17, 0, -24);
+          canvas.drawPath(petal, p);
+          canvas.restore();
+        }
+        canvas.drawCircle(Offset(x, y), 4, p);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_RangoliPainter old) => old.color != color;
+}

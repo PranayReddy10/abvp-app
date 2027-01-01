@@ -27,19 +27,21 @@ class CircleIconButton extends StatelessWidget {
     final bg = accent
         ? AppColors.saffron
         : dark
-        ? AppColors.ink
+        ? AppColors.inkFill
         : AppColors.surface;
-    final fg = accent || dark ? Colors.white : AppColors.ink;
+    final fg = accent || dark ? Colors.white : AppColors.inkSoft;
+    // Soft rounded square (Bharat look), not a plain circle.
     Widget btn = Pressable(
       onTap: onTap,
       child: Container(
-        width: 50,
-        height: 50,
+        width: 46,
+        height: 46,
         decoration: BoxDecoration(
           color: bg,
-          shape: BoxShape.circle,
+          borderRadius: BorderRadius.circular(15),
+          border: accent || dark ? null : Border.all(color: AppColors.cardLine),
           boxShadow: accent
-              ? [
+              ? const [
                   BoxShadow(
                     color: Color(0x55E3620C),
                     blurRadius: 16,
@@ -47,9 +49,9 @@ class CircleIconButton extends StatelessWidget {
                     spreadRadius: -4,
                   ),
                 ]
-              : null,
+              : AppShadow.card,
         ),
-        child: Icon(icon, color: fg, size: 22),
+        child: Icon(icon, color: fg, size: 23),
       ),
     );
     if (badge != null && badge! > 0) {
@@ -243,30 +245,19 @@ class FloatingNavBar extends StatelessWidget {
       margin: const EdgeInsets.symmetric(horizontal: 12),
       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: AppColors.cardLine),
-        boxShadow: AppColors.dark
-            ? const [
-                BoxShadow(
-                  color: Color(0x66000000),
-                  blurRadius: 20,
-                  offset: Offset(0, 8),
-                ),
-              ]
-            : const [
-                BoxShadow(
-                  color: Color(0x2EE3620C),
-                  blurRadius: 24,
-                  offset: Offset(0, 10),
-                  spreadRadius: -6,
-                ),
-                BoxShadow(
-                  color: Color(0x0F000000),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
-                ),
-              ],
+        color: AppColors.dark ? const Color(0xFF2A0E13) : AppColors.maroonDark,
+        borderRadius: BorderRadius.circular(26),
+        border: AppColors.dark
+            ? Border.all(color: const Color(0xFF4A2128))
+            : null,
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x553B1218),
+            blurRadius: 22,
+            offset: Offset(0, 10),
+            spreadRadius: -4,
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -296,25 +287,32 @@ class FloatingNavBar extends StatelessWidget {
   Widget _action(IconData icon, bool crowded) => SizedBox(
     height: 56,
     child: Center(
-      child: Container(
-        width: crowded ? 50 : 54,
-        height: crowded ? 50 : 54,
-        decoration: const BoxDecoration(
-          shape: BoxShape.circle,
-          gradient: LinearGradient(
-            colors: [Color(0xFF34418C), Color(0xFF1B2459)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-          boxShadow: [
-            BoxShadow(
-              color: Color(0x551B2459),
-              blurRadius: 12,
-              offset: Offset(0, 4),
+      // A saffron diamond, like a rangoli tile.
+      child: Transform.rotate(
+        angle: 0.7854,
+        child: Container(
+          width: crowded ? 40 : 44,
+          height: crowded ? 40 : 44,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(13),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFF59A2E), Color(0xFFD4500A)],
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
             ),
-          ],
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x73D4500A),
+                blurRadius: 14,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          child: Transform.rotate(
+            angle: -0.7854,
+            child: Icon(icon, color: Colors.white, size: 28),
+          ),
         ),
-        child: Icon(icon, color: Colors.white, size: 30),
       ),
     ),
   );
@@ -338,14 +336,9 @@ class FloatingNavBar extends StatelessWidget {
                 width: on ? (crowded ? 48 : 56) : 28,
                 height: 32,
                 decoration: BoxDecoration(
-                  gradient: on
-                      ? const LinearGradient(
-                          colors: [Color(0xFFF59A4C), AppColors.saffronDeep],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        )
-                      : null,
-                  color: on ? null : Colors.transparent,
+                  color: on
+                      ? Colors.white.withValues(alpha: 0.12)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
@@ -357,7 +350,7 @@ class FloatingNavBar extends StatelessWidget {
                   icon,
                   key: ValueKey(on),
                   size: 26,
-                  color: on ? Colors.white : AppColors.muted,
+                  color: on ? AppColors.gold : const Color(0xFFC9A99B),
                 ),
               ),
               if (dots.contains(i))
@@ -370,7 +363,10 @@ class FloatingNavBar extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: const Color(0xFFE53935),
                       shape: BoxShape.circle,
-                      border: Border.all(color: AppColors.surface, width: 1.5),
+                      border: Border.all(
+                        color: AppColors.maroonDark,
+                        width: 1.5,
+                      ),
                     ),
                   ),
                 ),
@@ -386,7 +382,7 @@ class FloatingNavBar extends StatelessWidget {
               fontSize: AppText.xs,
               height: 1.1,
               fontWeight: on ? FontWeight.w800 : FontWeight.w600,
-              color: on ? AppColors.saffronInk : AppColors.muted,
+              color: on ? AppColors.gold : const Color(0xFFC9A99B),
             ),
           ),
         ],
