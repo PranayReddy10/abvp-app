@@ -6145,16 +6145,25 @@ class _EditPostSheetState extends State<_EditPostSheet> {
                     ),
                   ),
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
                   children: [
-                    TextButton(
-                      onPressed: _busy ? null : () => Navigator.pop(context),
-                      child: Text(t('Cancel')),
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: _busy ? null : () => Navigator.pop(context),
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                        ),
+                        child: Text(t('Cancel')),
+                      ),
                     ),
-                    const SizedBox(width: 8),
-                    FilledButton(
-                      onPressed: _busy || unchanged || empty ? null : _save,
-                      child: Text(_busy ? t('Saving…') : t('Save')),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: _busy || unchanged || empty ? null : _save,
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 50),
+                        ),
+                        child: Text(_busy ? t('Saving…') : t('Save')),
+                      ),
                     ),
                   ],
                 ),

@@ -1521,6 +1521,9 @@ class _MySeva extends StatelessWidget {
                           Uri.parse(m['link'] as String),
                           mode: LaunchMode.externalApplication,
                         ),
+                        style: FilledButton.styleFrom(
+                          minimumSize: const Size(0, 40),
+                        ),
                         child: Text(t('Join')),
                       ),
                   ],
