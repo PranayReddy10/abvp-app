@@ -11,12 +11,11 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:requestLegacyExternalStorage="true">
-        <!-- Google AdMob app ID. Required by the AdMob SDK at start-up.
-             REPLACE with your own from AdMob → Apps → App settings (ca-app-pub-…~…).
-             The value below is Google's sample ID: it only ever shows test ads. -->
+        <!-- Google AdMob app ID for ABVP Connect on Android (AdMob → Apps → App settings).
+             Required by the AdMob SDK at start-up. Ad unit IDs are set in admin → Ads. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-4878518502456145~1608543094"/>
         <activity
             android:name=".MainActivity"
             android:exported="true"
