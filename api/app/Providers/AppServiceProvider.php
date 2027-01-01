@@ -67,6 +67,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Posting and replying: 10 every 10 minutes per member.
         RateLimiter::for('posts', fn (Request $request) => Limit::perMinutes(10, 10)->by('posts:'.$request->user()?->id));
+        // Chat: a fast typist sends ~20 a minute; more than 40 is a bot or spam.
+        RateLimiter::for('chat-send', fn (Request $request) => Limit::perMinute(40)->by('chat-send:'.$request->user()?->id));
+        // Starting chats with lots of different people quickly is how spam works.
+        RateLimiter::for('chat-start', fn (Request $request) => Limit::perMinutes(10, 20)->by('chat-start:'.$request->user()?->id));
 
         // Help without an account: a few tickets per phone network, and a steady chat pace.
         RateLimiter::for('guest-help', fn (Request $request) => Limit::perMinutes(10, 6)->by('guest-help:'.$request->ip()));

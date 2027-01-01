@@ -283,6 +283,19 @@ Route::prefix('v1')->group(function () {
         Route::post('members/{memberId}/block', [FeedController::class, 'block']);
         Route::delete('members/{memberId}/block', [FeedController::class, 'unblock']);
         Route::get('me/blocked', [FeedController::class, 'blocked']);
+        // Chat (one-to-one text, like Instagram direct messages)
+        Route::get('chats', [\App\Http\Controllers\Api\V1\ChatController::class, 'index']);
+        Route::get('chats/unread', [\App\Http\Controllers\Api\V1\ChatController::class, 'unread']);
+        Route::post('chats', [\App\Http\Controllers\Api\V1\ChatController::class, 'start'])->middleware('throttle:chat-start');
+        Route::get('chats/{id}', [\App\Http\Controllers\Api\V1\ChatController::class, 'show'])->whereNumber('id');
+        Route::delete('chats/{id}', [\App\Http\Controllers\Api\V1\ChatController::class, 'destroy'])->whereNumber('id');
+        Route::get('chats/{id}/messages', [\App\Http\Controllers\Api\V1\ChatController::class, 'messages'])->whereNumber('id');
+        Route::post('chats/{id}/messages', [\App\Http\Controllers\Api\V1\ChatController::class, 'send'])->whereNumber('id')->middleware('throttle:chat-send');
+        Route::post('chats/{id}/read', [\App\Http\Controllers\Api\V1\ChatController::class, 'read'])->whereNumber('id');
+        Route::post('chats/{id}/accept', [\App\Http\Controllers\Api\V1\ChatController::class, 'accept'])->whereNumber('id');
+        Route::post('chats/{id}/mute', [\App\Http\Controllers\Api\V1\ChatController::class, 'mute'])->whereNumber('id');
+        Route::delete('chats/{id}/messages/{messageId}', [\App\Http\Controllers\Api\V1\ChatController::class, 'unsend'])->whereNumber('id')->whereNumber('messageId');
+        Route::post('chats/{id}/messages/{messageId}/report', [\App\Http\Controllers\Api\V1\ChatController::class, 'report'])->whereNumber('id')->whereNumber('messageId')->middleware('throttle:20,1');
         Route::get('members/{memberId}/posts', [FeedController::class, 'memberPosts']);
         Route::get('members/{memberId}/tagged', [FeedController::class, 'tagged']);
         Route::get('members/{memberId}/{list}', [FeedController::class, 'people'])->whereIn('list', ['followers', 'following']);
@@ -513,6 +526,10 @@ Route::prefix('v1')->group(function () {
             Route::delete('access/roles/{key}', [Admin\AccessRolesController::class, 'destroy']);
             Route::get('security/overview', [Admin\SecurityController::class, 'overview']);
             Route::get('security/logins', [Admin\SecurityController::class, 'logins']);
+            Route::get('chat', [Admin\ChatAdminController::class, 'settings']);
+            Route::put('chat', [Admin\ChatAdminController::class, 'update']);
+            Route::get('chat/reports', [Admin\ChatAdminController::class, 'reports']);
+            Route::post('chat/reports/{id}/review', [Admin\ChatAdminController::class, 'review'])->whereNumber('id');
             Route::get('security/blocked', [Admin\SecurityController::class, 'blocked']);
             Route::post('security/blocked', [Admin\SecurityController::class, 'block']);
             Route::delete('security/blocked/{id}', [Admin\SecurityController::class, 'unblock'])->whereNumber('id');

@@ -67,6 +67,8 @@ return [
         'members.verify' => ['super_admin', 'national_admin', 'state_admin', 'district_admin'],
         'accounts.manage' => ['super_admin', 'national_admin', 'state_admin', 'district_admin'],
         'feed.moderate' => ['super_admin', 'national_admin', 'state_admin', 'district_admin'],
+        // Reading reported private messages: top admins only.
+        'chat.reports' => ['super_admin', 'national_admin'],
         'members.review' => ['super_admin', 'national_admin', 'state_admin', 'district_admin', 'verification_officer'],
         'org.manage' => ['super_admin', 'national_admin', 'state_admin'],
         'vibhags.manage' => ['super_admin', 'national_admin'],
@@ -101,6 +103,7 @@ return [
         'members.verify' => ['Members', 'Give the blue tick', 'Verify members.'],
         'accounts.manage' => ['Members', 'Manage accounts', 'Add members, edit details and photos, block and delete accounts.'],
         'feed.moderate' => ['Community', 'Moderate the community', 'Hide, restore and approve posts; post as admin.'],
+        'chat.reports' => ['Community', 'Review reported chats', 'Read reported chat messages (with a few messages around them), dismiss reports and turn chat on or off.'],
         'events.manage' => ['Events', 'Manage events', 'Events, conference guide, conference team, duties, logistics and help desk.'],
         'meetings.schedule' => ['Organisation work', 'Schedule meetings', 'Create meetings and invite members.'],
         'circulars.issue' => ['Organisation work', 'Send circulars', 'Send circulars to members.'],
