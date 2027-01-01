@@ -128,12 +128,79 @@ class SangathanController extends Controller
         abort_unless(in_array($status, ['pending', 'approved', 'rejected'], true), 422);
         $access = app(\App\Services\AccessControl::class);
         $user = $request->user();
-        $rows = \App\Models\SangathanRequest::with(['subject.profile', 'requester.profile', 'orgUnit'])->where('status', $status)
+        $rows = \App\Models\SangathanRequest::with(['subject.profile.orgUnit', 'requester.profile.orgUnit', 'orgUnit'])->where('status', $status)
             ->latest('id')->limit(300)->get()
             ->filter(fn ($r) => $r->orgUnit ? $access->canIn($user, 'responsibilities.manage', $r->orgUnit) : $access->can($user, 'vibhags.manage'))
             ->take(100);
 
-        return $this->ok($rows->map(fn ($r) => $r->present(true) + ['post_id' => $r->post_id, 'team_id' => $r->team_id, 'org_unit_id' => $r->org_unit_id])->values());
+        // What the reviewer needs beside each request: both people, the asker's record, who holds the post now.
+        $askers = $rows->pluck('user_id')->unique()->values();
+        $history = \App\Models\SangathanRequest::whereIn('user_id', $askers)->latest('id')->limit(2000)
+            ->get(['id', 'user_id', 'kind', 'summary', 'status', 'created_at'])->groupBy('user_id');
+        $reviewers = \App\Models\User::with('profile')->whereIn('id', $rows->pluck('reviewed_by')->filter()->unique())->get()->keyBy('id');
+        $term = Sangathan::term();
+
+        $out = $rows->map(function ($r) use ($history, $reviewers, $term) {
+            $mine = ($history[$r->user_id] ?? collect())->where('id', '!=', $r->id);
+            $holders = [];
+            if ($r->kind === 'add' && $r->org_unit_id && $r->post_id) {
+                $holders = SangathanMember::with('user.profile')->where('org_unit_id', $r->org_unit_id)->where('post_id', $r->post_id)
+                    ->where('term', $term)->get()->map(fn ($m) => $this->personCard($m->user))->filter()->values()->all();
+            }
+            $waited = $r->created_at ? (int) $r->created_at->diffInDays($r->reviewed_at ?? now()) : null;
+
+            return $r->present(true) + [
+                'post_id' => $r->post_id, 'team_id' => $r->team_id, 'org_unit_id' => $r->org_unit_id,
+                'person_card' => $this->personCard($r->subject),
+                'asker_card' => $r->user_id === $r->subject_user_id ? null : $this->personCard($r->requester),
+                'asker_history' => [
+                    'total' => $mine->count(),
+                    'approved' => $mine->where('status', 'approved')->count(),
+                    'rejected' => $mine->where('status', 'rejected')->count(),
+                    'pending' => $mine->where('status', 'pending')->count(),
+                    'recent' => $mine->take(5)->map(fn ($h) => ['id' => $h->id, 'kind' => $h->kind, 'summary' => $h->summary, 'status' => $h->status, 'created_at' => $h->created_at?->toIso8601String()])->values(),
+                ],
+                'current_holders' => $holders,
+                'waited_days' => $waited,
+                'reviewed_by' => $r->reviewed_by ? ($reviewers[$r->reviewed_by]?->profile?->full_name ?? 'An admin') : null,
+            ];
+        })->values();
+
+        $all = \App\Models\SangathanRequest::with('orgUnit')->latest('id')->limit(1000)->get()
+            ->filter(fn ($r) => $r->orgUnit ? $access->canIn($user, 'responsibilities.manage', $r->orgUnit) : $access->can($user, 'vibhags.manage'));
+        $decided = $all->whereNotNull('reviewed_at');
+
+        return $this->ok($out, 200, ['stats' => [
+            'pending' => $all->where('status', 'pending')->count(),
+            'approved' => $all->where('status', 'approved')->count(),
+            'rejected' => $all->where('status', 'rejected')->count(),
+            'by_kind' => ['add' => $all->where('kind', 'add')->count(), 'remove' => $all->where('kind', 'remove')->count(), 'correction' => $all->where('kind', 'correction')->count()],
+            'oldest_waiting_days' => ($o = $all->where('status', 'pending')->min('created_at')) ? (int) $o->diffInDays(now()) : null,
+            'avg_decision_days' => $decided->count() ? round($decided->avg(fn ($r) => $r->created_at->diffInHours($r->reviewed_at)) / 24, 1) : null,
+            'askers' => $all->pluck('user_id')->unique()->count(),
+        ]]);
+    }
+
+    /** A short profile for the reviewer: who they are, where, since when, and what dayitva they hold. No phone or email. */
+    private function personCard(?\App\Models\User $u): ?array
+    {
+        $p = $u?->profile;
+        if (! $p) {
+            return null;
+        }
+
+        return [
+            'user_id' => $u->id,
+            'name' => $p->full_name,
+            'member_id' => $p->member_id,
+            'username' => $p->username,
+            'photo_url' => $p->photo_path ? \App\Support\MediaUrl::make('media.photo', ['profile' => $p->id], $p->photo_path, 30) : null,
+            'area' => $p->orgUnit?->label(),
+            'institution' => $p->institution,
+            'status' => $p->membership_status,
+            'member_since' => $p->approved_at?->toDateString(),
+            'dayitva' => Sangathan::badges($u->id),
+        ];
     }
 
     public static function pendingRequests(\App\Models\User $user): int

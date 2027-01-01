@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../auth'
 import { useFetch } from '../useFetch'
@@ -32,7 +33,7 @@ function Card({ p, sub, onRemove }: { p: Person; sub: string; onRemove: () => vo
   )
 }
 
-/** Sangathan: office bearers (dayitva) at every level. Only karyakartas and admins see this team; no phone numbers. */
+/** Sangathan: office bearers (dayitva) at every level. Every approved member sees the tree; no phone numbers. */
 export default function Sangathan() {
   const { can } = useAuth()
   const [unitId, setUnitId] = useState<number | null>(null)
@@ -60,7 +61,7 @@ export default function Sangathan() {
   return (
     <main className="content">
       <div className="page-head">
-        <div><h1>Sangathan</h1><p className="muted">Dayitva at every level{n ? ` · term ${n.term}` : ''}. Only karyakartas and admins see this team, and never phone numbers.</p></div>
+        <div><h1>Sangathan</h1><p className="muted">Dayitva at every level{n ? ` · term ${n.term}` : ''}. Every approved member can see this tree; it never shows phone numbers.</p></div>
         <div className="chips" role="tablist">
           <button className={`chip ${tab === 'tree' ? 'on' : ''}`} onClick={() => setTab('tree')}>Team tree</button>
           <button className={`chip ${tab === 'requests' ? 'on' : ''}`} onClick={() => setTab('requests')}>Requests</button>
@@ -194,16 +195,53 @@ interface Req {
   summary?: string; area?: string; note?: string; admin_note?: string; created_at?: string; reviewed_at?: string; for_self?: boolean
   person?: { name: string; member_id: string; username?: string }
   requested_by?: { name: string; member_id: string; username?: string }
+  person_card?: PersonCard | null
+  asker_card?: PersonCard | null
+  asker_history?: { total: number; approved: number; rejected: number; pending: number; recent: { id: number; kind: string; summary: string | null; status: string; created_at: string | null }[] }
+  current_holders?: PersonCard[]
+  waited_days?: number | null
+  reviewed_by?: string | null
 }
+interface PersonCard { user_id: number; name: string; member_id: string | null; username: string | null; photo_url: string | null; area: string | null; institution: string | null; status: string | null; member_since: string | null; dayitva: { title: string; area?: string }[] }
+interface ReqStats { pending: number; approved: number; rejected: number; by_kind: { add: number; remove: number; correction: number }; oldest_waiting_days: number | null; avg_decision_days: number | null; askers: number }
 const KIND: Record<string, string> = { add: 'Add dayitva', remove: 'Remove dayitva', correction: 'Correction' }
+
+const STATUS_TONE: Record<string, string> = { pending: 'warn', approved: 'ok', rejected: 'bad' }
+const STATUS_WORD: Record<string, string> = { pending: 'Waiting', approved: 'Approved', rejected: 'Rejected' }
+const day = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : ''
+
+/** One person as the reviewer sees them: photo, area, member since and any dayitva they hold now. Links to their full profile. */
+function PersonBox({ label, p }: { label: string; p: PersonCard }) {
+  return (
+    <Link to={`/people/${p.user_id}`} className="req-person">
+      <span className="req-label">{label}</span>
+      <div className="req-person-row">
+        <Avatar name={p.name} src={p.photo_url} size={44} />
+        <div style={{ minWidth: 0 }}>
+          <b>{p.name}</b>
+          <span className="muted">{p.username ? `@${p.username}` : p.member_id}</span>
+        </div>
+      </div>
+      <dl className="req-facts">
+        {p.area && <><dt>Area</dt><dd>{p.area}</dd></>}
+        {p.institution && <><dt>College</dt><dd>{p.institution}</dd></>}
+        <dt>Member</dt><dd>{p.status === 'approved' ? (p.member_since ? `since ${day(p.member_since)}` : 'approved') : (p.status ?? 'not applied')}</dd>
+        <dt>Dayitva now</dt><dd>{p.dayitva.length ? p.dayitva.map((d) => `${d.title}${d.area ? `, ${d.area}` : ''}`).join('; ') : 'none'}</dd>
+      </dl>
+      <span className="req-open">Open profile</span>
+    </Link>
+  )
+}
 
 /** Requests from members: approve adds or removes the dayitva straight away; a correction is marked done after you fix it. */
 function Requests({ onChanged }: { onChanged: () => void }) {
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected'>('pending')
-  const { data, error, loading, reload } = useFetch<Req[]>(`/admin/sangathan/requests?status=${status}`)
+  const { data, meta, error, loading, reload } = useFetch<Req[]>(`/admin/sangathan/requests?status=${status}`)
+  const stats = (meta as { stats?: ReqStats }).stats
   const [notes, setNotes] = useState<Record<number, string>>({})
   const [busy, setBusy] = useState<number | null>(null)
   const [err, setErr] = useState<unknown>(null)
+  const [open, setOpen] = useState<Record<number, boolean>>({})
 
   async function review(r: Req, decision: 'approve' | 'reject') {
     setBusy(r.id); setErr(null)
@@ -215,39 +253,88 @@ function Requests({ onChanged }: { onChanged: () => void }) {
 
   return (
     <div style={{ display: 'grid', gap: 12 }}>
+      {stats && (
+        <div className="req-stats">
+          <div><b>{stats.pending}</b><span>waiting</span></div>
+          <div><b>{stats.approved}</b><span>approved</span></div>
+          <div><b>{stats.rejected}</b><span>rejected</span></div>
+          <div><b>{stats.by_kind.add}/{stats.by_kind.remove}/{stats.by_kind.correction}</b><span>add / remove / correction</span></div>
+          <div><b>{stats.oldest_waiting_days ?? '–'}</b><span>days, oldest waiting</span></div>
+          <div><b>{stats.avg_decision_days ?? '–'}</b><span>days to decide, on average</span></div>
+          <div><b>{stats.askers}</b><span>people have asked</span></div>
+        </div>
+      )}
       <div className="chips">
         {(['pending', 'approved', 'rejected'] as const).map((s) => (
-          <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{s === 'pending' ? 'Waiting' : s === 'approved' ? 'Approved' : 'Rejected'}</button>
+          <button key={s} className={`chip ${status === s ? 'on' : ''}`} onClick={() => setStatus(s)}>{STATUS_WORD[s]}{stats ? ` (${stats[s]})` : ''}</button>
         ))}
       </div>
       <ErrorBox error={error ?? err} />
       {loading && !data && <Skeleton />}
       {data && data.length === 0 && <section className="card"><p className="muted">{status === 'pending' ? 'No requests waiting.' : 'Nothing here yet.'}</p></section>}
-      {data?.map((r) => (
-        <section key={r.id} className="card" style={{ display: 'grid', gap: 8 }}>
-          <div className="card-head">
-            <div>
-              <span className="pill">{KIND[r.kind]}</span>{' '}
-              <b>{r.summary ?? (r.kind === 'correction' ? 'Correction' : '')}</b>
-              <div className="muted" style={{ fontSize: 13.5, marginTop: 4 }}>
-                For <b>{r.person?.name ?? '–'}</b>{r.person ? ` (${r.person.username ? '@' + r.person.username : r.person.member_id})` : ''}
-                {r.for_self ? ' · asked by themselves' : r.requested_by ? ` · asked by ${r.requested_by.name} (${r.requested_by.member_id})` : ''}
-                {r.area ? ` · ${r.area}` : ''}
-                {r.created_at ? ` · ${new Date(r.created_at).toLocaleDateString()}` : ''}
+      {data?.map((r) => {
+        const h = r.asker_history
+        const asker = r.for_self ? r.person_card : r.asker_card
+        return (
+          <section key={r.id} className="card req-card">
+            <div className="card-head">
+              <div>
+                <span className="pill">{KIND[r.kind]}</span>{' '}
+                <b>{r.summary ?? (r.kind === 'correction' ? 'Correction' : '')}</b>
+                <div className="muted" style={{ fontSize: 13.5, marginTop: 4 }}>
+                  {r.area && <span>{r.area}. </span>}
+                  Asked {day(r.created_at)}
+                  {status === 'pending' && r.waited_days != null ? `, waiting ${r.waited_days === 0 ? 'since today' : `${r.waited_days} day${r.waited_days === 1 ? '' : 's'}`}` : ''}
+                  {status !== 'pending' && r.reviewed_at ? `. ${STATUS_WORD[status]} ${day(r.reviewed_at)}${r.reviewed_by ? ` by ${r.reviewed_by}` : ''}${r.waited_days != null ? `, after ${r.waited_days} day${r.waited_days === 1 ? '' : 's'}` : ''}` : ''}
+                </div>
               </div>
+              {r.for_self && <span className="pill info">Asked for themselves</span>}
             </div>
-          </div>
-          {r.note && <p style={{ margin: 0 }}>“{r.note}”</p>}
-          {r.kind === 'correction' && status === 'pending' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Fix it in the Team tree (or in the member’s profile), then press Done.</p>}
-          {status === 'pending' ? (
-            <div className="toolbar">
-              <input className="input" style={{ maxWidth: 380 }} placeholder="Reply to the member (optional)" value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
-              <button className="btn primary" disabled={busy === r.id} onClick={() => review(r, 'approve')}>{r.kind === 'add' ? 'Approve & add' : r.kind === 'remove' ? 'Approve & remove' : 'Done'}</button>
-              <button className="btn" disabled={busy === r.id} onClick={() => review(r, 'reject')}>Reject</button>
+
+            <div className="req-people">
+              {r.person_card ? <PersonBox label={r.kind === 'correction' ? 'About' : 'Dayitva for'} p={r.person_card} /> : r.person && <div className="req-person"><span className="req-label">Dayitva for</span><b>{r.person.name}</b></div>}
+              {!r.for_self && r.asker_card && <PersonBox label="Asked by" p={r.asker_card} />}
             </div>
-          ) : r.admin_note ? <p className="muted" style={{ margin: 0 }}>Reply: {r.admin_note}</p> : null}
-        </section>
-      ))}
+
+            {!!r.current_holders?.length && (
+              <div className="req-warn">
+                This post already has {r.current_holders.length === 1 ? 'someone' : `${r.current_holders.length} people`} this term:{' '}
+                {r.current_holders.map((c, i) => <span key={c.user_id}>{i ? ', ' : ''}<Link to={`/people/${c.user_id}`}>{c.name}</Link></span>)}.
+                Approving adds {r.person_card?.name ?? 'this person'} beside them.
+              </div>
+            )}
+
+            {r.note && <blockquote className="req-note">{r.note}</blockquote>}
+
+            {h && asker && (
+              <div className="req-history">
+                <button className="btn small ghost" onClick={() => setOpen({ ...open, [r.id]: !open[r.id] })} aria-expanded={!!open[r.id]}>
+                  {h.total === 0 ? `First request from ${asker.name}` : `${asker.name} has ${h.total} other request${h.total === 1 ? '' : 's'}: ${h.approved} approved, ${h.rejected} rejected, ${h.pending} waiting`}
+                </button>
+                {open[r.id] && h.recent.length > 0 && (
+                  <table className="table req-table">
+                    <thead><tr><th>Asked</th><th>What</th><th>Result</th></tr></thead>
+                    <tbody>
+                      {h.recent.map((x) => (
+                        <tr key={x.id}><td>{day(x.created_at)}</td><td>{KIND[x.kind]}{x.summary ? `: ${x.summary}` : ''}</td><td><span className={`pill ${STATUS_TONE[x.status] ?? 'mute'}`}>{STATUS_WORD[x.status] ?? x.status}</span></td></tr>
+                      ))}
+                    </tbody>
+                  </table>
+                )}
+              </div>
+            )}
+
+            {r.kind === 'correction' && status === 'pending' && <p className="muted" style={{ margin: 0, fontSize: 13 }}>Fix it in the Team tree (or in the member’s profile), then press Done.</p>}
+            {status === 'pending' ? (
+              <div className="toolbar">
+                <input className="input" style={{ maxWidth: 380 }} placeholder="Reply to the member (optional)" value={notes[r.id] ?? ''} onChange={(e) => setNotes({ ...notes, [r.id]: e.target.value })} />
+                <button className="btn primary" disabled={busy === r.id} onClick={() => review(r, 'approve')}>{r.kind === 'add' ? 'Approve & add' : r.kind === 'remove' ? 'Approve & remove' : 'Done'}</button>
+                <button className="btn" disabled={busy === r.id} onClick={() => review(r, 'reject')}>Reject</button>
+              </div>
+            ) : r.admin_note ? <p className="muted" style={{ margin: 0 }}>Reply: {r.admin_note}</p> : null}
+          </section>
+        )
+      })}
     </div>
   )
 }

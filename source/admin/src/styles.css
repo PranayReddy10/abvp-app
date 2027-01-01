@@ -1408,3 +1408,26 @@ a.chip { text-decoration: none; color: inherit }
 .stack-cols .c i { display: block; border-radius: 3px 3px 0 0; margin-top: 1px }
 @media (max-width: 700px) { .top-post { grid-template-columns: 28px 48px 1fr } .top-post .th { width: 48px; height: 48px } .top-post .big { grid-column: 3; text-align: left } .hero-band .nums b { font-size: 24px } }
 .kpi.tone span { padding-right: 44px }
+
+/* Sangathan requests: the reviewer's view of both people */
+.req-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden }
+.req-stats div { display: grid; gap: 2px; padding: 12px 16px; border-right: 1px solid var(--line) }
+.req-stats div:last-child { border-right: 0 }
+.req-stats b { font-family: var(--f-display); font-size: 22px; font-variant-numeric: tabular-nums }
+.req-stats span { font-size: 12.5px; color: var(--muted) }
+.req-card { gap: 12px }
+.req-people { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px }
+.req-person { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; background: var(--surface-2); transition: border-color .15s }
+a.req-person:hover { border-color: var(--saffron) }
+.req-label { font-size: 12.5px; color: var(--muted); font-weight: 600 }
+.req-person-row { display: flex; gap: 12px; align-items: center }
+.req-person-row b { display: block }
+.req-person-row .muted { font-size: 13px }
+.req-facts { display: grid; grid-template-columns: max-content 1fr; gap: 2px 12px; margin: 0; font-size: 13px }
+.req-facts dt { color: var(--muted) } .req-facts dd { margin: 0; min-width: 0; overflow-wrap: anywhere }
+.req-open { font-size: 13px; font-weight: 700; color: var(--saffron-ink) }
+.req-warn { padding: 10px 14px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); font-size: 13.5px }
+.req-warn a { color: inherit; font-weight: 700 }
+.req-note { margin: 0; padding: 8px 14px; border-left: 3px solid var(--saffron); background: var(--surface-2); border-radius: 0 10px 10px 0 }
+.req-history { display: grid; gap: 8px; justify-items: start }
+.req-table { width: 100%; font-size: 13px }

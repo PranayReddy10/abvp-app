@@ -482,6 +482,16 @@ class Phase2Test extends TestCase
         $list = $this->getJson('/api/v1/admin/sangathan/requests')->assertOk();
         $id = collect($list->json('data'))->firstWhere('kind', 'add')['id'];
         $this->assertSame('Ravi', collect($list->json('data'))->firstWhere('kind', 'add')['requested_by']['name']);
+        // The reviewer sees both people, the asker's other requests, and the queue's numbers; never a phone number.
+        $row = collect($list->json('data'))->firstWhere('kind', 'add');
+        $this->assertSame('Anusha', $row['person_card']['name']);
+        $this->assertSame('Ravi', $row['asker_card']['name']);
+        $this->assertSame(1, $row['asker_history']['total']);
+        $this->assertSame(1, $row['asker_history']['pending']);
+        $this->assertSame(0, $row['waited_days']);
+        $this->assertSame(2, $list->json('meta.stats.pending'));
+        $this->assertSame(1, $list->json('meta.stats.by_kind.correction'));
+        $this->assertStringNotContainsString('+9198', $list->getContent());
         $this->postJson("/api/v1/admin/sangathan/requests/$id/review", ['decision' => 'approve', 'admin_note' => 'Added'])->assertOk()->assertJsonPath('data.status', 'approved');
         $this->postJson("/api/v1/admin/sangathan/requests/$id/review", ['decision' => 'approve'])->assertStatus(422);
         $this->assertTrue(\App\Models\SangathanMember::where('user_id', $anu->id)->where('post_id', $post)->exists());
