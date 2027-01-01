@@ -354,7 +354,7 @@ class _ChatsScreenState extends State<ChatsScreen> {
             child: RefreshIndicator(
               onRefresh: _load,
               child: chats == null && _error == null
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const SkeletonList(rows: 7, kind: SkeletonKind.chatList)
                   : ListView(
                       physics: const AlwaysScrollableScrollPhysics(),
                       padding: const EdgeInsets.only(bottom: 90),
@@ -1096,7 +1096,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
         ],
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const SkeletonList(rows: 6, kind: SkeletonKind.chat)
           : _error != null
           ? EmptyNote(_error!)
           : Column(

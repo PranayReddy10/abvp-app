@@ -8,8 +8,16 @@ import 'motion.dart';
 
 /// Loads data, shows a spinner, an error with Retry, or the content. Pull to refresh.
 class Loader<T> extends StatefulWidget {
-  const Loader({super.key, required this.load, required this.builder});
+  const Loader({
+    super.key,
+    required this.load,
+    required this.builder,
+    this.skeleton = SkeletonKind.cards,
+  });
   final Future<T> Function() load;
+
+  /// The shape of the grey placeholder shown while it loads.
+  final SkeletonKind skeleton;
   final Widget Function(
     BuildContext context,
     T data,
@@ -51,7 +59,7 @@ class _LoaderState<T> extends State<Loader<T>> {
 
   @override
   Widget build(BuildContext context) {
-    if (_loading && _data == null) return const SkeletonList();
+    if (_loading && _data == null) return SkeletonList(kind: widget.skeleton);
     if (_data == null) {
       return ListView(
         padding: const EdgeInsets.all(20),

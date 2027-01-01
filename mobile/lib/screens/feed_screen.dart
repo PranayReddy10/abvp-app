@@ -387,7 +387,10 @@ class _FeedScreenState extends State<FeedScreen> {
     if (_loading) {
       body = ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-        children: [...header, const SkeletonList(rows: 3)],
+        children: [
+          ...header,
+          const SkeletonList(rows: 2, kind: SkeletonKind.posts),
+        ],
       );
     } else {
       body = NotificationListener<ScrollNotification>(
@@ -2763,10 +2766,7 @@ class _PostScreenState extends State<_PostPage> {
                       children: [ErrorBanner(_error!)],
                     )
                   : p == null
-                  ? const Padding(
-                      padding: EdgeInsets.all(20),
-                      child: SkeletonList(rows: 2),
-                    )
+                  ? const SkeletonList(rows: 1, kind: SkeletonKind.posts)
                   : NotificationListener<ScrollNotification>(
                       onNotification: _edge,
                       child: ListView(
@@ -4179,6 +4179,7 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
           : null,
       body: Loader<(Map<String, dynamic>, List<Post>, List<Post>, List<Post>)>(
         load: _load,
+        skeleton: SkeletonKind.profile,
         builder: (context, data, reload) {
           _reload = reload;
           final (p, myPosts, tagged, requests) = data;
@@ -5109,10 +5110,7 @@ class _FollowListScreenState extends State<FollowListScreen> {
         children: [ErrorBanner(error)],
       );
     } else if (shown == null) {
-      body = const Padding(
-        padding: EdgeInsets.all(20),
-        child: SkeletonList(rows: 6),
-      );
+      body = const SkeletonList(rows: 9, kind: SkeletonKind.chatList);
     } else if (shown.isEmpty) {
       body = ListView(
         padding: const EdgeInsets.fromLTRB(32, 48, 32, 32),

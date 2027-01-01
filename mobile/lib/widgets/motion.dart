@@ -90,10 +90,18 @@ class _PressableState extends State<Pressable> {
   }
 }
 
-/// Placeholder boxes with a moving sheen, shown while a screen loads.
+/// The shape a loading placeholder takes, so it looks like what is coming.
+enum SkeletonKind { cards, posts, profile, chatList, chat }
+
+/// Grey outlines with a moving sheen, shown while a screen loads.
 class SkeletonList extends StatefulWidget {
-  const SkeletonList({super.key, this.rows = 5});
+  const SkeletonList({
+    super.key,
+    this.rows = 5,
+    this.kind = SkeletonKind.cards,
+  });
   final int rows;
+  final SkeletonKind kind;
 
   @override
   State<SkeletonList> createState() => _SkeletonListState();
@@ -114,64 +122,190 @@ class _SkeletonListState extends State<SkeletonList>
 
   @override
   Widget build(BuildContext context) {
-    return AnimatedBuilder(
-      animation: _c,
-      builder: (context, _) {
-        final shader = LinearGradient(
-          colors: [
-            AppColors.soft(0xFFECEEF3),
-            AppColors.soft(0xFFF8F9FB),
-            AppColors.soft(0xFFECEEF3),
-          ],
-          stops: const [0.1, 0.5, 0.9],
-          begin: Alignment(-1.5 + 3 * _c.value, 0),
-          end: Alignment(-0.5 + 3 * _c.value, 0),
-        );
-        Widget box(double h, {double? w, double r = 12}) => Container(
-          height: h,
-          width: w,
-          decoration: BoxDecoration(
-            gradient: shader,
-            borderRadius: BorderRadius.circular(r),
-          ),
-        );
-        // Sized to its rows, so it also works inside another list (the feed, a section).
-        return ListView(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
-          children: [
-            for (var i = 0; i < widget.rows; i++)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 14),
-                child: Container(
+    return Semantics(
+      label: t('Loading'),
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (context, _) {
+          final base = AppColors.dark
+              ? const Color(0xFF2B2726)
+              : const Color(0xFFECEEF3);
+          final shine = AppColors.dark
+              ? const Color(0xFF3A3534)
+              : const Color(0xFFF8F9FB);
+          final shader = LinearGradient(
+            colors: [base, shine, base],
+            stops: const [0.1, 0.5, 0.9],
+            begin: Alignment(-1.5 + 3 * _c.value, 0),
+            end: Alignment(-0.5 + 3 * _c.value, 0),
+          );
+          Widget box(double h, {double? w, double r = 10}) => Container(
+            height: h,
+            width: w,
+            decoration: BoxDecoration(
+              gradient: shader,
+              borderRadius: BorderRadius.circular(r),
+            ),
+          );
+          Widget dot(double d) => box(d, w: d, r: d / 2);
+          Widget lines(List<double> widths, {double h = 12}) => Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < widths.length; i++) ...[
+                if (i > 0) const SizedBox(height: 8),
+                FractionallySizedBox(widthFactor: widths[i], child: box(h)),
+              ],
+            ],
+          );
+          final card = BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: AppColors.line),
+          );
+          final children = switch (widget.kind) {
+            SkeletonKind.cards => [
+              for (var i = 0; i < widget.rows; i++)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
                   padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppColors.line),
-                  ),
+                  decoration: card,
                   child: Row(
                     children: [
                       box(44, w: 44, r: 14),
                       const SizedBox(width: 14),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            box(14, w: 180),
-                            const SizedBox(height: 8),
-                            box(12, w: 120),
+                      Expanded(child: lines([0.7, 0.45])),
+                    ],
+                  ),
+                ),
+            ],
+            SkeletonKind.posts => [
+              for (var i = 0; i < widget.rows; i++)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 16),
+                  padding: const EdgeInsets.all(14),
+                  decoration: card,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          dot(40),
+                          const SizedBox(width: 12),
+                          Expanded(child: lines([0.5, 0.32], h: 11)),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                      lines([1, 0.85, 0.5]),
+                      const SizedBox(height: 14),
+                      AspectRatio(aspectRatio: 1.15, child: box(0, r: 16)),
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          for (var j = 0; j < 4; j++) ...[
+                            box(18, w: 42, r: 9),
+                            const SizedBox(width: 18),
                           ],
-                        ),
+                        ],
                       ),
                     ],
                   ),
                 ),
+            ],
+            SkeletonKind.profile => [
+              Row(
+                children: [
+                  dot(88),
+                  const SizedBox(width: 20),
+                  for (var j = 0; j < 3; j++)
+                    Expanded(
+                      child: Column(
+                        children: [
+                          box(18, w: 38),
+                          const SizedBox(height: 8),
+                          box(10, w: 54),
+                        ],
+                      ),
+                    ),
+                ],
               ),
-          ],
-        );
-      },
+              const SizedBox(height: 18),
+              lines([0.45], h: 16),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  box(22, w: 150, r: 11),
+                  const SizedBox(width: 8),
+                  box(22, w: 90, r: 11),
+                ],
+              ),
+              const SizedBox(height: 14),
+              lines([0.9, 0.6]),
+              const SizedBox(height: 18),
+              Row(
+                children: [
+                  Expanded(child: box(40, r: 12)),
+                  const SizedBox(width: 10),
+                  Expanded(child: box(40, r: 12)),
+                ],
+              ),
+              const SizedBox(height: 22),
+              GridView.count(
+                crossAxisCount: 3,
+                mainAxisSpacing: 3,
+                crossAxisSpacing: 3,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                children: [for (var j = 0; j < 9; j++) box(0, r: 4)],
+              ),
+            ],
+            SkeletonKind.chatList => [
+              for (var i = 0; i < widget.rows; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    children: [
+                      dot(52),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: lines([
+                          i.isEven ? 0.45 : 0.55,
+                          i.isEven ? 0.7 : 0.5,
+                        ]),
+                      ),
+                      const SizedBox(width: 12),
+                      box(10, w: 28),
+                    ],
+                  ),
+                ),
+            ],
+            SkeletonKind.chat => [
+              for (var i = 0; i < widget.rows; i++)
+                Align(
+                  alignment: i % 3 == 1
+                      ? Alignment.centerRight
+                      : Alignment.centerLeft,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: box(
+                      i.isEven ? 40 : 56,
+                      w: [180.0, 220.0, 140.0, 240.0, 160.0][i % 5],
+                      r: 18,
+                    ),
+                  ),
+                ),
+            ],
+          };
+          // Sized to its rows, so it also works inside another list (the feed, a section).
+          return ListView(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: widget.kind == SkeletonKind.cards
+                ? const EdgeInsets.fromLTRB(20, 16, 20, 16)
+                : const EdgeInsets.fromLTRB(16, 12, 16, 16),
+            children: children,
+          );
+        },
+      ),
     );
   }
 }
