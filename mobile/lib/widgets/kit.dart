@@ -137,7 +137,9 @@ class Panel extends StatelessWidget {
       padding: padding,
       decoration: BoxDecoration(
         color: color,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(AppShadow.radius),
+        border: Border.all(color: AppColors.cardLine),
+        boxShadow: AppShadow.card,
       ),
       child: child,
     );

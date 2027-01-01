@@ -1017,7 +1017,7 @@ class _CountdownState extends State<_Countdown> {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: AppColors.saffron.withValues(alpha: 0.18),
@@ -1025,6 +1025,7 @@ class _CountdownState extends State<_Countdown> {
             offset: const Offset(0, 10),
           ),
         ],
+        border: Border.all(color: AppColors.cardLine),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1278,9 +1279,10 @@ class _Thought extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(16),
         color: AppColors.surface,
         border: Border.all(color: AppColors.saffronSoft, width: 1.5),
+        boxShadow: AppShadow.card,
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1840,7 +1842,7 @@ class PersonTile extends StatelessWidget {
           padding: EdgeInsets.all(dense ? 10 : 12),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
                 color: const Color(0xFF171A2E).withValues(alpha: 0.05),
@@ -1848,6 +1850,7 @@ class PersonTile extends StatelessWidget {
                 offset: const Offset(0, 4),
               ),
             ],
+            border: Border.all(color: AppColors.cardLine),
           ),
           child: Row(
             children: [
@@ -2379,7 +2382,9 @@ Future<void> showPersonSheet(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardLine),
+        boxShadow: AppShadow.card,
       ),
       clipBehavior: Clip.antiAlias,
       child: SafeArea(
@@ -3183,7 +3188,9 @@ class _DeptCard extends StatelessWidget {
                       height: 36,
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.cardLine),
+                        boxShadow: AppShadow.card,
                       ),
                       child: Icon(
                         Icons.arrow_forward_rounded,
@@ -4365,7 +4372,7 @@ class _QuickActions extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(6, 16, 6, 14),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -4373,6 +4380,7 @@ class _QuickActions extends StatelessWidget {
             offset: const Offset(0, 10),
           ),
         ],
+        border: Border.all(color: AppColors.cardLine),
       ),
       child: Row(
         children: [
@@ -4479,8 +4487,9 @@ class _OfficialNotice extends StatelessWidget {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardLine),
+              boxShadow: AppShadow.card,
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -4664,8 +4673,9 @@ class _UpcomingEvents extends StatelessWidget {
                 padding: const EdgeInsets.all(10),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.cardLine),
+                  boxShadow: AppShadow.card,
                 ),
                 child: Row(
                   children: [
@@ -4912,8 +4922,9 @@ class _MagazineCard extends StatelessWidget {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.line),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.cardLine),
+                  boxShadow: AppShadow.card,
                 ),
                 child: Row(
                   children: [

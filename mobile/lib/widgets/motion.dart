@@ -159,8 +159,9 @@ class _SkeletonListState extends State<SkeletonList>
           );
           final card = BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.line),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardLine),
+            boxShadow: AppShadow.card,
           );
           final children = switch (widget.kind) {
             SkeletonKind.cards => [

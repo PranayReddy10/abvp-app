@@ -250,8 +250,8 @@ class PromoPreview extends StatelessWidget {
     clipBehavior: Clip.antiAlias,
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.line),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.cardLine),
       boxShadow: const [
         BoxShadow(
           color: Color(0x0F000000),

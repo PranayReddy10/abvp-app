@@ -515,8 +515,9 @@ class _SettingsGroup extends StatelessWidget {
           Container(
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: AppColors.line),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.cardLine),
+              boxShadow: AppShadow.card,
             ),
             clipBehavior: Clip.antiAlias,
             child: Material(

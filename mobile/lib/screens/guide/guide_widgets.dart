@@ -509,7 +509,9 @@ class ContactTree extends StatelessWidget {
                       padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
                       decoration: BoxDecoration(
                         color: AppColors.surface,
-                        borderRadius: BorderRadius.circular(18),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: AppColors.cardLine),
+                        boxShadow: AppShadow.card,
                       ),
                       child: Row(
                         children: [

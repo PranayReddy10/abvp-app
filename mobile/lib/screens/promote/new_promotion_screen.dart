@@ -994,8 +994,9 @@ class _Stepper extends StatelessWidget {
     padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
     decoration: BoxDecoration(
       color: AppColors.surface,
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: AppColors.line),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.cardLine),
+      boxShadow: AppShadow.card,
     ),
     child: Row(
       children: [

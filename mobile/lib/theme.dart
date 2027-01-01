@@ -45,6 +45,9 @@ class AppColors {
   static Color get infoSoft => _p(0xFFE6ECFB, 0xFF1A2340);
   static const verified = Color(0xFF1D7BE0);
 
+  /// Card outline: lighter than [line], so cards read by their shadow, not a hard edge.
+  static Color get cardLine => _p(0xFFF5EAE0, 0xFF2E2A29);
+
   /// Dark navy fill for selected chips and dark buttons (white text on it in both modes).
   static Color get inkFill => _p(0xFF171A2E, 0xFF3B3650);
 
@@ -208,8 +211,8 @@ ThemeData buildTheme() {
       margin: EdgeInsets.zero,
       surfaceTintColor: Colors.transparent,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: BorderSide(color: AppColors.line),
+        borderRadius: BorderRadius.circular(AppShadow.radius),
+        side: BorderSide(color: AppColors.cardLine),
       ),
     ),
     listTileTheme: ListTileThemeData(
@@ -303,6 +306,27 @@ ThemeData buildTheme() {
       ),
     ),
   );
+}
+
+/// One card look for the whole app: 16 corners, light outline, soft shadow.
+class AppShadow {
+  static const double radius = 16;
+
+  /// A gentle lift under cards (none in dark mode, where shadows don't show).
+  static List<BoxShadow> get card => AppColors.dark
+      ? const []
+      : const [
+          BoxShadow(
+            color: Color(0x0F3A2410),
+            blurRadius: 16,
+            offset: Offset(0, 4),
+          ),
+          BoxShadow(
+            color: Color(0x0A3A2410),
+            blurRadius: 3,
+            offset: Offset(0, 1),
+          ),
+        ];
 }
 
 /// Status bar for ordinary screens: dark icons on the light theme, white icons in dark mode.

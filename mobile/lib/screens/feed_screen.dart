@@ -3635,8 +3635,9 @@ class _ComposeScreenState extends State<ComposeScreen> {
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: AppColors.line),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: AppColors.cardLine),
+                      boxShadow: AppShadow.card,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.end,

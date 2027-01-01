@@ -1014,7 +1014,7 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(16),
               border: Border.all(
                 color: live || next
                     ? accent.withValues(alpha: 0.55)
@@ -1315,8 +1315,9 @@ class _GuideSectionScreenState extends State<GuideSectionScreen>
                     padding: EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(22),
+                      borderRadius: BorderRadius.circular(16),
                       border: Border.all(color: Color(0x33C81E1E)),
+                      boxShadow: AppShadow.card,
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1476,7 +1477,9 @@ class _HallCard extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardLine),
+        boxShadow: AppShadow.card,
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -1622,7 +1625,7 @@ class GuideCard extends StatelessWidget {
         duration: Duration(milliseconds: 300),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(26),
+          borderRadius: BorderRadius.circular(16),
           border: highlight ? Border.all(color: accent, width: 2) : null,
           boxShadow: highlight
               ? [
@@ -3909,8 +3912,9 @@ class _SamitiTile extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(12, 16, 12, 12),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: k.a.withValues(alpha: 0.18)),
+        boxShadow: AppShadow.card,
       ),
       child: Column(
         children: [

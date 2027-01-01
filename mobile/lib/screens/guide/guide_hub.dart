@@ -953,7 +953,7 @@ class _MyStay extends StatelessWidget {
       padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(26),
+        borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
             color: Color(0x22171A2E),
@@ -962,6 +962,7 @@ class _MyStay extends StatelessWidget {
             spreadRadius: -10,
           ),
         ],
+        border: Border.all(color: AppColors.cardLine),
       ),
       child: stay == null && room == null
           ? Pressable(

@@ -459,8 +459,9 @@ class _AdMobCardState extends State<AdMobCard> {
       padding: const EdgeInsets.all(6),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardLine),
+        boxShadow: AppShadow.card,
       ),
       child: SizedBox(height: 366, child: AdWidget(ad: ad)),
     );
@@ -620,6 +621,8 @@ class AdMobReel extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardLine),
+            boxShadow: AppShadow.card,
           ),
           child: AdWidget(ad: ad),
         ),
