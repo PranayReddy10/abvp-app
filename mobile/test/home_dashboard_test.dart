@@ -194,7 +194,9 @@ void main() {
       expect(find.text('Search'), findsOneWidget);
       // Bharat look: a big Events tile and the circular as a strip.
       expect(find.text('Events'), findsOneWidget);
-      expect(find.text('Help desk'), findsOneWidget);
+      // Help desk moved to Settings; Reels fills the last tile.
+      expect(find.text('Help desk'), findsNothing);
+      expect(find.text('Reels'), findsOneWidget);
       expect(find.text('Upcoming events'), findsOneWidget);
       expect(find.text('Vibhag Abhyas Varg'), findsOneWidget);
       expect(find.text('Chhatra Shakti'), findsOneWidget);

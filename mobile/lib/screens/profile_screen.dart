@@ -326,7 +326,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             title: t('Dayitva requests'),
             onTap: () => go(DayitvaRequestsScreen(session: widget.session)),
           ),
-          // Only karyakartas with a dayitva (and admins) see the Sangathan team.
+          // Every approved member sees the Sangathan tree (the server decides).
           if (me.sangathan)
             _SettingsRow(
               icon: Icons.account_tree_rounded,

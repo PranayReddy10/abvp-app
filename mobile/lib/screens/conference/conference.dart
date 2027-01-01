@@ -36,7 +36,7 @@ import '../events_screen.dart' show AllEventsScreen, EventScreen;
 import '../circulars_screen.dart';
 import '../../widgets/format.dart' show day;
 import '../qr_screen.dart' show MyQrScreen;
-import '../help_screen.dart' show MyHelpScreen;
+import '../reels_screen.dart' show ReelsScreen;
 import '../guide/guide_sections.dart' show ArticleScreen;
 
 typedef Json = Map<String, dynamic>;
@@ -4364,14 +4364,7 @@ class _QuickActions extends StatelessWidget {
           const Color(0xFF6A4FD0),
           () => openInAppBrowser('${session.photos!['url']}'),
         ),
-      (
-        Icons.support_agent_rounded,
-        t('Help desk'),
-        0xFFFBE7EA,
-        AppColors.maroonInk,
-        () => go(MyHelpScreen(session: session)),
-      ),
-      // Karyakartas only: ordinary members never see the team.
+      // The Sangathan tree is open to every approved member (help desk is in Settings).
       if (session.me?.sangathan == true)
         (
           Icons.account_tree_rounded,
@@ -4393,6 +4386,13 @@ class _QuickActions extends StatelessWidget {
         0xFFE6F2EC,
         const Color(0xFF1F8A55),
         () => go(MyQrScreen(session: session)),
+      ),
+      (
+        Icons.slow_motion_video_rounded,
+        t('Reels'),
+        0xFFFDEBE0,
+        const Color(0xFFC2410C),
+        () => go(ReelsScreen(session: session)),
       ),
     ].take(4).toList();
 

@@ -21,7 +21,7 @@ const _levels = {
 
 String _levelName(String? type) => t(_levels[type] ?? 'Area');
 
-/// Sangathan: the dayitva team. Only karyakartas (and admins) can open it; it shows names,
+/// Sangathan: the dayitva team. Every approved member can open it; it shows names,
 /// photos and dayitva only, never phone numbers.
 class SangathanScreen extends StatelessWidget {
   const SangathanScreen({super.key, required this.session});
