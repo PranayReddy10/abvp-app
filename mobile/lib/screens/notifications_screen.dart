@@ -12,6 +12,8 @@ import 'guide/support_screen.dart';
 import 'meeting_screen.dart';
 import '../links.dart';
 import '../util/open_link.dart';
+import '../widgets/empty_state.dart';
+import 'search_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key, required this.session});
@@ -251,42 +253,29 @@ class _NotificationListState extends State<_NotificationList> {
     ];
     if (shown.isEmpty) {
       out.add(
-        Padding(
-          padding: const EdgeInsets.fromLTRB(32, 70, 32, 40),
-          child: Column(
-            children: [
-              Container(
-                width: 86,
-                height: 86,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.saffronSoft,
-                ),
-                child: Icon(
-                  Icons.notifications_none_rounded,
-                  size: 42,
-                  color: AppColors.saffronInk,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Text(
-                t('No notifications yet'),
-                style: const TextStyle(
-                  fontSize: AppText.title,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                t(
+        _filter == 'all'
+            ? EmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: t('No notifications yet'),
+                message: t(
                   'Likes, replies, new followers, meetings and announcements show up here.',
                 ),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+                actionLabel: t('Find members to follow'),
+                actionIcon: Icons.person_search_rounded,
+                onAction: () => Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => SearchScreen(session: widget.session),
+                  ),
+                ),
+              )
+            : EmptyState(
+                icon: Icons.filter_list_rounded,
+                title: t('Nothing here'),
+                message: t('No notifications of this kind yet.'),
+                actionLabel: t('Show all'),
+                actionIcon: Icons.notifications_none_rounded,
+                onAction: () => setState(() => _filter = 'all'),
               ),
-            ],
-          ),
-        ),
       );
     } else {
       String? last;

@@ -40,6 +40,7 @@ import 'profile_screen.dart' show SettingsScreen;
 import '../util/open_link.dart';
 import '../util/promote.dart';
 import 'qr_screen.dart';
+import '../widgets/empty_state.dart';
 
 typedef Post = Map<String, dynamic>;
 
@@ -4897,36 +4898,47 @@ class _MemberProfileScreenState extends State<MemberProfileScreen> {
                   )
                 else if (posts.isEmpty)
                   SliverToBoxAdapter(
-                    child: Padding(
-                      padding: const EdgeInsets.all(40),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Text(
-                              switch (_view) {
-                                'tagged' => t('No tagged posts yet'),
-                                'saved' => t(
-                                  'No saved posts yet. Tap the bookmark on any post to save it here.',
-                                ),
-                                _ => t('No posts yet'),
-                              },
-                              textAlign: TextAlign.center,
-                              style: TextStyle(color: AppColors.muted),
-                            ),
-                            if (self &&
-                                _view != 'tagged' &&
-                                _view != 'saved') ...[
-                              const SizedBox(height: 12),
-                              FilledButton.icon(
-                                onPressed: () => _newPost(reload),
-                                icon: const Icon(Icons.add_rounded),
-                                label: Text(t('New post')),
-                              ),
-                            ],
-                          ],
+                    child: switch (_view) {
+                      'saved' => EmptyState(
+                        top: 28,
+                        icon: Icons.bookmark_border_rounded,
+                        title: t('Nothing saved yet'),
+                        message: t(
+                          'Tap the bookmark on any post to keep it here. Only you can see your saved posts.',
+                        ),
+                        actionLabel: t('Explore posts'),
+                        actionIcon: Icons.explore_outlined,
+                        onAction: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                SearchScreen(session: widget.session),
+                          ),
                         ),
                       ),
-                    ),
+                      'tagged' => EmptyState(
+                        top: 28,
+                        icon: Icons.person_pin_outlined,
+                        title: t('No tagged posts yet'),
+                        message: self
+                            ? t(
+                                'When someone tags you in a post and you approve it, it shows here.',
+                              )
+                            : t('Posts this member is tagged in show here.'),
+                      ),
+                      _ => EmptyState(
+                        top: 28,
+                        icon: Icons.photo_camera_outlined,
+                        title: t('No posts yet'),
+                        message: self
+                            ? t(
+                                'Share what your unit did today – a photo and a few lines is enough.',
+                              )
+                            : t('When this member posts, it shows here.'),
+                        actionLabel: self ? t('New post') : null,
+                        actionIcon: Icons.add_rounded,
+                        onAction: self ? () => _newPost(reload) : null,
+                      ),
+                    },
                   )
                 else if (_view != 'list')
                   SliverPadding(

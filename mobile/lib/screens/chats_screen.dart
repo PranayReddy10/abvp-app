@@ -15,6 +15,7 @@ import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import '../util/haptics.dart';
 import 'feed_screen.dart';
+import '../widgets/empty_state.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -459,52 +460,22 @@ class _Empty extends StatelessWidget {
   final VoidCallback onNew;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(32, 60, 32, 0),
-    child: Column(
-      children: [
-        Container(
-          width: 84,
-          height: 84,
-          decoration: BoxDecoration(
-            color: AppColors.saffronSoft,
-            shape: BoxShape.circle,
+  Widget build(BuildContext context) => requests
+      ? EmptyState(
+          icon: Icons.mark_chat_unread_outlined,
+          title: t('No message requests'),
+          message: t(
+            'Messages from people you don\'t follow will appear here.',
           ),
-          child: Icon(
-            requests ? Icons.mark_chat_unread_outlined : Icons.forum_outlined,
-            size: 40,
-            color: AppColors.saffron,
-          ),
-        ),
-        const SizedBox(height: 16),
-        Text(
-          requests ? t('No message requests') : t('Your messages'),
-          style: const TextStyle(
-            fontFamily: 'Anek',
-            fontSize: AppText.section,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          requests
-              ? t('Messages from people you don\'t follow will appear here.')
-              : t('Send a message or share a post with another karyakarta.'),
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
-        ),
-        if (!requests) ...[
-          const SizedBox(height: 18),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(minimumSize: const Size(0, 46)),
-            onPressed: onNew,
-            icon: const Icon(Icons.edit_square, size: 18),
-            label: Text(t('New message')),
-          ),
-        ],
-      ],
-    ),
-  );
+        )
+      : EmptyState(
+          icon: Icons.forum_outlined,
+          title: t('Your messages'),
+          message: t('Send a message or share a post with another karyakarta.'),
+          actionLabel: t('New message'),
+          actionIcon: Icons.edit_square,
+          onAction: onNew,
+        );
 }
 
 class _ChatTile extends StatelessWidget {

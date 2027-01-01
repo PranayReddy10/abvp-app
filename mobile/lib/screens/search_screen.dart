@@ -13,6 +13,7 @@ import '../ads.dart';
 import 'feed_screen.dart' show MemberProfileScreen, PostCard;
 import 'guide/guide_sections.dart';
 import 'guide/guide_widgets.dart';
+import '../widgets/empty_state.dart';
 
 typedef Json = Map<String, dynamic>;
 
@@ -207,15 +208,19 @@ class _SearchScreenState extends State<SearchScreen> with TrackScreen {
           if (_data == null && _error == null)
             _Explore(session: widget.session, posts: _explore),
           if (_data != null && total == 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 40),
-              child: Text(
-                t(
-                  'Nothing found. Try another word – a name, place or department.',
-                ),
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+            EmptyState(
+              top: 24,
+              icon: Icons.search_off_rounded,
+              title: t('No results for “{q}”', {'q': _q.text.trim()}),
+              message: t(
+                'Nothing found. Try another word – a name, place or department.',
               ),
+              actionLabel: t('Clear search'),
+              actionIcon: Icons.close_rounded,
+              onAction: () {
+                _q.clear();
+                setState(() => _data = null);
+              },
             ),
           if (guide.isNotEmpty) ...[
             _Head(t('Conference guide')),
