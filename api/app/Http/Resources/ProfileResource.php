@@ -31,6 +31,9 @@ class ProfileResource extends JsonResource
                 'vibhag_id' => $this->orgUnit->type === 'vibhag' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('vibhag')?->id,
                 'state_id' => $this->orgUnit->type === 'state' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('state')?->id,
                 'district_id' => $this->orgUnit->type === 'district' ? $this->orgUnit->id : $this->orgUnit->ancestorOfType('district')?->id,
+                // Names for the membership card.
+                'prant_name' => $this->orgUnit->type === 'state' ? $this->orgUnit->name : $this->orgUnit->ancestorOfType('state')?->name,
+                'vibhag_name' => $this->orgUnit->type === 'vibhag' ? $this->orgUnit->name : $this->orgUnit->ancestorOfType('vibhag')?->name,
             ] : null,
             'blood_group' => $this->blood_group,
             'institution' => $this->institution,

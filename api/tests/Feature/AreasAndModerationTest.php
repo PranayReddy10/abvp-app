@@ -112,7 +112,8 @@ class AreasAndModerationTest extends TestCase
         $m = User::create(['mobile' => '+919811100001']);
         Sanctum::actingAs($m);
         $this->patchJson('/api/v1/me/profile', ['full_name' => 'Ravi', 'org_unit_id' => $v, 'blood_group' => 'B+'])->assertOk();
-        $this->getJson('/api/v1/me/profile')->assertOk()->assertJsonPath('data.blood_group', 'B+')->assertJsonPath('data.org_unit.vibhag_id', $v);
+        $this->getJson('/api/v1/me/profile')->assertOk()->assertJsonPath('data.blood_group', 'B+')->assertJsonPath('data.org_unit.vibhag_id', $v)
+            ->assertJsonPath('data.org_unit.vibhag_name', 'LB Nagar Vibhag')->assertJsonPath('data.org_unit.prant_name', $ts->name);
         $this->assertSame('B+', $m->fresh()->profile->blood_group);
         $this->patchJson('/api/v1/me/profile', ['blood_group' => 'Z+'])->assertStatus(422);
     }
