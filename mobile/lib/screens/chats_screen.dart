@@ -1070,6 +1070,16 @@ class _OfficialTile extends StatelessWidget {
                   const SizedBox(height: 3),
                   Row(
                     children: [
+                      if ((last['image_url'] as String?)?.isNotEmpty == true)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 4),
+                          child: Icon(
+                            Icons.image_outlined,
+                            size: 16,
+                            color: AppColors.muted,
+                            semanticLabel: t('Picture'),
+                          ),
+                        ),
                       Expanded(
                         child: Text(
                           (last['body'] as String? ?? '').replaceAll('\n', ' '),

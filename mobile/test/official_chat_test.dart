@@ -9,6 +9,7 @@ import 'package:abvp_connect/screens/notifications_screen.dart';
 import 'package:abvp_connect/screens/official_chat_screen.dart';
 import 'package:abvp_connect/state/session.dart';
 import 'package:abvp_connect/theme.dart';
+import 'package:abvp_connect/widgets/net_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
@@ -33,6 +34,8 @@ final _updates = [
     'body': 'Version 1.3.8 is out with the digital membership card and tagged names on posts. Update from the store.',
     'link_url': 'https://abvpconnect.org/app',
     'link_label': 'Update now',
+    'image_url':
+        'https://api.abvpconnect.org/api/v1/media/chat-updates/2?v=ab12cd34',
     'at': _ago(15),
   },
 ];
@@ -143,6 +146,7 @@ void main() {
       expect(find.text('ABVP Connect'), findsWidgets);
       expect(find.textContaining('Version 1.3.8 is out'), findsOneWidget);
       expect(find.byIcon(Icons.push_pin_rounded), findsOneWidget);
+      expect(find.byIcon(Icons.image_outlined), findsOneWidget);
       expect(ChatBadge.total, 1);
       await _shot(tester, key, 'official-list');
 
@@ -156,7 +160,7 @@ void main() {
   testWidgets('the updates chat is read only, shows links, and marks read', (
     tester,
   ) async {
-    await tester.binding.setSurfaceSize(const Size(400, 760));
+    await tester.binding.setSurfaceSize(const Size(400, 1040));
     final fake = _Fake();
     final key = GlobalKey();
     await tester.pumpWidget(
@@ -167,6 +171,7 @@ void main() {
     expect(find.textContaining('now has chat'), findsOneWidget);
     expect(find.textContaining('Version 1.3.8 is out'), findsOneWidget);
     expect(find.text('Update now'), findsOneWidget);
+    expect(find.byType(NetImage), findsOneWidget); // the picture on the update
     expect(find.text('Yesterday'), findsOneWidget);
     expect(find.text('Today'), findsOneWidget);
     // No reply box: members cannot answer.

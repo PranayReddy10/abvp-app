@@ -4,10 +4,14 @@ import 'package:intl/intl.dart';
 
 import '../api/api_client.dart';
 import '../l10n.dart';
+import '../links.dart';
+import '../rate_app.dart';
 import '../state/session.dart';
 import '../theme.dart';
 import '../util/open_link.dart';
 import '../widgets/loader.dart';
+import '../widgets/net_image.dart';
+import 'feed_screen.dart' show openPhoto;
 import 'chats_screen.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -157,7 +161,10 @@ class _OfficialChatScreenState extends State<OfficialChatScreen> {
                             )
                           else
                             for (final (i, m) in msgs.reversed.indexed) ...[
-                              _OfficialBubble(message: m),
+                              _OfficialBubble(
+                                message: m,
+                                session: widget.session,
+                              ),
                               if (_dayChanges(msgs.reversed.toList(), i))
                                 _DayLabel(m['at'] as String?),
                             ],
@@ -257,13 +264,39 @@ class _DayLabel extends StatelessWidget {
   }
 }
 
+/// A button in an update: "Update now" opens the store, abvpconnect.org pages open the
+/// matching screen in the app, anything else opens as a web link.
+Future<void> openUpdateLink(
+  BuildContext context,
+  Session session,
+  String url,
+) async {
+  final uri = Uri.tryParse(url.trim());
+  if (uri == null) return;
+  final ours =
+      uri.host == 'abvpconnect.org' || uri.host == 'www.abvpconnect.org';
+  final path = uri.path.replaceAll(RegExp(r'/+$'), '');
+  if (ours && (path == '/app' || path == '/download')) {
+    await RateApp.openStore(session);
+    return;
+  }
+  final screen = ours ? AbvpLinks.screenFor(session, uri) : null;
+  if (screen != null) {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
+    return;
+  }
+  await openLink(url);
+}
+
 class _OfficialBubble extends StatelessWidget {
-  const _OfficialBubble({required this.message});
+  const _OfficialBubble({required this.message, required this.session});
   final Json message;
+  final Session session;
 
   @override
   Widget build(BuildContext context) {
     final link = message['link_url'] as String?;
+    final image = message['image_url'] as String?;
     final at = message['at'] as String?;
     return Align(
       alignment: Alignment.centerLeft,
@@ -289,6 +322,26 @@ class _OfficialBubble extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (image != null && image.isNotEmpty)
+                GestureDetector(
+                  onTap: () => openPhoto(context, image),
+                  child: Semantics(
+                    image: true,
+                    label: t('Picture'),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 360),
+                      child: NetImage(
+                        image,
+                        fit: BoxFit.cover,
+                        width: double.infinity,
+                        placeholder: AspectRatio(
+                          aspectRatio: 4 / 3,
+                          child: ColoredBox(color: AppColors.cardLine),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                 child: SelectableText(
@@ -315,7 +368,7 @@ class _OfficialBubble extends StatelessWidget {
               if (link != null && link.isNotEmpty) ...[
                 Divider(height: 1, color: AppColors.cardLine),
                 InkWell(
-                  onTap: () => openLink(link),
+                  onTap: () => openUpdateLink(context, session, link),
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     child: Row(
