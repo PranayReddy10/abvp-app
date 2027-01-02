@@ -16,6 +16,7 @@ import '../widgets/loader.dart';
 import '../widgets/motion.dart';
 import '../util/haptics.dart';
 import 'feed_screen.dart';
+import 'official_chat_screen.dart';
 import '../widgets/empty_state.dart';
 
 typedef Json = Map<String, dynamic>;
@@ -26,7 +27,13 @@ class ChatBadge {
   static final counts = ValueNotifier<(int, int)>((0, 0));
   static final enabled = ValueNotifier<bool>(true);
 
-  static int get total => counts.value.$1 + counts.value.$2;
+  /// The official ABVP Connect chat: unread updates and the newest one (for the pinned row).
+  static final official = ValueNotifier<(int, Map<String, dynamic>?)>((
+    0,
+    null,
+  ));
+
+  static int get total => counts.value.$1 + counts.value.$2 + official.value.$1;
 
   static Future<void> refresh(Session session) async {
     try {
@@ -41,6 +48,14 @@ class ChatBadge {
   }
 
   static void set(Map<String, dynamic> d) {
+    if (d.containsKey('official_unread')) {
+      official.value = (
+        (d['official_unread'] as num?)?.toInt() ?? 0,
+        d.containsKey('official_last')
+            ? (d['official_last'] as Map?)?.cast<String, dynamic>()
+            : official.value.$2,
+      );
+    }
     counts.value = (
       (d['unread_chats'] as num?)?.toInt() ?? counts.value.$1,
       (d['requests'] as num?)?.toInt() ?? counts.value.$2,
@@ -78,9 +93,12 @@ class _ChatIconButtonState extends State<ChatIconButton> {
     valueListenable: ChatBadge.enabled,
     builder: (_, on, _) => !on
         ? const SizedBox.shrink()
-        : ValueListenableBuilder<(int, int)>(
-            valueListenable: ChatBadge.counts,
-            builder: (_, _, _) {
+        : ListenableBuilder(
+            listenable: Listenable.merge([
+              ChatBadge.counts,
+              ChatBadge.official,
+            ]),
+            builder: (_, _) {
               final n = ChatBadge.total;
               if (!widget.light) {
                 return CircleIconButton(
@@ -281,6 +299,16 @@ class _ChatsScreenState extends State<ChatsScreen> {
     _load(quiet: true);
   }
 
+  Future<void> _openOfficial() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => OfficialChatScreen(session: widget.session),
+      ),
+    );
+    _load(quiet: true);
+  }
+
   Future<void> _delete(Json c) async {
     final name = (c['with']?['name'] as String?) ?? '';
     final ok = await showDialog<bool>(
@@ -417,6 +445,30 @@ class _ChatsScreenState extends State<ChatsScreen> {
                                         const AlwaysScrollableScrollPhysics(),
                                     padding: const EdgeInsets.only(bottom: 90),
                                     children: [
+                                      if (!_requests &&
+                                          _query.text.trim().isEmpty)
+                                        ValueListenableBuilder(
+                                          valueListenable: ChatBadge.official,
+                                          builder: (_, o, _) =>
+                                              o.$2 == null ||
+                                                  (_unreadOnly && o.$1 == 0)
+                                              ? const SizedBox.shrink()
+                                              : Column(
+                                                  children: [
+                                                    _OfficialTile(
+                                                      last: o.$2!,
+                                                      unread: o.$1,
+                                                      onTap: _openOfficial,
+                                                    ),
+                                                    Divider(
+                                                      height: 1,
+                                                      indent: 84,
+                                                      endIndent: 16,
+                                                      color: AppColors.cardLine,
+                                                    ),
+                                                  ],
+                                                ),
+                                        ),
                                       if (_error != null)
                                         EmptyNote(_error!)
                                       else if (chats!.isEmpty)
@@ -894,6 +946,144 @@ class _ChatTile extends StatelessWidget {
                             color: AppColors.muted,
                           ),
                         ),
+                      if (unread > 0)
+                        Container(
+                          margin: const EdgeInsets.only(left: 8),
+                          constraints: const BoxConstraints(
+                            minWidth: 22,
+                            minHeight: 22,
+                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 6),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            gradient: _chatGradient,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Text(
+                            unread > 99 ? '99+' : '$unread',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: AppText.xs,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The pinned ABVP Connect row at the top of the chat list.
+class _OfficialTile extends StatelessWidget {
+  const _OfficialTile({
+    required this.last,
+    required this.unread,
+    required this.onTap,
+  });
+  final Json last;
+  final int unread;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final at = last['at'] as String?;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 11, 16, 11),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(2),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: _chatGradient,
+              ),
+              child: Container(
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.ground,
+                ),
+                child: const OfficialAvatar(size: 52),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          'ABVP Connect',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: AppText.body,
+                            fontWeight: unread > 0
+                                ? FontWeight.w800
+                                : FontWeight.w700,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Icon(
+                        Icons.verified_rounded,
+                        size: 15,
+                        color: AppColors.saffron,
+                        semanticLabel: t('Official'),
+                      ),
+                      const Spacer(),
+                      Icon(
+                        Icons.push_pin_rounded,
+                        size: 14,
+                        color: AppColors.muted,
+                        semanticLabel: t('Pinned'),
+                      ),
+                      if (at != null)
+                        Padding(
+                          padding: const EdgeInsets.only(left: 6),
+                          child: Text(
+                            _short(at),
+                            style: TextStyle(
+                              fontSize: AppText.label,
+                              color: unread > 0
+                                  ? AppColors.saffronInk
+                                  : AppColors.muted,
+                              fontWeight: unread > 0
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          (last['body'] as String? ?? '').replaceAll('\n', ' '),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: AppText.small,
+                            color: unread > 0 ? AppColors.ink : AppColors.muted,
+                            fontWeight: unread > 0
+                                ? FontWeight.w600
+                                : FontWeight.w400,
+                          ),
+                        ),
+                      ),
                       if (unread > 0)
                         Container(
                           margin: const EdgeInsets.only(left: 8),

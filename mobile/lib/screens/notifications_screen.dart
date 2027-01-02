@@ -10,6 +10,7 @@ import 'events_screen.dart';
 import 'feed_screen.dart';
 import 'guide/support_screen.dart';
 import 'meeting_screen.dart';
+import 'official_chat_screen.dart';
 import '../links.dart';
 import '../util/open_link.dart';
 import '../widgets/empty_state.dart';
@@ -503,6 +504,9 @@ Widget? notificationScreen(Session session, Map<String, dynamic> data) {
     final uri = Uri.tryParse(link);
     final w = uri == null ? null : AbvpLinks.screenFor(session, uri);
     if (w != null) return w;
+  }
+  if (data['type'] == 'official_chat') {
+    return OfficialChatScreen(session: session);
   }
   final chat = _int(data['chat_id']);
   if (chat != null && data['type'] == 'chat') {
