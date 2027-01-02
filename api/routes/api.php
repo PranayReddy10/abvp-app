@@ -72,6 +72,8 @@ Route::prefix('v1')->group(function () {
     Route::get('media/events/{event}/campus-map', [MediaController::class, 'campusMap'])
         ->middleware('signed')->name('media.campusMap');
     // Notification pictures: public on purpose (they go out in push messages), not guessable by id alone.
+    Route::get('media/chat-updates/{announcement}', [Admin\ChatAdminController::class, 'image'])
+        ->name('media.chat-announcement')->middleware('throttle:600,1');
     Route::get('media/broadcasts/{broadcast}', [Admin\BroadcastController::class, 'image'])
         ->name('media.broadcast')->middleware('throttle:600,1');
     Route::get('media/guide/{item}/{index}', [MediaController::class, 'guide'])

@@ -112,6 +112,7 @@ class ChatAdminController extends Controller
             'link_url' => ['nullable', 'url:https', 'max:500'],
             'link_label' => ['nullable', 'string', 'max:40'],
             'notify' => ['boolean'],
+            'image' => ['nullable', 'file', 'mimes:jpg,jpeg,png,webp', 'max:8192'],
         ]);
         $a = ChatAnnouncement::create([
             'body' => trim($data['body']),
@@ -120,6 +121,13 @@ class ChatAdminController extends Controller
             'sent_by' => $request->user()->id,
             'notified' => (bool) ($data['notify'] ?? false),
         ]);
+        if ($file = $request->file('image')) {
+            $path = $file->storeAs('chat-updates/'.now()->format('Y-m'), \Illuminate\Support\Str::random(24).'.'.$file->extension(),
+                ['disk' => config('abvp.media_disk'), 'visibility' => 'private']);
+            // A phone-size copy, so it opens quickly in the chat and the notification.
+            $small = \App\Support\Thumbnail::make($path);
+            $a->update(['image_path' => $small ?: $path]);
+        }
 
         // Phones are told after the answer, so the admin is not kept waiting.
         if ($a->notified && Push::enabled() && ! app()->runningUnitTests()) {
@@ -127,7 +135,7 @@ class ChatAdminController extends Controller
                 @set_time_limit(0);
                 ignore_user_abort(true);
                 $ids = DeviceToken::query()->distinct()->pluck('user_id')->all();
-                $r = Push::send($ids, 'ABVP Connect', \Illuminate\Support\Str::limit($a->body, 140), ['type' => 'official_chat', 'announcement_id' => (string) $a->id]);
+                $r = Push::send($ids, 'ABVP Connect', \Illuminate\Support\Str::limit($a->body, 140), ['type' => 'official_chat', 'announcement_id' => (string) $a->id] + array_filter(['image' => $a->imageUrl()]));
                 $a->update(['pushed' => $r['sent']]);
             });
         }
@@ -135,11 +143,27 @@ class ChatAdminController extends Controller
         return $this->ok($a->toApp(), 201);
     }
 
+    /** An update's picture. Anyone with the link may see it, like a notification picture. */
+    public function image(ChatAnnouncement $announcement)
+    {
+        $disk = $announcement->image_path ? \App\Services\MediaStorage::read($announcement->image_path) : null;
+        abort_unless($disk !== null, 404);
+        if (! \App\Services\MediaStorage::isLocal($disk)) {
+            return redirect()->away($disk->temporaryUrl($announcement->image_path, now()->addHours(6)));
+        }
+
+        return response()->file($disk->path($announcement->image_path), ['Cache-Control' => 'public, max-age=86400']);
+    }
+
     /** Delete a message from the official chat for everyone. */
     public function unannounce(int $id)
     {
         $this->authorizeIn('chat.reports');
-        ChatAnnouncement::whereKey($id)->delete();
+        $a = ChatAnnouncement::find($id);
+        if ($a?->image_path && ($disk = \App\Services\MediaStorage::read($a->image_path))) {
+            rescue(fn () => $disk->delete($a->image_path), report: false);
+        }
+        $a?->delete();
 
         return $this->ok(['deleted' => true]);
     }

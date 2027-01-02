@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { Empty, ErrorBox, Skeleton } from '../components/ui'
@@ -151,7 +151,7 @@ function Bubble({ right, text, at, reported }: { right: boolean; text: string | 
 }
 
 interface Announcement {
-  id: number; body: string; link_url: string | null; link_label: string | null; at: string
+  id: number; body: string; link_url: string | null; link_label: string | null; image_url: string | null; at: string
   sent_by: string | null; seen: number; notified: boolean; pushed: number
 }
 
@@ -159,11 +159,32 @@ interface Announcement {
  * The official ABVP Connect chat: a one-way channel at the top of every member's chat list,
  * like WhatsApp's update messages. Members can read and tap the link but cannot reply.
  */
+/**
+ * Ready-made buttons. abvpconnect.org links open the matching screen in the app;
+ * "Update the app" opens the Play Store or App Store.
+ */
+const BUTTONS: { key: string; name: string; label: string; url: string }[] = [
+  { key: 'none', name: 'No button', label: '', url: '' },
+  { key: 'update', name: 'Update the app', label: 'Update now', url: 'https://abvpconnect.org/app' },
+  { key: 'community', name: 'Open Community', label: 'Open Community', url: 'https://abvpconnect.org/community' },
+  { key: 'post', name: 'Write a post', label: 'Write a post', url: 'https://abvpconnect.org/community/new' },
+  { key: 'reels', name: 'Watch reels', label: 'Watch reels', url: 'https://abvpconnect.org/reels' },
+  { key: 'live', name: 'Watch live', label: 'Watch live', url: 'https://abvpconnect.org/live' },
+  { key: 'events', name: 'See events', label: 'See events', url: 'https://abvpconnect.org/events' },
+  { key: 'profile', name: 'Complete profile', label: 'Complete your profile', url: 'https://abvpconnect.org/me/edit' },
+  { key: 'qr', name: 'My QR code', label: 'Show my QR', url: 'https://abvpconnect.org/me/qr' },
+  { key: 'custom', name: 'Custom link', label: '', url: '' },
+]
+
 function OfficialChat() {
   const [data, setData] = useState<{ members: number; push_on: boolean; items: Announcement[] } | null>(null)
   const [body, setBody] = useState('')
   const [link, setLink] = useState('')
   const [label, setLabel] = useState('')
+  const [button, setButton] = useState('none')
+  const [image, setImage] = useState<File | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const pickRef = useRef<HTMLInputElement>(null)
   const [notify, setNotify] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<unknown>(null)
@@ -173,13 +194,33 @@ function OfficialChat() {
   }, [])
   useEffect(() => { load() }, [load])
 
+  const choose = (key: string) => {
+    setButton(key)
+    const b = BUTTONS.find((x) => x.key === key)
+    if (b && key !== 'custom') { setLink(b.url); setLabel(b.label) } else if (key === 'custom') { setLink(''); setLabel('') }
+  }
+
+  const pick = (f: File | undefined) => {
+    if (!f) return
+    if (f.size > 8 * 1024 * 1024) { setError(new Error('The picture must be under 8 MB.')); return }
+    if (preview) URL.revokeObjectURL(preview)
+    setImage(f); setPreview(URL.createObjectURL(f))
+  }
+
+  const clearPicture = () => { if (preview) URL.revokeObjectURL(preview); setImage(null); setPreview(null) }
+
   const send = async () => {
     if (!body.trim()) return
     if (!confirm(`Send this to every member${data ? ` (${data.members.toLocaleString('en-IN')})` : ''}${notify ? ' and notify their phones' : ''}? They can read it but not reply.`)) return
     setBusy(true)
     try {
-      await api.post('/admin/chat/announcements', { body, link_url: link.trim() || null, link_label: label.trim() || null, notify })
-      setBody(''); setLink(''); setLabel('')
+      const form = new FormData()
+      form.append('body', body)
+      if (link.trim()) { form.append('link_url', link.trim()); if (label.trim()) form.append('link_label', label.trim()) }
+      form.append('notify', notify ? '1' : '0')
+      if (image) form.append('image', image)
+      await api.post('/admin/chat/announcements', form)
+      setBody(''); setLink(''); setLabel(''); setButton('none'); clearPicture()
       await load()
     } catch (e) { setError(e) } finally { setBusy(false) }
   }
@@ -203,15 +244,36 @@ function OfficialChat() {
           <textarea id="oc-body" className="input" rows={4} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)}
             placeholder="A new version of ABVP Connect is out, with chat and the membership card. Update from the store." />
         </div>
-        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
-          <div className="field">
-            <label htmlFor="oc-link">Link (optional)</label>
-            <input id="oc-link" className="input" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://abvpconnect.org/app" />
+        <div className="field">
+          <label htmlFor="oc-button">Button (optional)</label>
+          <select id="oc-button" className="input" value={button} onChange={(e) => choose(e.target.value)}>
+            {BUTTONS.map((b) => <option key={b.key} value={b.key}>{b.name}</option>)}
+          </select>
+          {button !== 'none' && button !== 'custom' && (
+            <small className="muted">Opens {button === 'update' ? 'the Play Store or App Store' : 'that screen in the app'}. You can change the button text below.</small>
+          )}
+        </div>
+        {button !== 'none' && (
+          <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
+            <div className="field">
+              <label htmlFor="oc-link">Link</label>
+              <input id="oc-link" className="input" type="url" value={link} onChange={(e) => { setLink(e.target.value); if (button !== 'custom') setButton('custom') }} placeholder="https://abvpconnect.org/app" />
+            </div>
+            <div className="field">
+              <label htmlFor="oc-label">Button text</label>
+              <input id="oc-label" className="input" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Open link" />
+            </div>
           </div>
-          <div className="field">
-            <label htmlFor="oc-label">Button text</label>
-            <input id="oc-label" className="input" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Update now" disabled={!link.trim()} />
+        )}
+        <div className="field">
+          <label>Picture (optional)</label>
+          <input ref={pickRef} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = '' }} />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+            <button type="button" className="btn" onClick={() => pickRef.current?.click()}>{image ? 'Change picture' : 'Add picture'}</button>
+            {image && <button type="button" className="btn ghost" onClick={clearPicture}>Remove</button>}
+            {image && <span className="muted" style={{ fontSize: 13 }}>{image.name}</span>}
           </div>
+          {preview && <img src={preview} alt="" style={{ marginTop: 8, maxWidth: 280, maxHeight: 220, borderRadius: 12, objectFit: 'cover', border: '1px solid var(--line)' }} />}
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
           <label className="check" style={{ margin: 0 }}>
@@ -229,6 +291,7 @@ function OfficialChat() {
           <h3 style={{ margin: 0 }}>Sent</h3>
           {data.items.map((a) => (
             <div key={a.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12 }}>
+              {a.image_url && <img src={a.image_url} alt="" loading="lazy" style={{ display: 'block', maxWidth: 240, maxHeight: 180, borderRadius: 10, objectFit: 'cover', marginBottom: 8 }} />}
               <div style={{ whiteSpace: 'pre-wrap' }}>{a.body}</div>
               {a.link_url && (
                 <a href={a.link_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6 }}>{a.link_label ?? 'Open link'}: {a.link_url}</a>

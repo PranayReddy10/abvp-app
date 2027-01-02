@@ -266,4 +266,35 @@ class ChatTest extends TestCase
         $this->getJson('/api/v1/chats/official')->assertJsonCount(1, 'data.messages');
         $this->getJson('/api/v1/chats/unread')->assertJsonPath('data.official_unread', 1);
     }
+
+    public function test_an_update_can_carry_a_picture_and_deleting_it_removes_the_file(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake(config('abvp.media_disk'));
+        $admin = $this->member('Admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::whereNull('parent_id')->value('id')]);
+        $ravi = $this->member('Ravi');
+
+        Sanctum::actingAs($admin);
+        $this->post('/api/v1/admin/chat/announcements', ['body' => 'Poster', 'image' => \Illuminate\Http\UploadedFile::fake()->create('a.pdf', 10)], ['Accept' => 'application/json'])
+            ->assertStatus(422);
+        $id = $this->post('/api/v1/admin/chat/announcements', [
+            'body' => 'Rally poster', 'link_url' => 'https://abvpconnect.org/events', 'link_label' => 'See events',
+            'image' => \Illuminate\Http\UploadedFile::fake()->image('poster.jpg', 1600, 1200),
+        ], ['Accept' => 'application/json'])->assertCreated()->json('data.id');
+
+        $a = \App\Models\ChatAnnouncement::find($id);
+        $this->assertNotNull($a->image_path);
+        \Illuminate\Support\Facades\Storage::disk(config('abvp.media_disk'))->assertExists($a->image_path);
+
+        Sanctum::actingAs($ravi);
+        $url = $this->getJson('/api/v1/chats/official')->assertOk()
+            ->assertJsonPath('data.messages.0.link_label', 'See events')->json('data.messages.0.image_url');
+        $this->assertStringContainsString("/media/chat-updates/$id", $url);
+        $this->get(parse_url($url, PHP_URL_PATH).'?'.parse_url($url, PHP_URL_QUERY))->assertOk();
+
+        Sanctum::actingAs($admin);
+        $this->deleteJson("/api/v1/admin/chat/announcements/$id")->assertOk();
+        \Illuminate\Support\Facades\Storage::disk(config('abvp.media_disk'))->assertMissing($a->image_path);
+        $this->get("/api/v1/media/chat-updates/$id")->assertNotFound();
+    }
 }
