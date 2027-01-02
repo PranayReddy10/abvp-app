@@ -22,7 +22,7 @@ export default function Events() {
   const { data, error } = useFetch<Row[]>(`/admin/events?when=${when}`)
 
   return (
-    <main className="content">
+    <main className="content bx">
       <div className="page-head">
         <h1>Events</h1>
         <div className="toolbar">

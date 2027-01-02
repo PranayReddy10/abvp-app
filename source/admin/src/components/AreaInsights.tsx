@@ -67,12 +67,12 @@ export default function AreaInsights() {
       {a && s && (
         <>
           <div className="kpis six">
-            <div className="kpi tone t-saffron"><div className="ic">👥</div><span>Members</span><b>{fmtNum(s.members)}</b><small>+{fmtNum(s.new)} new {s.growth !== null && <>· <Growth g={s.growth} /></>}</small></div>
-            <div className="kpi tone t-green"><div className="ic">⚡</div><span>Active today</span><b>{fmtNum(s.active_1d)}</b><small>{s.members ? Math.round((s.active_1d / s.members) * 100) : 0}% of members</small></div>
-            <div className="kpi tone t-teal"><div className="ic">📈</div><span>Active this week</span><b>{fmtNum(s.active_7d)}</b><small>{s.members ? Math.round((s.active_7d / s.members) * 100) : 0}% of members</small></div>
-            <div className="kpi tone t-pink"><div className="ic">📝</div><span>Posts</span><b>{fmtNum(s.posts)}</b><small>{fmtNum(s.likes)} likes · {fmtNum(s.comments)} comments</small></div>
-            <div className="kpi tone t-amber"><div className="ic">⏳</div><span>Waiting for approval</span><b>{fmtNum(s.pending)}</b><small>applications</small></div>
-            <div className="kpi tone t-blue"><div className="ic">🗺</div><span>{kind}s</span><b>{fmtNum(a.areas.length)}</b><small>{a.areas.filter((x) => x.new > 0).length} grew in this period</small></div>
+            <div className="kpi"><span>Members</span><b>{fmtNum(s.members)}</b><small>+{fmtNum(s.new)} new {s.growth !== null && <>· <Growth g={s.growth} /></>}</small></div>
+            <div className="kpi"><span>Active today</span><b>{fmtNum(s.active_1d)}</b><small>{s.members ? Math.round((s.active_1d / s.members) * 100) : 0}% of members</small></div>
+            <div className="kpi"><span>Active this week</span><b>{fmtNum(s.active_7d)}</b><small>{s.members ? Math.round((s.active_7d / s.members) * 100) : 0}% of members</small></div>
+            <div className="kpi"><span>Posts</span><b>{fmtNum(s.posts)}</b><small>{fmtNum(s.likes)} likes · {fmtNum(s.comments)} comments</small></div>
+            <div className="kpi"><span>Waiting for approval</span><b>{fmtNum(s.pending)}</b><small>applications</small></div>
+            <div className="kpi"><span>{kind}s</span><b>{fmtNum(a.areas.length)}</b><small>{a.areas.filter((x) => x.new > 0).length} grew in this period</small></div>
           </div>
 
           <section className="card">

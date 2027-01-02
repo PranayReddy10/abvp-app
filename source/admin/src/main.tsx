@@ -34,6 +34,7 @@ import ConferenceTeam from './pages/ConferenceTeam'
 import Sangathan from './pages/Sangathan'
 import Vibhags from './pages/Vibhags'
 import './styles.css'
+import './pages/pages.css'
 
 function App() {
   const { me, loading } = useAuth()

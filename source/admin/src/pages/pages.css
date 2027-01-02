@@ -1,0 +1,102 @@
+/* Bharat pages · Members, Approvals, Events, Analysis share the dashboard's tokens
+ * unslop pass: one warm neutral ramp, maroon for selection, saffron for the one primary action,
+ * gold for the figure that matters; Anek Devanagari heads, Mukta body; light and dark */
+
+:root {
+  --d-paper: #FBF5EC; --d-surface: #FFFFFF; --d-surface-2: #F6EDE1; --d-rule: #EBDCCB;
+  --d-ink: #2B1710; --d-ink-2: #4A2C22; --d-muted: #7A6255;
+  --d-maroon: #8C1C2C; --d-maroon-deep: #5E121E; --d-on-maroon: #FFF6EC; --d-on-maroon-2: #F3CFC2; --d-gold: #FFB35C;
+  --d-saffron: #E3620C; --d-saffron-ink: #B84C04; --d-on-saffron: #FFFFFF;
+  --d-ok: #1C7F55; --d-warn: #9A6408; --d-bad: #B8322A;
+  --d-focus: #E3620C;
+  --d-font-display: "Anek Devanagari", "Mukta", system-ui, sans-serif;
+  --d-font-body: "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --d-radius: 14px; --d-radius-s: 10px;
+  --d-dur: 160ms; --d-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --d-series-1: #8C1C2C; --d-series-2: #E3620C; --d-series-3: #C08A1E;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --d-paper: #15100F; --d-surface: #211A18; --d-surface-2: #2A211E; --d-rule: #3A2D29;
+  --d-ink: #F6EBE4; --d-ink-2: #E2D1C7; --d-muted: #B9A498;
+  --d-maroon: #6E1F2A; --d-maroon-deep: #4A141C; --d-on-maroon: #FFF1E6; --d-on-maroon-2: #EBC2B6; --d-gold: #FFBE73;
+  --d-saffron: #FF8434; --d-saffron-ink: #FFA15E; --d-on-saffron: #1A0E05; --d-focus: #FF8434;
+  --d-ok: #5FC99A; --d-warn: #E3B04B; --d-bad: #F08A80;
+  --d-series-1: #F29BA6; --d-series-2: #FF8434; --d-series-3: #E7B24A;
+} }
+:root[data-theme="dark"] {
+  --d-paper: #15100F; --d-surface: #211A18; --d-surface-2: #2A211E; --d-rule: #3A2D29;
+  --d-ink: #F6EBE4; --d-ink-2: #E2D1C7; --d-muted: #B9A498;
+  --d-maroon: #6E1F2A; --d-maroon-deep: #4A141C; --d-on-maroon: #FFF1E6; --d-on-maroon-2: #EBC2B6; --d-gold: #FFBE73;
+  --d-saffron: #FF8434; --d-saffron-ink: #FFA15E; --d-on-saffron: #1A0E05; --d-focus: #FF8434;
+  --d-ok: #5FC99A; --d-warn: #E3B04B; --d-bad: #F08A80;
+  --d-series-1: #F29BA6; --d-series-2: #FF8434; --d-series-3: #E7B24A;
+}
+
+.bx {
+  --series-1: var(--d-series-1); --series-2: var(--d-series-2); --series-3: var(--d-series-3);
+  --saffron: var(--d-saffron); --line: var(--d-rule); --muted: var(--d-muted); --surface: var(--d-surface); --surface-2: var(--d-surface-2); --ink: var(--d-ink);
+  background: var(--d-paper); color: var(--d-ink); font-family: var(--d-font-body); min-height: 100%;
+}
+.bx :focus-visible { outline: 2px solid var(--d-focus); outline-offset: 2px; transition: none }
+
+/* Page heads */
+.bx .page-head h1 { font-family: var(--d-font-display); font-size: 1.728rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--d-ink); text-wrap: balance; overflow-wrap: break-word; min-width: 0 }
+.bx .page-head h3, .bx .card h3 { font-family: var(--d-font-display); font-size: 1.1rem; font-weight: 600; color: var(--d-ink) }
+.bx .muted { color: var(--d-muted) }
+
+/* Surfaces: one step above the paper, a hairline, no lift */
+.bx .card, .bx .kpi { background: var(--d-surface); color: var(--d-ink); border: 1px solid var(--d-rule); border-radius: var(--d-radius); box-shadow: none }
+.bx .card { padding: 20px }
+
+/* Figures: a label, a big number, what it compares to. No tint, no icon, no lift */
+.bx .kpi { padding: 16px 20px; gap: 4px; transition: background-color var(--d-dur) var(--d-ease) }
+.bx .kpi::after { content: none }
+.bx .kpi:hover { transform: none; box-shadow: none; background: var(--d-surface-2) }
+.bx .kpi span { font-size: 0.875rem; color: var(--d-muted); font-weight: 600 }
+.bx .kpi b { font-family: var(--d-font-display); font-size: 2.074rem; font-weight: 700; line-height: 1; color: var(--d-ink); font-variant-numeric: tabular-nums }
+.bx .kpi small { font-size: 0.8125rem; color: var(--d-muted) }
+.bx .kpis > .kpi:first-child b { color: var(--d-maroon) }
+:root[data-theme="dark"] .bx .kpis > .kpi:first-child b { color: var(--d-gold) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bx .kpis > .kpi:first-child b { color: var(--d-gold) } }
+.bx .kpi.alert { box-shadow: inset 0 3px 0 var(--d-warn) }
+
+/* Tabs and filters: quiet outline, maroon when chosen */
+.bx .chip { min-height: 32px; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--d-rule); background: var(--d-surface); color: var(--d-ink-2); font-family: var(--d-font-body); font-weight: 600; font-size: 0.875rem; transition: background-color var(--d-dur) var(--d-ease), border-color var(--d-dur) var(--d-ease), color var(--d-dur) var(--d-ease) }
+.bx .chip:hover { background: var(--d-surface-2); border-color: var(--d-muted) }
+.bx .chip.on, .bx .chip[aria-selected="true"] { background: var(--d-maroon); border-color: var(--d-maroon); color: var(--d-on-maroon) }
+
+/* Buttons: one saffron action, everything else an outline */
+.bx .btn { border-radius: 999px; border: 1px solid var(--d-rule); background: var(--d-surface); color: var(--d-ink-2); font-family: var(--d-font-body); font-weight: 600; transition: background-color var(--d-dur) var(--d-ease), border-color var(--d-dur) var(--d-ease) }
+.bx .btn:hover { background: var(--d-surface-2); border-color: var(--d-muted) }
+.bx .btn.primary, .bx .btn.good { background: var(--d-saffron); border-color: var(--d-saffron); color: var(--d-on-saffron); filter: none }
+.bx .btn.primary:hover, .bx .btn.good:hover { background: var(--d-saffron-ink); border-color: var(--d-saffron-ink) }
+.bx .btn.danger, .bx .btn.bad { color: var(--d-bad) }
+.bx .btn:active { transform: translateY(1px) }
+
+/* Inputs */
+.bx .input, .bx input:not([type="checkbox"]):not([type="radio"]), .bx select, .bx textarea { background: var(--d-surface); border: 1px solid var(--d-rule); border-radius: var(--d-radius-s); color: var(--d-ink); font-family: var(--d-font-body) }
+.bx .input:focus, .bx input:focus, .bx select:focus, .bx textarea:focus { border-color: var(--d-saffron); outline: none; box-shadow: 0 0 0 3px color-mix(in oklab, var(--d-saffron) 20%, transparent) }
+
+/* Tables: muted head on the raised step, hairline rows, hover is a surface step */
+.bx th { background: var(--d-surface-2); color: var(--d-muted); font-size: 0.8125rem; font-weight: 600; border-bottom: 1px solid var(--d-rule) }
+.bx th:first-child { border-top-left-radius: var(--d-radius-s) } .bx th:last-child { border-top-right-radius: var(--d-radius-s) }
+.bx td { border-bottom: 1px solid var(--d-rule); color: var(--d-ink) }
+.bx tbody tr { transition: background-color var(--d-dur) var(--d-ease) }
+.bx tbody tr:hover td { background: var(--d-surface-2) }
+.bx .inline-bar i { background: var(--d-maroon) }
+
+/* Status pills: toned down to sit in the palette */
+.bx .pill { font-size: 0.78rem }
+.bx .pill.ok { background: color-mix(in oklab, var(--d-ok) 14%, transparent); color: var(--d-ok) }
+.bx .pill.warn { background: color-mix(in oklab, var(--d-warn) 16%, transparent); color: var(--d-warn) }
+.bx .pill.bad { background: color-mix(in oklab, var(--d-bad) 14%, transparent); color: var(--d-bad) }
+.bx .pill.info { background: color-mix(in oklab, var(--d-maroon) 10%, transparent); color: var(--d-maroon) }
+.bx .pill.mute { background: var(--d-surface-2); color: var(--d-muted); border-color: var(--d-rule) }
+:root[data-theme="dark"] .bx .pill.info { color: var(--d-on-maroon-2) }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bx .pill.info { color: var(--d-on-maroon-2) } }
+
+/* Links and names */
+.bx .name-link b, .bx a.name-link { color: var(--d-ink) }
+.bx .journey-line { color: var(--d-saffron-ink) }
+
+@media (prefers-reduced-motion: reduce) { .bx * { transition: none !important } }

@@ -19,7 +19,7 @@ interface Account {
   verified?: boolean; photo_url?: string | null
 }
 
-const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified ✓'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers'], ['journey', '🔥 ABVP journey'], ['former', 'Former karyakartas'], ['active_now', 'Active now']]
+const ACCOUNT_FILTERS: [string, string][] = [['all', 'Everyone'], ['verified', 'Verified'], ['unverified', 'Not verified'], ['delegate', 'Delegates'], ['volunteer', 'Volunteers'], ['journey', 'ABVP journey'], ['former', 'Former karyakartas'], ['active_now', 'Active now']]
 
 /** Everyone who signed up – website, app, Google or delegate registration – member or not. */
 function Accounts() {
@@ -60,7 +60,7 @@ function Accounts() {
                     <td>
                       <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
                         <Avatar name={a.name ?? '?'} src={a.photo_url} size={32} />
-                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{(a.username || a.socials?.instagram || a.socials?.facebook) && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)', display: 'flex', alignItems: 'center', gap: 8 }}>{a.username && <>@{a.username}</>}<SocialLinks s={a.socials} compact /></div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}{a.journey?.summary && <div className="journey-line" title={[a.journey.now, a.journey.can_help.length ? `Can help: ${a.journey.can_help.join(', ')}` : ''].filter(Boolean).join(' · ')}>🔥 {a.journey.summary}{a.journey.now ? <span className="muted"> · {a.journey.now}</span> : null}</div>}</div>
+                        <div><Link to={`/people/${a.user_id}`} onClick={(e) => e.stopPropagation()} className="name-link"><b className="name-badge">{a.name ?? <span className="muted">No name yet</span>}{a.verified && <VerifiedBadge />}</b></Link>{(a.username || a.socials?.instagram || a.socials?.facebook) && <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--saffron)', display: 'flex', alignItems: 'center', gap: 8 }}>{a.username && <>@{a.username}</>}<SocialLinks s={a.socials} compact /></div>}{a.email && <div className="muted" style={{ fontSize: 12 }}>{a.email}</div>}{a.journey?.summary && <div className="journey-line" title={[a.journey.now, a.journey.can_help.length ? `Can help: ${a.journey.can_help.join(', ')}` : ''].filter(Boolean).join(' · ')}>{a.journey.summary}{a.journey.now ? <span className="muted"> · {a.journey.now}</span> : null}</div>}</div>
                       </div>
                     </td>
                     <td className="mono"><a href={`tel:${a.mobile}`} onClick={(e) => e.stopPropagation()}>{a.mobile}</a></td>
@@ -234,11 +234,11 @@ export function AccountCard({ id, onClose, onChanged, embedded = false }: { id: 
 
 export default function Members() {
   return (
-    <main className="content">
+    <main className="content bx">
       <div className="page-head">
         <div>
           <h1>Members</h1>
-          <p className="muted" style={{ margin: '4px 0 0' }}>Everyone who signed up. Verified members carry the blue tick ✓.</p>
+          <p className="muted" style={{ margin: '4px 0 0' }}>Everyone who signed up. Verified members carry the blue tick.</p>
         </div>
       </div>
       <Accounts />
@@ -519,8 +519,8 @@ thead { display: table-header-group } tr { page-break-inside: avoid }
   return (
     <div className="downloads" title={`Download: ${label}`}>
       <span className="muted" style={{ fontSize: 13 }}>Download {label.toLowerCase()}:</span>
-      <button className="btn small" disabled={!!busy} onClick={csv}>{busy === 'csv' ? 'Preparing…' : '⬇ CSV (Excel)'}</button>
-      <button className="btn small" disabled={!!busy} onClick={pdf}>{busy === 'pdf' ? 'Preparing…' : '⬇ PDF'}</button>
+      <button className="btn small" disabled={!!busy} onClick={csv}>{busy === 'csv' ? 'Preparing…' : 'Download CSV'}</button>
+      <button className="btn small" disabled={!!busy} onClick={pdf}>{busy === 'pdf' ? 'Preparing…' : 'Download PDF'}</button>
       {err && <span className="bad-text" style={{ fontSize: 13 }}>{err}</span>}
     </div>
   )

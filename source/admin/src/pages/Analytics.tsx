@@ -56,7 +56,7 @@ export default function Analytics() {
   const maxMembers = Math.max(1, ...(a?.units.map((u) => u.members) ?? [1]))
 
   return (
-    <main className="content">
+    <main className="content bx">
       <div className="page-head">
         <div style={{ display: 'grid', gap: 4 }}>
           <h1>Analysis</h1>
@@ -67,11 +67,11 @@ export default function Analytics() {
         </div>
         <div className="toolbar">
           <div className="chips" role="tablist" aria-label="View">
-            <button role="tab" aria-selected={tab === 'areas'} className={`chip ${tab === 'areas' ? 'on' : ''}`} onClick={() => setTab('areas')}>🗺 Prants &amp; areas</button>
-            <button role="tab" aria-selected={tab === 'board'} className={`chip ${tab === 'board' ? 'on' : ''}`} onClick={() => setTab('board')}>🏆 Leaderboard</button>
-            <button role="tab" aria-selected={tab === 'content'} className={`chip ${tab === 'content' ? 'on' : ''}`} onClick={() => setTab('content')}>📸 Posts &amp; media</button>
-            <button role="tab" aria-selected={tab === 'app'} className={`chip ${tab === 'app' ? 'on' : ''}`} onClick={() => setTab('app')}>📱 App usage</button>
-            <button role="tab" aria-selected={tab === 'org'} className={`chip ${tab === 'org' ? 'on' : ''}`} onClick={() => setTab('org')}>🏛 Organisation</button>
+            <button role="tab" aria-selected={tab === 'areas'} className={`chip ${tab === 'areas' ? 'on' : ''}`} onClick={() => setTab('areas')}>Prants &amp; areas</button>
+            <button role="tab" aria-selected={tab === 'board'} className={`chip ${tab === 'board' ? 'on' : ''}`} onClick={() => setTab('board')}>Leaderboard</button>
+            <button role="tab" aria-selected={tab === 'content'} className={`chip ${tab === 'content' ? 'on' : ''}`} onClick={() => setTab('content')}>Posts &amp; media</button>
+            <button role="tab" aria-selected={tab === 'app'} className={`chip ${tab === 'app' ? 'on' : ''}`} onClick={() => setTab('app')}>App usage</button>
+            <button role="tab" aria-selected={tab === 'org'} className={`chip ${tab === 'org' ? 'on' : ''}`} onClick={() => setTab('org')}>Organisation</button>
           </div>
           {tab === 'org' && <div className="chips" role="group" aria-label="Period">
             {[3, 6, 12].map((m) => <button key={m} className={`chip ${months === m ? 'on' : ''}`} onClick={() => setMonths(m)}>Last {m} months</button>)}

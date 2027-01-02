@@ -82,8 +82,8 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
               <ol className="top-posts">
                 {u.top_posts.map((p) => (
                   <li key={p.id}>
-                    <div><b>{p.author}</b> <span className="muted">{p.body || (p.video ? '🎬 Video' : p.photos ? `📷 ${p.photos} photo${p.photos === 1 ? '' : 's'}` : '')}</span></div>
-                    <span className="muted" style={{ whiteSpace: 'nowrap' }}>♥ {fmtNum(p.likes)} · 💬 {fmtNum(p.comments)}</span>
+                    <div><b>{p.author}</b> <span className="muted">{p.body || (p.video ? 'Video' : p.photos ? `${p.photos} photo${p.photos === 1 ? '' : 's'}` : '')}</span></div>
+                    <span className="muted" style={{ whiteSpace: 'nowrap' }}>{fmtNum(p.likes)} likes, {fmtNum(p.comments)} comments</span>
                   </li>
                 ))}
               </ol>

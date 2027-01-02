@@ -26,7 +26,7 @@ export default function Approvals() {
   }, [list.data, selected])
 
   return (
-    <main className="content">
+    <main className="content bx">
       <div className="page-head">
         <h1>Membership approvals</h1>
         <form className="chips" onSubmit={(e) => { e.preventDefault(); setSearch(q) }}>

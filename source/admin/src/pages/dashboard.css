@@ -4,35 +4,7 @@
  * axes: light/grotesk-heavy/warm · posture: app · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E4 S4 R3 V4 · weakest: R, the charts keep the shared chart component and only take brand series colours */
 
-:root {
-  --d-paper: #FBF5EC; --d-surface: #FFFFFF; --d-surface-2: #F6EDE1; --d-rule: #EBDCCB;
-  --d-ink: #2B1710; --d-ink-2: #4A2C22; --d-muted: #7A6255;
-  --d-maroon: #8C1C2C; --d-maroon-deep: #5E121E; --d-on-maroon: #FFF6EC; --d-on-maroon-2: #F3CFC2; --d-gold: #FFB35C;
-  --d-saffron: #E3620C; --d-saffron-ink: #B84C04; --d-on-saffron: #FFFFFF;
-  --d-ok: #1C7F55; --d-warn: #9A6408; --d-bad: #B8322A;
-  --d-focus: #E3620C;
-  --d-font-display: "Anek Devanagari", "Mukta", system-ui, sans-serif;
-  --d-font-body: "Mukta", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --d-radius: 14px; --d-radius-s: 10px;
-  --d-dur: 160ms; --d-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --d-series-1: #8C1C2C; --d-series-2: #E3620C; --d-series-3: #C08A1E;
-}
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --d-paper: #15100F; --d-surface: #211A18; --d-surface-2: #2A211E; --d-rule: #3A2D29;
-  --d-ink: #F6EBE4; --d-ink-2: #E2D1C7; --d-muted: #B9A498;
-  --d-maroon: #6E1F2A; --d-maroon-deep: #4A141C; --d-on-maroon: #FFF1E6; --d-on-maroon-2: #EBC2B6; --d-gold: #FFBE73;
-  --d-saffron: #FF8434; --d-saffron-ink: #FFA15E; --d-on-saffron: #1A0E05; --d-focus: #FF8434;
-  --d-ok: #5FC99A; --d-warn: #E3B04B; --d-bad: #F08A80;
-  --d-series-1: #F29BA6; --d-series-2: #FF8434; --d-series-3: #E7B24A;
-} }
-:root[data-theme="dark"] {
-  --d-paper: #15100F; --d-surface: #211A18; --d-surface-2: #2A211E; --d-rule: #3A2D29;
-  --d-ink: #F6EBE4; --d-ink-2: #E2D1C7; --d-muted: #B9A498;
-  --d-maroon: #6E1F2A; --d-maroon-deep: #4A141C; --d-on-maroon: #FFF1E6; --d-on-maroon-2: #EBC2B6; --d-gold: #FFBE73;
-  --d-saffron: #FF8434; --d-saffron-ink: #FFA15E; --d-on-saffron: #1A0E05; --d-focus: #FF8434;
-  --d-ok: #5FC99A; --d-warn: #E3B04B; --d-bad: #F08A80;
-  --d-series-1: #F29BA6; --d-series-2: #FF8434; --d-series-3: #E7B24A;
-}
+/* tokens live in pages.css, shared with the other Bharat pages */
 /* the shared chart component reads these names */
 .dash { --series-1: var(--d-series-1); --series-2: var(--d-series-2); --series-3: var(--d-series-3); --saffron: var(--d-saffron); --line: var(--d-rule); --muted: var(--d-muted); --surface-2: var(--d-surface-2); --ink: var(--d-ink); }
 
