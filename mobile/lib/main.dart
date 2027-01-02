@@ -35,7 +35,9 @@ import 'widgets/update_gate.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    ApiClient.build = (await PackageInfo.fromPlatform()).buildNumber;
+    final info = await PackageInfo.fromPlatform();
+    ApiClient.build = info.buildNumber;
+    ApiClient.version = info.version;
   } catch (_) {}
   final api = ApiClient();
   try {

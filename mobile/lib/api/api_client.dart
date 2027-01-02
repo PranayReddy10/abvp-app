@@ -66,10 +66,14 @@ class ApiClient {
   /// This app's build number (set at start), so the server only offers screens this build has.
   static String build = '';
 
+  /// The version name, e.g. "1.3.8", shown in admin Analysis → App versions.
+  static String version = '';
+
   Map<String, String> get _headers => {
     'Accept': 'application/json',
     'X-Platform': platform,
     if (build.isNotEmpty) 'X-App-Build': build,
+    if (version.isNotEmpty) 'X-App-Version': version,
     if (_token != null) 'Authorization': 'Bearer $_token',
   };
 
