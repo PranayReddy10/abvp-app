@@ -1054,12 +1054,14 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                stops: [0, 0.14, 0.6, 1],
+                // Light, like Instagram: only the caption area is darkened, so the
+                // video keeps its colour.
+                stops: [0, 0.1, 0.68, 1],
                 colors: [
-                  Color(0x66000000),
+                  Color(0x40000000),
                   Color(0x00000000),
                   Color(0x00000000),
-                  Color(0xAA000000),
+                  Color(0x8C000000),
                 ],
               ),
             ),
