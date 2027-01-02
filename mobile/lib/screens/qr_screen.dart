@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/motion.dart';
 import '../brand.dart';
 import 'feed_screen.dart';
+import 'member_card_screen.dart';
 
 /// The address a member's QR code holds: their profile on abvpconnect.org.
 /// Scanned with any phone camera it opens the profile – in the app when installed, else the website.
@@ -106,7 +107,20 @@ class MyQrScreen extends StatelessWidget {
               textAlign: TextAlign.center,
               style: text.bodyMedium?.copyWith(color: AppColors.muted),
             ),
-            const SizedBox(height: 18),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => MemberCardScreen(session: session),
+                  ),
+                ),
+                icon: const Icon(Icons.badge_outlined),
+                label: Text(t('Membership card')),
+              ),
+            ),
+            const SizedBox(height: 10),
             Row(
               children: [
                 Expanded(

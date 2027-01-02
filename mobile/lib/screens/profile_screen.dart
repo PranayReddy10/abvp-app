@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
+import 'member_card_screen.dart';
 import 'qr_screen.dart';
 import '../rate_app.dart';
 import '../api/api_client.dart';
@@ -395,6 +396,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             color: AppColors.ok,
             title: t('My QR code'),
             onTap: () => go(MyQrScreen(session: widget.session)),
+          ),
+          _SettingsRow(
+            icon: Icons.badge_outlined,
+            color: AppColors.maroon,
+            title: t('Membership card'),
+            onTap: () => go(MemberCardScreen(session: widget.session)),
           ),
           _SettingsRow(
             icon: Icons.qr_code_scanner_rounded,
