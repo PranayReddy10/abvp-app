@@ -431,7 +431,7 @@ function AddAccount({ onClose, onAdded, onCreated }: { onClose: () => void; onAd
 }
 
 interface SignIn { id: number; success: boolean; reason: string | null; method: string; platform: string | null; ip: string | null; place: string | null; at: string }
-interface Sessions { last_seen_at: string | null; last_ip: string | null; platforms?: { platform: string; label: string; first_seen_at: string | null; last_seen_at: string | null }[]; sessions: { id: number; device: string; last_used_at: string | null; created_at: string | null }[] }
+interface Sessions { last_seen_at: string | null; last_ip: string | null; platforms?: { platform: string; label: string; version?: string | null; first_seen_at: string | null; last_seen_at: string | null }[]; sessions: { id: number; device: string; last_used_at: string | null; created_at: string | null }[] }
 
 /** Recent sign-ins (with IP and place) and signed-in devices, for admins who can see security. */
 function SignIns({ id }: { id: number }) {
@@ -456,7 +456,7 @@ function SignIns({ id }: { id: number }) {
       {(sess.data?.platforms?.length ?? 0) > 0 && (
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
           {sess.data!.platforms!.map((p) => (
-            <span key={p.platform} className="pill" title={`First used ${fmt(p.first_seen_at)}`}>{p.label} · {fmt(p.last_seen_at)}</span>
+            <span key={p.platform} className="pill" title={`First used ${fmt(p.first_seen_at)}`}>{p.label}{p.version ? ` ${p.version}` : ''} · {fmt(p.last_seen_at)}</span>
           ))}
         </div>
       )}

@@ -55,21 +55,51 @@ class Security
         };
     }
 
-    /** Remembers that this person uses this platform (at most every few minutes per person). */
-    public static function markPlatform(int $userId, string $platform): void
+    /**
+     * The app build and version a phone sends with each request (X-App-Build, X-App-Version).
+     * Null for the website and admin. Apps before 1.3.8 send only the build number.
+     *
+     * @return array{0: ?int, 1: ?string}
+     */
+    public static function appVersion(Request $request): array
     {
-        if (! Cache::add("platform:$userId:$platform", 1, 600)) {
+        $b = (string) $request->header('X-App-Build', '');
+        $v = (string) $request->header('X-App-Version', '');
+
+        return [
+            preg_match('/^\d{1,6}$/', $b) ? (int) $b : null,
+            preg_match('/^\d{1,3}(\.\d{1,3}){0,3}$/', $v) ? $v : null,
+        ];
+    }
+
+    /** Remembers that this person uses this platform (at most every few minutes per person), and which app version. */
+    public static function markPlatform(int $userId, string $platform, ?int $build = null, ?string $version = null): void
+    {
+        // A new app version is recorded straight away; otherwise at most every 10 minutes.
+        if (! Cache::add("platform:$userId:$platform:".($build ?? '-'), 1, 600)) {
             return;
         }
-        rescue(function () use ($userId, $platform) {
+        rescue(function () use ($userId, $platform, $build, $version) {
             if (! Schema::hasTable('user_platforms')) {
                 return;
             }
-            $n = DB::table('user_platforms')->where('user_id', $userId)->where('platform', $platform)->update(['last_seen_at' => now()]);
+            $extra = $build !== null && Schema::hasColumn('user_platforms', 'app_build')
+                ? ['app_build' => $build, 'app_version' => $version] : [];
+            $n = DB::table('user_platforms')->where('user_id', $userId)->where('platform', $platform)->update(['last_seen_at' => now()] + $extra);
             if ($n === 0) {
-                DB::table('user_platforms')->insertOrIgnore(['user_id' => $userId, 'platform' => $platform, 'first_seen_at' => now(), 'last_seen_at' => now()]);
+                DB::table('user_platforms')->insertOrIgnore(['user_id' => $userId, 'platform' => $platform, 'first_seen_at' => now(), 'last_seen_at' => now()] + $extra);
             }
         }, null, false);
+    }
+
+    /** "1.3.8 (38)", "Build 37", or null when unknown. */
+    public static function versionLabel(?int $build, ?string $version): ?string
+    {
+        if ($build === null) {
+            return null;
+        }
+
+        return $version ? "$version ($build)" : "Build $build";
     }
 
     /** @return list<array{platform: string, label: string, first_seen_at: ?string, last_seen_at: ?string}> newest first */
@@ -82,6 +112,7 @@ class Security
         return DB::table('user_platforms')->where('user_id', $userId)->orderByDesc('last_seen_at')->get()->map(fn ($r) => [
             'platform' => $r->platform,
             'label' => self::PLATFORMS[$r->platform] ?? $r->platform,
+            'version' => self::versionLabel(isset($r->app_build) ? (int) $r->app_build : null, $r->app_version ?? null),
             'first_seen_at' => $r->first_seen_at ? \Illuminate\Support\Carbon::parse($r->first_seen_at)->toIso8601String() : null,
             'last_seen_at' => $r->last_seen_at ? \Illuminate\Support\Carbon::parse($r->last_seen_at)->toIso8601String() : null,
         ])->all();

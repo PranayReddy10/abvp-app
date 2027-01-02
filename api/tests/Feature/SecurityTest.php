@@ -165,4 +165,42 @@ class SecurityTest extends TestCase
         $this->app['auth']->forgetGuards();
         $this->withToken($token)->getJson('/api/v1/me/blocked')->assertStatus(401);
     }
+
+    public function test_the_app_version_each_person_uses_shows_in_analysis(): void
+    {
+        $a = $this->person();
+        $b = $this->person();
+        $c = $this->person();
+        $call = function (User $u, array $headers) {
+            $this->app['auth']->forgetGuards();
+            $token = $u->createToken('android')->plainTextToken;
+            $this->withHeaders(['Authorization' => "Bearer $token"] + $headers)->getJson('/api/v1/notifications')->assertOk();
+        };
+        Cache::flush();
+        $call($a, ['X-Platform' => 'android', 'X-App-Build' => '38', 'X-App-Version' => '1.3.8']);
+        $call($b, ['X-Platform' => 'ios', 'X-App-Build' => '38', 'X-App-Version' => '1.3.8']);
+        $call($c, ['X-Platform' => 'android', 'X-App-Build' => '37']); // an older app sends no version name
+        // Nonsense headers are ignored, not stored.
+        $call($a, ['X-Platform' => 'ios', 'X-App-Build' => 'drop table', 'X-App-Version' => '<b>1</b>']);
+
+        $this->assertSame(38, (int) DB::table('user_platforms')->where('user_id', $a->id)->where('platform', 'android')->value('app_build'));
+        $this->assertNull(DB::table('user_platforms')->where('user_id', $a->id)->where('platform', 'ios')->value('app_build'));
+
+        // Updating the app is recorded straight away.
+        $call($c, ['X-Platform' => 'android', 'X-App-Build' => '38', 'X-App-Version' => '1.3.8']);
+        $this->assertSame('1.3.8', DB::table('user_platforms')->where('user_id', $c->id)->where('platform', 'android')->value('app_version'));
+
+        $admin = $this->person('super_admin');
+        $this->app['auth']->forgetGuards();
+        Sanctum::actingAs($admin);
+        $v = $this->getJson('/api/v1/admin/analytics/usage?days=30')->assertOk()->json('data.app_versions');
+        $this->assertSame('1.3.8 (38)', $v[0]['label']);
+        $this->assertSame(2, $v[0]['android']);
+        $this->assertSame(1, $v[0]['ios']);
+        $this->assertSame('Unknown (very old app)', $v[1]['label']);
+        $this->assertSame(1, $v[1]['ios']); // $a's iPhone row, sent without a usable version
+
+        $this->getJson("/api/v1/admin/security/accounts/{$c->id}/sessions")->assertOk()
+            ->assertJsonPath('data.platforms.0.version', '1.3.8 (38)');
+    }
 }

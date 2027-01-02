@@ -79,6 +79,23 @@ class UsageController extends Controller
             ? $people(DB::table('user_platforms')->where('last_seen_at', '>=', now()->subDays($days)))->selectRaw('platform, count(*) as n')->groupBy('platform')->pluck('n', 'platform')
             : collect();
 
+        // Which app versions people are on (Android and iPhone), newest first.
+        $versions = collect();
+        if (Schema::hasTable('user_platforms') && Schema::hasColumn('user_platforms', 'app_build')) {
+            $rows = $people(DB::table('user_platforms')->whereIn('platform', ['android', 'ios'])->where('last_seen_at', '>=', now()->subDays($days)))
+                ->selectRaw('platform, app_build, max(app_version) as app_version, count(*) as n')->groupBy('platform', 'app_build')->get();
+            $versions = $rows->groupBy(fn ($r) => $r->app_build === null ? 'old' : (string) $r->app_build)->map(function ($g, $key) {
+                $first = $g->first();
+
+                return [
+                    'build' => $key === 'old' ? null : (int) $key,
+                    'label' => $key === 'old' ? 'Unknown (very old app)' : \App\Services\Security::versionLabel((int) $key, $g->pluck('app_version')->filter()->first()),
+                    'android' => (int) $g->where('platform', 'android')->sum('n'),
+                    'ios' => (int) $g->where('platform', 'ios')->sum('n'),
+                ];
+            })->sortByDesc(fn ($r) => $r['build'] ?? -1)->values();
+        }
+
         return $this->ok([
             'scope' => $scope ? ['id' => $scope->id, 'name' => $scope->name] : null,
             'days' => $days,
@@ -94,6 +111,7 @@ class UsageController extends Controller
             ],
             'series' => $series,
             'platforms' => collect(\App\Services\Security::PLATFORMS)->map(fn ($label, $k) => ['platform' => $k, 'label' => $label, 'people' => (int) ($platforms[$k] ?? 0)])->filter(fn ($r) => $r['people'] > 0)->sortByDesc('people')->values(),
+            'app_versions' => $versions,
             'top_units' => $top,
             'top_posts' => $topPosts,
         ]);

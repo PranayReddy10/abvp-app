@@ -30,7 +30,8 @@ class SecurityGate
         $user = $request->user();
         if ($user) {
             Security::markActive($user->id);
-            Security::markPlatform($user->id, Security::platform($request));
+            [$build, $version] = Security::appVersion($request);
+            Security::markPlatform($user->id, Security::platform($request), $build, $version);
             if (Cache::add('seen:'.$user->id, 1, 300)) {
                 rescue(fn () => $user->forceFill(['last_seen_at' => now(), 'last_ip' => $request->ip()])->saveQuietly(), null, false);
             }

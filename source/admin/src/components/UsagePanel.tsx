@@ -13,6 +13,7 @@ interface Usage {
   totals: { people: number; active_today: number; active_7d: number; active_30d: number; signups: number; posts: number; comments: number; tickets: number }
   series: Day[]
   platforms: { platform: string; label: string; people: number }[]
+  app_versions?: { build: number | null; label: string; android: number; ios: number }[]
   top_units: { id: number; name: string; type: string; active: number; posts: number }[]
   top_posts: { id: number; body: string; author: string | null; likes: number; comments: number; photos: number; video: boolean }[]
 }
@@ -76,6 +77,8 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
             </section>
           </div>
 
+          <AppVersions rows={u.app_versions ?? []} days={days} />
+
           <section className="card">
             <h3>Most liked posts</h3>
             {u.top_posts.length === 0 ? <p className="muted">No posts in this period.</p> : (
@@ -93,5 +96,51 @@ export default function UsagePanel({ unitId }: { unitId: number | null }) {
         </>
       )}
     </>
+  )
+}
+
+/**
+ * Which app version people use on Android and iPhone, newest first, so you can see how many
+ * have updated before turning on "must update" in Settings.
+ */
+function AppVersions({ rows, days }: { rows: NonNullable<Usage['app_versions']>; days: number }) {
+  const total = rows.reduce((n, r) => n + r.android + r.ios, 0)
+  const newest = rows.find((r) => r.build != null)?.build ?? null
+  return (
+    <section className="card">
+      <h3>App versions</h3>
+      <p className="muted" style={{ marginTop: 0, fontSize: 13 }}>
+        People who opened the Android or iPhone app {days === 1 ? 'today' : `in the last ${days} days`}, by the version they last used
+      </p>
+      {total === 0 ? (
+        <p className="muted">No app versions recorded yet. They appear as people open the app after this update.</p>
+      ) : (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Version</th><th style={{ textAlign: 'right' }}>Android</th><th style={{ textAlign: 'right' }}>iPhone</th><th style={{ textAlign: 'right' }}>Total</th><th style={{ width: '32%' }}>Share</th></tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const n = r.android + r.ios
+                const pct = total ? Math.round((n / total) * 100) : 0
+                return (
+                  <tr key={r.build ?? 'old'}>
+                    <td><b>{r.label}</b>{r.build != null && r.build === newest ? <span className="pill good" style={{ marginLeft: 8 }}>Newest</span> : null}</td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtNum(r.android)}</td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtNum(r.ios)}</td>
+                    <td style={{ textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>{fmtNum(n)}</td>
+                    <td>
+                      <div className="inline-bar" title={`${pct}%`}><i style={{ width: `${pct}%` }} /><span className="muted" style={{ fontSize: 12 }}>{pct}%</span></div>
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <Link to="/settings#website" className="btn small">App update settings</Link>
+    </section>
   )
 }
