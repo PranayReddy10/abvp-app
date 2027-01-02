@@ -931,17 +931,11 @@ class _PostCardState extends State<PostCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    GestureDetector(
-                      onTap: () => _openAuthor(m),
-                      child: NameWithBadge(
-                        m['author']['name'] as String,
-                        verified: m['author']['verified'] == true,
-                        style: TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: AppText.body,
-                          color: AppColors.ink,
-                        ),
-                      ),
+                    PostAuthorLine(
+                      post: m,
+                      session: widget.session,
+                      onAuthor: () => _openAuthor(m),
+                      onChanged: () => setState(() {}),
                     ),
                     Row(
                       children: [
@@ -1026,14 +1020,6 @@ class _PostCardState extends State<PostCard> {
                 if (quote != null) ...[
                   SizedBox(height: 10),
                   _Quoted(post: quote, session: widget.session),
-                ],
-                if (((m['people'] as List?) ?? []).isNotEmpty) ...[
-                  SizedBox(height: 10),
-                  TaggedPeopleLine(
-                    post: m,
-                    session: widget.session,
-                    onChanged: () => setState(() {}),
-                  ),
                 ],
                 if (m['my_tag'] == 'pending') ...[
                   SizedBox(height: 10),
@@ -5826,72 +5812,8 @@ class TaggedPeopleLine extends StatelessWidget {
   List<Map<String, dynamic>> get _people =>
       ((post['people'] as List?) ?? const []).cast<Map<String, dynamic>>();
 
-  Future<void> _sheet(BuildContext context) async {
-    final mine = post['my_tag'] == 'approved';
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (ctx) => SafeArea(
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-              child: Text(
-                t('Tagged in this post'),
-                style: const TextStyle(
-                  fontFamily: 'Anek',
-                  fontSize: AppText.title,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            for (final x in _people)
-              ListTile(
-                leading: Initials(x['name'] as String? ?? '?', size: 38),
-                title: Text(x['name'] as String? ?? ''),
-                subtitle: x['username'] != null
-                    ? Text('@${x['username']}')
-                    : null,
-                onTap: () {
-                  Navigator.pop(ctx);
-                  final id = (x['member_id'] ?? x['username']) as String?;
-                  if (id != null) openMember(context, session, id);
-                },
-              ),
-            if (mine)
-              ListTile(
-                leading: Icon(
-                  Icons.person_remove_outlined,
-                  color: AppColors.bad,
-                ),
-                title: Text(
-                  t('Remove me from this post'),
-                  style: TextStyle(color: AppColors.bad),
-                ),
-                onTap: () async {
-                  Navigator.pop(ctx);
-                  try {
-                    await session.api.delete('/posts/${post['id']}/tag');
-                    final me = session.me?.profile?.memberId;
-                    (post['people'] as List).removeWhere(
-                      (x) => (x as Map)['member_id'] == me,
-                    );
-                    post['my_tag'] = null;
-                    onChanged();
-                  } on ApiException catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(e.message)));
-                    }
-                  }
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+  Future<void> _sheet(BuildContext context) =>
+      showTaggedPeople(context, post, session, onChanged);
 
   @override
   Widget build(BuildContext context) {
@@ -5927,6 +5849,201 @@ class TaggedPeopleLine extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Everyone tagged in a post; tap one to open them. On my own tag: remove me.
+Future<void> showTaggedPeople(
+  BuildContext context,
+  Post post,
+  Session session,
+  VoidCallback onChanged,
+) async {
+  final people = ((post['people'] as List?) ?? const [])
+      .cast<Map<String, dynamic>>();
+  final mine = post['my_tag'] == 'approved';
+  await showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (ctx) => SafeArea(
+      child: ListView(
+        shrinkWrap: true,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Text(
+              t('Tagged in this post'),
+              style: const TextStyle(
+                fontFamily: 'Anek',
+                fontSize: AppText.title,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          for (final x in people)
+            ListTile(
+              leading: Initials(x['name'] as String? ?? '?', size: 38),
+              title: Text(x['name'] as String? ?? ''),
+              subtitle: x['username'] != null
+                  ? Text('@${x['username']}')
+                  : null,
+              onTap: () {
+                Navigator.pop(ctx);
+                final id = (x['member_id'] ?? x['username']) as String?;
+                if (id != null) openMember(context, session, id);
+              },
+            ),
+          if (mine)
+            ListTile(
+              leading: Icon(Icons.person_remove_outlined, color: AppColors.bad),
+              title: Text(
+                t('Remove me from this post'),
+                style: TextStyle(color: AppColors.bad),
+              ),
+              onTap: () async {
+                Navigator.pop(ctx);
+                try {
+                  await session.api.delete('/posts/${post['id']}/tag');
+                  final me = session.me?.profile?.memberId;
+                  (post['people'] as List).removeWhere(
+                    (x) => (x as Map)['member_id'] == me,
+                  );
+                  post['my_tag'] = null;
+                  onChanged();
+                } on ApiException catch (e) {
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(e.message)));
+                  }
+                }
+              },
+            ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// The post author, then the people tagged in it, Instagram style:
+/// "Ravi Kumar with Sita Devi and Arjun". Each name opens that person.
+class PostAuthorLine extends StatefulWidget {
+  const PostAuthorLine({
+    super.key,
+    required this.post,
+    required this.session,
+    required this.onAuthor,
+    required this.onChanged,
+  });
+  final Post post;
+  final Session session;
+  final VoidCallback onAuthor;
+  final VoidCallback onChanged;
+
+  @override
+  State<PostAuthorLine> createState() => _PostAuthorLineState();
+}
+
+class _PostAuthorLineState extends State<PostAuthorLine> {
+  final _taps = <TapGestureRecognizer>[];
+
+  TapGestureRecognizer _tap(VoidCallback onTap) {
+    final r = TapGestureRecognizer()..onTap = onTap;
+    _taps.add(r);
+    return r;
+  }
+
+  void _clear() {
+    for (final r in _taps) {
+      r.dispose();
+    }
+    _taps.clear();
+  }
+
+  @override
+  void dispose() {
+    _clear();
+    super.dispose();
+  }
+
+  void _person(Map<String, dynamic> x) {
+    final me = widget.session.me?.profile?.memberId;
+    if (x['member_id'] != null && x['member_id'] == me) {
+      showTaggedPeople(context, widget.post, widget.session, widget.onChanged);
+      return;
+    }
+    final id = (x['member_id'] ?? x['username']) as String?;
+    if (id != null) openMember(context, widget.session, id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    _clear();
+    final m = widget.post;
+    final people = ((m['people'] as List?) ?? const [])
+        .cast<Map<String, dynamic>>();
+    final bold = TextStyle(
+      fontWeight: FontWeight.w700,
+      fontSize: AppText.body,
+      color: AppColors.ink,
+    );
+    final soft = TextStyle(
+      fontWeight: FontWeight.w400,
+      fontSize: AppText.body,
+      color: AppColors.muted,
+    );
+    String nameOf(Map<String, dynamic> x) =>
+        (x['name'] as String?)?.isNotEmpty == true
+        ? x['name'] as String
+        : (x['username'] != null ? '@${x['username']}' : '');
+    TextSpan name(Map<String, dynamic> x) => TextSpan(
+      text: nameOf(x),
+      style: bold,
+      recognizer: _tap(() => _person(x)),
+    );
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: m['author']['name'] as String,
+            style: bold,
+            recognizer: _tap(widget.onAuthor),
+          ),
+          if (m['author']['verified'] == true)
+            const WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: EdgeInsets.only(left: 4),
+                child: VerifiedBadge(size: 16),
+              ),
+            ),
+          if (people.isNotEmpty) ...[
+            TextSpan(text: ' ${t('with')} ', style: soft),
+            name(people.first),
+            if (people.length == 2) ...[
+              TextSpan(text: ' ${t('and')} ', style: soft),
+              name(people[1]),
+            ],
+            if (people.length > 2) ...[
+              TextSpan(text: ' ${t('and')} ', style: soft),
+              TextSpan(
+                text: tr('{n} others', {'n': '${people.length - 1}'}),
+                style: bold,
+                recognizer: _tap(
+                  () => showTaggedPeople(
+                    context,
+                    widget.post,
+                    widget.session,
+                    widget.onChanged,
+                  ),
+                ),
+              ),
+            ],
+          ],
+        ],
+      ),
+      maxLines: 3,
+      overflow: TextOverflow.ellipsis,
     );
   }
 }
