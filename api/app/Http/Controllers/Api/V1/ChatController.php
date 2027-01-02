@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\Chat;
+use App\Models\ChatAnnouncement;
 use App\Models\ChatMessage;
 use App\Models\MemberProfile;
 use App\Models\Post;
@@ -65,6 +66,41 @@ class ChatController extends Controller
     public function unread(Request $request)
     {
         return $this->ok($this->counts($this->me($request)));
+    }
+
+    /**
+     * The official ABVP Connect chat: updates from the admin panel, newest last.
+     * One way only: there is no send endpoint for it.
+     */
+    public function official(Request $request)
+    {
+        $me = $this->me($request);
+        $before = (int) $request->query('before', 0);
+        $rows = ChatAnnouncement::query()
+            ->when($before > 0, fn ($q) => $q->where('id', '<', $before))
+            ->orderByDesc('id')->limit(30)->get();
+
+        return $this->ok([
+            'name' => 'ABVP Connect',
+            'messages' => $rows->reverse()->values()->map->toApp(),
+            'last_read_id' => (int) $me->official_read_id,
+        ], 200, [
+            'next_before' => $rows->count() === 30 ? $rows->last()->id : null,
+            'official_unread' => $this->officialUnread($me),
+        ]);
+    }
+
+    /** I have read the official chat up to this message. */
+    public function officialRead(Request $request)
+    {
+        $me = $this->me($request);
+        $id = (int) $request->validate(['id' => ['required', 'integer', 'min:1']])['id'];
+        $id = min($id, (int) ChatAnnouncement::max('id'));
+        if ($id > (int) $me->official_read_id) {
+            $me->forceFill(['official_read_id' => $id])->save();
+        }
+
+        return $this->ok($this->counts($me));
     }
 
     /** Open (or start) the chat with a member. Nothing is sent until the first message. */
@@ -325,7 +361,16 @@ class ChatController extends Controller
         return [
             'unread_chats' => $base()->whereNotNull('m.accepted_at')->whereColumn('c.last_message_id', '>', 'm.last_read_id')->count(),
             'requests' => $base()->whereNull('m.accepted_at')->count(),
+            'official_unread' => $this->officialUnread($me),
+            'official_last' => ChatAnnouncement::latest('id')->first()?->toApp(),
         ];
+    }
+
+    /** Official messages I have not read, counting only those sent since I joined. */
+    private function officialUnread(User $me): int
+    {
+        return ChatAnnouncement::where('id', '>', (int) $me->official_read_id)
+            ->where('created_at', '>=', $me->created_at ?? now()->subYears(10))->count();
     }
 
     private function summary(Chat $chat, User $me): array

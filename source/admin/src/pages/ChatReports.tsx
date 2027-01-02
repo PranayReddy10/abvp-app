@@ -78,6 +78,9 @@ export default function ChatReports() {
         </div>
       </div>
 
+      <OfficialChat />
+
+      <h2 style={{ margin: '8px 0 10px' }}>Reported messages</h2>
       <div className="toolbar">
         <div className="chips" role="tablist" aria-label="Reports">
           <button role="tab" aria-selected={tab === 'waiting'} className={`chip ${tab === 'waiting' ? 'on' : ''}`} onClick={() => setTab('waiting')}>Waiting{settings?.pending_reports ? ` · ${settings.pending_reports}` : ''}</button>
@@ -143,6 +146,103 @@ function Bubble({ right, text, at, reported }: { right: boolean; text: string | 
         {text == null ? <i className="muted">Message deleted</i> : text}
         <div style={{ fontSize: 11, opacity: 0.7, marginTop: 2 }}>{reported ? '⚑ Reported · ' : ''}{at ? fmtTime(at) : ''}</div>
       </div>
+    </div>
+  )
+}
+
+interface Announcement {
+  id: number; body: string; link_url: string | null; link_label: string | null; at: string
+  sent_by: string | null; seen: number; notified: boolean; pushed: number
+}
+
+/**
+ * The official ABVP Connect chat: a one-way channel at the top of every member's chat list,
+ * like WhatsApp's update messages. Members can read and tap the link but cannot reply.
+ */
+function OfficialChat() {
+  const [data, setData] = useState<{ members: number; push_on: boolean; items: Announcement[] } | null>(null)
+  const [body, setBody] = useState('')
+  const [link, setLink] = useState('')
+  const [label, setLabel] = useState('')
+  const [notify, setNotify] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<unknown>(null)
+
+  const load = useCallback(async () => {
+    try { setData((await api.get<typeof data & object>('/admin/chat/announcements')).data); setError(null) } catch (e) { setError(e) }
+  }, [])
+  useEffect(() => { load() }, [load])
+
+  const send = async () => {
+    if (!body.trim()) return
+    if (!confirm(`Send this to every member${data ? ` (${data.members.toLocaleString('en-IN')})` : ''}${notify ? ' and notify their phones' : ''}? They can read it but not reply.`)) return
+    setBusy(true)
+    try {
+      await api.post('/admin/chat/announcements', { body, link_url: link.trim() || null, link_label: label.trim() || null, notify })
+      setBody(''); setLink(''); setLabel('')
+      await load()
+    } catch (e) { setError(e) } finally { setBusy(false) }
+  }
+
+  const remove = async (a: Announcement) => {
+    if (!confirm('Delete this message for everyone?')) return
+    try { await api.del(`/admin/chat/announcements/${a.id}`); await load() } catch (e) { setError(e) }
+  }
+
+  return (
+    <div className="card" style={{ marginBottom: 20 }}>
+      <h2 style={{ margin: 0 }}>ABVP Connect updates</h2>
+      <p className="muted" style={{ margin: '4px 0 14px' }}>
+        A one-way chat pinned at the top of every member's messages. Use it for new app versions, circulars and events. Members can open the link but cannot reply.
+      </p>
+      {error != null && <ErrorBox error={error} />}
+
+      <div style={{ display: 'grid', gap: 10 }}>
+        <div className="field">
+          <label htmlFor="oc-body">Message</label>
+          <textarea id="oc-body" className="input" rows={4} maxLength={2000} value={body} onChange={(e) => setBody(e.target.value)}
+            placeholder="A new version of ABVP Connect is out, with chat and the membership card. Update from the store." />
+        </div>
+        <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)' }}>
+          <div className="field">
+            <label htmlFor="oc-link">Link (optional)</label>
+            <input id="oc-link" className="input" type="url" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://abvpconnect.org/app" />
+          </div>
+          <div className="field">
+            <label htmlFor="oc-label">Button text</label>
+            <input id="oc-label" className="input" maxLength={40} value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Update now" disabled={!link.trim()} />
+          </div>
+        </div>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 14, alignItems: 'center', justifyContent: 'space-between' }}>
+          <label className="check" style={{ margin: 0 }}>
+            <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
+            <span>Also send a phone notification{data && !data.push_on ? ' (notifications are not set up)' : ''}</span>
+          </label>
+          <button className="btn primary" disabled={busy || !body.trim()} onClick={send}>
+            {busy ? 'Sending…' : `Send to all members${data ? ` (${data.members.toLocaleString('en-IN')})` : ''}`}
+          </button>
+        </div>
+      </div>
+
+      {data && data.items.length > 0 && (
+        <div style={{ marginTop: 18, display: 'grid', gap: 10 }}>
+          <h3 style={{ margin: 0 }}>Sent</h3>
+          {data.items.map((a) => (
+            <div key={a.id} style={{ border: '1px solid var(--line)', borderRadius: 12, padding: 12 }}>
+              <div style={{ whiteSpace: 'pre-wrap' }}>{a.body}</div>
+              {a.link_url && (
+                <a href={a.link_url} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 6 }}>{a.link_label ?? 'Open link'}: {a.link_url}</a>
+              )}
+              <div className="muted" style={{ display: 'flex', flexWrap: 'wrap', gap: 14, marginTop: 8, fontSize: 13, alignItems: 'center' }}>
+                <span>{fmtTime(a.at)}{a.sent_by ? `, by ${a.sent_by}` : ''}</span>
+                <span>Seen by {a.seen.toLocaleString('en-IN')}</span>
+                {a.notified && <span>Notified {a.pushed.toLocaleString('en-IN')} phones</span>}
+                <button className="btn ghost" style={{ marginLeft: 'auto' }} onClick={() => remove(a)}>Delete</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

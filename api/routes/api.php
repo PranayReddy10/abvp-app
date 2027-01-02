@@ -286,6 +286,8 @@ Route::prefix('v1')->group(function () {
         // Chat (one-to-one text, like Instagram direct messages)
         Route::get('chats', [\App\Http\Controllers\Api\V1\ChatController::class, 'index']);
         Route::get('chats/unread', [\App\Http\Controllers\Api\V1\ChatController::class, 'unread']);
+        Route::get('chats/official', [\App\Http\Controllers\Api\V1\ChatController::class, 'official']);
+        Route::post('chats/official/read', [\App\Http\Controllers\Api\V1\ChatController::class, 'officialRead']);
         Route::post('chats', [\App\Http\Controllers\Api\V1\ChatController::class, 'start'])->middleware('throttle:chat-start');
         Route::get('chats/{id}', [\App\Http\Controllers\Api\V1\ChatController::class, 'show'])->whereNumber('id');
         Route::delete('chats/{id}', [\App\Http\Controllers\Api\V1\ChatController::class, 'destroy'])->whereNumber('id');
@@ -529,6 +531,9 @@ Route::prefix('v1')->group(function () {
             Route::get('chat', [Admin\ChatAdminController::class, 'settings']);
             Route::put('chat', [Admin\ChatAdminController::class, 'update']);
             Route::get('chat/reports', [Admin\ChatAdminController::class, 'reports']);
+            Route::get('chat/announcements', [Admin\ChatAdminController::class, 'announcements']);
+            Route::post('chat/announcements', [Admin\ChatAdminController::class, 'announce'])->middleware('throttle:20,60');
+            Route::delete('chat/announcements/{id}', [Admin\ChatAdminController::class, 'unannounce'])->whereNumber('id');
             Route::post('chat/reports/{id}/review', [Admin\ChatAdminController::class, 'review'])->whereNumber('id');
             Route::get('security/blocked', [Admin\SecurityController::class, 'blocked']);
             Route::post('security/blocked', [Admin\SecurityController::class, 'block']);

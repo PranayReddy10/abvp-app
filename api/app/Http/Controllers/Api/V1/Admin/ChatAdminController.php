@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Api\V1\ChatController;
 use App\Http\Controllers\Controller;
+use App\Models\ChatAnnouncement;
 use App\Models\ChatMessage;
+use App\Models\DeviceToken;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\Push;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -80,5 +83,64 @@ class ChatAdminController extends Controller
         DB::table('chat_reports')->where('id', $id)->update(['reviewed_at' => now(), 'reviewed_by' => $request->user()->id]);
 
         return $this->ok(['reviewed' => true]);
+    }
+
+    /** The official ABVP Connect chat: what was sent, and how many members have seen each. */
+    public function announcements()
+    {
+        $this->authorizeIn('chat.reports');
+        $rows = ChatAnnouncement::with('sender.profile')->latest('id')->limit(50)->get();
+
+        return $this->ok([
+            'members' => User::whereHas('profile', fn ($q) => $q->whereNotNull('member_id'))->count(),
+            'push_on' => Push::enabled(),
+            'items' => $rows->map(fn (ChatAnnouncement $a) => $a->toApp() + [
+                'sent_by' => $a->sender?->profile?->full_name ?? $a->sender?->name,
+                'seen' => User::where('official_read_id', '>=', $a->id)->count(),
+                'notified' => $a->notified,
+                'pushed' => $a->pushed,
+            ]),
+        ]);
+    }
+
+    /** Send a message to everyone in the official chat; members cannot reply. */
+    public function announce(Request $request)
+    {
+        $this->authorizeIn('chat.reports');
+        $data = $request->validate([
+            'body' => ['required', 'string', 'max:2000'],
+            'link_url' => ['nullable', 'url:https', 'max:500'],
+            'link_label' => ['nullable', 'string', 'max:40'],
+            'notify' => ['boolean'],
+        ]);
+        $a = ChatAnnouncement::create([
+            'body' => trim($data['body']),
+            'link_url' => $data['link_url'] ?? null,
+            'link_label' => filled($data['link_url'] ?? null) ? (trim((string) ($data['link_label'] ?? '')) ?: null) : null,
+            'sent_by' => $request->user()->id,
+            'notified' => (bool) ($data['notify'] ?? false),
+        ]);
+
+        // Phones are told after the answer, so the admin is not kept waiting.
+        if ($a->notified && Push::enabled() && ! app()->runningUnitTests()) {
+            app()->terminating(function () use ($a) {
+                @set_time_limit(0);
+                ignore_user_abort(true);
+                $ids = DeviceToken::query()->distinct()->pluck('user_id')->all();
+                $r = Push::send($ids, 'ABVP Connect', \Illuminate\Support\Str::limit($a->body, 140), ['type' => 'official_chat', 'announcement_id' => (string) $a->id]);
+                $a->update(['pushed' => $r['sent']]);
+            });
+        }
+
+        return $this->ok($a->toApp(), 201);
+    }
+
+    /** Delete a message from the official chat for everyone. */
+    public function unannounce(int $id)
+    {
+        $this->authorizeIn('chat.reports');
+        ChatAnnouncement::whereKey($id)->delete();
+
+        return $this->ok(['deleted' => true]);
     }
 }

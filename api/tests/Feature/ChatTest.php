@@ -215,4 +215,55 @@ class ChatTest extends TestCase
         Sanctum::actingAs($ravi);
         $this->getJson('/api/v1/chats')->assertStatus(403)->assertJsonPath('error.code', 'CHAT_OFF');
     }
+
+    public function test_the_official_chat_is_one_way_from_admins_to_every_member(): void
+    {
+        $admin = $this->member('Admin');
+        RoleAssignment::create(['user_id' => $admin->id, 'role' => 'super_admin', 'org_unit_id' => OrgUnit::whereNull('parent_id')->value('id')]);
+        $ravi = $this->member('Ravi');
+        $sita = $this->member('Sita');
+
+        // Members cannot post to it.
+        Sanctum::actingAs($ravi);
+        $this->postJson('/api/v1/admin/chat/announcements', ['body' => 'Hi'])->assertForbidden();
+        $this->getJson('/api/v1/chats/official')->assertOk()->assertJsonCount(0, 'data.messages');
+
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/admin/chat/announcements', ['body' => 'Version 1.3.8 is out', 'link_url' => 'http://insecure.example', 'notify' => true])
+            ->assertStatus(422);
+        $id = $this->postJson('/api/v1/admin/chat/announcements', [
+            'body' => 'Version 1.3.8 is out', 'link_url' => 'https://abvpconnect.org/app', 'link_label' => 'Update now', 'notify' => true,
+        ])->assertCreated()->json('data.id');
+        $this->postJson('/api/v1/admin/chat/announcements', ['body' => 'Second update'])->assertCreated();
+
+        // Everyone sees it, unread, with the link button.
+        Sanctum::actingAs($sita);
+        $this->getJson('/api/v1/chats/unread')->assertOk()->assertJsonPath('data.official_unread', 2)
+            ->assertJsonPath('data.official_last.body', 'Second update');
+        $r = $this->getJson('/api/v1/chats/official')->assertOk()
+            ->assertJsonPath('data.name', 'ABVP Connect')
+            ->assertJsonPath('data.messages.0.body', 'Version 1.3.8 is out')
+            ->assertJsonPath('data.messages.0.link_url', 'https://abvpconnect.org/app')
+            ->assertJsonPath('data.messages.0.link_label', 'Update now')
+            ->assertJsonPath('data.messages.1.link_label', null);
+        $last = $r->json('data.messages.1.id');
+        $this->postJson('/api/v1/chats/official/read', ['id' => $last])->assertOk()->assertJsonPath('data.official_unread', 0);
+        $this->assertSame($last, $sita->fresh()->official_read_id);
+        // A made-up id cannot push the marker past the newest message.
+        $this->postJson('/api/v1/chats/official/read', ['id' => 999999])->assertOk();
+        $this->assertSame($last, $sita->fresh()->official_read_id);
+
+        // Ravi has not read it yet; the admin sees who has.
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/chats/unread')->assertJsonPath('data.official_unread', 2);
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/admin/chat/announcements')->assertOk()
+            ->assertJsonPath('data.items.0.seen', 1)->assertJsonPath('data.items.1.notified', true);
+
+        // Deleting removes it for everyone.
+        $this->deleteJson("/api/v1/admin/chat/announcements/$id")->assertOk();
+        Sanctum::actingAs($ravi);
+        $this->getJson('/api/v1/chats/official')->assertJsonCount(1, 'data.messages');
+        $this->getJson('/api/v1/chats/unread')->assertJsonPath('data.official_unread', 1);
+    }
 }
