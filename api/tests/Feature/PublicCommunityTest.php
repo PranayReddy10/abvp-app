@@ -134,4 +134,21 @@ class PublicCommunityTest extends TestCase
         $this->assertGreaterThan(0, $r->json('data.stats.prants'));
         $this->assertStringNotContainsString('+919811100011', $r->getContent());
     }
+
+    public function test_highlight_photo_links_survive_the_cache(): void
+    {
+        // The live server caches in files, where only plain arrays survive (no objects).
+        config(['cache.default' => 'file']);
+        \Illuminate\Support\Facades\Cache::forget('public.highlights');
+        $u = $this->member('Kiran', '+919811100012');
+        Post::create(['user_id' => $u->id, 'body' => 'Two photos', 'audience' => 'members', 'photos' => ['posts/x.jpg', 'posts/y.jpg']]);
+
+        $this->getJson('/api/v1/public/highlights')->assertOk(); // fills the cache
+        $urls = $this->getJson('/api/v1/public/highlights')->assertOk()->json('data.posts.0.photo_urls');
+        \Illuminate\Support\Facades\Cache::forget('public.highlights');
+
+        $this->assertIsList($urls);
+        $this->assertCount(2, $urls);
+        $this->assertStringContainsString('http', $urls[0]);
+    }
 }

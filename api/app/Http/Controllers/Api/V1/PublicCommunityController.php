@@ -135,7 +135,7 @@ class PublicCommunityController extends Controller
         $one = fn (Post $x) => [
             'id' => $x->id,
             'body' => $x->body,
-            'photo_urls' => collect($x->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $x->id, 'index' => $i], ($x->photos[$i] ?? null), 120))->values(),
+            'photo_urls' => collect($x->photos ?? [])->keys()->map(fn ($i) => \App\Support\MediaUrl::make('media.post', ['post' => $x->id, 'index' => $i], ($x->photos[$i] ?? null), 120))->values()->all(),
             'thumb_urls' => $x->thumbUrls(120),
             'videos' => $x->videoList(),
         ];
