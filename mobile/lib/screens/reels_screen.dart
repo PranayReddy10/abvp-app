@@ -767,6 +767,29 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
     });
   }
 
+  /// Save to my private Saved list (shown on my profile), like the bookmark in the feed.
+  Future<void> _save() async {
+    final was = p['saved'] == true;
+    if (!was) Haptic.confirm();
+    setState(() => p['saved'] = !was);
+    try {
+      final r = await widget.session.api.post(
+        '/posts/${p['id']}/save',
+      ) as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() => p['saved'] = r['saved'] == true);
+      _snack(
+        r['saved'] == true
+            ? t('Saved to your profile.')
+            : t('Removed from saved.'),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => p['saved'] = was);
+      _snack(e.message);
+    }
+  }
+
   Future<void> _like({bool onlyOn = false}) async {
     final was = p['liked'] == true;
     if (onlyOn) {
@@ -1267,6 +1290,14 @@ class _ReelState extends State<_Reel> with SingleTickerProviderStateMixin {
                         await sharePost(context, p, widget.session);
                         _resumeIfShown();
                       },
+                    ),
+                    _Side(
+                      icon: p['saved'] == true
+                          ? Icons.bookmark_rounded
+                          : Icons.bookmark_border_rounded,
+                      label: '',
+                      tooltip: p['saved'] == true ? t('Unsave') : t('Save'),
+                      onTap: _save,
                     ),
                     _Side(
                       icon: Icons.more_horiz_rounded,
