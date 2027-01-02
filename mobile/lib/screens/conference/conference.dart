@@ -4667,22 +4667,26 @@ class _BharatHeader extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        const TextSpan(text: 'ABVP '),
-                        TextSpan(
-                          text: 'Connect',
-                          style: TextStyle(color: AppColors.saffronInk),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    style: TextStyle(
-                      fontFamily: 'Anek',
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          const TextSpan(text: 'ABVP '),
+                          TextSpan(
+                            text: 'Connect',
+                            style: TextStyle(color: AppColors.saffronInk),
+                          ),
+                        ],
+                      ),
+                      maxLines: 1,
+                      style: TextStyle(
+                        fontFamily: 'Anek',
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.ink,
+                      ),
                     ),
                   ),
                 ),
@@ -4691,6 +4695,9 @@ class _BharatHeader extends StatelessWidget {
                   t('Search'),
                   () => go(SearchScreen(session: session)),
                 ),
+                const SizedBox(width: 8),
+                // Messages: hidden when chat is switched off in admin.
+                ChatIconButton(session: session),
                 const SizedBox(width: 8),
                 button(
                   Icons.notifications_none_rounded,

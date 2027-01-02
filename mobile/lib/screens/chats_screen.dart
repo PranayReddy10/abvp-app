@@ -48,7 +48,7 @@ class ChatBadge {
   }
 }
 
-/// The paper-plane icon in the top bar, with the unread count; hidden when chat is off.
+/// The chat-bubble icon in the top bar, with the unread count; hidden when chat is off.
 class ChatIconButton extends StatefulWidget {
   const ChatIconButton({super.key, required this.session, this.light = false});
   final Session session;
@@ -84,7 +84,7 @@ class _ChatIconButtonState extends State<ChatIconButton> {
               final n = ChatBadge.total;
               if (!widget.light) {
                 return CircleIconButton(
-                  icon: Icons.send_rounded,
+                  icon: Icons.chat_bubble_outline_rounded,
                   tooltip: t('Messages'),
                   badge: n > 0 ? n : null,
                   onTap: _open,
@@ -98,7 +98,10 @@ class _ChatIconButtonState extends State<ChatIconButton> {
                     shape: const CircleBorder(),
                     child: IconButton(
                       tooltip: t('Messages'),
-                      icon: const Icon(Icons.send_rounded, color: Colors.white),
+                      icon: const Icon(
+                        Icons.chat_bubble_outline_rounded,
+                        color: Colors.white,
+                      ),
                       onPressed: _open,
                     ),
                   ),
